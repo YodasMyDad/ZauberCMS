@@ -1,0 +1,72 @@
+/* E11 list rows (editors/e11-a, the mock-ups' .zeb-list): a box per value with its Remove beside it, a step apart */
+.zauber-list-values {
+    display: flex;
+    flex-direction: column;
+    gap: var(--zauber-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.zauber-list-row,
+.zauber-list-add {
+    display: flex;
+    align-items: center;
+    gap: var(--zauber-space-2);
+}
+
+/* The box takes the row; Remove and Add keep their own width */
+.zauber-list-row ::deep .rz-textbox,
+.zauber-list-add-box,
+.zauber-list-add-box ::deep .rz-textbox {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+}
+
+.zauber-list-row ::deep .rz-button,
+.zauber-list-add ::deep .rz-button {
+    flex: 0 0 auto;
+}
+
+/* The new value's box and Add after the values, under a hairline */
+.zauber-list-values + .zauber-list-add {
+    margin-top: var(--zauber-space-3);
+    padding-top: var(--zauber-space-3);
+    border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+/* A refused value's message under its box */
+.zauber-list-add + .zauber-field-message {
+    margin-top: var(--zauber-space-2);
+}
+
+/* Read-only: the values as text, one a line with a hairline between (the mock-ups' .zeb-ro-list) */
+.zauber-ro.zauber-list-ro {
+    display: block;
+    padding: var(--zauber-space-1) 0;
+    list-style: none;
+}
+
+.zauber-list-ro li {
+    padding: calc(var(--zauber-space-3) / 2) var(--zauber-space-3);
+}
+
+.zauber-list-ro li + li {
+    border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+/* 768px and below: every box and button a 44px target (guide §10, editors/e11-b) */
+@media (max-width: 768px) {
+    .zauber-list-row ::deep .rz-textbox,
+    .zauber-list-add-box ::deep .rz-textbox,
+    .zauber-list-row ::deep .rz-button,
+    .zauber-list-add ::deep .rz-button {
+        min-height: var(--zauber-size-touch-target);
+    }
+
+    .zauber-list-row ::deep .rz-button.rz-button-icon-only {
+        width: var(--zauber-size-touch-target);
+        min-width: var(--zauber-size-touch-target);
+    }
+}

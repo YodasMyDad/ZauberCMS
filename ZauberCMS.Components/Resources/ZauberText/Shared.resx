@@ -16,10 +16,6 @@
     <value>Add a tag</value>
     <comment>Tag editor: placeholder of the new tag box</comment>
   </data>
-  <data name="shared_addValuePlaceholder" xml:space="preserve">
-    <value>Add a value and click plus</value>
-    <comment>List editor: placeholder of the new value box</comment>
-  </data>
   <data name="shared_changeAlias" xml:space="preserve">
     <value>Change alias</value>
     <comment>Property editor: the side panel's title and its field label</comment>
@@ -146,6 +142,22 @@
   <data name="shared_newValue" xml:space="preserve">
     <value>New value</value>
     <comment>Accessible name of the box where a new value is typed before it is added to a list</comment>
+  </data>
+  <data name="shared_valueInList" xml:space="preserve">
+    <value>{0} is already in the list</value>
+    <comment>List editor: under the new value's box when the value typed is in the list already, so it was not added. {0} = the value</comment>
+  </data>
+  <data name="shared_keyTaken" xml:space="preserve">
+    <value>There is already a key named {0}</value>
+    <comment>Dictionary editor: under a key's box when another pair has the key typed, so it was not added or changed. {0} = the key</comment>
+  </data>
+  <data name="shared_keyRequired" xml:space="preserve">
+    <value>Enter a key for this value</value>
+    <comment>Dictionary editor: under a key's box when it is empty, so the pair was not added or its key not changed</comment>
+  </data>
+  <data name="shared_valueFor" xml:space="preserve">
+    <value>Value for {0}</value>
+    <comment>Dictionary editor: accessible name of a pair's value box. {0} = the pair's key</comment>
   </data>
   <data name="shared_nextPage" xml:space="preserve">
     <value>Next page</value>

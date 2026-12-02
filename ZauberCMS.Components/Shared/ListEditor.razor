@@ -1,36 +1,72 @@
 ﻿@typeparam TItem
+@using ZauberCMS.Components.Editors.Models
 
-@* After a removal the focus goes to the next row's remove button, else the previous one's, else the new value's box
-   (ZA-318, Shared/RemovalFocus.cs) *@
+@* E11 (UI redesign R3.17, editors/e11-a, e11-c; RV-34): each value in its own box with an outlined trash Remove, then
+   the new value's box and a labelled Add, as Umbraco's multiple text string puts Add last
+   (input-multiple-text-string.element.ts:222-232). A value already in the list is refused under the box, which keeps
+   what was typed and the focus (it was dropped without a word); typing clears the message. Enter in the box adds, as
+   Umbraco's item does (input-multiple-text-string-item.element.ts:51-57); the form round it is not sent
+   (admin-accessibility.js, data-zauber-enter-adds). After a removal the focus goes to the next row's Remove, else the
+   previous one's, else the new value's box (ZA-318, Shared/RemovalFocus.cs). Global settings' lists use the same rows
+   (screens-05-12/s11-a, admin/p06-*). *@
 <div data-zauber-list>
-    @* Read-only (D460): the values to read, no box to add one, no remove *@
-    @if (!ReadOnly)
+    @if (ReadOnly)
     {
-        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
-            <RadzenTextBox @bind-Value="_newItem" Placeholder="@L["shared_addValuePlaceholder"]" aria-label="@L["shared_newValue"]" class="zauber-full-width"
-                           data-zauber-list-add="listValue"/>
-            <IconButton Click="@AddItem" Icon="add" Label="@L["general_add"]" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"/>
-        </RadzenStack>
-    }
-
-    <div class="zauber-stack zauber-list-rows">
-        @for (var i = 0; i < Value.Count; i++)
+        @* Read-only (D460, guide §6.2): the values as text, one a line; nothing to add, remove or change one *@
+        @if (Value.Count == 0)
         {
-            var index = i; // Capture the index
-            var item = Value[index]; // Get the current item
-
-            @* No @key on the value: two equal values (or editing one to match another) gave two siblings one key,
-               which throws and ends the circuit (ZA-127). Rows are plain text boxes, so position is enough. *@
-            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
-                <RadzenTextBox Value="@item" ValueChanged="@(value => OnValueChanged(value, index))" class="zauber-full-width" aria-label="@L["general_value"]" ReadOnly="@ReadOnly"/>
-                @if (!ReadOnly)
-                {
-                    <IconButton Click="@(() => RemoveItem(index))" Icon="remove" Label="@L["general_removeNamed", item]" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
-                                data-zauber-remove="listValue"/>
-                }
-            </RadzenStack>
+            <div class="zauber-ro"></div>
         }
-    </div>
+        else
+        {
+            <ul class="zauber-ro zauber-list-ro">
+                @foreach (var item in Value)
+                {
+                    <li>@item</li>
+                }
+            </ul>
+        }
+    }
+    else
+    {
+        @if (Value.Count > 0)
+        {
+            <ul class="zauber-list-values">
+                @for (var i = 0; i < Value.Count; i++)
+                {
+                    var index = i; // Capture the index
+                    var item = Value[index]; // Get the current item
+
+                    @* No @key on the value: two equal values (or editing one to match another) gave two siblings one key,
+                       which throws and ends the circuit (ZA-127). Rows are plain text boxes, so position is enough. *@
+                    <li class="zauber-list-row">
+                        <RadzenTextBox Value="@item" ValueChanged="@(value => OnValueChanged(value, index))" aria-label="@L["general_value"]"/>
+                        <IconButton Click="@(() => RemoveItem(index))" Icon="delete" Label="@L["general_removeNamed", item]"
+                                    Variant="Variant.Outlined" data-zauber-remove="listValue"/>
+                    </li>
+                }
+            </ul>
+        }
+
+        <div class="zauber-list-add">
+            <span class="zauber-list-add-box" data-zauber-enter-adds @onkeydown="OnNewItemKeyDown">
+                <RadzenTextBox @ref="_newBox" Value="@_newItem" ValueChanged="@OnNewItemInput" Immediate="true"
+                               aria-label="@L["shared_newValue"]" aria-invalid="@NewItemInvalid"
+                               aria-describedby="@Host.DescribedBy(_refusal != null ? _refusalId : null)"
+                               data-zauber-list-add="listValue"/>
+            </span>
+            <RadzenButton Icon="add" Text="@L["general_add"]" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Click="@AddItem"/>
+        </div>
+        @if (_refusal != null)
+        {
+            @* Why the value was not added, under its box (Umbraco puts the item's message under it,
+               input-multiple-text-string-item.element.ts:90-102); nothing was saved, so no toast (guide §6.7) *@
+            <div id="@_refusalId" class="zauber-field-message">
+                <RadzenIcon Icon="error" class="zauber-field-message-icon"/>
+                <span>@_refusal</span>
+            </div>
+        }
+    }
 </div>
 
 @code {
@@ -38,12 +74,38 @@
     [Parameter] public EventCallback<List<string>> ValueChanged { get; set; }
 
     /// <summary>
-    /// True when the list cannot be changed now (Roadmap D460): its values are shown in read-only boxes, with nothing
+    /// True when the list cannot be changed now (Roadmap D460): its values are shown as text, one a line, with nothing
     /// to add, remove or change one, and <see cref="ValueChanged"/> is not raised.
     /// </summary>
     [Parameter] public bool ReadOnly { get; set; }
 
+    /// <summary>The page's host of the editor this list is in, if any: its validation message marks the new value's box.</summary>
+    [CascadingParameter] public DynamicContentProperty? Host { get; set; }
+
+    [Inject] public IJSRuntime JS { get; set; } = null!;
+
     private string _newItem = string.Empty;
+    private string? _refusal;
+    private bool _focusNewBox;
+    private RadzenTextBox? _newBox;
+    private readonly string _refusalId = $"zauberListRefused{Guid.NewGuid():N}";
+
+    // Refused here, or the property's own message (required, nothing in it: the box is the one control there is)
+    private string? NewItemInvalid => _refusal != null ? "true" : Host?.AriaInvalid;
+
+    private void OnNewItemInput(string? value)
+    {
+        _newItem = value ?? string.Empty;
+        _refusal = null;
+    }
+
+    private async Task OnNewItemKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter")
+        {
+            await AddItem();
+        }
+    }
 
     private async Task AddItem()
     {
@@ -52,17 +114,44 @@
             return;
         }
 
+        // An empty box adds nothing and says nothing: there is nothing to refuse
         var newItem = _newItem.Trim();
-        _newItem = string.Empty;
-        // A value already in the list adds nothing
-        if (newItem.Length != 0 && !Value.Contains(newItem, StringComparer.Ordinal))
+        if (newItem.Length == 0)
         {
-            Value.Add(newItem);
-            await ValueChanged.InvokeAsync(Value);
+            return;
         }
+
+        // A value already in the list is not added: the box keeps it and says why
+        if (Value.Contains(newItem, StringComparer.Ordinal))
+        {
+            _refusal = L["shared_valueInList", newItem].Value;
+            _focusNewBox = true;
+            return;
+        }
+
+        _newItem = string.Empty;
+        _refusal = null;
+        Value.Add(newItem);
+        await ValueChanged.InvokeAsync(Value);
     }
 
-    [Inject] public IJSRuntime JS { get; set; } = null!;
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusNewBox || _newBox is null)
+        {
+            return;
+        }
+
+        _focusNewBox = false;
+        try
+        {
+            await _newBox.FocusAsync();
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException or InvalidOperationException)
+        {
+            // The browser is gone: there is no focus to keep
+        }
+    }
 
     // By position: the row clicked, not the first row with its value
     private async Task RemoveItem(int index)

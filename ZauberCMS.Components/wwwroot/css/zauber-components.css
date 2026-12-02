@@ -29,7 +29,6 @@
      zauber-field-hint      a hint or warning under a field, space-1 below it
      zauber-loading         a spinner's box while a part loads, space-4 under what is above it
      zauber-tree-top        "The top level" above a tree in a panel, space-2 above the tree
-     zauber-list-rows       a list editor's rows under the boxes that add one, space-3 below them
      zauber-picker-actions  Add (Replace, Sort) under a list or a picker: a wrapping row, space-3 under the list
      zauber-show-more       "Show N more" under a list, space-2 below it
      zauber-sort-by         "Sort by" and its buttons, space-4 above the rows */
@@ -324,11 +323,6 @@ button:not(:disabled):hover > .zauber-swatch {
 /* "The top level" (Move, Restore to a chosen place) above the tree */
 .zauber-tree-top {
   padding-bottom: var(--zauber-space-2);
-}
-
-/* A list editor's rows, under the boxes that add one (ListEditor, DictionaryEditor) */
-.zauber-list-rows {
-  padding-top: var(--zauber-space-3);
 }
 
 /* Add (Replace, Sort) under a list or a picker: a row that wraps (a full picker says why beside its button) */

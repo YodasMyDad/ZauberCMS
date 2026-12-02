@@ -254,10 +254,12 @@
 
     // 5. Enter in a Radzen list box's filter box filters; it does not send the form round it (a side panel is a form
     //    whose Enter saves, Roadmap D443, and an editor page's EditForm saves the whole type). The browser's implicit
-    //    submission is the key's default action: Radzen's own handling of the key is left as it is.
+    //    submission is the key's default action: Radzen's own handling of the key is left as it is. The same for a
+    //    list editor's new value (data-zauber-enter-adds, ListEditor and DictionaryEditor): Enter adds it, as
+    //    Umbraco's multiple text string does, and does not save the page.
     document.addEventListener('keydown', e => {
         if (e.key === 'Enter' && e.target instanceof HTMLInputElement && e.target.form &&
-            e.target.closest('.rz-listbox')) {
+            e.target.closest('.rz-listbox, [data-zauber-enter-adds]')) {
             e.preventDefault();
         }
     }, true);

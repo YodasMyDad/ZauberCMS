@@ -1,0 +1,184 @@
+/* E11 key and value pairs (editors/e11-a, the mock-ups' .zeb-kvgrid): one grid for every pair, so the columns line up
+   with the new pair's and its Add; the pairs are display: contents, their boxes the grid's cells */
+.zauber-kv-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+    gap: var(--zauber-space-2);
+    align-items: center;
+}
+
+.zauber-kv {
+    display: contents;
+}
+
+/* The caption row: the columns' names */
+.zauber-kv-head > span {
+    font: var(--zauber-type-caption) var(--zauber-font-sans);
+    letter-spacing: 0.01em;
+    color: var(--zauber-color-text-secondary);
+}
+
+/* Each box's own name shows only when the pairs stack (768px and below) */
+.zauber-kv-label {
+    display: none;
+}
+
+.zauber-kv-key ::deep .rz-textbox,
+.zauber-kv-value ::deep .rz-textbox {
+    width: 100%;
+}
+
+.zauber-kv-remove {
+    display: inline-flex;
+}
+
+/* The new pair a step under the last one */
+.zauber-kv-add > .zauber-kv-key,
+.zauber-kv-add > .zauber-kv-value,
+.zauber-kv-add > .zauber-kv-remove {
+    margin-top: var(--zauber-space-2);
+}
+
+.zauber-kv-add.zauber-kv-first > .zauber-kv-key,
+.zauber-kv-add.zauber-kv-first > .zauber-kv-value,
+.zauber-kv-add.zauber-kv-first > .zauber-kv-remove {
+    margin-top: 0;
+}
+
+/* A refused key's message under its pair, across the key, value and Remove columns */
+.zauber-kv-message {
+    grid-column: 1 / -1;
+}
+
+.zauber-kv-message > .zauber-field-message {
+    margin-top: 0;
+}
+
+/* Read-only: the keys and values as text in two columns (the mock-ups' .zeb-ro-kv) */
+.zauber-kv-ro {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    margin: 0;
+    padding: var(--zauber-space-1) 0;
+    border-radius: var(--zauber-radius-md);
+    background: var(--zauber-color-surface-alt);
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+    overflow-wrap: anywhere;
+}
+
+.zauber-kv-ro dt,
+.zauber-kv-ro dd {
+    margin: 0;
+    padding: calc(var(--zauber-space-3) / 2) var(--zauber-space-3);
+}
+
+.zauber-kv-ro dt {
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-kv-ro dd {
+    color: var(--zauber-color-text);
+}
+
+.zauber-kv-ro dt:not(:first-of-type),
+.zauber-kv-ro dt:not(:first-of-type) + dd {
+    border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+/* 768px and below (editors/e11-b): each pair stacks, each box under its own name, Remove beside the key (Add beside
+   the new value); a hairline between pairs; every box and button a 44px target (guide §10) */
+@media (max-width: 768px) {
+    .zauber-kv-grid {
+        display: block;
+    }
+
+    .zauber-kv {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) var(--zauber-size-touch-target);
+        grid-template-areas: "kl kl" "k x" "vl vl" "v v";
+        row-gap: var(--zauber-space-1);
+        column-gap: var(--zauber-space-2);
+        margin-top: var(--zauber-space-3);
+        padding-top: var(--zauber-space-3);
+        border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+    }
+
+    .zauber-kv.zauber-kv-first {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
+    }
+
+    .zauber-kv.zauber-kv-add {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "kl kl" "k k" "vl vl" "v x";
+    }
+
+    .zauber-kv-add > .zauber-kv-key,
+    .zauber-kv-add > .zauber-kv-value,
+    .zauber-kv-add > .zauber-kv-remove {
+        margin-top: 0;
+    }
+
+    .zauber-kv.zauber-kv-head {
+        display: none;
+    }
+
+    .zauber-kv-label {
+        display: block;
+        font: var(--zauber-type-caption) var(--zauber-font-sans);
+        color: var(--zauber-color-text-secondary);
+    }
+
+    .zauber-kv-label-key {
+        grid-area: kl;
+    }
+
+    .zauber-kv-key {
+        grid-area: k;
+    }
+
+    .zauber-kv-label-value {
+        grid-area: vl;
+    }
+
+    .zauber-kv-value {
+        grid-area: v;
+    }
+
+    .zauber-kv-remove {
+        grid-area: x;
+    }
+
+    .zauber-kv-message {
+        margin-top: var(--zauber-space-2);
+    }
+
+    .zauber-kv-key ::deep .rz-textbox,
+    .zauber-kv-value ::deep .rz-textbox,
+    .zauber-kv-remove ::deep .rz-button {
+        min-height: var(--zauber-size-touch-target);
+    }
+
+    .zauber-kv-remove ::deep .rz-button.rz-button-icon-only {
+        width: var(--zauber-size-touch-target);
+        min-width: var(--zauber-size-touch-target);
+    }
+
+    .zauber-kv-ro {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .zauber-kv-ro dt {
+        padding-bottom: 0;
+        font: var(--zauber-type-caption) var(--zauber-font-sans);
+    }
+
+    .zauber-kv-ro dd {
+        padding-top: calc(var(--zauber-space-1) / 2);
+    }
+
+    .zauber-kv-ro dt:not(:first-of-type) + dd {
+        border-top: 0;
+    }
+}
