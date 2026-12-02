@@ -76,6 +76,56 @@ public class ContentTypeImportExportTests : IAsyncLifetime
         Assert.Equal("metaTitle", metaTitle.Alias);
     }
 
+    // ZA-1150 (R5.18): a file that isn't JSON threw out of the import (JsonSerializer.Deserialize), and the admin's
+    // import panel takes any file; JSON of another shape imported a nameless type
+    [Theory]
+    [InlineData("This is a text file, not a package.")]
+    [InlineData("[1, 2, 3]")]
+    [InlineData("{}")]
+    [InlineData("{\"Type\": null}")]
+    public async Task Import_of_a_non_json_file_is_refused(string file)
+    {
+        var before = await _site.QueryDatabaseAsync(db => db.ContentTypes.CountAsync(Ct));
+
+        var result = await _build.WithContentService(s => s.ImportContentTypeAsync(file, Ct));
+
+        Assert.False(result.Success);
+        Assert.Equal("This file isn't a type exported from ZauberCMS.", Assert.Single(result.Messages).Message);
+        Assert.Equal(before, await _site.QueryDatabaseAsync(db => db.ContentTypes.CountAsync(Ct)));
+    }
+
+    // R5.18 (types/t36-e, RV-370): a package whose alias a type on the site has is refused, naming the type and where
+    // it is, as Umbraco's import of a new type refuses one that exists; asked for, it updates that type
+    [Fact]
+    public async Task Import_with_existing_alias_is_refused()
+    {
+        var article = await _build.TypeAsync("article", properties: [TextBox("title")]);
+        var card = await _build.TypeAsync("card", isElementType: true, properties: [TextBox("title")]);
+        var json = await _build.WithContentService(s => s.ExportContentTypeAsync("article", includeContent: false, Ct));
+        var package = ContentTypePackage.Read(json)!;
+        package.Type.Name = "Article from another site";
+
+        var refused = await _build.WithContentService(s => s.ImportContentTypeAsync(JsonSerializer.Serialize(package), Ct));
+
+        Assert.False(refused.Success);
+        Assert.Equal("Another type on this site already has the alias article: article, in Content types. Delete it, or " +
+                     "change its alias, then import again.", Assert.Single(refused.Messages).Message);
+        Assert.Equal("article", (await _build.StoredTypeAsync(article.Id)).Name);
+
+        var cardJson = await _build.WithContentService(s => s.ExportContentTypeAsync("card", includeContent: false, Ct));
+        var cardRefused = await _build.WithContentService(s => s.ImportContentTypeAsync(cardJson!, Ct));
+        Assert.Contains("in Element types.", Assert.Single(cardRefused.Messages).Message, StringComparison.Ordinal);
+
+        var updated = await _build.WithContentService(s => s.ImportContentTypeAsync(
+            new Core.Content.Parameters.ImportContentTypeParameters
+            {
+                Json = JsonSerializer.Serialize(package), UpdateExisting = true
+            }, Ct));
+        Assert.True(updated.Success, TestSite.Describe(updated.Messages));
+        Assert.Equal("Article from another site", (await _build.StoredTypeAsync(article.Id)).Name);
+        Assert.NotNull(await _build.StoredTypeAsync(card.Id));
+    }
+
     // Found in review: with RB.5, importing an older package over the site's type deleted the content of every property
     // added (or renamed) on the site since, with no warning
     [Fact]
@@ -89,14 +139,16 @@ public class ContentTypeImportExportTests : IAsyncLifetime
         var page = await _build.NewAsync(article, "News", ("title", "Title"), ("subtitle", "Subtitle"));
         await _build.SaveTreeOkAsync(page);
 
-        var refused = await _build.WithContentService(s => s.ImportContentTypeAsync(json!, Ct));
+        // Over the site's own type: asked for (UpdateExisting, R5.18), as an import of a new type refuses it
+        var refused = await _build.WithContentService(s => s.ImportContentTypeAsync(
+            new Core.Content.Parameters.ImportContentTypeParameters { Json = json!, UpdateExisting = true }, Ct));
 
         Assert.False(refused.Success);
         Assert.Contains("values: 1", Assert.Single(refused.Messages).Message, StringComparison.Ordinal);
         Assert.Contains(await _build.StoredValuesAsync(page.Id), v => v.Alias == "subtitle");
 
         var allowed = await _build.WithContentService(s => s.ImportContentTypeAsync(
-            new Core.Content.Parameters.ImportContentTypeParameters { Json = json!, AllowRemovals = true }, Ct));
+            new Core.Content.Parameters.ImportContentTypeParameters { Json = json!, UpdateExisting = true, AllowRemovals = true }, Ct));
 
         Assert.True(allowed.Success, TestSite.Describe(allowed.Messages));
         Assert.Contains(allowed.Messages, m => m.Message.Contains("values: 1", StringComparison.Ordinal));

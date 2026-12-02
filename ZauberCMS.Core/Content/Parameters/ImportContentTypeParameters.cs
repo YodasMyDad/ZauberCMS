@@ -7,7 +7,16 @@ public class ImportContentTypeParameters
     public string Json { get; set; } = string.Empty;
 
     /// <summary>
-    /// Whether an import over a type the site has may delete content: the values (and drafts' values) of the
+    /// Whether a package whose alias a type on the site already has updates that type. Off by default: such an import
+    /// is refused, naming the type and where it is (<c>content_importAliasExists</c>), as Umbraco's import of a new type
+    /// refuses one that exists (UI redesign R5.18, RV-370; before v5 every import over an alias updated the type). On,
+    /// the type keeps the ids of the tabs and properties it has (matched by alias), and <see cref="AllowRemovals"/>
+    /// decides whether the update may delete content.
+    /// </summary>
+    public bool UpdateExisting { get; set; }
+
+    /// <summary>
+    /// With <see cref="UpdateExisting"/>, whether an import over a type the site has may delete content: the values (and drafts' values) of the
     /// properties the site's type has and the package does not, and the blocks they hold (Roadmap RB.5). Off by
     /// default: such an import is refused, and its result says what it would delete. Properties are matched by alias,
     /// so a property renamed on the site since the package was made counts as one the package does not have.

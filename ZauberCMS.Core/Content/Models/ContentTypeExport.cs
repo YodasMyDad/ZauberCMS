@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ZauberCMS.Core.Shared.Models;
 
 namespace ZauberCMS.Core.Content.Models;
@@ -6,6 +7,33 @@ public class ContentTypePackage
 {
     public ContentTypeExport Type { get; set; } = new();
     public List<ContentExport> RootContents { get; set; } = new();
+
+    /// <summary>
+    /// The package in <paramref name="json"/>, as <c>IContentService.ExportContentTypeAsync</c> writes it; null for text
+    /// that isn't JSON, or JSON that isn't a package (no type, or a type with neither a name nor an alias). The import
+    /// refuses such a file with <c>content_importInvalidJson</c>, and the admin's import panel reads a chosen file with
+    /// it (UI redesign R5.18, ZA-1150).
+    /// </summary>
+    public static ContentTypePackage? Read(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return null;
+        }
+
+        try
+        {
+            var package = JsonSerializer.Deserialize<ContentTypePackage>(json);
+            return package?.Type is { } type &&
+                   (!string.IsNullOrWhiteSpace(type.Alias) || !string.IsNullOrWhiteSpace(type.Name))
+                ? package
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
 }
 
 public class ContentTypeExport

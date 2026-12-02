@@ -125,24 +125,24 @@
     <comment>Plural form (English has one for every count). {0} = how many more there are; {1} = the first names, separated by commas</comment>
   </data>
   <data name="content_importChildTypeNotFound" xml:space="preserve">
-    <value>Child type {0} not found</value>
-    <comment>Content type import. {0} = the alias of an allowed child type named in the file</comment>
+    <value>The child type {0} isn't on this site, so {1} doesn't allow it.</value>
+    <comment>Content type import, a warning: the type is imported without it. {0} = the alias of an allowed child type named in the file; {1} = the imported type's name</comment>
   </data>
   <data name="content_importCompositionNotFound" xml:space="preserve">
-    <value>Composition {0} not found</value>
-    <comment>Content type import. {0} = the alias of a composition named in the file</comment>
+    <value>The composition {0} isn't on this site, so {1} doesn't use it.</value>
+    <comment>Content type import, a warning: the type is imported without it. {0} = the alias of a composition named in the file; {1} = the imported type's name</comment>
   </data>
   <data name="content_importInvalidJson" xml:space="preserve">
-    <value>Invalid JSON</value>
-    <comment>Content type import: the file is not a content type package</comment>
+    <value>This file isn't a type exported from ZauberCMS.</value>
+    <comment>Content type import: the file is not a content type package (not JSON, or JSON of another shape); nothing is imported</comment>
   </data>
   <data name="content_importLanguageNotFound" xml:space="preserve">
     <value>Language {0} not found for content {1}</value>
     <comment>Content type import. {0} = the language's ISO code, {1} = the page's name</comment>
   </data>
   <data name="content_importParentNotFound" xml:space="preserve">
-    <value>Parent {0} not found</value>
-    <comment>Content type import. {0} = the alias of the parent type named in the file</comment>
+    <value>The folder {0} isn't on this site, so {1} is at the top level.</value>
+    <comment>Content type import, a warning: the type is imported at the top level. {0} = the alias of the folder named in the file; {1} = the imported type's name</comment>
   </data>
   <data name="content_importPropertyNotFound" xml:space="preserve">
     <value>Property {0} not found for content {1}</value>
@@ -337,6 +337,22 @@
   <data name="content_compositionInUse_other" xml:space="preserve">
     <value>{1} can't be deleted: {0} types use it ({2}). Take it off those types first.</value>
     <comment>Plural form. Deleting a composition that types use (Roadmap R5.13): nothing is deleted. {0} = how many types; {1} = the composition's name; {2} = the types' names, separated by commas (content_usageNamesAndMore when there are more)</comment>
+  </data>
+  <data name="content_importAliasExists" xml:space="preserve">
+    <value>Another type on this site already has the alias {0}: {1}, in {2}. Delete it, or change its alias, then import again.</value>
+    <comment>Content type import of a package whose alias a type on the site has (Roadmap R5.18): nothing is imported. {0} = the alias; {1} = the site's type's name; {2} = where it is (content_importInContentTypes, content_importInElementTypes or content_importInCompositions)</comment>
+  </data>
+  <data name="content_importInContentTypes" xml:space="preserve">
+    <value>Content types</value>
+    <comment>Where a type is, in content_importAliasExists: the Structure section's group</comment>
+  </data>
+  <data name="content_importInElementTypes" xml:space="preserve">
+    <value>Element types</value>
+    <comment>Where a type is, in content_importAliasExists: the Structure section's group</comment>
+  </data>
+  <data name="content_importInCompositions" xml:space="preserve">
+    <value>Compositions</value>
+    <comment>Where a type is, in content_importAliasExists: the Structure section's group</comment>
   </data>
   <data name="content_propertyAliasUsedByComposition" xml:space="preserve">
     <value>'{0}' already has a property with the alias '{1}'. Give this property another alias.</value>

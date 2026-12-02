@@ -163,9 +163,9 @@ public partial class ContentService
     {
         ArgumentNullException.ThrowIfNull(parameters);
         var handlerResult = new HandlerResult<ContentType>();
-        var package = JsonSerializer.Deserialize<ContentTypePackage>(parameters.Json);
-
-        if (package?.Type == null)
+        // A file that isn't a package (not JSON at all, or JSON of another shape) is refused with the same message:
+        // the deserialiser threw on anything that isn't JSON, and the admin's import panel took any file (ZA-1150)
+        if (ContentTypePackage.Read(parameters.Json) is not { } package)
         {
             handlerResult.AddMessage(text["content_importInvalidJson"], ResultMessageType.Error);
             return handlerResult;
@@ -179,6 +179,19 @@ public partial class ContentService
         var export = package.Type;
         // Not tracked: the type is saved through SaveContentTypeAsync, the content below on this context
         var existing = await dbContext.ContentTypes.AsNoTracking().FirstOrDefaultAsync(x => x.Alias == export.Alias, cancellationToken);
+
+        // A type the site already has is not imported over unless the caller asks for it (R5.18, RV-370), as Umbraco's
+        // import of a new type refuses one that exists (ContentTypeImportService.Import without a target id): the
+        // refusal names the type and where it is
+        if (existing != null && !parameters.UpdateExisting)
+        {
+            handlerResult.AddMessage(text["content_importAliasExists", export.Alias, existing.Name ?? string.Empty,
+                (existing.IsComposition
+                    ? text["content_importInCompositions"]
+                    : existing.IsElementType ? text["content_importInElementTypes"] : text["content_importInContentTypes"]).Value],
+                ResultMessageType.Error);
+            return handlerResult;
+        }
 
         var contentType = existing ?? new ContentType { Alias = export.Alias };
 
@@ -255,7 +268,7 @@ public partial class ContentService
             }
             else
             {
-                handlerResult.AddMessage(text["content_importCompositionNotFound", compAlias], ResultMessageType.Warning);
+                handlerResult.AddMessage(text["content_importCompositionNotFound", compAlias, export.Name], ResultMessageType.Warning);
             }
         }
 
@@ -279,7 +292,7 @@ public partial class ContentService
             }
             else
             {
-                handlerResult.AddMessage(text["content_importChildTypeNotFound", childAlias], ResultMessageType.Warning);
+                handlerResult.AddMessage(text["content_importChildTypeNotFound", childAlias, export.Name], ResultMessageType.Warning);
             }
         }
 
@@ -293,7 +306,7 @@ public partial class ContentService
             }
             else
             {
-                handlerResult.AddMessage(text["content_importParentNotFound", export.ParentAlias], ResultMessageType.Warning);
+                handlerResult.AddMessage(text["content_importParentNotFound", export.ParentAlias, export.Name], ResultMessageType.Warning);
             }
         }
 

@@ -49,8 +49,10 @@ public interface IContentService
     Task<HandlerResult<ContentType>> ImportContentTypeAsync(string json, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Imports a content type package; with <see cref="ImportContentTypeParameters.AllowRemovals"/> off (the default)
-    /// an import over an existing type that would delete content is refused, its result saying what it would delete.
+    /// Imports a content type package. A package whose alias a type on the site has is refused unless
+    /// <see cref="ImportContentTypeParameters.UpdateExisting"/> is set (R5.18); then, with
+    /// <see cref="ImportContentTypeParameters.AllowRemovals"/> off (the default), an import that would delete content
+    /// is refused, its result saying what it would delete. A file that isn't a package is refused.
     /// The default implementation, for an implementation written before it, imports the package as the
     /// <c>string</c> overload does.
     /// </summary>

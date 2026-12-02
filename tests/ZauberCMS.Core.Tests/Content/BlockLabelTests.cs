@@ -101,7 +101,7 @@ public class BlockLabelTests : IAsyncLifetime
         // A package from before block labels has no BlockLabel at all: the existing template stays
         var older = json.Replace("\"BlockLabel\"", "\"SomethingElse\"", StringComparison.Ordinal);
         var imported = await With<IContentService, Core.Shared.Models.HandlerResult<ContentType>>(s =>
-            s.ImportContentTypeAsync(older, Ct));
+            s.ImportContentTypeAsync(new ImportContentTypeParameters { Json = older, UpdateExisting = true }, Ct));
         Assert.True(imported.Success, TestSite.Describe(imported.Messages));
         var kept = await With<IContentService, ContentType?>(s =>
             s.GetContentTypeAsync(new GetContentTypeParameters { Id = type.Id }, Ct));
@@ -111,7 +111,7 @@ public class BlockLabelTests : IAsyncLifetime
         var cleared = json.Replace("\"BlockLabel\": \"{{question}}\"", "\"BlockLabel\": \"\"", StringComparison.Ordinal)
             .Replace("\"BlockLabel\":\"{{question}}\"", "\"BlockLabel\":\"\"", StringComparison.Ordinal);
         Assert.True((await With<IContentService, Core.Shared.Models.HandlerResult<ContentType>>(s =>
-            s.ImportContentTypeAsync(cleared, Ct))).Success);
+            s.ImportContentTypeAsync(new ImportContentTypeParameters { Json = cleared, UpdateExisting = true }, Ct))).Success);
         var none = await With<IContentService, ContentType?>(s =>
             s.GetContentTypeAsync(new GetContentTypeParameters { Id = type.Id }, Ct));
         Assert.Null(none!.BlockLabel);

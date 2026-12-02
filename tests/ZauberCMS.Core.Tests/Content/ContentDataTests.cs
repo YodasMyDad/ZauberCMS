@@ -223,7 +223,9 @@ public class ContentDataTests : IAsyncLifetime
         Assert.True((await SaveAsync(page)).Success);
         var json = await WithContentService(s => s.ExportContentTypeAsync("article"));
 
-        var imported = await WithContentService(s => s.ImportContentTypeAsync(json!));
+        // Over its own alias, as asked for (UpdateExisting: an import of a new type refuses it, R5.18)
+        var imported = await WithContentService(s => s.ImportContentTypeAsync(
+            new ImportContentTypeParameters { Json = json!, UpdateExisting = true }, Ct));
 
         Assert.True(imported.Success, TestSite.Describe(imported.Messages));
         var stored = await _site.QueryDatabaseAsync(db =>
@@ -305,6 +307,9 @@ public class ContentDataTests : IAsyncLifetime
         await CreateTypeAsync("article", TextBox("title"));
         var json = await WithContentService(s => s.ExportContentTypeAsync("article"));
         var package = JsonSerializer.Deserialize<ContentTypePackage>(json!)!;
+        // A new type: the site's own alias is refused (R5.18)
+        package.Type.Alias = "importedArticle";
+        package.Type.Name = "Imported article";
         package.Type.CompositionAliases = ["seoComposition"];
         package.Type.ParentAlias = "folderType";
 
@@ -314,8 +319,8 @@ public class ContentDataTests : IAsyncLifetime
         Assert.True(imported.Success, TestSite.Describe(imported.Messages));
         var warnings = imported.Messages.Where(m => m.MessageType == ResultMessageType.Warning)
             .Select(m => m.Message).ToList();
-        Assert.Contains("Composition seoComposition not found", warnings);
-        Assert.Contains(warnings, m => m!.Contains("folderType", StringComparison.Ordinal));
+        Assert.Contains("The composition seoComposition isn't on this site, so Imported article doesn't use it.", warnings);
+        Assert.Contains("The folder folderType isn't on this site, so Imported article is at the top level.", warnings);
     }
 
     [Fact]
