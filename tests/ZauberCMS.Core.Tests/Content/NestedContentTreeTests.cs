@@ -17,6 +17,9 @@ namespace ZauberCMS.Core.Tests.Content;
 /// </summary>
 public class NestedContentTreeTests : IAsyncLifetime
 {
+    /// <summary>Overridden by the PostgreSQL and SQL Server copies of this class at the end of the file.</summary>
+    protected virtual string DatabaseProvider => TestSite.SqliteProvider;
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private TestSite _site = null!;
@@ -25,7 +28,7 @@ public class NestedContentTreeTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _site = await TestSite.CreateAsync();
+        _site = await TestSite.CreateAsync(databaseProvider: DatabaseProvider);
         _pageType = await CreateTypeAsync("limitsPage", isElementType: false, BlockList("blocks"));
         _blockType = await CreateTypeAsync("limitsBlock", isElementType: true, BlockList("children"));
     }
@@ -73,6 +76,14 @@ public class NestedContentTreeTests : IAsyncLifetime
 
         var saved = await SaveTreeAsync(NewPage(below!), fits);
         Assert.True(saved.Success, TestSite.Describe(saved.Messages));
+
+        // At the size limit it passes: exactly 5,000 blocks on the page
+        var exactMax = Enumerable.Range(0, BlockLimits.MaxBlocks).Select(_ => NewBlock()).ToArray();
+        var atLimit = await WithContentService(s => s.SaveContentAsync(new SaveContentParameters
+        {
+            Content = NewPage(exactMax), Blocks = [.. exactMax], CheckBlocksOnly = true
+        }, Ct));
+        Assert.True(atLimit.Success, TestSite.Describe(atLimit.Messages));
     }
 
     private static PropertyType BlockList(string alias) => new()
@@ -134,4 +145,16 @@ public class NestedContentTreeTests : IAsyncLifetime
         using var scope = _site.CreateScope();
         return await call(scope.ServiceProvider.GetRequiredService<IContentService>());
     }
+}
+
+/// <summary>The same tests on a real PostgreSQL (Roadmap D15); skipped without Docker.</summary>
+public class NestedContentTreeTestsOnPostgreSql : NestedContentTreeTests
+{
+    protected override string DatabaseProvider => TestSite.PostgreSqlProvider;
+}
+
+/// <summary>The same tests on SQL Server; skipped without <c>ZAUBER_TEST_SQLSERVER</c>.</summary>
+public class NestedContentTreeTestsOnSqlServer : NestedContentTreeTests
+{
+    protected override string DatabaseProvider => TestSite.SqlServerProvider;
 }

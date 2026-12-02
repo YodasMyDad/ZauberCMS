@@ -22,8 +22,9 @@ public interface IBlockClipboardService
 
     /// <summary>
     /// New blocks with new ids from <see cref="PasteBlockParameters.Entry"/>, their values pointing at each other, for
-    /// the list the parameters describe. Refused whole, with the reason, when the list would break a rule: a type it
-    /// does not allow, or deleted since the copy; a settings row of another settings type; the list full; nesting
+    /// the list the parameters describe. A settings row of another settings type than the list gives the block's type
+    /// (or when the list gives none) is left out so the block pastes without settings. Refused whole, with the reason,
+    /// when the list would break a rule: a type it does not allow, or deleted since the copy; the list full; nesting
     /// deeper than <see cref="BlockLimits.MaxDepth"/>; a list inside the copy that breaks its own rules; the page over
     /// <see cref="BlockLimits.MaxBlocks"/> blocks. Nothing is half pasted.
     /// </summary>

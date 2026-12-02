@@ -20,13 +20,14 @@ namespace ZauberCMS.Core.Content.Services;
 /// types as they are now, checks it whole against the Block List editor's rules and the limits, and gives every row a
 /// new id, each value rewritten by its provider (<see cref="INestedContentReferenceProvider.RemapIds"/>).
 /// </summary>
-internal sealed class BlockClipboardService(
+public class BlockClipboardService(
     IServiceScopeFactory serviceScopeFactory,
     ExtensionManager extensionManager,
     IStringLocalizer<ZauberText> text,
     ILogger<BlockClipboardService> logger) : IBlockClipboardService
 {
-    public async Task<HandlerResult<BlockClipboardEntry>> CopyBlockAsync(CopyBlockParameters parameters,
+    /// <inheritdoc />
+    public virtual async Task<HandlerResult<BlockClipboardEntry>> CopyBlockAsync(CopyBlockParameters parameters,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(parameters);
@@ -78,7 +79,8 @@ internal sealed class BlockClipboardService(
         return result;
     }
 
-    public async Task<HandlerResult<PastedBlock>> PasteBlockAsync(PasteBlockParameters parameters,
+    /// <inheritdoc />
+    public virtual async Task<HandlerResult<PastedBlock>> PasteBlockAsync(PasteBlockParameters parameters,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(parameters);

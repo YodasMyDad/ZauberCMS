@@ -1,5 +1,8 @@
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using ZauberCMS.Core.Content.Models;
+using ZauberCMS.Core.Data;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Tests.Infrastructure;
 
@@ -136,6 +139,96 @@ public class BlockItemsTests : IAsyncLifetime
         Assert.Equal("Draft title", block.GetValue<string>("title"));
         Assert.NotNull(block.ContentType);
         Assert.Equal(_hero.Id, block.ContentType!.Id);
+    }
+
+    [Fact]
+    public async Task Page_draft_preview_gets_drafted_settings_and_nested_blocks_without_caching()
+    {
+        var nestedList = ContentBuilder.BlockList("items");
+        nestedList.Settings = JsonSerializer.Serialize(new
+        {
+            Blocks = new[] { new { ElementTypeId = _hero.Id, SettingsElementTypeId = (Guid?)_heroSettings.Id } }
+        });
+        var sectionType = await _build.TypeAsync("previewSection", isElementType: true,
+            properties: [ContentBuilder.TextBox("heading"), nestedList]);
+        var pageBlocks = ContentBuilder.BlockList("blocks");
+        pageBlocks.Settings = JsonSerializer.Serialize(new
+        {
+            Blocks = new[] { new { ElementTypeId = sectionType.Id } }
+        });
+        var previewPageType = await _build.TypeAsync("previewHostPage", properties: [pageBlocks]);
+
+        var hero = await _build.NewAsync(_hero, "Hero", ("title", "Live title"));
+        var settings = await _build.NewAsync(_heroSettings, "Hero settings", ("background", "dark"));
+        var section = await _build.NewAsync(sectionType, "Section", ("heading", "Live section"),
+            ("items", new BlockListValue([new BlockListEntry(hero.Id, settings.Id)]).ToJson()));
+        var page = await _build.NewAsync(previewPageType, "Home",
+            ("blocks", new BlockListValue([new BlockListEntry(section.Id)]).ToJson()));
+        await _build.SaveTreeOkAsync(page, section, hero, settings);
+
+        // Save first pending draft ("Save only") changing nested block and its settings row
+        var draftedHero = await _build.LoadAsync(hero.Id);
+        ContentBuilder.SetValue(draftedHero, "title", "Draft title 1");
+        var draftedSettings = await _build.LoadAsync(settings.Id);
+        ContentBuilder.SetValue(draftedSettings, "background", "light");
+        Assert.True((await _build.SaveTreeAsync(await _build.LoadAsync(page.Id), [draftedHero, draftedSettings],
+            draftOnly: true)).Success);
+
+        var previewPage = await _build.LoadAsync(page.Id);
+        previewPage.IsPreview = true;
+        var previewSection = Assert.Single(await _build.WithContentService(s => previewPage.GetBlockItems("blocks", s))).Block;
+        Assert.True(previewSection.IsPreview);
+        var previewNested = Assert.Single(await _build.WithContentService(s => previewSection.GetBlockItems("items", s)));
+        Assert.True(previewNested.Block.IsPreview);
+        Assert.Equal("Draft title 1", previewNested.Block.GetValue<string>("title"));
+        Assert.NotNull(previewNested.Settings);
+        Assert.True(previewNested.Settings.IsPreview);
+        Assert.Equal("light", previewNested.Settings.GetValue<string>("background"));
+
+        // Save second pending draft: preview must not serve stale cached draft values, while live keeps live values
+        var draftedSettings2 = await _build.LoadAsync(settings.Id);
+        ContentBuilder.SetValue(draftedSettings2, "background", "accent");
+        Assert.True((await _build.SaveTreeAsync(await _build.LoadAsync(page.Id), [draftedSettings2],
+            draftOnly: true)).Success);
+
+        var previewNested2 = Assert.Single(await _build.WithContentService(s => previewSection.GetBlockItems("items", s)));
+        Assert.Equal("accent", previewNested2.Settings!.GetValue<string>("background"));
+
+        var livePage = await _build.LoadAsync(page.Id);
+        var liveSection = Assert.Single(await _build.WithContentService(s => livePage.GetBlockItems("blocks", s))).Block;
+        var liveNested = Assert.Single(await _build.WithContentService(s => liveSection.GetBlockItems("items", s)));
+        Assert.Equal("Live title", liveNested.Block.GetValue<string>("title"));
+        Assert.Equal("dark", liveNested.Settings!.GetValue<string>("background"));
+    }
+
+    [Fact]
+    public async Task Missing_or_soft_deleted_settings_row_returns_null_settings()
+    {
+        var heroMissing = await _build.NewAsync(_hero, "Hero missing", ("title", "A"));
+        var heroDeleted = await _build.NewAsync(_hero, "Hero deleted", ("title", "B"));
+        var deletedSettings = await _build.NewAsync(_heroSettings, "Deleted settings", ("background", "dark"));
+        var page = await _build.NewAsync(_page, "Home", ("blocks", new BlockListValue([
+            new BlockListEntry(heroMissing.Id, Guid.NewGuid()),
+            new BlockListEntry(heroDeleted.Id, deletedSettings.Id)
+        ]).ToJson()));
+        await _build.SaveTreeOkAsync(page, heroMissing, heroDeleted, deletedSettings);
+
+        // Soft-delete the settings row directly in storage
+        using (var scope = _site.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<IZauberDbContext>();
+            var row = await db.Contents.AsTracking().SingleAsync(x => x.Id == deletedSettings.Id,
+                TestContext.Current.CancellationToken);
+            row.Deleted = true;
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var loaded = await _build.LoadAsync(page.Id);
+        loaded.IsPreview = true; // bypass cache after direct DB update
+        var items = await _build.WithContentService(s => loaded.GetBlockItems("blocks", s));
+
+        Assert.Equal([heroMissing.Id, heroDeleted.Id], items.Select(i => i.Block.Id));
+        Assert.All(items, i => Assert.Null(i.Settings));
     }
 }
 

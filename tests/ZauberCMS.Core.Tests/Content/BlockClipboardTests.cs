@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Content.Parameters;
+using ZauberCMS.Core.Content.Services;
 using ZauberCMS.Core.Shared.Models;
 using ZauberCMS.Core.Tests.Infrastructure;
 using ContentItem = ZauberCMS.Core.Content.Models.Content;
@@ -710,6 +711,49 @@ public class BlockClipboardTests : IAsyncLifetime
         var fits = await PasteAsync(copy2000, _pageListSettings, ownerId: null, drafts: blockOnlyDrafts,
             rootContent: newPage);
         Assert.True(fits.Success, TestSite.Describe(fits.Messages));
+    }
+
+    [Fact]
+    public async Task BlockClipboardService_can_be_decorated_via_DI()
+    {
+        var (_, section, _) = await CreateSectionPageAsync();
+        using var scope = _site.CreateScope();
+        var inner = ActivatorUtilities.CreateInstance<BlockClipboardService>(scope.ServiceProvider);
+        var decorator = new RecordingBlockClipboardDecorator(inner);
+
+        var copyResult = await decorator.CopyBlockAsync(new CopyBlockParameters
+        {
+            Block = await _build.LoadAsync(section.Id), Label = "Decorated"
+        }, Ct);
+        Assert.True(copyResult.Success, TestSite.Describe(copyResult.Messages));
+        Assert.Equal(1, decorator.CopyCalls);
+
+        var pasteResult = await decorator.PasteBlockAsync(new PasteBlockParameters
+        {
+            Entry = copyResult.Entity!, ListSettings = _pageListSettings, ListName = "blocks"
+        }, Ct);
+        Assert.True(pasteResult.Success, TestSite.Describe(pasteResult.Messages));
+        Assert.Equal(1, decorator.PasteCalls);
+    }
+
+    private sealed class RecordingBlockClipboardDecorator(BlockClipboardService inner) : IBlockClipboardService
+    {
+        public int CopyCalls { get; private set; }
+        public int PasteCalls { get; private set; }
+
+        public Task<HandlerResult<BlockClipboardEntry>> CopyBlockAsync(CopyBlockParameters parameters,
+            CancellationToken cancellationToken = default)
+        {
+            CopyCalls++;
+            return inner.CopyBlockAsync(parameters, cancellationToken);
+        }
+
+        public Task<HandlerResult<PastedBlock>> PasteBlockAsync(PasteBlockParameters parameters,
+            CancellationToken cancellationToken = default)
+        {
+            PasteCalls++;
+            return inner.PasteBlockAsync(parameters, cancellationToken);
+        }
     }
 
     // ---- helpers ----

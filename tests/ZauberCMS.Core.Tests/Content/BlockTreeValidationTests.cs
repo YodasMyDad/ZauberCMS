@@ -7,6 +7,8 @@ using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Shared.Models;
 using ZauberCMS.Core.Shared.Validation;
+using ZauberCMS.Core.Shared.Validation.Interfaces;
+using ZauberCMS.Core.Shared.Validation.Models;
 using ZauberCMS.Core.Tests.Infrastructure;
 using ContentItem = ZauberCMS.Core.Content.Models.Content;
 
@@ -178,6 +180,67 @@ public class BlockTreeValidationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Composition_required_property_on_element_type_is_validated()
+    {
+        var summary = ContentBuilder.TextBox("summary");
+        summary.IsRequired = true;
+        var comp = await _build.TypeAsync("blockSummaryComp", isComposition: true, properties: [summary]);
+        var blockType = await _build.TypeAsync("blockWithComp", isElementType: true, compositions: [comp]);
+        var pageType = await _build.TypeAsync("blockWithCompPage",
+            properties: [ContentBuilder.BlockList("blocks", blockType.Id)]);
+
+        var block = await _build.NewAsync(blockType, "Block", ("summary", ""));
+        var page = await _build.NewAsync(pageType, "Page", ("blocks", ContentBuilder.Ids(block)));
+
+        var result = await SaveAsync(page, [block], validateBlocks: true, checkOnly: true);
+
+        Assert.False(result.Success);
+        var problem = Assert.Single(result.Messages, m => m.MessageType == ResultMessageType.Error);
+        var summaryId = comp.ContentProperties.Single(p => p.Alias == "summary").Id;
+        Assert.Equal(ValidationFields.BlockPropertyValue(block.Id, summaryId), problem.Field);
+        Assert.Equal("summary is required", problem.Message);
+    }
+
+    [Fact]
+    public async Task Custom_validator_field_and_block_level_errors_are_keyed_to_block_and_settings()
+    {
+        var blockType = await _build.TypeAsync(CustomBlockTreeValidator.BlockAlias, isElementType: true,
+            properties: [ContentBuilder.TextBox("code")]);
+        var settingsType = await _build.TypeAsync(CustomBlockTreeValidator.SettingsAlias, isElementType: true,
+            properties: [ContentBuilder.TextBox("tone")]);
+        var blocksProp = ContentBuilder.BlockList("blocks");
+        blocksProp.Settings = JsonSerializer.Serialize(new
+        {
+            Blocks = new[] { new { ElementTypeId = blockType.Id, SettingsElementTypeId = (Guid?)settingsType.Id } }
+        });
+        var pageType = await _build.TypeAsync("customValidatorPage", properties: [blocksProp]);
+
+        var block = await _build.NewAsync(blockType, "Custom block", ("code", "bad"));
+        var settings = await _build.NewAsync(settingsType, "Custom settings", ("tone", "bad"));
+        var page = await _build.NewAsync(pageType, "Page",
+            ("blocks", new BlockListValue([new BlockListEntry(block.Id, settings.Id)]).ToJson()));
+
+        var result = await SaveAsync(page, [block, settings], validateBlocks: true, checkOnly: true);
+
+        Assert.False(result.Success);
+        var errors = result.Messages.Where(m => m.MessageType == ResultMessageType.Error).ToList();
+        var codeId = blockType.ContentProperties.Single(p => p.Alias == "code").Id;
+        var toneId = settingsType.ContentProperties.Single(p => p.Alias == "tone").Id;
+        Assert.Contains(errors, m =>
+            m.Field == ValidationFields.BlockPropertyValue(block.Id, codeId) &&
+            m.Message == CustomBlockTreeValidator.FieldError);
+        Assert.Contains(errors, m =>
+            m.Field == ValidationFields.BlockPropertyValue(block.Id, Guid.Empty) &&
+            m.Message == CustomBlockTreeValidator.WholeError);
+        Assert.Contains(errors, m =>
+            m.Field == ValidationFields.BlockSettingsPropertyValue(block.Id, toneId) &&
+            m.Message == CustomBlockTreeValidator.FieldError);
+        Assert.Contains(errors, m =>
+            m.Field == ValidationFields.BlockSettingsPropertyValue(block.Id, Guid.Empty) &&
+            m.Message == CustomBlockTreeValidator.WholeError);
+    }
+
+    [Fact]
     public async Task Check_only_answers_and_stores_nothing()
     {
         // A new page: checked, it answers as a save would, and nothing is written
@@ -264,6 +327,33 @@ public class BlockTreeValidationTests : IAsyncLifetime
 
     private Task<int> VersionCountAsync(Guid id) =>
         _site.QueryDatabaseAsync(db => db.ContentVersions.AsNoTracking().CountAsync(v => v.ContentId == id, Ct));
+}
+
+/// <summary>A custom <see cref="IValidate{T}"/> scoped by alias to verify field and block-level errors in <see cref="BlockTreeValidationTests"/>.</summary>
+public class CustomBlockTreeValidator : IValidate<ContentItem>
+{
+    public const string BlockAlias = "customValidatedBlock";
+    public const string SettingsAlias = "customValidatedSettings";
+    public const string FieldError = "Custom field error";
+    public const string WholeError = "Custom whole-item error";
+
+    public Task<ValidateResult> Validate(ContentItem item)
+    {
+        var result = new ValidateResult();
+        if (item.ContentTypeAlias is not (BlockAlias or SettingsAlias))
+        {
+            return Task.FromResult(result);
+        }
+
+        var prop = item.PropertyData.FirstOrDefault();
+        if (prop is { Value: "bad" })
+        {
+            result.AddFieldError(ValidationFields.PropertyValue(prop.ContentTypePropertyId), FieldError);
+            result.ErrorMessages.Add(WholeError);
+        }
+
+        return Task.FromResult(result);
+    }
 }
 
 /// <summary>The same tests on a real PostgreSQL (Roadmap D15); skipped without Docker.</summary>
