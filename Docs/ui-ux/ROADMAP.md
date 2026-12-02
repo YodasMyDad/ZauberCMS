@@ -15,10 +15,19 @@ scope, and the **one decision register** for the programme. Nothing about phases
 **Baseline:** `rework-2026` at `d58842eb` (30 Nov 2026). Code citations are `file:line` at that commit; re-check them
 before editing.
 
-## Where things stand (1 Dec 2026)
+## Where things stand (2 Dec 2026)
 
-- **P0, PB, P1 and P2 are signed off** (Lee, 1 Dec, L-11). **P3 is in progress**, its independent parts in parallel
-  worktrees.
+- **P0, PB, P1 and P2 are signed off** (Lee, 1 Dec, L-11). **P3 is built and waits for Lee's sign-off** (OL-4): every
+  task R3.1–R3.22 is *Done* (R3.14 and R3.15 are not in this programme), built in parallel lanes P3a–P3x and merged onto
+  `rework-2026` (`83eb459b`). A fresh four-part review of the whole phase (Core; the workspace and preview; the editors,
+  trees and bin; CSS, JS, text and docs) found ZA-960…ZA-991, ZA-987 and ZA-988, all fixed. The after-P3 set is
+  `C:/Projects/ZauberCMS-artifacts/after-p3` (33 suite screens, 330 shots, and 52 more P3 states in `p3-extra`), and its
+  160 pairs with the mock-ups are in `pairs-p3` (README verdicts); the 14 defects they found (ZA-1005…ZA-1018) are fixed
+  and re-shot in `pairs-p3/fixed`. Axe finds nothing; the keyboard walk finds no stop without a focus indicator. The full
+  run on `83eb459b` (SQLite, PostgreSQL and SQL Server): 4152 tests, 4117 passed, 35 skipped, 0 failed. Open findings:
+  ZA-472 and ZA-713 only (later phases). One deliberate difference from Umbraco for Lee to confirm: RV-267 (the preview
+  does not ask the page's member roles). After the sign-off: P4 (its R3 dependencies are done), P5, P6 and P7, in parallel
+  where their folders allow (all their mock-ups are approved).
 - **The build has started** (OL-1, settled by L-8). P0, PB, P1 and P2 were built back to back or in parallel, and Lee
   signed them off together at the end (L-9, L-11). **P0 is done:** the E2E harness, the "before" set and the guard baseline.
   **PB is done**, RB.8 (which R5.1 needs) too since 1 Dec (P3d). **P1 is done:** the theme, the copy pass, every admin folder on the
