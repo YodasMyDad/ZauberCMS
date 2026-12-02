@@ -1,12 +1,27 @@
+using System.Security.Claims;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Radzen;
+using ZauberCMS.Components.Account.Pages;
 using ZauberCMS.Components.Account.Shared;
 using ZauberCMS.Components.Pages;
 using ZauberCMS.Components.Tests.Shared;
 using ZauberCMS.Core.Content.Models;
+using ZauberCMS.Core.Data.Interfaces;
+using ZauberCMS.Core.Membership;
+using ZauberCMS.Core.Membership.Models;
+using ZauberCMS.Core.Plugins;
 using ZauberCMS.Core.Settings;
 using ZauberCMS.Core.Shared.Models;
 using ZauberCMS.Core.Shared.Services;
@@ -98,5 +113,158 @@ public class AccountPagesTests
         Assert.Contains("Documentation and videos", html, StringComparison.Ordinal);
         Assert.Contains("open_in_new", html, StringComparison.Ordinal);
         Assert.Contains("(opens in a new tab)", html, StringComparison.Ordinal);
+    }
+
+    // ZA-1484: ExternalLoginPicker renders nothing with 0 providers, and renders aria-hidden "or" plus
+    // sentence-only buttons without icons when external providers are configured (s11-b, j03-a).
+    [Fact]
+    public async Task ExternalLoginPicker_renders_or_and_sentence_buttons_only_when_providers_exist()
+    {
+        var emptyHtml = await AdminRenderer.RenderAsync<ExternalLoginPicker>(services =>
+        {
+            RegisterExternalSignInServices(services, schemes: []);
+        });
+        Assert.True(string.IsNullOrWhiteSpace(emptyHtml), $"Expected empty output with 0 providers, got: {emptyHtml}");
+
+        AuthenticationScheme[] schemes =
+        [
+            new("GitHub", "GitHub", typeof(NoOpAuthHandler)),
+            new("Microsoft", null, typeof(NoOpAuthHandler))
+        ];
+        var html = await AdminRenderer.RenderAsync<ExternalLoginPicker>(services =>
+        {
+            RegisterExternalSignInServices(services, schemes: schemes);
+        });
+
+        Assert.Contains("<div class=\"zauber-account-or\" aria-hidden=\"true\">or</div>", html, StringComparison.Ordinal);
+        Assert.Contains("class=\"zauber-account-providers\"", html, StringComparison.Ordinal);
+        Assert.Contains("Log in using your GitHub account", html, StringComparison.Ordinal);
+        Assert.Contains("Log in using your Microsoft account", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<i ", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<svg", html, StringComparison.Ordinal);
+    }
+
+    // ZA-1484: ExternalLogin (j03-f) shows "Log in with {provider}" as its h1, error StatusMessage, and Back to log in.
+    [Fact]
+    public async Task ExternalLogin_renders_provider_heading_error_and_back_link()
+    {
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Method = "GET";
+        var externalInfo = new ExternalLoginInfo(
+            new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Email, "ada@example.test")], "GitHub")),
+            "GitHub", "provider-key-1", "GitHub");
+
+        var html = await AdminRenderer.RenderAsync<CascadingValue<HttpContext>>(
+            services =>
+            {
+                services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+                services.AddSingleton(Fake<IWebHostEnvironment>.Create((method, _) =>
+                    method.ReturnType == typeof(IFileProvider) ? new NullFileProvider()
+                    : method.Name == "get_EnvironmentName" ? "Development"
+                    : string.Empty));
+                services.AddRazorComponents();
+                services.AddRadzenComponents();
+                services.AddSingleton<NavigationManager>(new FixedNavigationManager("https://localhost/",
+                    "https://localhost/Account/ExternalLogin?Action=LoginCallback"));
+                services.AddSingleton(Options.Create(new ZauberSettings()));
+                services.AddSingleton<ExtensionManager>();
+                services.AddSingleton<IHtmlSanitizerService>(new DefaultHtmlSanitizerService());
+                services.AddSingleton<AuthenticationStateProvider>(new AnonymousAuthStateProvider());
+                services.AddSingleton(Fake<IDataService>.Create((method, _) =>
+                    method.Name == nameof(IDataService.GetGlobalDataAsync)
+                        ? Task.FromResult<ZauberCMS.Core.Data.Models.GlobalData?>(new ZauberCMS.Core.Data.Models.GlobalData
+                        {
+                            Alias = ZauberCMS.Core.Constants.GlobalSettings,
+                            Data = "{\"AllowRegistration\":true}"
+                        })
+                        : throw new NotSupportedException(method.Name)));
+                RegisterExternalSignInServices(services, schemes: [], externalInfo: externalInfo,
+                    externalSignInResult: SignInResult.Failed);
+            },
+            new Dictionary<string, object?>
+            {
+                [nameof(CascadingValue<HttpContext>.Value)] = httpContext,
+                [nameof(CascadingValue<HttpContext>.ChildContent)] = (RenderFragment)(b =>
+                {
+                    b.OpenComponent<ExternalLogin>(0);
+                    b.CloseComponent();
+                })
+            });
+
+        Assert.Contains("<h1 class=\"zauber-page-title\">Log in with GitHub</h1>", html, StringComparison.Ordinal);
+        Assert.Contains("zauber-alert-error", html, StringComparison.Ordinal);
+        Assert.Contains("Back to log in", html, StringComparison.Ordinal);
+    }
+
+    private static void RegisterExternalSignInServices(
+        IServiceCollection services,
+        AuthenticationScheme[] schemes,
+        ExternalLoginInfo? externalInfo = null,
+        SignInResult? externalSignInResult = null)
+    {
+        services.AddSingleton<AntiforgeryStateProvider>(new StubAntiforgeryStateProvider());
+        services.AddScoped<IdentityRedirectManager>();
+        var userStore = Fake<IUserStore<User>>.Create((_, _) => throw new NotSupportedException());
+        var userManager = new UserManager<User>(
+            userStore,
+            Options.Create(new IdentityOptions()),
+            new PasswordHasher<User>(),
+            [], [], new UpperInvariantLookupNormalizer(),
+            new IdentityErrorDescriber(),
+            new ServiceCollection().BuildServiceProvider(),
+            NullLogger<UserManager<User>>.Instance);
+        services.AddSingleton(userManager);
+        services.AddSingleton<SignInManager<User>>(new FakeSignInManager(userManager, schemes, externalInfo,
+            externalSignInResult ?? SignInResult.Failed));
+    }
+
+    private sealed class FixedNavigationManager : NavigationManager
+    {
+        public FixedNavigationManager(string baseUri, string uri) => Initialize(baseUri, uri);
+    }
+
+    private sealed class StubAntiforgeryStateProvider : AntiforgeryStateProvider
+    {
+        public override AntiforgeryRequestToken? GetAntiforgeryToken() =>
+            new("test-token", "__RequestVerificationToken");
+    }
+
+    private sealed class AnonymousAuthStateProvider : AuthenticationStateProvider
+    {
+        public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
+            Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity())));
+    }
+
+    private sealed class NoOpAuthHandler : IAuthenticationHandler
+    {
+        public Task InitializeAsync(AuthenticationScheme scheme, HttpContext context) => Task.CompletedTask;
+        public Task<AuthenticateResult> AuthenticateAsync() => Task.FromResult(AuthenticateResult.NoResult());
+        public Task ChallengeAsync(AuthenticationProperties? properties) => Task.CompletedTask;
+        public Task ForbidAsync(AuthenticationProperties? properties) => Task.CompletedTask;
+    }
+
+    private sealed class FakeSignInManager(
+        UserManager<User> userManager,
+        AuthenticationScheme[] schemes,
+        ExternalLoginInfo? externalInfo,
+        SignInResult externalSignInResult)
+        : SignInManager<User>(
+            userManager,
+            new HttpContextAccessor { HttpContext = new DefaultHttpContext() },
+            Fake<IUserClaimsPrincipalFactory<User>>.Create((_, _) => throw new NotSupportedException()),
+            Microsoft.Extensions.Options.Options.Create(new IdentityOptions()),
+            NullLogger<SignInManager<User>>.Instance,
+            Fake<IAuthenticationSchemeProvider>.Create((_, _) => throw new NotSupportedException()),
+            Fake<IUserConfirmation<User>>.Create((_, _) => throw new NotSupportedException()))
+    {
+        public override Task<IEnumerable<AuthenticationScheme>> GetExternalAuthenticationSchemesAsync() =>
+            Task.FromResult<IEnumerable<AuthenticationScheme>>(schemes);
+
+        public override Task<ExternalLoginInfo?> GetExternalLoginInfoAsync(string? expectedXsrf = null) =>
+            Task.FromResult(externalInfo);
+
+        public override Task<SignInResult> ExternalLoginSignInAsync(string loginProvider, string providerKey,
+            bool isPersistent, bool bypassTwoFactor) =>
+            Task.FromResult(externalSignInResult);
     }
 }

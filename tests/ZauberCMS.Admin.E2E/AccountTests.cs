@@ -386,7 +386,18 @@ public class AccountTests(AdminSite site)
         await Assertions.Expect(page.Locator("#password")).ToHaveValueAsync("");
         await Assertions.Expect(page.Locator("#confirm-password")).ToHaveValueAsync("");
 
-        // 4. Register: refused post (short password / invalid email) while registration is open
+        // 3b. ZA-1484: ResetPassword OnValidSubmit invalid-token refusal clears both passwords
+        await page.Locator("#password").FillAsync(sentinel);
+        await page.Locator("#confirm-password").FillAsync(sentinel);
+        var resetInvalidTokenTask = page.WaitForResponseAsync(r =>
+            r.Request.Method == "POST" && new Uri(r.Url).AbsolutePath.Equals("/Account/ResetPassword", StringComparison.OrdinalIgnoreCase));
+        await page.Locator("button[type=submit]").ClickAsync();
+        var resetInvalidTokenHtml = await (await resetInvalidTokenTask).TextAsync();
+        Assert.DoesNotContain(sentinel, resetInvalidTokenHtml, StringComparison.Ordinal);
+        await Assertions.Expect(page.Locator("#password")).ToHaveValueAsync("");
+        await Assertions.Expect(page.Locator("#confirm-password")).ToHaveValueAsync("");
+
+        // 4. Register: OnInvalidSubmit (bad email), OnValidSubmit FormProtection (TooFast), and OnValidSubmit Identity password refusal
         await WithRegistrationOpenAsync(async () =>
         {
             await page.GotoAsync("/Account/Register");
@@ -398,6 +409,30 @@ public class AccountTests(AdminSite site)
             await page.Locator("button[type=submit]").ClickAsync();
             var regHtml = await (await regResponseTask).TextAsync();
             Assert.DoesNotContain(sentinel, regHtml, StringComparison.Ordinal);
+            await Assertions.Expect(page.Locator("#password")).ToHaveValueAsync("");
+
+            // 4b. ZA-1484: Register OnValidSubmit refused by FormProtection (TooFast)
+            await page.Locator("#email").FillAsync("p8btester@example.test");
+            await page.Locator("#password").FillAsync(sentinel);
+            var regFastTask = page.WaitForResponseAsync(r =>
+                r.Request.Method == "POST" && new Uri(r.Url).AbsolutePath.Equals("/Account/Register", StringComparison.OrdinalIgnoreCase));
+            await page.Locator("button[type=submit]").ClickAsync();
+            var regFastHtml = await (await regFastTask).TextAsync();
+            Assert.DoesNotContain(sentinel, regFastHtml, StringComparison.Ordinal);
+            await Assertions.Expect(page.Locator("#password")).ToHaveValueAsync("");
+
+            // 4c. ZA-1484: Register OnValidSubmit refused by ASP.NET Identity password policy (passes DataAnnotations >= 8 chars,
+            // fails digit/uppercase after the FormProtection minimum fill window passes on the preserved token)
+            const string weakSentinel = "weakonlysentinelpw";
+            await page.WaitForTimeoutAsync(3200);
+            await page.Locator("#email").FillAsync("p8btester@example.test");
+            await page.Locator("#password").FillAsync(weakSentinel);
+            var regPolicyTask = page.WaitForResponseAsync(r =>
+                r.Request.Method == "POST" && new Uri(r.Url).AbsolutePath.Equals("/Account/Register", StringComparison.OrdinalIgnoreCase));
+            await page.Locator("button[type=submit]").ClickAsync();
+            var regPolicyHtml = await (await regPolicyTask).TextAsync();
+            await Assertions.Expect(page.Locator(".zauber-alert-error").First).ToBeVisibleAsync();
+            Assert.DoesNotContain(weakSentinel, regPolicyHtml, StringComparison.Ordinal);
             await Assertions.Expect(page.Locator("#password")).ToHaveValueAsync("");
         });
     }

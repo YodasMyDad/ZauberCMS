@@ -59,6 +59,21 @@ public class InstallerTests(AdminSite site)
         await Assertions.Expect(okNotice).ToBeVisibleAsync();
         await Assertions.Expect(okNotice).ToHaveAttributeAsync("role", "status");
 
+        // ZA-1484: in-box Show/Hide password toggle on Database step (#db-password, SQL Server / PostgreSQL)
+        await page.Locator("label.choice", new() { Has = page.Locator("#db-sqlserver") }).ClickAsync();
+        var dbPwInput = page.Locator("#db-password");
+        var dbPwToggle = page.Locator("button.pw-toggle[data-reveal=\"db-password\"]");
+        await Assertions.Expect(dbPwToggle).ToBeVisibleAsync();
+        await Assertions.Expect(dbPwToggle).ToHaveAttributeAsync("aria-label", "Show password");
+        await Assertions.Expect(dbPwToggle).ToHaveAttributeAsync("aria-controls", "db-password");
+        await dbPwInput.FillAsync("DbPass1!");
+        await dbPwToggle.ClickAsync();
+        await Assertions.Expect(dbPwInput).ToHaveAttributeAsync("type", "text");
+        await Assertions.Expect(dbPwToggle).ToHaveAttributeAsync("aria-label", "Hide password");
+        await dbPwToggle.ClickAsync();
+        await Assertions.Expect(dbPwInput).ToHaveAttributeAsync("type", "password");
+        await Assertions.Expect(dbPwToggle).ToHaveAttributeAsync("aria-label", "Show password");
+
         // Failed connection test uses role="alert" (j05-c)
         await page.Locator("label.choice", new() { Has = page.Locator("#db-postgresql") }).ClickAsync();
         await page.Locator("#db-string").CheckAsync();
@@ -123,10 +138,45 @@ public class InstallerTests(AdminSite site)
         await Assertions.Expect(review.Locator("[data-review=\"siteName\"]")).ToHaveTextAsync("Fenwick Hale Architects");
         await Assertions.Expect(review.Locator("[data-review=\"allowRegistration\"]")).ToHaveTextAsync("No registration");
 
-        // Install ZauberCMS: completes install, signs administrator in, redirects to /admin
+        // Install ZauberCMS: capture the submit-time busy state ("Installing…", aria-busy="true", no disabled)
+        // in sessionStorage right after InstallerAssets.Script's submit handler runs, then assert after redirect (ZA-1484)
+        await page.EvaluateAsync("""
+            () => {
+                document.querySelector('form[data-installer]').addEventListener('submit', () => {
+                    const btn = document.querySelector('section[data-pane="review"] button[type="submit"]');
+                    const busy = btn.querySelector('.btn-face-busy');
+                    sessionStorage.setItem('__zauberBusyCheck', JSON.stringify({
+                        ariaBusy: btn.getAttribute('aria-busy'),
+                        ariaDisabled: btn.getAttribute('aria-disabled'),
+                        hasDisabled: btn.hasAttribute('disabled'),
+                        busyAriaHidden: busy ? busy.getAttribute('aria-hidden') : null,
+                        busyText: busy ? busy.textContent.trim() : '',
+                        busyVisible: busy
+                            ? getComputedStyle(busy).visibility !== 'hidden'
+                              && getComputedStyle(busy).display !== 'none'
+                              && getComputedStyle(busy).opacity !== '0'
+                            : false
+                    }));
+                });
+            }
+            """);
+
         await review.Locator("button[type=\"submit\"]").ClickAsync();
         await AdminPage.WaitForUrlAsync(page, url => new Uri(url).AbsolutePath.StartsWith("/admin", StringComparison.Ordinal));
         Assert.Empty(scriptErrors);
+
+        var busyJson = await page.EvaluateAsync<string?>("() => sessionStorage.getItem('__zauberBusyCheck')");
+        Assert.False(string.IsNullOrEmpty(busyJson), "Expected submit handler to record busy button state.");
+        using (var doc = JsonDocument.Parse(busyJson))
+        {
+            var busyState = doc.RootElement;
+            Assert.Equal("true", busyState.GetProperty("ariaBusy").GetString());
+            Assert.Equal("true", busyState.GetProperty("ariaDisabled").GetString());
+            Assert.False(busyState.GetProperty("hasDisabled").GetBoolean());
+            Assert.Null(busyState.GetProperty("busyAriaHidden").GetString());
+            Assert.True(busyState.GetProperty("busyVisible").GetBoolean());
+            Assert.Contains("Installing…", busyState.GetProperty("busyText").GetString());
+        }
 
         // Installer is permanently closed now
         var afterInstall = await page.GotoAsync("/install", new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
@@ -185,6 +235,116 @@ public class InstallerTests(AdminSite site)
         await adminPane.Locator("button[data-go=\"next\"]").ClickAsync();
         await Assertions.Expect(sitePane).ToBeVisibleAsync();
         await Assertions.Expect(adminPane).ToBeHiddenAsync();
+    }
+
+    // ZA-1483 + ZA-1484: custom Identity password rules (RequireNonAlphanumeric + RequiredUniqueChars) are disclosed
+    // under the Password label and enforced client-side in Chromium before Continue advances.
+    [Fact]
+    public async Task ZA1400_custom_password_rules_symbol_and_unique_chars_validate_in_browser()
+    {
+        await using var app = await ScratchInstallerSite.StartAsync(
+            configuredDb: true,
+            extraSettings: new Dictionary<string, string?>
+            {
+                ["Zauber:Identity:PasswordRequireNonAlphanumeric"] = "true",
+                ["Zauber:Identity:PasswordRequiredUniqueChars"] = "6"
+            });
+        await using var context = await NewContextAsync(app.BaseUrl, 1440, 900);
+        var page = await context.NewPageAsync();
+
+        await page.GotoAsync("/install", new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle });
+        var adminPane = page.Locator("section[data-pane=\"admin\"]");
+        var sitePane = page.Locator("section[data-pane=\"site\"]");
+        var pwInput = page.Locator("#admin-password");
+        var pwError = page.Locator("#admin-password-error");
+        var pwRules = page.Locator("#admin-password-rules");
+
+        // Visible rules hint discloses both custom rules (ZA-1483)
+        await Assertions.Expect(pwRules).ToContainTextAsync("At least one symbol.");
+        await Assertions.Expect(pwRules).ToContainTextAsync("At least 6 different characters.");
+
+        await page.Locator("#admin-name").FillAsync("Ada Admin");
+        await page.Locator("#admin-email").FillAsync("ada@example.test");
+
+        // Missing symbol -> Continue blocked
+        await pwInput.FillAsync("Abcd1234");
+        await adminPane.Locator("button[data-go=\"next\"]").ClickAsync();
+        await Assertions.Expect(adminPane).ToBeVisibleAsync();
+        await Assertions.Expect(sitePane).ToBeHiddenAsync();
+        await Assertions.Expect(pwError).ToBeVisibleAsync();
+        await Assertions.Expect(pwError).ToContainTextAsync("non alphanumeric");
+
+        // Has symbol, digit, upper, lower, length 8, but only 4 unique chars -> Continue blocked on unique chars
+        await pwInput.FillAsync("Aa1!Aa1!");
+        await adminPane.Locator("button[data-go=\"next\"]").ClickAsync();
+        await Assertions.Expect(adminPane).ToBeVisibleAsync();
+        await Assertions.Expect(sitePane).ToBeHiddenAsync();
+        await Assertions.Expect(pwError).ToBeVisibleAsync();
+        await Assertions.Expect(pwError).ToContainTextAsync("at least 6 different characters");
+
+        // Meets every rule -> inline error clears live and Continue advances
+        await pwInput.FillAsync("Abcd1234!");
+        await Assertions.Expect(pwError).ToBeHiddenAsync();
+        await adminPane.Locator("button[data-go=\"next\"]").ClickAsync();
+        await Assertions.Expect(sitePane).ToBeVisibleAsync();
+    }
+
+    // ZA-1484: with JavaScript disabled, :has() provider switching works on Database step, no dead password toggles
+    // are shown, all setup panes render on one page, and submitting the form completes the installation.
+    [Fact]
+    public async Task No_javascript_fallback_switches_providers_and_completes_setup()
+    {
+        // 1. Database step without JS: provider radios toggle fields via CSS :has(), password toggle stays hidden
+        await using (var unconfigured = await ScratchInstallerSite.StartAsync(configuredDb: false))
+        {
+            await using var noJsCtx = await site.Browser.NewContextAsync(new BrowserNewContextOptions
+            {
+                BaseURL = unconfigured.BaseUrl,
+                JavaScriptEnabled = false,
+                ViewportSize = new ViewportSize { Width = 1440, Height = 900 }
+            });
+            var page = await noJsCtx.NewPageAsync();
+            await page.GotoAsync("/install", new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+
+            await Assertions.Expect(page.Locator("#db-file")).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("#db-server")).ToBeHiddenAsync();
+            await Assertions.Expect(page.Locator("button.pw-toggle[data-reveal=\"db-password\"]")).ToBeHiddenAsync();
+
+            await page.Locator("label.choice", new() { Has = page.Locator("#db-sqlserver") }).ClickAsync();
+            await Assertions.Expect(page.Locator("#db-server")).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("#db-file")).ToBeHiddenAsync();
+            await Assertions.Expect(page.Locator("button.pw-toggle[data-reveal=\"db-password\"]")).ToBeHiddenAsync();
+
+            await page.Locator("label.choice", new() { Has = page.Locator("#db-sqlite") }).ClickAsync();
+            await Assertions.Expect(page.Locator("#db-file")).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("#db-server")).ToBeHiddenAsync();
+        }
+
+        // 2. Setup step without JS: all panes visible on one page, no dead toggle, single submission completes install
+        await using (var setupApp = await ScratchInstallerSite.StartAsync(configuredDb: true))
+        {
+            await using var noJsCtx = await site.Browser.NewContextAsync(new BrowserNewContextOptions
+            {
+                BaseURL = setupApp.BaseUrl,
+                JavaScriptEnabled = false,
+                ViewportSize = new ViewportSize { Width = 1440, Height = 900 }
+            });
+            var page = await noJsCtx.NewPageAsync();
+            await page.GotoAsync("/install", new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+
+            await Assertions.Expect(page.Locator("section[data-pane=\"admin\"]")).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("section[data-pane=\"site\"]")).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("section[data-pane=\"starter\"]")).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("section[data-pane=\"review\"]")).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("button.pw-toggle[data-reveal=\"admin-password\"]")).ToBeHiddenAsync();
+
+            await page.Locator("#admin-name").FillAsync("NoJs Admin");
+            await page.Locator("#admin-email").FillAsync("nojs@example.test");
+            await page.Locator("#admin-password").FillAsync("StrongPass1");
+            await page.Locator("#site-name").FillAsync("No Script Site");
+            await page.Locator("section[data-pane=\"review\"] button[type=\"submit\"]").ClickAsync();
+            await AdminPage.WaitForUrlAsync(page, url => new Uri(url).AbsolutePath.StartsWith("/admin", StringComparison.Ordinal));
+        }
     }
 
     [Fact]
@@ -578,7 +738,8 @@ public class InstallerTests(AdminSite site)
             bool forceManualConfig = false,
             bool includeSampleStarterKit = false,
             bool includeFailingStarterKit = false,
-            bool unusableDb = false)
+            bool unusableDb = false,
+            Dictionary<string, string?>? extraSettings = null)
         {
             var root = Path.Combine(Path.GetTempPath(), "zauber-installer-e2e", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(Path.Combine(root, "wwwroot"));
@@ -619,6 +780,11 @@ public class InstallerTests(AdminSite site)
                 ["Serilog:MinimumLevel:Default"] = "Fatal"
             });
             builder.Configuration.AddJsonFile(Path.Combine(root, "appsettings.json"), optional: false, reloadOnChange: true);
+
+            if (extraSettings != null)
+            {
+                builder.Configuration.AddInMemoryCollection(extraSettings);
+            }
 
             if (forceManualConfig)
             {
