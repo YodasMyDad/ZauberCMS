@@ -17,7 +17,8 @@ before editing.
 
 ## Where things stand (2 Dec 2026)
 
-- **P0, PB, P1 and P2 are signed off** (Lee, 1 Dec, L-11). **P3 is built and waits for Lee's sign-off** (OL-4): every
+- **P0, PB, P1, P2 and P3 are signed off** (Lee: P0–P2 on 1 Dec, L-11; P3 on 2 Dec, L-12, RV-267 kept). **P4, P5, P6 and P7
+  are in progress**, in parallel worktree lanes (L-12). P3 in short: every
   task R3.1–R3.22 is *Done* (R3.14 and R3.15 are not in this programme), built in parallel lanes P3a–P3x and merged onto
   `rework-2026` (`83eb459b`). A fresh four-part review of the whole phase (Core; the workspace and preview; the editors,
   trees and bin; CSS, JS, text and docs) found ZA-960…ZA-991, ZA-987 and ZA-988, all fixed. The after-P3 set is
@@ -25,9 +26,8 @@ before editing.
   160 pairs with the mock-ups are in `pairs-p3` (README verdicts); the 14 defects they found (ZA-1005…ZA-1018) are fixed
   and re-shot in `pairs-p3/fixed`. Axe finds nothing; the keyboard walk finds no stop without a focus indicator. The full
   run on `83eb459b` (SQLite, PostgreSQL and SQL Server): 4152 tests, 4117 passed, 35 skipped, 0 failed. Open findings:
-  ZA-472 and ZA-713 only (later phases). One deliberate difference from Umbraco for Lee to confirm: RV-267 (the preview
-  does not ask the page's member roles). After the sign-off: P4 (its R3 dependencies are done), P5, P6 and P7, in parallel
-  where their folders allow (all their mock-ups are approved).
+  ZA-472 and ZA-713 only (later phases). The one deliberate difference from Umbraco, RV-267 (the preview does not ask
+  the page's member roles), was put to Lee with the sign-off and kept. P8 starts when P6 and P7 are done and signed off.
 - **The build has started** (OL-1, settled by L-8). P0, PB, P1 and P2 were built back to back or in parallel, and Lee
   signed them off together at the end (L-9, L-11). **P0 is done:** the E2E harness, the "before" set and the guard baseline.
   **PB is done**, RB.8 (which R5.1 needs) too since 1 Dec (P3d). **P1 is done:** the theme, the copy pass, every admin folder on the
@@ -516,6 +516,7 @@ disagree, this wins.
 | L-9 | **Build P0, PB, P1 and P2 now**, back to back or in parallel, with Lee's sign-off at the end of P2 for all four. This varies OL-4 (sign-off per phase, before the next phase starts) for these phases | Lee, 1 Dec | P0, PB, P1, P2, OL-4, Definition of done |
 | L-10 | **Bugs go into the findings list** (`.audit/report.md`, `ZA-…`) and are fixed along the way, in the current phase, each with a regression test; a fixed finding moves to `.audit/history.md` with its commit and test | Lee, 1 Dec | all |
 | L-11 | **P0, PB, P1 and P2 signed off** after Lee walked the built admin on a scratch copy of the sample site, with the after-P2 pairs and the full run on `3c7fedd2` (3426 tests, 0 failed): "I'm happy with everything, continue". P3 starts, its independent parts in parallel worktrees | Lee, 1 Dec | P0, PB, P1, P2, P3, L-9 |
+| L-12 | **P3 signed off** (2 Dec), after the after-P3 pairs, the fixed re-shots and the full run on `83eb459b` (4152 tests, 0 failed) were put to Lee with RV-267 (the preview does not ask the page's member roles, unlike Umbraco) as the one call to confirm: "ok continue". RV-267 stays as built. P4, P5, P6 and P7 start, in parallel worktree lanes; Lee signs each off (OL-4), P8 after P6 and P7 | Lee, 2 Dec | P3, P4–P7, RV-267, OL-4 |
 | B1 / SB12 | Block copy/paste: deferred; no Copy, Clipboard or Paste until approved | Lee, 30 Nov 16:43 | R4.9 |
 | B2 / SB13 | Block settings: yes; each block's settings a separate Content row, saved, versioned, copied and deleted with the tree | Lee, 30 Nov 16:43 | R4.10a–e |
 | B3 | Picker groups and cover images per block type: yes. (Panel size per block type was also yes, then dropped by L-6) | Lee, 30 Nov 16:43; 1 Dec | R4.3 |
