@@ -7569,6 +7569,11 @@ workspace". Decisions RV-310 and on, findings ZA-1060 and on (`.audit/history.md
     `structure_tabSortOrderHelp`, `structure_tabSortOrderHelpFirst`, `structure_moveToTabTitle`,
     `structure_moveToTabLede`, `structure_currentTab`, `structure_tabs`; `Shared.resx` `shared_cannotBeUndone`.
     Changed: `structure_tabSortOrder` "Tab sort order" is "Sort order". Removed: `structure_selectNewTab`.
+  - A type save refused for an alias names it: `content_contentTypeAliasExists` is now "Another type already has the
+    alias '{0}'. Give this one another name, or unlock the alias and change it." (it gained `{0}`, the alias; a site's
+    translation of it should add it), and a clash between the type's own property and a composition's is the new
+    Core key `content_propertyAliasUsedByComposition` ("'{0}' already has a property with the alias '{1}'…"), where it
+    was `content_propertyAliasUsedByTwoTypes` (R5.19).
   - No public type, schema or setting changed.
 
 ## Open questions for the owner

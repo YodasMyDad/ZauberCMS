@@ -152,8 +152,8 @@ public partial class ContentService
             var containsAlias = await dbContext.ContentTypes.AnyAsync(x => x.Alias == parameters.ContentType.Alias, cancellationToken);
             if (containsAlias)
             {
-                handlerResult.AddMessage(text["content_contentTypeAliasExists"], ResultMessageType.Error,
-                    nameof(ContentType.Alias));
+                handlerResult.AddMessage(text["content_contentTypeAliasExists", parameters.ContentType.Alias ?? string.Empty],
+                    ResultMessageType.Error, nameof(ContentType.Alias));
                 return handlerResult;
             }
 
@@ -177,8 +177,8 @@ public partial class ContentService
             if (aliasChanged && await dbContext.ContentTypes.AnyAsync(
                     x => x.Id != contentType.Id && x.Alias == parameters.ContentType.Alias, cancellationToken))
             {
-                handlerResult.AddMessage(text["content_contentTypeAliasExists"], ResultMessageType.Error,
-                    nameof(ContentType.Alias));
+                handlerResult.AddMessage(text["content_contentTypeAliasExists", parameters.ContentType.Alias ?? string.Empty],
+                    ResultMessageType.Error, nameof(ContentType.Alias));
                 return handlerResult;
             }
 
@@ -526,10 +526,21 @@ public partial class ContentService
                         : ReferenceEquals(first, contentType)
                             ? ValidationFields.PropertyName(firstPropertyId)
                             : nameof(ContentType.CompositionIds);
-                    return ReferenceEquals(first, source)
-                        ? (text["content_propertyAliasUsedTwice", source.Name ?? string.Empty, alias], field)
-                        : (text["content_propertyAliasUsedByTwoTypes", alias, first.Name ?? string.Empty,
-                            source.Name ?? string.Empty, type.Name ?? string.Empty], field);
+                    if (ReferenceEquals(first, source))
+                    {
+                        return (text["content_propertyAliasUsedTwice", source.Name ?? string.Empty, alias], field);
+                    }
+
+                    // One side is the type being saved: the message names the other, the composition (or, saving a
+                    // composition, the type that has the alias), under the saved type's property (R5.19, t35-b)
+                    if (ReferenceEquals(first, contentType) || ReferenceEquals(source, contentType))
+                    {
+                        var other = ReferenceEquals(first, contentType) ? source : first;
+                        return (text["content_propertyAliasUsedByComposition", other.Name ?? string.Empty, alias], field);
+                    }
+
+                    return (text["content_propertyAliasUsedByTwoTypes", alias, first.Name ?? string.Empty,
+                        source.Name ?? string.Empty, type.Name ?? string.Empty], field);
                 }
             }
         }

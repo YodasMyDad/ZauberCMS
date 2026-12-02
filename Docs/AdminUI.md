@@ -554,6 +554,14 @@ composition's tab), which deletes its own properties with it after the counted c
 property rows in a card ("Add tab", "Save"); Change tab opens "Move to another tab" (every tab the type shows, its own
 listed but not chosen; Move).
 
+**The type page's validation (R5.19; mock-ups `types/t35-a`, `t35-b`, `t35-d`).** A refused save shows the form's summary
+("N fields need correcting before this can be saved."), the message under the field it is about (a property's name,
+the type's name for its alias), the tab with the field shown and every tab counting its fields in error, and the focus
+on the first. The service names the alias: two of the type's own properties (`content_propertyAliasUsedTwice`), its own
+against a composition's (`content_propertyAliasUsedByComposition`, under its own), two compositions' (on the type,
+under Compositions; on the composition's own page, under its property), another type's alias
+(`content_contentTypeAliasExists`, under the name).
+
 **A tab shared with a composition (Roadmap D275, D300, D350).** A content type's tab and a composition's tab of the same
 name are one tab on the content type page and the content page, and both order its properties the same way
 (`Admin/Shared/TabPropertyOrder`, internal): by sort order; at an equal one the type's own first, then the

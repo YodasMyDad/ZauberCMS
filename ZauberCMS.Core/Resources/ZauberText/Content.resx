@@ -62,7 +62,8 @@
     <value>Content is null</value>
   </data>
   <data name="content_contentTypeAliasExists" xml:space="preserve">
-    <value>The content type alias already exists: change the content type name</value>
+    <value>Another type already has the alias '{0}'. Give this one another name, or unlock the alias and change it.</value>
+    <comment>A type save refused: its alias is another type's (R5.19, types/t35-d). {0} = the alias</comment>
   </data>
   <data name="content_contentTypeHasChildren" xml:space="preserve">
     <value>Unable to delete, because this ContentType has children</value>
@@ -331,5 +332,9 @@
   <data name="content_placeRefusedParentInBin" xml:space="preserve">
     <value>{0} can't go under {1}, because {1} is in the recycle bin: restore it first</value>
     <comment>A move, copy, restore to another place or new page under a page that is in the recycle bin (ZA-921): refused, nothing is saved (the page would be live under one that is not, in neither tree). The admin never offers it (its pickers list live pages), so a plugin's or a site's code meets it. {0} = the page's name; {1} = the name of the binned page it was to go under</comment>
+  </data>
+  <data name="content_propertyAliasUsedByComposition" xml:space="preserve">
+    <value>'{0}' already has a property with the alias '{1}'. Give this property another alias.</value>
+    <comment>A type save refused: one of its own properties has the alias of a property of a composition it uses, or, saving a composition, of a property the type using it has (R5.19, types/t35-b). {0} = the composition or type that has it; {1} = the alias</comment>
   </data>
 </root>
