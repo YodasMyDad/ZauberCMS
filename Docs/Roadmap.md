@@ -7760,8 +7760,8 @@ Decisions RV-330–RV-338 (`Docs/ui-ux/ROADMAP.md`); how it works: [AdminUI.md](
     changes) and no longer shows for content.
   - **Create**: Create folder, Upload media and Create media open side panels from the section header, a folder's "…"
     and "+" and a folder's Create folder ▾, where some went to pages. `/admin/media/createmedia[/{parent}]` (`Urls`)
-    opens the upload panel over the folder's page or the Media start; `/admin/media/createfolder[/{parent}]` is the
-    item page as before until R6.3. `CreateMediaButtons` takes the side panels from its cascading `IModalService` and
+    opens the upload panel over the folder's page or the Media start; `/admin/media/createfolder[/{parent}]` opens
+    Create folder the same way since P6b (below). `CreateMediaButtons` takes the side panels from its cascading `IModalService` and
     shows Create folder ▾ at the top level too (with Create media…).
   - **Core**: `SaveMediaAsync` refuses a parent that is a file (`media_parentNotFolder`, "Media can only go into a
     folder"), for a new item and a move; an item stored under a file before keeps its place when it is saved there.
@@ -7852,6 +7852,43 @@ RV-410–RV-415 in `Docs/ui-ux/ROADMAP.md`, the findings in `.audit/history.md`,
     has the focus) Run takes the focus.
   - **New public member:** `AdminStateButton.FocusAsync()` gives the button the keyboard focus (additive).
   - No text key added or removed, no schema or setting changed.
+### UI redesign P6b — the media item workspace and the old Create folder addresses (R6.3, R6.4's routes, ZA-1166, `Docs/ui-ux/ROADMAP.md`)
+
+The media item as `media/g05-a`…`g05-g`, `k07-a` and `k07-b`: the content workspace's surface (band, one card, Info,
+footer), with Referenced by, read-only in the recycle bin. Decisions RV-380–RV-385 (`Docs/ui-ux/ROADMAP.md`); how it
+works: [AdminUI.md](AdminUI.md) "Media".
+
+- **Release notes (D18):**
+  - **The media item page** (`/admin/media/updatemedia/{id}`) is the workspace: the name in the header band, the views
+    Details | Info, the item's Actions (no Create: nothing is made under a file), one Details card (the file with
+    Remove image or Remove file, the focal point, Alt text, Requires authentication), Info (the file's link, Referenced
+    by, General) and the footer's Save (Ctrl S). An item in the recycle bin shows its values as text, its focal point
+    read-only, the notice with Restore and no footer. A folder's item page (where its Edit goes, to rename it) has Info
+    only. Created and Last updated are dates ("2 Dec 2026, 08:49"), the size is formatted, Dimensions only when the
+    file has them (an SVG has none).
+  - **Breaking (`UpdateMediaForm`, public):** it edits a stored item only. Its create form, `ParentId` and the
+    header's Create buttons are gone; it no longer opens in a side panel (Create folder is `CreateMediaFolderPanel`).
+    `MediaId` and `ValueChanged` stay. `UpdateMedia.ParentId` is gone with it.
+  - **The old Create folder addresses** `/admin/media/createfolder[/{parent}]` (`Urls.AdminCreateMediaFolder`) open the
+    Create folder panel over the folder's page or the Media start (`?panel=createfolder`), as `/createmedia` opens the
+    upload panel; they were the item page's create form.
+  - **Core:** `IMediaService.GetMediaUsageAsync` names the page for a use inside a block (following the block's
+    `RelatedContentId` to the page, however deep), once per page, with the page's name and bin state (ZA-1166: it
+    named the block, its stored label, and linked to it, in Referenced by and in the bin's delete and Empty recycle bin
+    confirms); a block whose chain reaches no page is named as itself, as before. `MediaUsage`'s shape is unchanged.
+  - New parameters (additive): `ImageCropperProperty.FileName` (the name over the image; unset, the media item's name
+    as before) and `ImageCropperProperty.FileActions` (with `FixedImage`, the buttons after the name: the media item's
+    Remove image).
+  - New public types: `ZauberCMS.Components.Admin.MediaSection.MediaInfoView` (a media item's Info view) and
+    `ZauberCMS.Components.Admin.MediaSection.CreateMediaFolder` (the old Create folder addresses).
+  - New text keys: Components `media_image`, `media_file`, `media_removeFile`, `media_dropFileHere`,
+    `media_dimensions`, `media_referencedBy`, `media_referencedByHelp`, `media_referencedByNone`,
+    `media_referencedByFirst`, `media_usagePage`, `media_usageMember`.
+  - Changed text: Components `media_altTag` ("Alt text"), `media_altTagDescription`,
+    `media_requiresAuthenticationDescription`, `media_focalPointDescription`, `media_deleteImage` ("Remove image");
+    Core `media_urlRequired` ("Choose a file for this item.").
+  - Removed text keys (no longer used): Components `media_fileUrl`, `media_width`, `media_height`, `media_focalPoint`.
+  - No schema or setting changed.
 
 ## Open questions for the owner
 

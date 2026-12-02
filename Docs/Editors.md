@@ -410,9 +410,10 @@ Umbraco's Media Picker 3 "local crops": a picked image can carry its own focal p
   `GetValue<List<Guid>>`, the usage search and the other pickers' readers take both; an Image Cropper's value (the
   property's editor was changed) reads as one pick. With "Focal point per item" off, a stored focal point of a pick is
   kept but not used (Umbraco's `ApplyConfiguration`; when the content type is loaded with the page).
-- **The media item's focal point** (D252): the media page of an image the crop step can cut has a "Focal point" row
-  with the cropper (`FixedImage`, no crops); it is stored in the item's `ExtendedData` (`FocalPoint`) and saved with
-  the page. Crops of the image follow it wherever it is used: a pick without its own, `media.GetCropUrl(width,
+- **The media item's focal point** (D252): the media page of an image the crop step can cut shows the cropper in its
+  Image row (`FixedImage`, no crops; its bar the file's name, `FileName`, and the page's Remove image, `FileActions`;
+  read-only in the recycle bin; R6.3); it is stored in the item's `ExtendedData` (`FocalPoint`) and saved with the
+  page. Crops of the image follow it wherever it is used: a pick without its own, `media.GetCropUrl(width,
   height)`, the Open Graph image.
 
 ## Content Picker (`ZauberCMS.ContentPicker`, UI redesign R3.17, R3.19)

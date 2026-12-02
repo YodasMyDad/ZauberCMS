@@ -906,10 +906,11 @@ Settings › SEO (guide §7.5 C16, §7.10 H07–H09; mock-ups `admin/p23-*`–`p
   localhost; it was a toast after Save), Name (required; its help names the file as it is typed, "/sitemap.xml") and
   Content types (required; page types only: no element types, compositions or folders, ZA-1183). Save waits for a
   website root and says why beside it ("Choose a website root first", guide §2.1).
-## Media (UI redesign P6: R6.1, R6.2, R6.4, R6.6)
+## Media (UI redesign P6: R6.1–R6.4, R6.6)
 
-The Media section's folder view, upload, panels and the media picker (guide §7.6, §7.8; mock-ups
-`screens-05-12/s07-*`, `s10-a`, `media/g06-*`, `g07-*`, `editors/e05-*`; RV-40, RV-41, RV-330–RV-338).
+The Media section's folder view, upload, panels, the media item and the media picker (guide §7.6, §7.8; mock-ups
+`screens-05-12/s07-*`, `s10-a`, `media/g05-*`, `g06-*`, `g07-*`, `k07-*`, `editors/e05-*`; RV-40, RV-41,
+RV-330–RV-338, RV-380–RV-385).
 
 - **A folder** (`Admin/MediaSection/Folder.razor`, `/admin/media/folder/{id}`) is the workspace band (Back to the
   folder above or the section's start, the folder's icon, its name as the h1 with "Media folder · Projects › Hackney"
@@ -955,8 +956,33 @@ The Media section's folder view, upload, panels and the media picker (guide §7.
   upload with Close only (Umbraco's media-type step is skipped: the type comes from the file, RV-40). All three are
   opened through `MediaPanels` (internal). The old `/admin/media/createmedia[/{parent}]` addresses open the upload
   panel over the folder's page or the Media start (`?panel=upload`, opened once the query has left the address, since
-  a navigation closes every panel); `/createfolder` is still the item page until R6.3 moves its routes (the pages
-  then take `?panel=createfolder`).
+  a navigation closes every panel); `/admin/media/createfolder[/{parent}]` opens Create folder the same way
+  (`CreateMediaFolder`, `?panel=createfolder`).
+- **A media item** (`Admin/MediaSection/UpdateMedia.razor` with `Dialogs/UpdateMediaForm.razor`,
+  `/admin/media/updatemedia/{id}`; R6.3, RV-40, RV-380–RV-385) is the content workspace's surface, as the type
+  workspace is: the band (Back to its folder, or the Media start at the top level, or the recycle bin for a binned
+  item, named by where it goes; the type's icon; the name in the borderless box, its h1 for screen readers; Details |
+  Info; the item's Actions, the tree's menus, no Create), the canvas, and the footer (Media, the folders above it, its
+  name as typed; Ctrl S and Save, the form's submit, so Enter in a box saves). **Details** is one card: the file's row
+  ("Image" or "File"): its file name (from its address) with Remove image or Remove file over the Image Cropper with
+  the item's own focal point (an image the crop step can cut, `MediaPickerItemCrops.CanCrop`; `FixedImage`, the bar's
+  Remove through `FileActions`, the name through `FileName`), an SVG's or other image's picture, or a file's tile (its
+  type's icon and name); after Remove, the single-file drop zone (the file input over the zone: click, drop or the
+  keyboard), and a file chosen there shows by name with its tile until Save (the input stays in the page, hidden, so
+  the file can be read); Save with no file is the service's refusal under the zone ("Choose a file for this item.")
+  with the summary and no toast. Then Alt text (an image) and Requires authentication. **Info** is `MediaInfoView`
+  (public): Links (the file's address, opened in a new tab, Copy link; none for a folder), Referenced by
+  (`GetMediaUsageAsync` for the item alone, pages then members by name, ten a page with the version history's pager,
+  "In the recycle bin" on a binned page, "The first 100 are shown." when there are more, one line when nothing
+  uses it; a name is a link only for a user who may open Content, or Users for a member; read when Info is first
+  shown) and General (Status first in the bin, Created and Last updated as dates, Type, Size formatted, Dimensions
+  only when the file has them, ID with Copy ID); it is given the item as stored, not the form's edits, and once shown
+  stays drawn (hidden) as Details does while Info shows, so a file chosen or a focal point moved stays. A use inside a
+  block names the page that holds the block (Core, ZA-1166). Remove image or Remove file moves the focus to the drop
+  zone's input. **A folder's item page** (its Edit, to rename it) has Info only and no views; its Back goes to the
+  folder's own page. **In the recycle bin** the name is read-only, the notice offers Restore (to a user who may open
+  Media), the values are text (`.zauber-ro`), the focal point is shown read-only and there is no footer. Not stored:
+  a toast and the Media start (ZA-524).
 - **Move** (`Dialogs/MoveMedia.razor`, from Move… on a "…" or the Actions) is titled "Move" with the item under it:
   choose, then press Move (RV-29). "The top level" first (`aria-pressed`), then the media tree, where the item, what is
   below it and every file are greyed out (`MediaTree.Selectable`: `aria-disabled`, ", can't be chosen", a click
@@ -1265,7 +1291,8 @@ bin", and Restore when the page passes `Restore`, which it does for a user who m
 `IBackOfficeAccessService.CanOpenSectionAsync`), its fields in `ReadOnlyFields` (`Shared`, public), no Save and no
 Create; its Actions are the bin's (Restore, Delete). A content page in the bin (`p08-a`, RV-247) has Back to the bin's
 page ("Back to Recycle bin"), no status badge, its name and values read-only (each editor's read-only state) and no
-footer. Restore takes it out with what went to the bin with it (an item
+footer; so does a media item in the bin (`k07-a`, R6.3: its values as text, its focal point read-only). Restore
+takes it out with what went to the bin with it (an item
 whose page or folder is still in the bin, or gone, asks where to put it, D470: "Recycle bins" above) and the page is
 editable again. A list-view page in
 the bin opens in the editor, and a folder page for a binned folder opens the folder's item page. An id not stored
