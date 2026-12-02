@@ -1,0 +1,27 @@
+/* The note in its panel (editors/e14-b, the mock-ups' .zeb-notetext): the sanitised HTML at reading width */
+.zauber-note-text {
+    max-width: 68ch;
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+    color: var(--zauber-color-text);
+}
+
+.zauber-note-text ::deep p,
+.zauber-note-text ::deep ul,
+.zauber-note-text ::deep ol {
+    margin: 0 0 var(--zauber-space-3);
+}
+
+.zauber-note-text ::deep ul,
+.zauber-note-text ::deep ol {
+    padding-inline-start: var(--zauber-space-6);
+}
+
+.zauber-note-text ::deep > :last-child {
+    margin-bottom: 0;
+}
+
+.zauber-note-text ::deep a {
+    color: var(--zauber-color-accent-text);
+    text-decoration: underline;
+    text-underline-offset: var(--zauber-focus-offset);
+}

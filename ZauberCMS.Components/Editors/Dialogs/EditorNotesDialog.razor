@@ -1,10 +1,28 @@
-﻿@inject ZauberCMS.Core.Shared.Services.IHtmlSanitizerService Sanitizer
+@inject ZauberCMS.Core.Shared.Services.IHtmlSanitizerService Sanitizer
 @using ZauberCMS.Components.Editors.Models
 
-<div>
-    @((MarkupString)Sanitizer.Sanitize(Model.Note))
-</div>
+@* E14 note panel (UI redesign R3.17, editors/e14-b): the note's HTML through the sanitiser at reading width, in one
+   card; Close only, there is nothing to save. Titled by the note's title, its icon in the panel's tile
+   (EditorNotesProperty.OpenNotes). *@
+<AdminBox>
+    <div class="zauber-note-text">@((MarkupString)Sanitizer.Sanitize(Model.Note))</div>
+</AdminBox>
+@* Close, a secondary button (guide §6.1) *@
+<AdminFooterActions>
+    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_close"]" Click="@CloseAsync"/>
+</AdminFooterActions>
 
 @code {
     [Parameter] public EditorNotesSettingsModel Model { get; set; } = new();
+
+    [CascadingParameter] private BlazoredModalInstance? BlazoredModal { get; set; }
+
+    // As the panel's own close button
+    private async Task CloseAsync()
+    {
+        if (BlazoredModal != null)
+        {
+            await BlazoredModal.RequestCloseAsync();
+        }
+    }
 }

@@ -1,11 +1,92 @@
-/* A note: the settings' colour when they give one (the custom property set on it), else the theme's accent tint */
-.zauber-note {
-    padding: var(--zauber-space-2);
-    border-radius: var(--zauber-radius-sm);
-    background-color: var(--zc-editor-note-colour, var(--rz-primary-lighter));
+/* E14 (editors/e14-a, the mock-ups' .zeb-notebox / .zeb-notebtn): a note on its tone's tint in the text colour made
+   for it, the accent tint by default. The colour setting picks the tone (EditorNoteTones), never a colour of its own,
+   so every pair is one the theme has measured in light and dark (guide §4.1, contrast.md) */
+.zauber-note-info {
+    background: var(--zauber-color-accent-tint);
+    color: var(--zauber-color-on-accent-tint);
 }
 
-/* The title sits level with the icon beside it: no heading margin */
+.zauber-note-danger {
+    background: var(--zauber-color-danger-tint);
+    color: var(--zauber-color-on-danger-tint);
+}
+
+.zauber-note-warning {
+    background: var(--zauber-color-warning-tint);
+    color: var(--zauber-color-on-warning-tint);
+}
+
+.zauber-note-positive {
+    background: var(--zauber-color-positive-tint);
+    color: var(--zauber-color-on-positive-tint);
+}
+
+/* The note inline: its title and icon, then its text */
+.zauber-note {
+    padding: var(--zauber-space-3) var(--zauber-space-4);
+    border-radius: var(--zauber-radius-md);
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+}
+
 .zauber-note ::deep .zauber-note-title {
-    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--zauber-space-2);
+    margin: 0 0 var(--zauber-space-icon-gap);
+    font: var(--zauber-type-heading) var(--zauber-font-sans);
+    color: inherit;
+    --rz-icon-size: var(--zauber-size-icon-sm);
+}
+
+.zauber-note-text ::deep p,
+.zauber-note-text ::deep ul,
+.zauber-note-text ::deep ol {
+    margin: 0 0 var(--zauber-space-icon-gap);
+}
+
+.zauber-note-text ::deep ul,
+.zauber-note-text ::deep ol {
+    padding-inline-start: var(--zauber-space-5);
+}
+
+.zauber-note-text ::deep > :last-child {
+    margin-bottom: 0;
+}
+
+.zauber-note-text ::deep a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: var(--zauber-focus-offset);
+}
+
+/* The note as a button that opens it in a panel: its icon, its title, a chevron; the ring on keyboard focus */
+.zauber-note-button {
+    display: flex;
+    align-items: center;
+    gap: var(--zauber-space-2);
+    width: 100%;
+    min-height: var(--zauber-size-control-md);
+    padding: var(--zauber-space-2) var(--zauber-space-4);
+    border: 0;
+    border-radius: var(--zauber-radius-md);
+    font: var(--zauber-type-label) var(--zauber-font-sans);
+    text-align: start;
+    cursor: pointer;
+    --rz-icon-size: var(--zauber-size-icon-sm);
+}
+
+.zauber-note-button:focus-visible {
+    outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+    outline-offset: var(--zauber-focus-offset);
+}
+
+.zauber-note-button-text {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 768px) {
+    .zauber-note-button {
+        min-height: var(--zauber-size-touch-target);
+    }
 }

@@ -4,39 +4,36 @@
 @using ZauberCMS.Components.Editors.Dialogs
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-@* Level with the field's name (a negative margin pulled it over the row above) *@
-<div>
-    @if (SettingsModel.ShowInline)
-    {
-    <div class="zauber-note" style="--zc-editor-note-colour: @NoteColour">
-        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
-            @* The note's title in the group role (Docs/AdminUI.md "Typography and page layout"); it was a bare h6.
-               No title, no heading: an empty one would be in the page's outline *@
-            @if (!SettingsModel.Title.IsNullOrWhiteSpace())
-            {
-                <AdminHeading Role="AdminHeadingRole.Group" class="zauber-note-title">@SettingsModel.Title</AdminHeading>
-            }
-            <RadzenIcon Icon="@SettingsModel.Icon" class="zauber-icon-sm" />
-        </RadzenStack>
+@* E14 (UI redesign R3.17, editors/e14-a): the note inline, its title a group heading with its icon, or a button named by
+   the title that opens it in a panel (e14-b). A note is guidance, not a value: it has no error, and read-only looks
+   the same (the button still opens it). Its colour setting chooses the nearest of the theme's tones
+   (EditorNoteTones), so it reads in light and dark; with none it is the accent tint. *@
+@if (SettingsModel.ShowInline)
+{
+    <div class="@($"zauber-note {ToneClass}")" role="note" aria-labelledby="@(HasTitle ? _titleId : null)">
+        @* No title, no heading: an empty one would be in the page's outline *@
+        @if (HasTitle)
+        {
+            <AdminHeading Role="AdminHeadingRole.Group" class="zauber-note-title" id="@_titleId">
+                @SettingsModel.Title
+                <RadzenIcon Icon="@NoteIcon"/>
+            </AdminHeading>
+        }
         @* Through the sanitiser: a note is written by whoever may change the content type, and shown to everyone
            who edits the page, administrators included (Roadmap D38) *@
-        @((MarkupString)Sanitizer.Sanitize(SettingsModel.Note))
+        <div class="zauber-note-text">@((MarkupString)Sanitizer.Sanitize(SettingsModel.Note))</div>
     </div>
-    }
-    else
-    {
-    @* A button that opens the note in a side panel, named by the note's title (Docs/AdminUI.md "Accessibility") *@
-    <button type="button" class="zauber-plain-button zauber-full-width" aria-haspopup="dialog" @onclick="OpenNotes"
-            aria-label="@(SettingsModel.Title.IsNullOrWhiteSpace() ? L["editors_editorNotes"].Value : null)">
-        <div class="zauber-note" style="--zc-editor-note-colour: @NoteColour">
-            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
-                <span class="zauber-label">@SettingsModel.Title</span>
-                <RadzenIcon Icon="@SettingsModel.Icon" class="zauber-icon-sm" />
-            </RadzenStack>
-        </div>
+}
+else
+{
+    @* A button that opens the note in a side panel, named by the note's title (Docs/AdminUI.md "Accessibility"); the
+       chevron says it opens something *@
+    <button type="button" class="@($"zauber-note-button {ToneClass}")" aria-haspopup="dialog" @onclick="OpenNotes">
+        <RadzenIcon Icon="@NoteIcon"/>
+        <span class="zauber-note-button-text">@(HasTitle ? SettingsModel.Title : L["editors_editorNotes"])</span>
+        <RadzenIcon Icon="chevron_right"/>
     </button>
-    }
-</div>
+}
 
 @code {
     [Inject] public IModalService DialogService { get; set; } = null!;
@@ -77,12 +74,16 @@
 
     private EditorNotesSettingsModel SettingsModel { get; set; } = new();
 
-    // The note's own colour, when the settings give one: the one value set on the element, a custom property its class
-    // reads (EditorNotesProperty.razor.css), so the theme's tint is the fallback and no !important is needed. Without
-    // one it is "initial", which leaves the property unset, so the var()'s fallback applies
-    private string NoteColour => SettingsModel.BackgroundColor.IsNullOrWhiteSpace()
-        ? "initial"
-        : SettingsModel.BackgroundColor;
+    private readonly string _titleId = $"zauberNote{Guid.NewGuid():N}";
+
+    private bool HasTitle => !SettingsModel.Title.IsNullOrWhiteSpace();
+
+    // An icon the settings left empty is the model's default
+    private string NoteIcon => string.IsNullOrWhiteSpace(SettingsModel.Icon) ? new EditorNotesSettingsModel().Icon ?? string.Empty : SettingsModel.Icon;
+
+    // The colour setting as a tone of the theme, never the stored colour itself: an inline literal failed contrast in
+    // the dark theme (R3.17)
+    private string ToneClass => EditorNoteTones.CssClass(EditorNoteTones.FromColour(SettingsModel.BackgroundColor));
 
     protected override void OnInitialized()
     {
@@ -91,10 +92,12 @@
 
     private async Task OpenNotes()
     {
-        var dialog = DialogService.OpenSidePanel<EditorNotesDialog>(SettingsModel.Title ?? string.Empty, new Dictionary<string, object>
-        {
-            {nameof(EditorNotesDialog.Model), SettingsModel}
-        });
-        var result = await dialog.Result;
+        // Titled by the note's title, its icon in the panel's tile (editors/e14-b)
+        var dialog = DialogService.OpenSidePanel<EditorNotesDialog>(HasTitle ? SettingsModel.Title! : L["editors_editorNotes"],
+            subtitle: null, icon: NoteIcon, new Dictionary<string, object>
+            {
+                {nameof(EditorNotesDialog.Model), SettingsModel}
+            });
+        await dialog.Result;
     }
 }
