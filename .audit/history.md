@@ -18,6 +18,7 @@ UI programme P3f (2026-12-01, on `ui-p3f`, RV-170–RV-177; not an audit run): R
 UI programme P3m (2026-12-01, on `ui-p3m`, RV-215–RV-224; not an audit run): R3.10 (the content workspace's Info view and the version comparison), R3.11 (Created … by), R3.20 (Info's page fields) and RV-94 (Your account on the shared card and row). Tests: release build 0 warnings; Core 2538 (2051 passed, 487 skipped: the providers this machine was not given), Components 947 (945 passed, 2 skipped: ZA-472) and the E2E 212 (178 passed, 34 skipped: the gated snapshots and SQL Server), 0 failed. Fixed ZA-890 and ZA-891; ZA-892…ZA-899 unused, skipped, not to be filled.
 
 UI programme P3g (2026-12-01/02, on `ui-p3g`, RV-180–RV-186; not an audit run): R3.17 for E01–E06 (the property editors' states and the one picked-item card) and R3.19 (the content picker panel). Tests at `61bc593c`: release build 0 warnings; Components 1017 (1015 passed, 2 skipped: ZA-472), the E2E suite 201 (168 passed, 33 skipped: the gated snapshot screens and R3.4 wave 2's not-found test), Core 2514 on SQLite (2034 passed, 479 skipped: the providers this machine was not given, 1 failed: `ZauberTextResourceTests.D94_the_converted_folders_keep_no_hard_coded_text`, for `ContentEditor.razor` only, as on the base); screenshots of E01–E06 and the two panels at 1440 and 390, light and dark, compared with the mock-ups. ZA-850–ZA-856 found and fixed. Used: ZA-850…ZA-856. Next free in the P3g range: ZA-857.
+UI programme P3h (2026-12-01, on `ui-p3h`, RV-190–RV-199; not an audit run): R3.17 for E07–E14 and R3.18, the property editors E07–E14 and the rich text toolbar and its panels. Tests: release build 0 warnings; Components 1051 passed, 2 skipped; the admin E2E suite 210 tests, 177 passed, 33 skipped (the gated snapshot screens and the ZA-472 test), 0 failed (at `4fef79b3`). ZA-654 fixed; ZA-860…ZA-867 and ZA-869 found and fixed; ZA-868 open. Used: ZA-860…ZA-869, RV-190…RV-199
 UI programme P3j (2026-12-01, on `ui-p3j`, RV-140–RV-145; not an audit run): the backend of R3.6 (a publish needs every page above it published), R3.10 (Restore saves, never publishes; the redirects that point to a page) and R3.13 (publish with descendants, SB2). Tests: the full Core suite on SQLite, PostgreSQL and SQL Server, 2481 passed, 0 failed, 0 skipped; E2E `TreeActionsTests` 31 passed; release build 0 warnings; the template smoke test passed. ZA-800 fixed; ZA-801 open. Next free IDs in this range: ZA-802, RV-146
 UI programme P3k (2026-12-01, on `ui-p3k`, RV-150–RV-156; not an audit run): SB1, the preview of a page's saved draft at `/admin/content/preview/{id}` (R3.12's route and tab; the footer's button is R3.6's lane). Tests at `71802734`: release build 0 warnings; Core 2421 (1973 passed, 448 skipped: the providers this machine was not given), Components 904 (902 passed, 2 skipped: ZA-472) and the E2E suite 191 (159 passed, 32 skipped: the gated snapshot screens), 0 failed; the template smoke test passed (at `114d5ab3`). ZA-810 found and fixed. Used: ZA-810. Next free in the P3k range: ZA-811
 UI programme P3d (2026-12-01, on `ui-p3d`, RV-130–RV-133; not an audit run): RB.8, a type's alias change reaches its pages, blocks, drafts and versions; R3.11's backend, `Content.CreatedById` with the migration `AddContentCreatedById`. Tests: the full Core suite at `98346bb4` on SQLite, PostgreSQL and SQL Server, 2389 passed, 0 failed, 0 skipped; release build 0 warnings; the template smoke test passed. ZA-790 fixed. Next free IDs in this range: ZA-791, RV-134
@@ -341,6 +342,47 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     `ZauberTextResourceTests` and `PublicApiTests` 16 passed; E2E `ContentPickerTests`, `PropertyEditorsTests`,
     `ContentFlowsTests`, `InfoViewTests`, `ImageCropperTests`, `RecycleBinPageTests`, `TreeTests`, `SidePanelTests`
     56 passed. `8630e58e`, `11501817`.
+- **UI programme P3h (2026-12-01, R3.17 for E07–E14 and R3.18, the property editors and the rich text toolbar; on
+  `ui-p3h`).** Not an audit run. The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-190–RV-199) in
+  `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P3h"). Tests: release build 0
+  warnings; Components 1051 passed, 2 skipped (ZA-472); Core `PublicApiTests` and `ZauberTextResourceTests` 15 of 16
+  (the one failure, `D94_the_converted_folders_keep_no_hard_coded_text` on `ContentEditor.razor`, was there before P3h
+  and is the workspace lane's); the admin E2E suite (Release) 210 tests, 177 passed, 33 skipped (the gated snapshot screens and the ZA-472 test), 0 failed (at `4fef79b3`). Each fix's test failed before it.
+  - **ZA-654 (Low)** fixed (`872a45d1`): the ZauberCMS editor's block format button showed the block the cursor is in
+    ("Paragraph") but ZauberCMS.RTE named it "Headings" (axe `label-content-name-mismatch`, WCAG 2.5.3, on every
+    screen with the editor). ZauberCMS's own `HeadingsToolbarItem` replaces the package's by its id and is named
+    "Paragraph, headings" (RV-193). Tests: `HeadingsToolbarItemTests` (9), E2E
+    `RichTextTests.ZA654_the_block_format_button_is_named_by_the_block_it_shows` (axe on the editor, and the name as
+    the cursor moves to a heading).
+  - **ZA-860 (Low)** List: a value already in the list was dropped without a word and its box emptied. It is refused
+    under its box (`shared_valueInList`), what was typed kept. Test:
+    `ListManagerVisualStateTests.A_value_already_in_the_list_is_refused_under_its_box_and_kept`.
+  - **ZA-861 (Low)** Dictionary: a new pair with no key or a key already used did nothing and said nothing, and a key
+    edited to one in use or to nothing was dropped while its box kept showing it. Each is refused under its box or
+    pair (`shared_keyRequired`, `shared_keyTaken`). Tests: `DictionaryManagerVisualStateTests.A_new_pair_that_cannot_be_added_is_refused_under_it_and_kept`,
+    `…A_key_edited_to_one_in_use_or_to_nothing_is_refused_under_its_pair`.
+  - **ZA-862 (Low)** SEO: the meta description's warning over 160 characters could never show, as its box stopped at
+    160. The box takes more and warns (RV-198). Test:
+    `SeoPropertyVisualStateTests.A_meta_description_over_160_characters_is_taken_and_warned_about`.
+  - **ZA-863 (Low)** Google Maps: a place with a latitude or longitude of 0 had no text. Test:
+    `GoogleMapsVisualStateTests.A_place_on_the_prime_meridian_is_shown`.
+  - **ZA-864 (Medium)** Enter in a List's or Dictionary's new-value box saved the whole page. Enter adds the value
+    (Umbraco's multiple text string), and `admin-accessibility.js` keeps it from submitting the page. Test: E2E
+    `PropertyEditorsE08E14Tests.List_and_dictionary_save_and_reload`.
+  - **ZA-865 (Low)** Navigation: every item below the top level showed an expand caret with nothing under it, and a
+    row opened its item only once (clicking it or Enter again did nothing). Tests:
+    `NavigationVisualStateTests.An_item_with_nothing_under_it_has_no_caret_at_any_level`,
+    `…A_row_opens_its_item_again_after_its_panel_closed` (and the E2E `Navigation_saves_and_reloads`).
+  - **ZA-866 (Medium)** Navigation: deleting the last item stored `[]`, which passed the page's required check. It now
+    stores no value. Test: `NavigationVisualStateTests.A_navigation_whose_last_item_is_deleted_is_empty_so_required_refuses_it`.
+    The same in the List, Dictionary and component picker is ZA-868, open.
+  - **ZA-867 (Medium)** The code editor showed its error ("could not be shown"; the log "Couldn't find the editor with
+    id") on about one full page load in three: BlazorMonaco made its editor before the page's `editor.main.js` had
+    defined `monaco`. The editor is made once `monaco` is there (`CodeEditorProperty.razor.js`, `whenMonaco`). Test:
+    E2E `PropertyEditorsE08E14Tests.ZA867_the_code_editor_shows_on_every_full_page_load` (it failed on load 4 before).
+  - **ZA-869 (Low)** A link in the Radzen rich text editor's text was the browser's own blue in dark, 2.3:1 on the
+    surface. It is `color-accent-text`. Test: E2E `RichTextTests.ZA869_a_link_in_the_editor_keeps_its_contrast_in_dark`.
+
 - **UI programme P3j (2026-12-01, the backend of R3.6, R3.10 and R3.13; on `ui-p3j`).** Not an audit run. The
   account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-140–RV-145) in `Docs/ui-ux/ROADMAP.md`, the release
   notes in `Docs/Roadmap.md` ("UI redesign P3 — publishing"). Tests: release build 0 warnings; the full Core suite at `dedc088f` (with `RedirectAuditTests` on the three providers) on SQLite, PostgreSQL (Docker) and SQL Server (local), 2481 passed, 0 failed, 0 skipped, with `ContentPublishTests` (7 a provider), `PublishDescendantsTests` (10), `ContentVersionRestoreTests` (5, now on all three), `RedirectsToContentTests` (4) and `RedirectAuditTests` (1) in it; after the doublecheck fix (`a76211c6`) those five and `PublicApiTests` again on the three, 90 passed; the admin E2E `TreeActionsTests` (Release), 31 passed, none changed (no test published under an unpublished page); the template smoke test passed. The restore tests that relied on a restore publishing (`ContentIntegrityTests.ZA075_…`, renamed `…_replaces_the_draft`, two in `ContentTreeSaveTests`, and the ones in `PropertyAliasRenameTests`, `TypeAliasRenameTests`, `ContentLanguageTests` and `ContentVersionRestoreTests`) publish the saved draft first, and the block, alias and language ones run on both paths (a published and an unpublished page).

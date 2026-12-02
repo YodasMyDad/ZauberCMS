@@ -42,7 +42,9 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   bin, a block opened from one), and while it is true drops any `ValueChanged` the editor raises. Honour it as the
   built-in editors do: show the value to read (Radzen's `ReadOnly` where the component has it, so the value can be
   selected and copied, `Disabled` where it has not; a native box `readonly`), offer nothing that changes it (no add,
-  remove, choose, clear or sort buttons, no drag, a rich text editor not editable), raise no `ValueChanged`, and let
+  remove, choose, clear or sort buttons, no drag; the rich text and code editors load no editor and show the stored
+  value as text, `.zauber-ro.rte` with the HTML sanitised and `.zauber-ro.code` in the monospace font, UI redesign
+  R3.17), raise no `ValueChanged`, and let
   what only reads stay (open an item to read it, as the Block List opens its blocks in a read-only panel and the
   navigation tree its items). Read it on every render: a page restored from the bin is editable again. The content and
   media pages pass `ReadOnlyFields` `DisableNativeControls="false"` (Roadmap D491): a disabled fieldset would also
@@ -207,7 +209,13 @@ content types **and** roles. An editor in a separate class library appears only 
   YouTube and Vimeo), and the same service turns placeholders into players when the site renders the value
   (see FrontEnd.md). A site adds a provider by registering its own `IRichTextEmbedService` — usually a subclass
   of `DefaultRichTextEmbedService` overriding `Providers` — after `AddZauberCms`.
-- Theme is bound and starts light (the admin is light); `Auto` would follow the OS.
+- **Theme follows the admin's** (UI redesign R3.17, RV-192): it starts in the admin's light or dark theme and follows
+  the admin's switch (`ThemeService.ThemeChanged`); while it shows the admin's theme its `--rte-*` colours are the
+  admin's tokens (`zauber-components.css`, `.zauber-zrte`), so the toolbar's own theme switch shows the package's other
+  palette. Its editing area is named by the property (`AriaLabel`).
+- **The block format menu is ZauberCMS's** (`ToolbarItems/HeadingsToolbarItem`, internal; ZA-654, RV-193): it takes the
+  package's `headings` item's place by its id and is named by the block it shows first ("Paragraph, headings", WCAG
+  2.5.3). A site's own item with the id `headings` still replaces it.
 - `InsertContentLinkItem` selects the whole existing link *before* it opens the dialog, so the saved selection
   covers it and the edited link replaces the old one.
 
@@ -223,6 +231,16 @@ picture (or a linked one) stays inside the link, as Radzen's own tool kept it. A
 `RadzenHtmlEditor` adds `<InsertLink/>` (and `<InsertMedia/>`) among its tools. Insert image shows when it is allowed
 on its own too (its group needed a link tool before, ZA-577).
 
+**Toolbar, panels and states (UI redesign R3.18, mock-ups `editors/e07-*`, RV-190, RV-191, RV-194, RV-195).** The tools
+come in one order of groups, the text style first (text style, font, size; undo, redo; the styles; the aligns; indent;
+the lists; the colours with Remove styling; sub- and superscript; link, unlink, image; source), a group only with a
+tool the site allowed, a hairline between groups. The editor sits in one frame (`.zauber-html-editor`): the ring round it
+while the focus is in it, the danger edge while its property has a message. The link panel opens on Content (the tree in
+a card, the chosen page as a card with its address) or, for a link at the cursor, on Manual; its main button is "Add",
+or "Update" for an existing link; leaving Manual for Content with an address or text typed asks "Switch to Content?"
+(our confirm, not the browser's). Insert image opens `InsertMediaPanel` (public, the ZauberCMS editor's Insert media
+uses it too): the media tree in a card and Close; one click on an image inserts it.
+
 **The value is sanitised before Radzen draws it (ZA-572).** Radzen writes its value into the page as HTML, so a stored
 value with an event handler or a `javascript:` address ran in the browser of every admin who opened the page. The
 editor gives Radzen the stored value through the rendering sanitiser's rules (`DefaultHtmlSanitizerService`, built
@@ -230,6 +248,24 @@ without a request, so page links keep their site path and get no path base, D141
 its own changes, handed back by the page, are not sanitised again (that would redraw them under the cursor). What
 the rules drop (script, handlers, unknown schemes) is gone from the value at its next save, as ZauberCMS's own editor
 does on load; a colour in a `style` is written in the sanitiser's form (`rgba(…)`).
+
+## E08–E14 in the admin's design (UI redesign R3.17, mock-ups `editors/e08`–`e14`)
+
+- **TinyMCE** takes `skin` `oxide`/`oxide-dark` and `content_css` `default`/`dark` from the admin's theme and is made
+  again when the admin switches; **the code editor** (Monaco) is `vs` or `vs-dark` the same way (one theme for every
+  Monaco on the page), and is made only once the page's Monaco script has defined `monaco` (ZA-867: BlazorMonaco made it
+  too early on some full page loads, and the property showed its error). Both sit in one frame with the ring and the danger edge, as the rich text editors do (RV-191,
+  RV-192).
+- **Navigation** (RV-199): a row's "…" has Create…, Sort children… (only with items under it), a separator and a red
+  Delete that asks first; deleting the last item stores no value, so a required navigation refuses an empty one
+  (ZA-866).
+- **List and Dictionary** (RV-198): Add sits after the values, Enter adds (it no longer saves the page, ZA-864); a value
+  already in the list, a key already used or no key is refused under its box with what was typed kept (ZA-860,
+  ZA-861). An empty one still stores `[]`, which the required check reads as a value (ZA-868, open).
+- **Google Maps** is not loaded without an API key: the warning alert says one is needed, the stored place stays
+  (RV-196). **SEO**: the meta description takes more than 160 characters and warns, as the title does (ZA-862, RV-198).
+- **Editor notes**: a background colour in the settings picks the nearest alert tone by hue (danger, warning, positive,
+  information; none or grey: the accent tint), never an inline colour; stored settings keep working (RV-197).
 
 ## Smaller editor dialogs (Phase 10ui-2d)
 

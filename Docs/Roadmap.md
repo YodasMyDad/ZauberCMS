@@ -7095,3 +7095,47 @@ may go) and "Versions", [AdminUI.md](AdminUI.md) "Recycle bins", the content flo
     (validation by the field) in Phase 10p (D230–D234), ZP-025 (block labels) in Phase 10n (D212–D215).
 - From Phase 10m, proposals for the owner: ZP-040 (the unsaved-changes question in the other editors); ZP-041
   (dictionary keys looked up in any case) was built in Phase 10u (D280), delegated to Umbraco parity.
+
+### UI redesign P3h — the property editors E07–E14 and the rich text toolbar (R3.17 for E07–E14, R3.18, `Docs/ui-ux/ROADMAP.md`)
+
+The plan's decisions for this part are RV-190–RV-199 in `Docs/ui-ux/ROADMAP.md`; its findings (ZA-654, ZA-860…ZA-867,
+ZA-869) are in `.audit/history.md`, ZA-868 in `.audit/report.md`. How the editors behave: [Editors.md](Editors.md).
+
+- **R3.18**: the Radzen rich text editor's toolbar in groups with the text style first, one frame with the ring and the
+  danger edge; Insert link (Content and Manual, the chosen page as a card, "Add" or "Update") and Insert image (the
+  media tree and Close).
+- **R3.17, E08–E14**: TinyMCE, the ZauberCMS editor and the code editor follow the admin's theme; navigation, the link
+  panel, List and Dictionary, the API key picker, the icon picker, the map, the component picker, SEO and the editor
+  note as `editors/e08`–`e14`.
+- **Release notes (D18):**
+  - Read-only (a page in the recycle bin), the rich text editors and the code editor load no editor: the stored HTML is
+    shown as text through the rendering sanitiser, the code in the monospace font.
+  - The ZauberCMS editor, TinyMCE (`skin`, `content_css`) and the code editor (Monaco `vs-dark`) take the admin's light
+    or dark theme and follow its switch; the ZauberCMS editor started light, TinyMCE and Monaco were always light.
+  - The ZauberCMS editor's block format menu (`headings`) is ZauberCMS's own item, named by the block it shows
+    ("Paragraph, headings"; ZA-654). A site that registers its own `headings` item still replaces it.
+  - The Radzen editor's tools are in a new order: text style, font and size first. Its link panel's button is "Add"
+    for a new link and "Update" for an existing one (it was "Save"); leaving Manual for Content after typing asks in
+    the admin's confirm, not the browser's. Insert image opens the new `InsertMediaPanel` (the media tree and Close)
+    rather than the bare `MediaTree`; so does the ZauberCMS editor's Insert media.
+  - List and Dictionary: Enter adds the value (it saved the page); a value already in the list, a key already used
+    and an empty key are refused under their box, keeping what was typed (they were dropped without a word).
+  - The navigation editor's Delete asks first; deleting its last item stores no value (it stored `[]`, which passed
+    the required check).
+  - The map is not loaded without an API key (Google showed its own error); a stored place is kept.
+  - The code editor is made once the page's Monaco script is ready: on some full page loads it showed its error
+    ("could not be shown", ZA-867).
+  - SEO's meta description takes more than 160 characters, with its warning (the box stopped at 160).
+  - The editor note's background colour setting picks one of the theme's tones (danger, warning, positive,
+    information) by its hue instead of drawing the colour itself; stored settings keep working, with no data change.
+  - New public type (in the `PublicApiTests` snapshot): `InsertMediaPanel`. Added, nothing removed: `TailwindAlert`
+    `Compact` and attributes it passes on; `ListEditor` and `DictionaryEditor` take the property's host as a
+    cascading parameter; `NavigationProperty` is `IAsyncDisposable`, `ZauberCMSEditorProperty`, `TinyMceProperty` and
+    `CodeEditorProperty` are `IDisposable`.
+  - **Breaking (v5):** text keys removed: `editorDialogs_discardManualLinkConfirm`, `editorDialogs_navigationItemId`,
+    `editorDialogs_searchIconsPlaceholder`, `shared_addValuePlaceholder`, `general_sort`. Changed:
+    `editorDialogs_selectedContent` ("Selected", no colon), `editorDialogs_navigationItemSortOrderDescription`. New
+    keys, among them `editors_textStyleNormal`, `editors_rteHeadings`, `editors_rteHeadingsNamed`,
+    `editors_rteHeadingsTooltip`, `editorDialogs_switchToContentTitle`, `editorDialogs_switchToContentBody`,
+    `editorDialogs_switchToContent`, `editorDialogs_navigationItemLinked`, `editors_chooseIconCurrent`,
+    `shared_valueInList`, `shared_keyTaken`, `shared_keyRequired`.
