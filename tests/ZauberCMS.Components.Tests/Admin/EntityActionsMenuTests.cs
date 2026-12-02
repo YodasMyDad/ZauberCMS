@@ -74,7 +74,7 @@ public class EntityActionsMenuTests
     }
 
     [Fact]
-    public void D221_an_item_is_in_the_pages_menu_by_default_and_only_the_built_in_refresh_items_opt_out()
+    public void D221_an_item_is_in_the_pages_menu_by_default_and_only_the_built_in_refresh_and_empty_items_opt_out()
     {
         // The default interface member keeps every existing item, a plugin's included, in both places
         Assert.True(((ITreeContextMenu)new DefaultMenu()).ShowInActionsMenu);
@@ -85,7 +85,11 @@ public class EntityActionsMenuTests
             .Select(t => t.Name)
             .Order(StringComparer.Ordinal);
 
-        Assert.Equal([nameof(RefreshContentContextMenu), nameof(RefreshMediaContextMenu)], optedOut);
+        // Refresh only makes sense in a tree; Empty recycle bin is a button on the bin's page (R3.22, RV-201)
+        Assert.Equal([
+            nameof(ZauberCMS.Components.ContextMenus.RecycleBinMenus.DeleteAllContentContextMenu),
+            nameof(ZauberCMS.Components.ContextMenus.MediaRecycleBinMenus.EmptyMediaRecycleBinContextMenu),
+            nameof(RefreshContentContextMenu), nameof(RefreshMediaContextMenu)], optedOut);
     }
 
     [Fact]
@@ -378,6 +382,8 @@ public class EntityActionsMenuTests
         {
             nameof(IContentService.GetContentAsync) => Task.FromResult<Content?>(binned),
             nameof(IContentService.DeleteContentAsync) => Delete(deletes, args![0]!),
+            // Whether pages below it go too: the confirm's text (C15)
+            nameof(IContentService.GetContentTreeLevelAsync) => Task.FromResult(new TreeLevel<Content>()),
             _ => throw new InvalidOperationException($"{method.Name} was not expected")
         });
         var menu = ActivatorUtilities.CreateInstance<ZauberCMS.Components.ContextMenus.RecycleBinMenus.FinalDeleteContentContextMenu>(
@@ -562,6 +568,10 @@ public class EntityActionsMenuTests
     {
         public override Task<bool?> Confirm(string? message = "Confirm?", string? title = "Confirm",
             ConfirmOptions? options = null, CancellationToken? cancellationToken = null) => Task.FromResult<bool?>(true);
+
+        // Our confirm (AdminConfirm, through ConfirmAsync): the verb pressed
+        public override Task<dynamic?> OpenAsync<T>(string title, Dictionary<string, object?>? parameters = null,
+            DialogOptions? options = null) => Task.FromResult<dynamic?>(true);
     }
 
     /// <summary>An item written before D221: it does not say, so it is in both places.</summary>
