@@ -544,6 +544,27 @@ public class MediaTreeWithUploadVisualStateTests
         Assert.Equal("1 of 6 chosen", folders.Find(".zauber-picker-count").TextContent.Trim());
     }
 
+    // ZA-1261: a property whose Allowed media types is Folder alone takes folders only. Every file is greyed out with
+    // the line and can't be chosen; before, Folder alone left no file type, which was read as "any file"
+    [Fact]
+    public async Task ZA1261_a_property_that_takes_folders_only_greys_out_every_file()
+    {
+        using var context = MediaFixture.Context();
+        var cut = Render(context, types: [MediaType.Folder]);
+
+        Assert.Single(cut.FindAll(".zauber-mcard-choose"));
+        await OpenHackneyAsync(cut);
+        foreach (var file in new[] { MediaFixture.Kitchen, MediaFixture.Planning })
+        {
+            Assert.Equal("true", Card(cut, file).GetAttribute("aria-disabled"));
+            Card(cut, file).Click();
+            Assert.Equal("false", Card(cut, file).GetAttribute("aria-pressed"));
+        }
+
+        Assert.Contains("Greyed-out files are of a type that can't be chosen here.", cut.Find(".zauber-picker-status").TextContent);
+        Assert.Equal("0 of 6 chosen", cut.Find(".zauber-picker-count").TextContent.Trim());
+    }
+
     // ZA-854: the Upload tab uploads into the folder open on the Media tab
     [Fact]
     public async Task ZA854_the_upload_tab_uploads_into_the_folder_open_on_the_media_tab()

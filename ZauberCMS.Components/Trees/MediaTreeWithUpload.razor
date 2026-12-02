@@ -184,7 +184,7 @@ else
 
     /// <summary>
     /// The media types the property takes; none or empty is any file. A folder is chosen only when Folder is listed
-    /// (RV-276); its card opens it either way.
+    /// (RV-276); its card opens it either way. Folder alone takes folders only: no file (ZA-1261).
     /// </summary>
     [Parameter] public IEnumerable<MediaType>? AllowedMediaTypes { get; set; }
 
@@ -229,7 +229,9 @@ else
     private bool Searching => _search.Trim().Length > 0;
     private bool IsFull => PickerLimit.IsFull(MaxAllowed, _chosen.Count);
     private bool FoldersChoosable => AllowedMediaTypes?.Contains(MediaType.Folder) == true;
-    private bool RestrictsTypes => AllowedMediaTypes?.Any(type => type != MediaType.Folder) == true || Choosable != null;
+    // Some file is greyed out for its type (Folder alone: every file, ZA-1261), or by the caller's rule
+    private bool RestrictsTypes => Choosable != null || (AllowedMediaTypes?.ToList() is { Count: > 0 } allowed &&
+                                                         Enum.GetValues<MediaType>().Any(type => type != MediaType.Folder && !allowed.Contains(type)));
     private string PlaceName => _folder?.Name ?? L["general_media"].Value;
 
     private string ShowMoreText
@@ -249,11 +251,11 @@ else
 
     private bool IsChosen(Media item) => _chosen.Any(x => x.Id == item.Id);
 
-    // Of a type the property takes: a file by its type (none ticked: any), a folder only when Folder is ticked
+    // Of a type the property takes: a file by its type (none ticked: any; Folder alone: none, ZA-1261), a folder only
+    // when Folder is ticked
     private bool IsChoosable(Media item) => item.MediaType == MediaType.Folder
         ? FoldersChoosable
-        : PickerTypeFilter.Allows(AllowedMediaTypes?.Where(type => type != MediaType.Folder), item.MediaType) &&
-          Choosable?.Invoke(item) != false;
+        : PickerTypeFilter.Allows(AllowedMediaTypes, item.MediaType) && Choosable?.Invoke(item) != false;
 
     // Can be chosen now: of a type the property takes, and room for it (a picker of one moves its choice)
     private bool CanChoose(Media item) => IsChoosable(item) && (!Multiple || !IsFull);
