@@ -8385,6 +8385,40 @@ Administrator-step password validation.
 - **Text resources (`ZauberCMS.Core/Resources/ZauberText/Installer.resx`):**
   - **Added (4):** `installer_hidePassword`, `installer_installing`, `installer_showPassword`, `installer_stepDone`.
   - **Removed (2):** `installer_hide`, `installer_show`.
+### UI redesign p8d — Admin system states and ZA-1351 (R8.6, `Docs/ui-ux/ROADMAP.md`)
+
+- **Behaviour changes:**
+  - **Admin 404 (`j06-a`, RV-521):** an unmatched route under `/admin` now renders inside the admin shell (`AdminNotFound`)
+    with the section's sidebar when the address falls under an accessible section's `IndexUrl` (nothing selected, `"Go to {section}"`),
+    or without a sidebar and with `"Go to {first section}"` otherwise.
+  - **Admin 403 (`j06-b`, RV-520):** a signed-in user with at least one allowed section who is refused an `/admin` page
+    (via in-circuit navigation or HTTP GET `ForbidAsync` from `AdminAccessMiddleware` / `[AuthorizeSection]`) now sees the
+    admin shell (`AdminNoAccess` / `/admin/noaccess`) showing only their allowed sections, no sidebar, the refused section
+    name (or page-access wording for an admin-only page outside a refused section), and `"Go to {first section}"`. Users
+    with no allowed sections, refused draft previews (`/admin/content/preview/…`), and refused pages outside `/admin`
+    keep `/account/accessdenied`.
+  - **IP allow-list refusal (`j07-a`, RV-523):** `AdminAccessMiddleware` now renders the static SSR account-layout page
+    `/account/adminaddressrefused` (`AdminAddressRefused`, via `IAccountLayout`) with HTTP 403 and `Cache-Control: private, no-store`
+    on GET/HEAD requests, showing the visitor's remote address (after forwarded headers) and a link to the home page;
+    non-GET/HEAD requests keep a bare 403.
+  - **Error chrome (`s12-a`, `s12-c`, RV-522):** `AdminErrorBoundary` and `#blazor-error-ui` are restyled on design tokens
+    (danger-tint alert box with `Try again` inside; bottom-fixed crimson error bar at `--zauber-z-error` with underlined
+    `Reload` and accessible dismiss button).
+  - **ZA-1351:** a scoped `CircuitHandler` tracks circuit connection state so out-of-band `AppState` delete navigations
+    in `EditContent`, `UpdateMedia`, `Folder`, `ContentTypeEditor`, `RoleEditor`, and `UserEditor` defer while disconnected
+    until `OnConnectionUpAsync` (and drop on `OnCircuitClosedAsync` or component disposal), preventing `RemoteNavigationManager`
+    from crashing a reconnecting circuit with unhandled `TaskCanceledException`.
+- **Public API added (no breaking changes; verified against `PublicTypes.txt`):**
+  - **ZauberCMS.Components (3 new public Razor pages):** `ZauberCMS.Components.Account.Pages.AdminAddressRefused`,
+    `ZauberCMS.Components.Admin.AdminNoAccess`, `ZauberCMS.Components.Admin.AdminNotFound`.
+  - **New public members on existing types:** `AdminPageState.TextContent` (`RenderFragment?`), `Urls.AdminNoAccess`
+    (`"/admin/noaccess"`), `Urls.Account.AdminAddressRefused` (`"/account/adminaddressrefused"`).
+- **`.resx` text keys added (12 total, 0 changed, 0 removed):**
+  - **Components `Layout.resx` (9):** `layout_goToSection`, `layout_noPageAccess`, `layout_noPageAccessDetail`,
+    `layout_noSectionAccess`, `layout_noSectionAccessDetail`, `layout_noSectionAccessTitle`, `layout_pageNotFound`,
+    `layout_pageNotFoundDetail`, `layout_pageNotFoundNoSectionDetail`.
+  - **Components `Account.resx` (3):** `account_adminAddressRefused`, `account_adminAddressRefusedDetail`,
+    `account_yourAddress`.
 
 ## Open questions for the owner
 

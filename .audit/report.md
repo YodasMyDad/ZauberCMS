@@ -74,7 +74,7 @@ After Roadmap Phase 11 (audit, 2026-11-27): Build PASS · Warnings: 0 · Vulnera
 | --- | --- | --- | --- |
 | Critical | 0 | 0 | 0 |
 | High | 0 | 5 | 5 (ZA-661, ZA-662, ZA-671, ZA-673, ZA-675) |
-| Medium | 1 (ZA-1351) | 29 | 29 |
+| Medium | 0 | 29 | 29 |
 | Low | 2 (ZA-472, ZA-713) | 68 | 66 |
 
 Proposals: one open, ZP-340 (UI programme P2: the snapshot screens still missing). ZP-210 (Phase 10ui-2a: one link
@@ -129,7 +129,7 @@ recorded it and Phase 10y-2 kept it, D341; ZA-390, as Phase 10q recorded it, was
 10p did, in Phase 10t, ZA-405, as Phase 10r did, in Phase 10v, ZA-350, ZA-361 and ZA-387 in Phase 10u, ZA-351, ZA-360
 and ZA-369 in Phase 10s, ZA-429, as Phase 10t did, in Phase 10w, and ZA-417, as Phase 10s did, in Phase 10y). ZA-611 and ZA-612 were fixed in Phase 10ui-2k. There is no Backlog
 (owner, 2026-11-27).
-The UI programme's open findings are assigned in `Docs/ui-ux/ROADMAP.md`'s phases: ZA-713 to R8.2 and ZA-1351 to R8.6. ZA-1400 (installer Administrator step password validation before Continue) was fixed ahead of P8 (`history.md`). ZA-1350 and the fresh P4 review's findings ZA-1352…ZA-1384 were fixed in lanes p4f1–p4f3 (`history.md`). ZA-654 was fixed in
+The UI programme's open findings are assigned in `Docs/ui-ux/ROADMAP.md`'s phases: ZA-713 to R8.2. ZA-1351 was fixed in P8 R8.6 (lane `p8d`, `08f493cd`, `history.md`). ZA-1400 (installer Administrator step password validation before Continue) was fixed ahead of P8 (`history.md`). ZA-1350 and the fresh P4 review's findings ZA-1352…ZA-1384 were fixed in lanes p4f1–p4f3 (`history.md`). ZA-654 was fixed in
 R3.18 (P3h, `91487574`); ZA-868, ZA-940, ZA-941 and ZA-781 in P3s (2 Dec), where ZA-942 was decided (RV-256);
 ZA-960–ZA-963, from the P3 review, in P3t, and its docs findings ZA-987 and ZA-988 in P3w (`history.md`). ZA-1005–ZA-1018,
 from the after-P3 comparison with the mock-ups (`pairs-p3`), were fixed in P3x (`history.md`).
@@ -158,11 +158,6 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
   landmarks with the same name, so a screen reader's landmark list cannot tell the two pagers apart.
 - Fix: each pager named after its grid, in the dashboard's rebuild. Test: axe on C01 with the best-practice rules
   reports no `landmark-unique`, seen failing first.
-
-### ZA-1351 [Medium/Small] An out-of-band delete navigation on a closing or disconnected circuit logs an unhandled circuit exception
-- Where: `ZauberCMS.Components/Admin/ContentSection/EditContent.razor:98-126` (`HandleContentDeleted`) and sibling `AppState.On*Deleted` navigation handlers (`UpdateMedia.razor`, `Folder.razor`, `ContentTypeEditor.razor`, `RoleEditor.razor`, `UserEditor.razor`), via `Shared/UnsavedChangesNavigation.cs:36-46`; surfaced by `tests/ZauberCMS.Admin.E2E/Workspace/PreviewTests.cs:106-107` (`SiteLog.Instance.ErrorsSince`) · Category: B (Blazor) · Since: seen on `ui-p6a` (`3aedef0e`, before P4) and after the p5f merge (`2807fd0a`, 2 Dec) · Roadmap: UI programme P8, R8.6 (`Docs/ui-ux/ROADMAP.md`)
-- Issue / Trigger: `EditContent.HandleContentDeleted` (with no `_disposed` check after its `await`s) and sibling delete handlers call `NavigationManager.NavigateTo(...)` when another user or teardown deletes an open item while a circuit is disconnecting or disconnected (e.g. a closed tab or brief network drop). Blazor's `RemoteNavigationManager` does not catch `TaskCanceledException` from its JS interop call, logs `[ERR] Navigation failed when changing the location to "/admin/content/updatecontent/{id}"`, and passes it to `CircuitHost` as `Unhandled exception in circuit`, killing the circuit instead of letting it reconnect. Proven unrelated to P4 (reproduced on `ui-p6a` at `3aedef0e` with zero P4 code).
-- Fix: track circuit connection state via a scoped `CircuitHandler`, defer out-of-band `AppState` navigations while disconnected until `OnConnectionUpAsync` (dropping them on `OnCircuitClosedAsync` / disposal), and add `_disposed` checks after `await`s in the delete handlers; add a regression test seen failing first. Placed in P8 (R8.6, system states and Blazor circuit error handling).
 
 ## Improvement proposals
 

@@ -118,9 +118,25 @@ Umbraco's user groups, first step: which roles may open each section. Start node
 - **Landing and refusal.** A request for `/admin` is redirected by `AdminAccessMiddleware` to the first section the
   user may open (navigating to `/admin` inside a circuit, `Admin/AdminIndex.razor` does the same); signing in
   without a return address sends anyone with a section there, and with one (a page that sent the visitor to sign
-  in) back to it when it is on this site (ZA-201). A refused signed-in user goes to
-  `/account/accessdenied` (the cookie's default access-denied address, status 403; links to the admin and to sign in
-  as someone else); nobody signed in goes to the login page.
+  in) back to it when it is on this site (ZA-201). Nobody signed in goes to the login page.
+  - **Refused admin or plugin page (R8.6, `j06-b`):** a signed-in user who opens at least one section and is refused
+    an `/admin` address (whether a built-in section, a plugin section or an administrators-only page) stays inside the
+    admin shell: in a circuit `RedirectNotAuthorized` renders `AdminNoAccess` inside `SectionLayout`, and on an HTTP
+    GET request (`ForbidAsync` from `AdminAccessMiddleware` or `[AuthorizeSection]`) the cookie's access-denied event
+    redirects to `/admin/noaccess?path=…` (`Urls.AdminNoAccess`). The header shows only the user's allowed sections
+    (none current), there is no sidebar, the refused section is named when the address sits under a section the user
+    cannot open (otherwise the page wording is shown, RV-520), and the primary button returns to the user's first
+    allowed section. A signed-in user with **no** allowed sections, a refused draft preview (`/admin/content/preview/…`),
+    and any refused page outside `/admin` still go to `/account/accessdenied` (status 403; links to sign in as someone
+    else).
+  - **Unknown admin route (R8.6, `j06-a`):** an unmatched route under `/admin` renders `AdminNotFound` inside
+    `SectionLayout` (preserving the sidebar of the section whose `IndexUrl` the path is under when the user can open it,
+    or hiding the sidebar with a link to the user's first section otherwise, RV-521).
+  - **IP allow-list refusal (R8.6, `j07-a`):** when `GlobalSettings.AllowedAdminIpAddress` is set and refuses a GET or
+    HEAD request to `/admin`, `AdminAccessMiddleware` re-executes the static SSR `/account/adminaddressrefused` page
+    (`Urls.Account.AdminAddressRefused`, inside `IAccountLayout` / `BlankLayout`, outside `/admin` with no circuit) with
+    HTTP status 403 and `Cache-Control: private, no-store`, showing the visitor's remote address (after forwarded
+    headers) and a link to the home page; non-GET/HEAD requests keep a bare 403 (RV-523).
 - **The preview of a saved draft (R3.12).** `/admin/content/preview/{id}` and its frame `…/page` are Content's pages
   (`Admin/ContentSection/Preview/`, the folder's `[AuthorizeSection]`), but render static, outside the admin's
   interactive mode and error boundary (`App.razor`, `Routes.razor`: `ContentPreview.IsPreviewPath`), as the site's pages
