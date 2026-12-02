@@ -610,6 +610,15 @@ textarea[aria-invalid="true"],
 .rz-datepicker[aria-invalid="true"] > .rz-inputtext:focus,
 input[aria-invalid="true"]:not([type="checkbox"], [type="radio"]):focus,
 textarea[aria-invalid="true"]:focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset); }
+/* ZA-1340: a focused text-type input draws the one focus ring (guide §4.8, §6.2), 2px at a 2px offset in color-focus,
+   outside its accent edge. Radzen's own focus rules (the text box, text area, number box, the date picker's and a
+   mask's boxes; a password box is a text box) draw --rz-input-focus-outline, which the Standard theme sets to none; a
+   list box's filter (.rz-listbox-filter-container, Radzen 13.4) has no such rule, so it is ringed here */
+.rz-textbox, .rz-textarea, .rz-numeric, .rz-password, .rz-datepicker > .rz-inputtext, .mask {
+  --rz-input-focus-outline: var(--rz-outline-focus);
+  --rz-input-focus-outline-offset: var(--rz-outline-offset);
+}
+.rz-listbox-filter-container .rz-inputtext:focus-visible { outline: var(--rz-outline-focus); outline-offset: var(--rz-outline-offset); }
 
 /* ---- RadzenBadge: a small pill, sentence case ---- */
 .rz-badge { border-radius: var(--zauber-radius-full); }
