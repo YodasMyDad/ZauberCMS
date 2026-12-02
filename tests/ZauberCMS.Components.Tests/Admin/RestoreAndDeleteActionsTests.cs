@@ -158,7 +158,9 @@ public class RestoreAndDeleteActionsTests
     public void ZP280_delete_is_offered_on_content_types_and_folders_on_every_role_but_admin_and_on_users()
     {
         var types = new DeleteContentTypeContextMenu(null!, null!, null!, null!, null!, null!, Text);
-        var roles = new DeleteRoleContextMenu(null!, null!, null!, null!, null!, null!, Text);
+        // An administrator, who may delete any role but Admin (ZA-1212: the access service's rule for what is shown)
+        var roles = new DeleteRoleContextMenu(null!, new ZauberCMS.Core.Sections.Services.BackOfficeAccessService(null!, null!, null!, null!, null!),
+            new SignedIn(), null!, null!, null!, Text);
         var me = new User { Id = Guid.NewGuid(), UserName = "me" };
         var users = new DeleteUserContextMenu(null!, null!, new SignedIn(me.Id), null!, null!, null!, Text);
 

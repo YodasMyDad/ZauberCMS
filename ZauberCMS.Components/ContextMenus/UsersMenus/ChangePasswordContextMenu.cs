@@ -23,8 +23,9 @@ namespace ZauberCMS.Components.ContextMenus.UsersMenus;
 /// tree that gives the <see cref="User"/> to its context menus. For the signed-in user it opens "Your account", where
 /// your current password is asked first (Roadmap D72, as Umbraco does for yourself); for anyone else, after
 /// <see cref="IBackOfficeAccessService.CanEditUserAsync"/> (D68: nobody who is not an administrator sets an
-/// administrator's password, nor that of a user who opens a section they can't), the Change password panel. A site
-/// replaces it as any context menu: its own <c>ITreeContextMenu</c>, this one's text and place.
+/// administrator's password, nor that of a user who opens a section they can't), the Change password panel, which asks
+/// again before it sets the password (ZA-1210). A site replaces it as any context menu: its own <c>ITreeContextMenu</c>,
+/// this one's text and place.
 /// </summary>
 public class ChangePasswordContextMenu(IBackOfficeAccessService backOfficeAccess,
     AuthenticationStateProvider authenticationStateProvider, NotificationService notificationService,

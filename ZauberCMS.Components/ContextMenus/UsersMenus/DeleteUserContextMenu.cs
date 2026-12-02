@@ -19,8 +19,8 @@ namespace ZauberCMS.Components.ContextMenus.UsersMenus;
 /// Deletes a user from the user page's Actions, and from a plugin's tree that gives the <see cref="User"/> to its
 /// context menus (ZP-280, Roadmap D473; Umbraco's user entity actions include Delete). Asked first, naming them, after
 /// <see cref="IBackOfficeAccessService.CanEditUserAsync"/> (someone who manages Users deletes no administrator nor a
-/// user with a section they lack, D68); the service refuses your own account and the last administrator. The user's
-/// open page leaves for the Users section (D223).
+/// user with a section they lack, D68), asked again once the answer is yes (ZA-1210); the service refuses your own
+/// account and the last administrator. The user's open page leaves for the Users section (D223).
 /// </summary>
 public class DeleteUserContextMenu(IMembershipService membershipService, IBackOfficeAccessService backOfficeAccess,
     AuthenticationStateProvider authenticationStateProvider, DialogService confirmService,
@@ -57,11 +57,8 @@ public class DeleteUserContextMenu(IMembershipService membershipService, IBackOf
         // The caller checks access, not the service (Roadmap D27, D68), as the user page did
         var user = (await authenticationStateProvider.GetAuthenticationStateAsync()).User;
         var name = target.UserName ?? string.Empty;
-        var mayDelete = await backOfficeAccess.CanEditUserAsync(user, target.Id);
-        if (!mayDelete.Allowed)
+        if (!await MayDeleteAsync(user, target.Id, name))
         {
-            // What did not happen to what, the reason as its text (UI guide §6.7, ZA-781)
-            notificationService.ToastError(text["contextMenus_itemNotDeleted", name], mayDelete.Reason ?? text["users_cannotChangeUser"].Value);
             return;
         }
 
@@ -74,7 +71,9 @@ public class DeleteUserContextMenu(IMembershipService membershipService, IBackOf
             Danger = true,
             Icon = "delete_forever"
         });
-        if (!confirmed)
+        // Asked again once the answer is yes (ZA-1210): while the confirm was open the user may have been made an
+        // administrator or given a section the editor lacks, or the editor may have lost Users
+        if (!confirmed || !await MayDeleteAsync(user, target.Id, name))
         {
             return;
         }
@@ -89,6 +88,19 @@ public class DeleteUserContextMenu(IMembershipService membershipService, IBackOf
         notificationService.ToastSuccess(text["contextMenus_itemDeleted", name]);
         // The Users lists and tree reload, and the user's open page leaves (UserEditor)
         await appState.NotifyUserDeleted(target, user.Identity?.Name ?? string.Empty);
+    }
+
+    // Whether the editor may delete the user, from the roles stored now; when not, what did not happen to what, the
+    // reason as its text (UI guide §6.7, ZA-781)
+    private async Task<bool> MayDeleteAsync(System.Security.Claims.ClaimsPrincipal user, Guid userId, string name)
+    {
+        var mayDelete = await backOfficeAccess.CanEditUserAsync(user, userId);
+        if (!mayDelete.Allowed)
+        {
+            notificationService.ToastError(text["contextMenus_itemNotDeleted", name], mayDelete.Reason ?? text["users_cannotChangeUser"].Value);
+        }
+
+        return mayDelete.Allowed;
     }
 
     public int SortOrder => 150;
