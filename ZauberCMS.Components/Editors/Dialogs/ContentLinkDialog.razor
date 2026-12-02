@@ -45,7 +45,6 @@
             </div>
         }
 
-        <AdminFooterActions Cancel="Cancel" SaveSubmitsForm="true" SaveText="@MainText" SaveDisabled="@(_selectedContent == null)"/>
     }
     else
     {
@@ -104,9 +103,12 @@
             </div>
         </AdminBox>
 
-        <AdminFooterActions Cancel="Cancel" SaveSubmitsForm="true" SaveText="@MainText" SaveDisabled="@(string.IsNullOrWhiteSpace(_url))"/>
     }
 </div>
+@* The form's own child, so the panel keeps it at its foot (the side-panel shell's footer); Add is off until there is a
+   page chosen or an address typed *@
+<AdminFooterActions Cancel="Cancel" SaveSubmitsForm="true" SaveText="@MainText"
+                    SaveDisabled="@(_selectedTab == "content" ? _selectedContent == null : string.IsNullOrWhiteSpace(_url))"/>
 </form>
 
 @code {

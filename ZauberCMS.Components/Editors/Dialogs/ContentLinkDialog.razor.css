@@ -1,10 +1,8 @@
-/* The link panel (editors/e07-b, e07-d, e10-a): the kind of link, then its card, a step apart; at least eight 64px
-   steps high, so it does not jump between its two kinds */
+/* The link panel (editors/e07-b, e07-d, e10-a): the kind of link, then its card, a step apart */
 .zauber-link-dialog {
     display: flex;
     flex-direction: column;
     gap: var(--zauber-space-3);
-    min-height: calc(var(--zauber-space-10) * 8);
 }
 
 .zauber-link-dialog ::deep .zauber-link-type {

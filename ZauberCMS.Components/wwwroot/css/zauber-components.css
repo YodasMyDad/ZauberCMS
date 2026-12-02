@@ -1062,6 +1062,7 @@ button:not(:disabled):hover > .zauber-swatch {
 
 /* The text style, font and size drop-downs (.rz-dropdown.rz-input-sm in the toolbar) */
 .zauber-html-editor .rz-html-editor-toolbar .rz-dropdown {
+  justify-content: center;
   min-width: calc(var(--zauber-space-10) + var(--zauber-space-9));
   height: var(--zauber-size-control-sm);
   border: var(--rz-border-width) solid var(--zauber-color-divider);
@@ -1108,6 +1109,12 @@ button:not(:disabled):hover > .zauber-swatch {
 /* The Insert image panel's tree in its card, a little inset (InsertMediaPanel; editors/e07-c) */
 .rz-card.zauber-insert-media-tree {
   padding: var(--zauber-space-icon-gap);
+}
+
+/* A link in the text: the accent's text colour, which keeps its contrast in dark (the browser's own blue did not, ZA-869) */
+.zauber-html-editor .rz-html-editor-content a {
+  color: var(--zauber-color-accent-text);
+  text-decoration: underline;
 }
 
 /* ZauberCMS.RTE (.zauber-rte in .zauber-zrte): the frame, sizes and type on the tokens in either theme */
@@ -1206,6 +1213,23 @@ button:not(:disabled):hover > .zauber-swatch {
   border-color: var(--zauber-color-focus);
   outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
   outline-offset: var(--zauber-focus-offset);
+}
+
+/* At 768px and below every tool is a 44px target (guide §9, §10): the Radzen editor's and the ZauberCMS editor's */
+@media (max-width: 768px) {
+  .zauber-html-editor .rz-html-editor-toolbar .rz-button.rz-button-icon-only,
+  .zauber-html-editor .rz-html-editor-toolbar .rz-colorpicker {
+    width: var(--zauber-size-touch-target);
+    height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-html-editor .rz-html-editor-toolbar .rz-dropdown {
+    height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-zrte .zauber-rte {
+    --rte-toolbar-button-size: var(--zauber-size-touch-target);
+  }
 }
 
 /* In error: the 2px danger edge, a 1px border and a 1px ring as an input's (guide §6.2), inside the focus ring */
