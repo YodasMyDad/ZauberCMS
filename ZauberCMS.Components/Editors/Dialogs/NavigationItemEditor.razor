@@ -92,10 +92,21 @@
 
             <EditorRow>
                 <LeftColumn>
-                    <PropertyInfo Name="@L["editorDialogs_openInNewWindow"]" Description="@L["editorDialogs_openInNewWindowDescription"]" For="navigationItemOpenInNewWindow"/>
+                    <PropertyInfo Name="@L["editorDialogs_openInNewWindow"]" Description="@L["editorDialogs_openInNewWindowDescription"]"
+                                  For="@(ReadOnly ? null : OpenInNewWindowId)" LabelId="@($"{OpenInNewWindowId}-label")"
+                                  DescriptionId="@($"{OpenInNewWindowId}-help")"/>
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenSwitch @bind-Value="@NavigationItem!.OpenInNewWindow" Name="navigationItemOpenInNewWindow" ReadOnly="@ReadOnly"/>
+                    @if (ReadOnly)
+                    {
+                        @* The value as text, as the switch editor's read-only state (guide §6.2, RV-199; ZA-992) *@
+                        <div id="@OpenInNewWindowId" class="zauber-ro" role="textbox" aria-readonly="true"
+                             aria-labelledby="@($"{OpenInNewWindowId}-label")" aria-describedby="@($"{OpenInNewWindowId}-help")">@(NavigationItem!.OpenInNewWindow ? L["editors_switchOn"] : L["editors_switchOff"])</div>
+                    }
+                    else
+                    {
+                        <RadzenSwitch @bind-Value="@NavigationItem!.OpenInNewWindow" Name="@OpenInNewWindowId"/>
+                    }
                 </CentreColumn>
             </EditorRow>
         </div>
@@ -133,6 +144,7 @@
     private const string NameId = "navigationItemName";
     private const string UrlId = "navigationItemUrl";
     private const string SortOrderId = "navigationItemSortOrder";
+    private const string OpenInNewWindowId = "navigationItemOpenInNewWindow";
 
     // The panel's messages, each under its field (Docs/AdminUI.md "Validation next to the field")
     private readonly FormValidation _validation = new();
