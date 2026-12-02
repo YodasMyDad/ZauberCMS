@@ -439,10 +439,6 @@
     <value>Previous page</value>
     <comment>A list's pager: the previous page button's name and tooltip</comment>
   </data>
-  <data name="shared_pagerRange" xml:space="preserve">
-    <value>{0}–{1} of {2}</value>
-    <comment>A list's pager: the rows shown, "51–58 of 58". {0} = the first row's number, {1} = the last row's, {2} = how many rows there are</comment>
-  </data>
   <data name="shared_recycleBinEmptyContentHelp" xml:space="preserve">
     <value>Pages you move to the recycle bin wait here until you restore them or delete them for good.</value>
     <comment>The empty content recycle bin's line under "The recycle bin is empty" (R3.22, p08-h)</comment>

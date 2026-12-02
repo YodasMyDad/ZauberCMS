@@ -160,6 +160,10 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
   - **ZA-871 (Low)** closed as a duplicate of ZA-822: the D94 guard's failure on `ContentEditor.razor`, which
     P3i saw on its base (`bfc4dff3`), was fixed by P3e in `947f194f` (the field names in `NotText`; R3.6's footer
     replaced the breadcrumb's `"..."`), merged before P3i. `ZauberTextResourceTests` passes on `rework-2026`.
+  - **ZA-841 (Low)** closed as a duplicate of ZA-822: P3f's account of the D94 guard failing on the content
+    workspace's render fragments, seen on its base (`bfc4dff3`) before P3e's fix merged. At the merge, P3f's and P3i's
+    `shared_pagerRange` were one key twice (MSB3568 and three `ZauberTextResourceTests` failures); one copy removed.
+    `ZauberTextResourceTests` passes on `rework-2026`.
 - **UI programme P3f (2026-12-01, R3.16 the content flows; on `ui-p3f`).** Not an audit run. The account in
   `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-170–RV-177) in `Docs/ui-ux/ROADMAP.md`, the release notes in
   `Docs/Roadmap.md` ("UI redesign P3 — the content flows"), `Docs/AdminUI.md` "Content flows". Tests at `bc322e85`:
