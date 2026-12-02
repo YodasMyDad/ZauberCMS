@@ -7643,6 +7643,12 @@ The decisions for this part are RV-290 onwards in `Docs/ui-ux/ROADMAP.md`; how i
   now the type's and the list's names; it was the list's alias).
 - **Content type delete:** deleting a type also takes it out of every Block List's `Blocks` rows (RB.6): a deleted
   element type's row goes, a deleted settings type leaves its rows without settings.
+- **R4.10e, the site and previews read settings (API):** new `GetBlockItems(alias, contentService)` (and the
+  `includePendingChanges` overload for admin previews) gives each block with its settings row as the new public
+  `BlockItem(Block, Settings)`, in one cached query. The new public opt-in interface `IContentBlockSettings
+  { Content? Settings }`: `RenderBlock` (new `Settings` parameter) and the editor's `BlockPreview` (new `Settings`
+  parameter) give a view or preview that implements it the block's settings, and give one that does not nothing, so
+  existing views keep working. `RenderBlock` picks its view when its parameters change rather than at each render.
 
 ### UI redesign P5c — type deletes, Move, Export and Import (R5.13, R5.16 in part, R5.18, ZA-1150, ZA-1151, `Docs/ui-ux/ROADMAP.md`)
 

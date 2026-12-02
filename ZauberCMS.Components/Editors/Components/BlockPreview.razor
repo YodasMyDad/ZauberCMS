@@ -36,6 +36,12 @@ else
     [Parameter, EditorRequired] public ContentType ContentType { get; set; } = null!;
     [Parameter] public List<string> Stylesheets { get; set; } = [];
 
+    /// <summary>
+    /// The block's settings row as the editor has it, unsaved edits included (UI redesign R4.10e): given to a preview
+    /// that implements <see cref="IContentBlockSettings"/> as its <c>Settings</c>. A new object re-renders the preview.
+    /// </summary>
+    [Parameter] public Content? Settings { get; set; }
+
     [Inject] public IServiceProvider Services { get; set; } = null!;
     [Inject] public ILoggerFactory LoggerFactory { get; set; } = null!;
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
@@ -47,6 +53,7 @@ else
     private ElementReference _host;
     private string? _html;
     private Content? _renderedFor;
+    private Content? _renderedSettings;
     private bool _pushToShadowRoot;
     private bool _showSkeleton;
     private bool _disposed;
@@ -70,13 +77,15 @@ else
     protected override async Task OnParametersSetAsync()
     {
         // The editor hands in a new object whenever the block or a block inside it changed
-        if (ReferenceEquals(_renderedFor, Content)) return;
+        if (ReferenceEquals(_renderedFor, Content) && ReferenceEquals(_renderedSettings, Settings)) return;
         var renderingFor = Content;
+        var renderingSettings = Settings;
         _renderedFor = renderingFor;
-        var html = await RenderPreviewAsync(renderingFor);
+        _renderedSettings = renderingSettings;
+        var html = await RenderPreviewAsync(renderingFor, renderingSettings);
 
         // A newer block arrived while this one rendered: its render shows, not this older one
-        if (!ReferenceEquals(_renderedFor, renderingFor)) return;
+        if (!ReferenceEquals(_renderedFor, renderingFor) || !ReferenceEquals(_renderedSettings, renderingSettings)) return;
         _html = html;
         _pushToShadowRoot = Stylesheets.Count > 0;
     }
@@ -101,7 +110,7 @@ else
         }
     }
 
-    private async Task<string> RenderPreviewAsync(Content block)
+    private async Task<string> RenderPreviewAsync(Content block, Content? settings)
     {
         var previewType = ExtensionManager.GetInstances<IContentBlockPreview>(true).Values
             .FirstOrDefault(p => p.ContentTypeAlias == block.ContentTypeAlias)?.GetType()
@@ -121,12 +130,19 @@ else
                 await using var renderer = new HtmlRenderer(Services, LoggerFactory);
                 return await renderer.Dispatcher.InvokeAsync(async () =>
                 {
+                    var parameters = new Dictionary<string, object?>
+                    {
+                        [nameof(IContentBlockPreview.Content)] = block,
+                        [nameof(IContentBlockPreview.ContentType)] = ContentType
+                    };
+                    // Only a preview that takes them: a component is refused a parameter it does not declare
+                    if (typeof(IContentBlockSettings).IsAssignableFrom(previewType))
+                    {
+                        parameters[nameof(IContentBlockSettings.Settings)] = settings;
+                    }
+
                     var output = await renderer.RenderComponentAsync(previewType,
-                        ParameterView.FromDictionary(new Dictionary<string, object?>
-                        {
-                            [nameof(IContentBlockPreview.Content)] = block,
-                            [nameof(IContentBlockPreview.ContentType)] = ContentType
-                        }));
+                        ParameterView.FromDictionary(parameters));
                     return output.ToHtmlString();
                 });
             }

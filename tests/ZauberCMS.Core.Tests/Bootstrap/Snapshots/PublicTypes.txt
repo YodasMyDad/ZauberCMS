@@ -408,6 +408,7 @@ ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IBlockLabelService
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IBlockLabelValueFormatter
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IContentBlock
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IContentBlockPreview
+ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IContentBlockSettings
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IContentBlockView
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IContentFinder
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IContentPropertySettings`1
@@ -425,6 +426,7 @@ ZauberCMS.Core: ZauberCMS.Core.Content.Mapping.ContentMappingExtensions
 ZauberCMS.Core: ZauberCMS.Core.Content.Mapping.ContentPropertyValueMappingExtensions
 ZauberCMS.Core: ZauberCMS.Core.Content.Mapping.ContentTypeMappingExtensions
 ZauberCMS.Core: ZauberCMS.Core.Content.Mapping.DomainMappingExtensions
+ZauberCMS.Core: ZauberCMS.Core.Content.Models.BlockItem
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.BlockLabelValueContext
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.BlockLimits
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.BlockListChanges

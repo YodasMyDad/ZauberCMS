@@ -1,0 +1,117 @@
+using System.Text.Json;
+using ZauberCMS.Core.Content.Models;
+using ZauberCMS.Core.Extensions;
+using ZauberCMS.Core.Tests.Infrastructure;
+
+namespace ZauberCMS.Core.Tests.Content;
+
+/// <summary>
+/// The front end reads each block with its settings (UI redesign R4.10e): <c>GetBlockItems</c> gives the published
+/// blocks of a list, in order, each with its settings row's live values; a settings row has no publish state of its
+/// own. An admin preview reads the unsaved settings the editor put on its copy.
+/// </summary>
+public class BlockItemsTests : IAsyncLifetime
+{
+    /// <summary>Overridden by the PostgreSQL and SQL Server copies of this class at the end of the file.</summary>
+    protected virtual string DatabaseProvider => TestSite.SqliteProvider;
+
+    private TestSite _site = null!;
+    private ContentBuilder _build = null!;
+    private ContentType _page = null!;
+    private ContentType _hero = null!;
+    private ContentType _text = null!;
+    private ContentType _heroSettings = null!;
+
+    public async ValueTask InitializeAsync()
+    {
+        _site = await TestSite.CreateAsync(databaseProvider: DatabaseProvider);
+        _build = new ContentBuilder(_site);
+        _hero = await _build.TypeAsync("hero", isElementType: true, properties: [ContentBuilder.TextBox("title")]);
+        _text = await _build.TypeAsync("text", isElementType: true, properties: [ContentBuilder.TextBox("body")]);
+        _heroSettings = await _build.TypeAsync("heroSettings", isElementType: true,
+            properties: [ContentBuilder.TextBox("background")]);
+        var blocks = ContentBuilder.BlockList("blocks");
+        blocks.Settings = JsonSerializer.Serialize(new
+        {
+            Blocks = new object[]
+            {
+                new { ElementTypeId = _hero.Id, SettingsElementTypeId = _heroSettings.Id },
+                new { ElementTypeId = _text.Id }
+            }
+        });
+        _page = await _build.TypeAsync("itemsPage", properties: [blocks]);
+    }
+
+    public async ValueTask DisposeAsync() => await _site.DisposeAsync();
+
+    [Fact]
+    public async Task Front_end_gets_published_settings()
+    {
+        var hero = await _build.NewAsync(_hero, "Hero", ("title", "Welcome"));
+        // A settings row's own flag does not hide it: it shows with its block
+        var settings = await _build.NewAsync(_heroSettings, "Hero settings", ("background", "dark"));
+        settings.Published = false;
+        var text = await _build.NewAsync(_text, "Text", ("body", "Hello"));
+        var hidden = await _build.NewAsync(_hero, "Hidden", ("title", "Not yet"));
+        hidden.Published = false;
+        var hiddenSettings = await _build.NewAsync(_heroSettings, "Hidden settings", ("background", "red"));
+        var page = await _build.NewAsync(_page, "Home", ("blocks", new BlockListValue([
+            new BlockListEntry(hero.Id, settings.Id), new BlockListEntry(text.Id),
+            new BlockListEntry(hidden.Id, hiddenSettings.Id)
+        ]).ToJson()));
+        await _build.SaveTreeOkAsync(page, hero, settings, text, hidden, hiddenSettings);
+
+        // A "Save only" of new settings: the live site keeps the published ones
+        var edited = await _build.LoadAsync(settings.Id);
+        ContentBuilder.SetValue(edited, "background", "light");
+        Assert.True((await _build.SaveTreeAsync(await _build.LoadAsync(page.Id), [edited], draftOnly: true)).Success);
+
+        var live = await _build.LoadAsync(page.Id);
+        var items = await _build.WithContentService(s => live.GetBlockItems("blocks", s));
+
+        Assert.Equal([hero.Id, text.Id], items.Select(i => i.Block.Id));
+        Assert.Equal(settings.Id, items[0].Settings?.Id);
+        Assert.Equal("dark", items[0].Settings!.GetValue<string>("background"));
+        Assert.Null(items[1].Settings);
+        // GetBlocks reads the same blocks, without settings
+        Assert.Equal([hero.Id, text.Id], (await _build.WithContentService(s => live.GetBlocks("blocks", s)))
+            .Select(b => b.Id));
+    }
+
+    [Fact]
+    public async Task An_admin_preview_gets_the_unsaved_settings()
+    {
+        var hero = await _build.NewAsync(_hero, "Hero", ("title", "Welcome"));
+        var settings = await _build.NewAsync(_heroSettings, "Hero settings", ("background", "dark"));
+        var page = await _build.NewAsync(_page, "Home",
+            ("blocks", new BlockListValue([new BlockListEntry(hero.Id, settings.Id)]).ToJson()));
+        await _build.SaveTreeOkAsync(page, hero, settings);
+
+        // What the editor's scope puts on a preview copy: the unsaved settings under the list's alias
+        var preview = await _build.LoadAsync(page.Id);
+        var unsaved = await _build.LoadAsync(settings.Id);
+        ContentBuilder.SetValue(unsaved, "background", "light");
+        preview.PendingBlockListChanges["blocks"] = new Dictionary<Guid, ZauberCMS.Core.Content.Models.Content>
+        {
+            [settings.Id] = unsaved
+        };
+
+        var items = await _build.WithContentService(s => preview.GetBlockItems("blocks", s, includePendingChanges: true));
+
+        var item = Assert.Single(items);
+        Assert.Equal(hero.Id, item.Block.Id);
+        Assert.Equal("light", item.Settings!.GetValue<string>("background"));
+    }
+}
+
+/// <summary>The same tests on a real PostgreSQL (Roadmap D15); skipped without Docker.</summary>
+public class BlockItemsTestsOnPostgreSql : BlockItemsTests
+{
+    protected override string DatabaseProvider => TestSite.PostgreSqlProvider;
+}
+
+/// <summary>The same tests on SQL Server; skipped without <c>ZAUBER_TEST_SQLSERVER</c>.</summary>
+public class BlockItemsTestsOnSqlServer : BlockItemsTests
+{
+    protected override string DatabaseProvider => TestSite.SqlServerProvider;
+}

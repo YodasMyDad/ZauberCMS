@@ -1,17 +1,17 @@
 ﻿@using ZauberCMS.Core.Plugins
 @typeparam TView where TView : IContentBlock
 
-@if (Content != null)
+@if (Content != null && _viewType != null)
 {
-    if (Content.ContentTypeAlias != null && ViewsByAlias.TryGetValue(Content.ContentTypeAlias, out var blockViewType))
+    if (_viewFromAlias)
     {
         <div>
-            <DynamicComponent Parameters="@(_viewParameters)" Type="@blockViewType" />
+            <DynamicComponent Parameters="@(_viewParameters)" Type="@_viewType" />
         </div>
     }
-    else if (FallbackComponentType != null)
+    else
     {
-        <DynamicComponent Parameters="@(_viewParameters)" Type="@FallbackComponentType" />
+        <DynamicComponent Parameters="@(_viewParameters)" Type="@_viewType" />
     }
 }
 
@@ -19,6 +19,14 @@
 {
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
     [Parameter] public Content? Content { get; set; }
+
+    /// <summary>
+    /// The block's settings row (<c>BlockItem.Settings</c>, from <c>GetBlockItems</c>; UI redesign R4.10e). Given to the
+    /// view as its <c>Settings</c> parameter only when the view implements <see cref="IContentBlockSettings"/>: a view
+    /// made before block settings declares no such parameter.
+    /// </summary>
+    [Parameter] public Content? Settings { get; set; }
+
     [Parameter] public Type? FallbackComponentType { get; set; }
     [Parameter] public Dictionary<string, object> Parameters { get; set; } = new();
 
@@ -38,25 +46,39 @@
         .GroupBy(view => view.ContentTypeAlias!, StringComparer.Ordinal)
         .ToDictionary(group => group.Key, group => group.First().GetType(), StringComparer.Ordinal);
 
-    // The parameters handed to the block view: the caller's plus Content. Built into a field, not written back to the
-    // Parameters parameter (the caller owns it), and only when Content or the caller's dictionary changes (ZA-127).
-    // Nested block lists rely on a new Content reaching the view.
+    // The parameters handed to the block view: the caller's plus Content (and Settings, for a view that takes them).
+    // Built into a field, not written back to the Parameters parameter (the caller owns it), and only when Content,
+    // Settings or the caller's dictionary changes (ZA-127). Nested block lists rely on a new Content reaching the view.
     private Dictionary<string, object> _viewParameters = new();
+    private Type? _viewType;
+    private bool _viewFromAlias;
+    private Type? _builtForFallback;
     private Content? _builtFor;
+    private Content? _builtForSettings;
     private Dictionary<string, object>? _builtFrom;
 
     protected override void OnParametersSet()
     {
-        if (ReferenceEquals(Content, _builtFor) && ReferenceEquals(Parameters, _builtFrom))
+        if (ReferenceEquals(Content, _builtFor) && ReferenceEquals(Settings, _builtForSettings) &&
+            ReferenceEquals(Parameters, _builtFrom) && FallbackComponentType == _builtForFallback)
         {
             return;
         }
 
         _builtFor = Content;
+        _builtForSettings = Settings;
         _builtFrom = Parameters;
+        _builtForFallback = FallbackComponentType;
+        _viewFromAlias = Content?.ContentTypeAlias != null &&
+                         ViewsByAlias.ContainsKey(Content.ContentTypeAlias);
+        _viewType = _viewFromAlias ? ViewsByAlias[Content!.ContentTypeAlias!] : FallbackComponentType;
         _viewParameters = new Dictionary<string, object>(Parameters)
         {
             ["Content"] = Content!
         };
+        if (_viewType != null && typeof(IContentBlockSettings).IsAssignableFrom(_viewType))
+        {
+            _viewParameters[nameof(IContentBlockSettings.Settings)] = Settings!;
+        }
     }
 }

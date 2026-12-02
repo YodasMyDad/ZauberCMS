@@ -124,6 +124,10 @@ styles the preview and nothing else); without them it sits in the page and takes
 A preview re-renders only when its block, or a block inside it, was edited (a new preview copy); reorder and remove
 reuse the rendered previews, and a render that finishes after a newer one is dropped.
 
+A preview that implements `IContentBlockSettings` is given the block's settings row as `BlockPreview`'s `Settings`
+(UI redesign R4.10e; a new object renders it again); one that does not is given none. The list hands it the settings
+once the block panel edits them (R4.10d).
+
 The preview gets `ContentEditScope.CreatePreviewCopy(block)`: a copy whose `PendingBlockListChanges[alias]` holds the
 unsaved blocks whose ids appear in that property's value (any format), copies of their own all the way down. **A
 preview only shows unsaved nested blocks if it asks for them:** call

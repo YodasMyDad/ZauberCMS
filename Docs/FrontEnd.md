@@ -215,6 +215,7 @@ rather than render a 404, so the built-in page is sent; that shows in the log as
 | --- | --- |
 | `GetValue<T>(alias)` | Property value converted via `ToValue<T>` (JSON for complex types) |
 | `GetBlocks(alias, contentService)` | Block-list items, one level, in order; unpublished excluded |
+| `GetBlockItems(alias, contentService)` | The same blocks, each with its settings row (`BlockItem`), below "Blocks" |
 | `GetMediaItems` / `GetMedia` | Media picker values |
 | `GetMediaWithCropsAsync` | Media picker values with each pick's crops (`MediaWithCrops`), below "Images and crops" |
 | `GetImageCropperAsync` / `GetImageCropper` | Image Cropper values (`ImageCropperValue`), below "Images and crops" |
@@ -365,6 +366,16 @@ ASP.NET Core's own `app.UseForwardedHeaders(...)` with `ForwardedHeaders.XForwar
 - Admin preview is a **separate** component implementing `IContentBlockPreview` (`ZauberCMS.Web/ContentBlockPreviews/`).
   It is rendered to static HTML (`HtmlRenderer`) and shown inert: no clicks, JS, `OnAfterRender` or `@rendermode`.
   To show nested blocks with their unsaved edits, call `GetBlocks(alias, ContentService, includePendingChanges: true)`.
+- **Block settings** (UI redesign R4.10e): a list's block types can each have a settings element type (the property's
+  settings, `Docs/BlockListEditor.md` §12). `GetBlockItems(alias, contentService)` gives each published block with its
+  settings row, `BlockItem(Block, Settings)`, in one query cached under the Content prefix (Settings is null for a
+  block with none; a settings row has no publish state of its own). Render each with
+  `<RenderBlock Content="@item.Block" Settings="@item.Settings" TView="IContentBlockView"/>`. A view that wants them
+  implements `IContentBlockSettings` with `[Parameter] public Content? Settings { get; set; }`; one that does not is
+  given no `Settings` (a component is refused a parameter it does not declare), so views made before settings keep
+  working. An admin preview does the same: `BlockPreview` gives a preview that implements `IContentBlockSettings` the
+  editor's unsaved settings, and `GetBlockItems(alias, ContentService, includePendingChanges: true)` reads a nested
+  list's. `GetBlocks` still gives the blocks alone.
 - A block that needs interactivity sets its own `@rendermode`; `IContentBlockView` has no render-mode member (its
   MVC-typed `RenderMode` went with the MVC rendering path, Roadmap Phase 11e). ZauberCMS renders no MVC views and
   registers controllers with MVC's view features but no Razor view engine (`AddControllers` and

@@ -232,6 +232,114 @@ public static class ContentExtensions
             .Select(x => x!)
             .ToList();
     }
+
+    /// <summary>
+    /// The blocks of a Block List property, each with its settings row (UI redesign R4.10e, Lee's B2), in the list's
+    /// order, read in one query cached under the Content prefix (which every content save clears), as
+    /// <see cref="GetBlocks(IHasPropertyValues, string, IContentService)"/> reads the blocks: published blocks only,
+    /// with their live values. A settings row has no publish state of its own: it comes with its block. On a page's
+    /// preview (<see cref="Content.Models.Content.IsPreview"/>) the blocks and their settings are read as the page will
+    /// show them once its draft is published, and not cached. Render each with
+    /// <c>&lt;RenderBlock Content="@item.Block" Settings="@item.Settings" … /&gt;</c>.
+    /// </summary>
+    /// <param name="content">The page or block that holds the list.</param>
+    /// <param name="alias">The Block List property's alias.</param>
+    /// <param name="contentService">The content service.</param>
+    public static async Task<IReadOnlyList<BlockItem>> GetBlockItems(this IHasPropertyValues content, string alias,
+        IContentService contentService)
+    {
+        var list = BlockListValue.Parse(content.GetValue<string>(alias));
+        if (list.Entries.Count == 0) return [];
+
+        var preview = content is Content.Models.Content { IsPreview: true };
+        var ids = list.ReferencedIds.ToList();
+        var result = await contentService.QueryContentAsync(new QueryContentParameters
+        {
+            Ids = ids,
+            AmountPerPage = ids.Count,
+            // Settings rows whatever their own flag; the blocks are filtered by theirs below
+            IncludeUnpublished = true,
+            NestedFilter = BaseQueryContentParameters.NestedContentFilter.Only,
+            // Every page view renders its block lists (ZA-057); the items are shared then: don't change them. A
+            // preview reads drafts, which change with every save, and marks its rows
+            Cached = !preview
+        });
+        var rows = result.Items.ToDictionary(x => x.Id, x => preview ? AsPreviewRow(x) : x);
+        return PairBlocks(list, rows, publishedOnly: true);
+    }
+
+    /// <summary>
+    /// <see cref="GetBlockItems(IHasPropertyValues, string, IContentService)"/>, or for an admin preview
+    /// (<paramref name="includePendingChanges"/>) the blocks and their settings as the editor shows them: the unsaved
+    /// ones in <c>PendingBlockListChanges</c> win, the others are read with their pending draft, unpublished blocks
+    /// included, as <see cref="GetBlocks(IHasPropertyValues, string, IContentService, bool)"/> reads them.
+    /// </summary>
+    public static async Task<IReadOnlyList<BlockItem>> GetBlockItems(this IHasPropertyValues content, string alias,
+        IContentService contentService, bool includePendingChanges)
+    {
+        if (!includePendingChanges)
+        {
+            return await content.GetBlockItems(alias, contentService);
+        }
+
+        var list = BlockListValue.Parse(content.GetValue<string>(alias));
+        if (list.Entries.Count == 0) return [];
+
+        var rows = content is Content.Models.Content contentModel &&
+                   contentModel.PendingBlockListChanges.TryGetValue(alias, out var pending)
+            ? new Dictionary<Guid, Content.Models.Content>(pending)
+            : new Dictionary<Guid, Content.Models.Content>();
+        var storedIds = list.ReferencedIds.Where(id => !rows.ContainsKey(id)).ToList();
+        if (storedIds.Count > 0)
+        {
+            var result = await contentService.QueryContentAsync(new QueryContentParameters
+            {
+                Ids = storedIds,
+                AmountPerPage = storedIds.Count,
+                IncludeUnpublished = true,
+                NestedFilter = BaseQueryContentParameters.NestedContentFilter.Only
+            });
+            // A row with a pending draft shows the draft, as in the editor (on a copy: the result may be cached)
+            foreach (var row in result.Items)
+            {
+                rows[row.Id] = row.UnpublishedContent == null
+                    ? row
+                    : row.UnpublishedContent.JsonContent.MapBlockDraftTo(row.MapToNew());
+            }
+        }
+
+        return PairBlocks(list, rows, publishedOnly: false);
+    }
+
+    // Each block of the list that was read (published, when asked) with its settings row, in the list's order
+    private static List<BlockItem> PairBlocks(BlockListValue list,
+        Dictionary<Guid, Content.Models.Content> rows, bool publishedOnly)
+    {
+        var items = new List<BlockItem>();
+        foreach (var entry in list.Entries)
+        {
+            if (!rows.TryGetValue(entry.ContentId, out var block) || (publishedOnly && !block.Published)) continue;
+            items.Add(new BlockItem(block,
+                entry.SettingsId is { } settingsId ? rows.GetValueOrDefault(settingsId) : null));
+        }
+
+        return items;
+    }
+
+    // A row as its page's preview shows it: its saved draft over it (on a copy, with the row's type), marked as a
+    // preview so the lists inside it are read the same way
+    private static Content.Models.Content AsPreviewRow(Content.Models.Content stored)
+    {
+        var row = stored;
+        if (stored.UnpublishedContent != null)
+        {
+            row = stored.UnpublishedContent.JsonContent.MapBlockDraftTo(stored.MapToNew());
+            row.ContentType = stored.ContentType;
+        }
+
+        row.IsPreview = true;
+        return row;
+    }
     
     /// <summary>
     /// Retrieves a list of media items from a content property.
