@@ -7600,7 +7600,7 @@ are RV-300–RV-307, the two bugs fixed on the way ZA-1045 and ZA-1046 (`.audit/
     members: `ContentEditScope.Depth`; `BlockListState.Expanded`, `IsExpanded`, `SetExpanded`, `AnyExpanded`,
     `SetAllExpanded`. New component `BlockRowMenu` (a row's ⋮). `BlockListItem` takes `Expanded`, `ShowPreview`,
     `NestedBlocks`, `ShowSettings`, `OnSettings`, `Lifted`, `HelpId`, `OnToggleExpanded`, `OnLift`, `OnLiftedKey`,
-    `OnLiftBlur`, `OnDragEnterItem`; `BlockListDropZone` takes `OnDragEnter`, `ShowSlot`, `SlotText`.
+    `OnDragEnterItem`; `BlockListDropZone` takes `OnDragEnter`, `ShowSlot`, `SlotText`.
   - A save over the limits says which: "Blocks can't be nested deeper than 20 levels." (`content_blocksTooDeep`, new)
     or the page-wide cap (`content_tooManyBlocks`, now one placeholder, the cap). `BlockPreview` shows a skeleton after
     300 ms while it renders, where it showed the block's name.
@@ -8037,7 +8037,7 @@ on the server, every block it reaches, opened or not. How it works: [BlockListEd
     check every block and settings row the page's values reach with the discovered `IValidate<Content>` (a Required
     value, a pattern, a site's own validators), opened or not; a page whose blocks fail is refused, each problem in the
     editor's summary as the path to its field, a link that opens the block panels down to it. The tree's Publish says
-    "Blocks on this page have problems: open the page to fix them." in its "Not saved" toast, and publish with
+    "Blocks on this page have problems. Open the page to fix them." in its "Not saved" toast, and publish with
     descendants gives it as the page's reason. A page saved by code (an import, a starter kit, the installer, a version
     restore, a site's own code) is checked only when it asks (RV-460, RV-461).
   - Behaviour: a block's row says "N problems" (its own, its settings row's too) or "Contains problems" (a block inside
@@ -8211,6 +8211,142 @@ settings form).
     `shared_validationPatternMessage`, `structure_elementTypePreviewImage`,
     `structure_elementTypePreviewImageDescription`, `structure_blockLabelDescription`, `editors_contentTypesInfo`,
     `editors_mediaTypesInfo`.
+
+### UI redesign P4 — Block List Editor upgrader summary (R4.1–R4.18, `Docs/ui-ux/ROADMAP.md`)
+
+Consolidated release notes for site owners and plugin authors upgrading to v5, covering everything built across P4
+(lanes p4a, p4b, p4m, p4c, p4d, p4e and p4g; the per-lane detail stays in the sections above). Architecture and
+extension guide: [BlockListEditor.md](BlockListEditor.md); front-end rendering: [FrontEnd.md](FrontEnd.md) "Blocks";
+editor settings and contract: [Editors.md](Editors.md); validation and clipboard services: [Services.md](Services.md).
+
+- **Value format (backward-compatible; check custom readers):**
+  - `BlockListValue` and `BlockListEntry` (`ZauberCMS.Core.Content.Models`) read a Block List property value in either
+    the legacy id array `["id", …]` or the pair format `[{ "contentId": "id", "settingsId": "id" }, …]`, mixed in one
+    list too. `ToJson()` writes the plain id array while no block in the list has settings, so lists without settings
+    stay stored as before.
+  - `BlockListNestedContentReferenceProvider` returns each block's id followed by its settings row's id and remaps both
+    on copy and paste, so settings rows (ordinary nested `Content` rows; no migration) are saved, drafted, versioned,
+    copied, restored and deleted with their blocks.
+  - **Action for sites:** replace any `GetValue<List<Guid>>` or `JsonSerializer.Deserialize<List<Guid>>` on a Block List
+    property with `BlockListValue.Parse(value).ContentIds` (or `GetBlocks` / `GetBlockItems`), because a list whose
+    blocks have settings is stored as objects, not bare GUIDs.
+- **Warnings that became refusals & new validation refusals (behaviour changes):**
+  - **List rules enforced on save (R4.7, R4.10b):** a save that *changes* a Block List (new item, changed order,
+    added/removed block, changed settings row, or changed block type) now refuses a list that is under `MinBlocks`, over
+    `MaxBlocks`, holds a disallowed block type (previously a warning only), or holds a settings row whose element type
+    does not match the list's configuration (`content_blockListUnderMin_*`, `content_blockListOverMax_*`,
+    `content_disallowedBlockType`, `content_wrongBlockSettingsType`), keyed `ValidationFields.PropertyValue(propertyId)`
+    or `ValidationFields.BlockPropertyValue(blockId, propertyId)` (parsed by `TryParseBlockPropertyValue`). Unchanged
+    legacy lists and version restores still save with warnings (`content_blockListWarning`), so existing pages are not
+    locked by rules added later; `ExcludePropertyData` saves warn only on disallowed types or wrong settings types.
+  - **Whole-tree block validation (R4.18):** `SaveContentParameters.ValidateBlocks` (off by default, so code saves,
+    imports, starter kits, the installer and version restores keep saving unchanged) validates every block and settings
+    row the page's new values reach—opened in the editor or not—through the discovered `IValidate<Content>` (Required,
+    patterns, and a site's own validators). The admin enables it on **Save, Save and publish, Save and preview, tree
+    Publish, and Publish with descendants**: unopened invalid blocks no longer save from the admin, and **tree Publish
+    and Publish with descendants now refuse a page whose stored blocks fail validation** with
+    `content_blockProblemsOnPage` ("Blocks on this page have problems. Open the page to fix them.").
+    `SaveContentParameters.CheckBlocksOnly` runs the block tree, list rule and (with `ValidateBlocks`) value checks
+    without writing anything, so the editor shows one complete summary.
+  - **Limits (R4.13):** `BlockLimits.MaxDepth` (20) and `BlockLimits.MaxBlocks` (5,000) are public in Core, and a save
+    over either now returns its own message (`content_blocksTooDeep` or `content_tooManyBlocks`).
+- **Block settings API (R4.10c, R4.10e):**
+  - `BlockListEditorSettingsModel` (`ZauberCMS.Components.Editors.Models`) adds `Blocks` (`List<BlockListBlockType>`,
+    each `ElementTypeId` + optional `SettingsElementTypeId`), `MinBlocks`, `MaxBlocks`, `CreateLabel` and
+    `SettingsElementTypeOf(id)`. Legacy `AllowedElementTypeIds` (and misspelled `Styleheets`) JSON still loads into
+    `Blocks` / `Stylesheets` and is no longer written; `AllowedElementTypeIds` remains as a property backed by `Blocks`.
+    Deleting an element type removes it from every list's `Blocks` (a deleted settings type clears only
+    `SettingsElementTypeId`).
+  - Front end and admin previews: `ContentExtensions.GetBlockItems(alias, contentService)` (and the
+    `includePendingChanges: true` overload for previews) returns `IReadOnlyList<BlockItem>` (`BlockItem(Content Block,
+    Content? Settings)`) in one query cached under the `Content` prefix (settings rows have no publish state of their
+    own; they follow their block, and in page preview `Content.IsPreview` both return drafts). Opt in by implementing
+    `IContentBlockSettings` (`Content? Settings`) on an `IContentBlockView` or `IContentBlockPreview` and passing
+    `Settings="@item.Settings"` to `<RenderBlock>` (and `BlockPreview.Settings` in custom hosts); views that do not
+    implement `IContentBlockSettings` receive no `Settings` parameter and keep working unchanged. `GetBlocks` still
+    returns blocks alone.
+- **Breaking API change — `BlockEditResult` (R4.10d):**
+  - A block panel (`ContentEditor` with `IsBlockList = true`) now returns `BlockEditResult(Content Block, Content?
+    Settings)` as `ModalResult.Data` instead of `Content` (`Settings` is null when the list configures no settings type).
+    Custom property editors that open `ContentEditor` in block mode must update to read `BlockEditResult.Block` (and
+    store `BlockEditResult.Settings?.Id` alongside it; [BlockListEditor.md](BlockListEditor.md) §7).
+  - New `ContentEditor` parameters: `Settings`, `SettingsContentTypeId`, `ShowSettingsView` (and `ContentTypeId` now
+    also opens a new block directly on its type; block panels have no Name box and their primary button is **Done**,
+    D392).
+- **Clipboard extension points (R4.9):**
+  - `IBlockClipboardService` (`CopyBlockAsync`, `PasteBlockAsync`, scoped, replaceable; default internal
+    `BlockClipboardService`) walks a block, its settings row and all nested blocks through
+    `INestedContentReferenceProvider`, validates a paste whole (deleted types, allowed types, max count, depth, nested
+    list rules, 5,000-block page cap; stale settings rows are dropped per RV-420), and remaps all ids (`RemapIds`) into
+    unsaved blocks (`PastedBlock`).
+  - `IBlockClipboardStore` (`GetEntriesAsync`, `AddAsync`, `RemoveAsync`, `Changed`, scoped, replaceable; default
+    internal `BrowserBlockClipboardStore` registered via `TryAddScoped` in `ZauberCMS.Components`) stores up to 20
+    entries per user in browser `localStorage` (keyed by SHA-256 of user id, no expiry). Register a custom
+    `IBlockClipboardStore` after `AddZauberCms` for cross-browser or server-backed clipboards.
+  - Models and UI: `BlockClipboardEntry` (persisted JSON format), `BlockClipboardBlock`, `PastedBlock`,
+    `CopyBlockParameters`, `PasteBlockParameters`; `BlockClipboardView`; `ListContentTypes` (`ClipboardEntries`,
+    `ClipboardLeftOut`, `StartOnClipboard`); `BlockListItem.OnCopy`.
+- **P4 public types added (17 total, 0 removed — verified against `PublicTypes.txt`):**
+  - **ZauberCMS.Core (12):** `ZauberCMS.Core.Content.Interfaces`: `IBlockClipboardService`, `IBlockClipboardStore`,
+    `IContentBlockSettings`; `ZauberCMS.Core.Content.Models`: `BlockClipboardBlock`, `BlockClipboardEntry`, `BlockItem`,
+    `BlockLimits`, `BlockListEntry`, `BlockListValue`, `PastedBlock`; `ZauberCMS.Core.Content.Parameters`:
+    `CopyBlockParameters`, `PasteBlockParameters`.
+  - **ZauberCMS.Components (5):** `ZauberCMS.Components.Editors.Components.BlockRowMenu`;
+    `ZauberCMS.Components.Editors.Dialogs`: `BlockClipboardView`, `ElementTypePickerPanel`;
+    `ZauberCMS.Components.Editors.Models`: `BlockEditResult`, `BlockListBlockType`.
+  - **Notable new public members on existing types:** `SaveContentParameters.ValidateBlocks` / `CheckBlocksOnly`;
+    `ValidationFields.BlockPropertyValue` / `TryParseBlockPropertyValue`; `ContentExtensions.GetBlockItems` (×2);
+    `ContentEditScope.Depth`; `BlockListState.Expanded` / `IsExpanded` / `SetExpanded` / `AnyExpanded` /
+    `SetAllExpanded`; `BlockListEditorSettingsModel.Blocks` / `MinBlocks` / `MaxBlocks` / `CreateLabel` /
+    `SettingsElementTypeOf`; `RenderBlock.Settings`; `BlockPreview.Settings`; `ContentEditor.Settings` /
+    `SettingsContentTypeId` / `ShowSettingsView`; `ListContentTypes.ListName` / `PageName` / `ClipboardEntries` /
+    `ClipboardLeftOut` / `StartOnClipboard`; `BlockListEditorProperty.Host`; `BlockListItem.PreviewSettings` /
+    `Expanded` / `ShowPreview` / `NestedBlocks` / `ShowSettings` / `NotAllowed` / `Problems` / `ContainsProblems` /
+    `Lifted` / `HelpId` / `OnSettings` / `OnCopy` / `OnToggleExpanded` / `OnLift` / `OnLiftedKey` / `OnDragEnterItem`;
+    `BlockListDropZone.OnDragEnter` / `ShowSlot` / `SlotText`; `FormErrorSummaryField.Opens`; `FieldErrorCount.Extra`;
+    `ContentTypeTree.Selectable` / `Chosen`.
+- **P4 `.resx` text keys (127 added, 5 changed, 9 removed — verified against `.resx` files):**
+  - **Core `Content.resx` — added (15):** `content_blockListOverMax_one`, `content_blockListOverMax_other`,
+    `content_blockListUnderMin_one`, `content_blockListUnderMin_other`, `content_blockListWarning`,
+    `content_blockProblemsOnPage`, `content_blocksTooDeep`, `content_pasteListFull_one`, `content_pasteListFull_other`,
+    `content_pasteNestedList`, `content_pasteNestedTypeDeleted`, `content_pasteNotAllowed`, `content_pasteTypeDeleted`,
+    `content_pasteUnreadable`, `content_wrongBlockSettingsType`; **changed (2):** `content_disallowedBlockType`,
+    `content_tooManyBlocks_other`; **removed (1):** `content_nestingLevels_other`.
+  - **Components `Editors.resx` — added (109):** `editors_addBlockOfType`, `editors_addBlockTo`, `editors_addBlockToEnd`,
+    `editors_addBlockToStart`, `editors_addHere`, `editors_blockAmount`, `editors_blockAmountInfo`,
+    `editors_blockAtLeast`, `editors_blockBack`, `editors_blockContainsProblems`, `editors_blockCopied`,
+    `editors_blockCopiedText`, `editors_blockCount_one`, `editors_blockCount_other`, `editors_blockCountOfMax_one`,
+    `editors_blockCountOfMax_other`, `editors_blockCreateLabel`, `editors_blockCreateLabelInfo`,
+    `editors_blockDepthLimit`, `editors_blockDropHere`, `editors_blockDropped`, `editors_blockGoBackTo`,
+    `editors_blockGoBackToInfo`, `editors_blockGrabHelp`, `editors_blockHandle`, `editors_blockKeptUntilSave`,
+    `editors_blockLevel`, `editors_blockLevelItem`, `editors_blockLevelPage`, `editors_blockLevelsAbove`,
+    `editors_blockLevelTitle`, `editors_blockLifted`, `editors_blockLiftedNamed`, `editors_blockListProblems_one`,
+    `editors_blockListProblems_other`, `editors_blockMaximum`, `editors_blockMaxReached_one`,
+    `editors_blockMaxReached_other`, `editors_blockMinimum`, `editors_blockMinOverMax`, `editors_blockMoveCancelled`,
+    `editors_blockNoLimit`, `editors_blockNotAllowed`, `editors_blockNotCopied`, `editors_blockNotCopiedText`,
+    `editors_blockNotPasted`, `editors_blockPasted`, `editors_blockPosition`, `editors_blockPositionNew`,
+    `editors_blockProblems_one`, `editors_blockProblems_other`, `editors_blockSettingsFor`,
+    `editors_blockTypeNotAllowed`, `editors_blockTypePickerSearch`, `editors_blockTypePickerTitle`,
+    `editors_blockTypePickerUsed`, `editors_blockTypeRemoveBody`, `editors_blockTypeRemoveBody2`,
+    `editors_blockTypeRemoveTitle`, `editors_blockTypes`, `editors_blockTypesAdd`, `editors_blockTypesElementType`,
+    `editors_blockTypesInfo`, `editors_blockTypesNoSettings`, `editors_blockTypesSettingsFor`,
+    `editors_blockTypesSettingsType`, `editors_blockView`, `editors_catalogueAddFrom`, `editors_catalogueCreateNew`,
+    `editors_catalogueHintAdd`, `editors_catalogueHintAddKey`, `editors_catalogueHintMove`,
+    `editors_catalogueHintMoveKeys`, `editors_catalogueTypes`, `editors_clearClipboard`, `editors_clearClipboardText`,
+    `editors_clearClipboardTitle`, `editors_clearSearch`, `editors_clipboard`, `editors_clipboardEntryMeta`,
+    `editors_clipboardHelp`, `editors_clipboardKept`, `editors_clipboardLeftOut`, `editors_clipboardRemove`,
+    `editors_clipboardRemoved`, `editors_closeAllBlocksText`, `editors_closeAllBlocksTitle`, `editors_closeAllPanels`,
+    `editors_collapseAll`, `editors_collapseBlock`, `editors_copiedBlocks`, `editors_copyToClipboard`,
+    `editors_deleteBlockMenu`, `editors_deleteBlockNested`, `editors_expandAll`, `editors_expandBlock`,
+    `editors_keepChanges`, `editors_moveDown`, `editors_moveUp`, `editors_nestedBlocks`, `editors_noBlockTypes`,
+    `editors_noBlockTypesHelp`, `editors_noBlockTypesMatch`, `editors_noBlockTypesMatchHelp`, `editors_paste`,
+    `editors_pasteBlockFor`, `editors_searchBlockTypes_one`, `editors_searchBlockTypes_other`,
+    `editors_searchBlockTypesLabel`; **changed (3):** `editors_blockStylesheetsInfo`, `editors_deleteBlock`,
+    `editors_deleteBlockConfirm`; **removed (8):** `editors_addNewBlock`, `editors_blockElementTypes`,
+    `editors_blockElementTypesInfo`, `editors_deleteItem`, `editors_editBlock`, `editors_moveBlockDown`,
+    `editors_moveBlockUp`, `editors_selectElementTypes`.
+  - **Components `General.resx` — added (1):** `general_done`.
+  - **Components `Shared.resx` — added (2):** `shared_discardChanges`, `shared_stay`.
 
 ## Open questions for the owner
 

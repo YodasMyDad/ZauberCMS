@@ -427,8 +427,8 @@ public access. Views need no change:
 - `Content` is the draft: the stored draft's name, URL, view and values over the live page (a page never published as
   saved). `Content.IsPreview` is true on it and on its blocks; a view or layout may read it, for example to leave out
   the site's analytics (a layout reads it from the cascaded `EntryModel.Content`).
-- `GetBlocks(alias, contentService)` gives each block as its saved draft and leaves out a block switched off, at every
-  level. Everything else the page reads is live: other pages, children lists, links, navigation, pickers, media. A
+- `GetBlocks(alias, contentService)` and `GetBlockItems(alias, contentService)` give each block (and its settings row)
+  as its saved draft and leave out a block switched off, at every level. Everything else the page reads is live: other pages, children lists, links, navigation, pickers, media. A
   link in the frame goes to the live site. A page under an unpublished page is previewed as any other: the live
   path rule (ZA-960) is the live site's, and so is the page's member check (Public access): the preview's route lets
   in only the users who may open Content, who preview every page whatever its roles (ZA-963).

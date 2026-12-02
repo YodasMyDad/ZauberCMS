@@ -1,4 +1,18 @@
-# ZauberCMS block list editor: how it works today
+# ZauberCMS block list editor: pre-P4 baseline snapshot
+
+> **Historical snapshot (30 Nov 2026, at `fee5f1f0`) — superseded by P4 (2 Dec 2026).**
+> Everything below records how the Block List editor worked *before* P4 was built, kept for comparison. For how it works
+> now, read [`Docs/BlockListEditor.md`](../BlockListEditor.md) (and the P4 upgrader summary in [`Docs/Roadmap.md`](../Roadmap.md)).
+>
+> **What P4 built on top of this baseline (R4.1–R4.18, `rework-2026`):**
+> - **Value format & per-block settings (R4.10a–e):** `BlockListValue` reads both `["id"]` and `[{ "contentId", "settingsId" }]` pairs (writing ids while no block has settings); settings are nested `Content` rows edited in a Content | Settings view bar in the block panel (`BlockEditResult`); front end and previews read them via `GetBlockItems` / `BlockItem` and opt-in `IContentBlockSettings`.
+> - **Rows, collapse, drag & keyboard (R4.1, R4.2, R4.5, R4.15):** compact token-styled cards starting closed with session-only Expand all / Collapse all; "+ Add here" insert points and dashed drop slots; shared ⋮ row menu (`BlockRowMenu`); keyboard grab mode on the handle (Space/arrows/Esc, Alt+↑/↓, Delete); R3.9 delete confirm.
+> - **Catalogue & panel stack (R4.3, R4.4, R4.12, R4.14):** `ListContentTypes` in its own side panel (one card layout, covers or icons, folder groups, always-on search over name and description, arrow-key grid); stacked side panels (`ISidePanelLevel`) with page › block › block breadcrumb, level chip, no Name box, Done footer, Back/peek/crumb committing with errors, Close all (Stay / Discard changes / Keep changes), and opening the stack by path from summary or container child links.
+> - **Settings, limits & enforcement (R4.7, R4.10c, R4.13):** `BlockListEditorSettingsModel` (`Blocks`, `MinBlocks`, `MaxBlocks`, `CreateLabel`, `Stylesheets`, legacy `AllowedElementTypeIds` read); changed lists violating min/max, allowed types or settings types refused on save (unchanged legacy lists and restores still warn); public `BlockLimits` (20 levels, 5,000 blocks) with separate messages and Add hidden at depth/max limits.
+> - **Validation bubbling & whole-tree server check (R4.6, R4.18):** row "N problems" / "Contains problems", list count, tab count (`FieldErrorCount.Extra`), summary path links; `SaveContentParameters.ValidateBlocks` (admin saves, tree Publish, Publish with descendants) and `CheckBlocksOnly`.
+> - **Read-only (R4.8):** binned page rows open read-only with Content | Settings views kept, values as text, Close only.
+> - **Copy, paste & clipboard (R4.9):** Copy to clipboard in ⋮, catalogue Create new | Clipboard tabs (`BlockClipboardView`), Paste beside Add block; replaceable `IBlockClipboardService` and `IBlockClipboardStore` (default `BrowserBlockClipboardStore`, per user in localStorage, 20 newest kept, pasted whole-checked with new ids).
+> - **Still deferred / out of P4:** inline editing, block grid (B6), nesting past 20 levels (R4.11), range/multi-select.
 
 Read-only check of `origin/rework-2026` at **`fee5f1f021b5e96336cd7a00e9aa40879a64e51f`** (30 Nov 2026). Paths are relative to the repo root. `ZC` = `ZauberCMS.Components`. The detailed design note in the repo is `Docs/BlockListEditor.md` (it's marked "High-risk area"). The catalogue, per-type configuration, groups and depth notes were corrected against the code in the 30 Nov review.
 

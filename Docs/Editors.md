@@ -212,12 +212,18 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   in a card of their own marked "Saved at once": `TagEditor` saves each change at once, for the whole site; Enter in
   its new-tag box adds the tag and never sends the settings form (`data-zauber-enter-adds`, ZA-1294).
 - Rich-text toolbar extensions: `Editors/ToolbarItems/`.
-- Block lists: [BlockListEditor.md](BlockListEditor.md); copy and paste (the row's Copy to clipboard, the catalogue's
-  Clipboard tab, Paste by Add block, the replaceable `IBlockClipboardStore`) are §13 there; the list's settings (block types with their settings types,
-  the number of blocks, the Add button's label, stylesheets) are §12 there, and a block's settings are edited in its
-  panel's Settings view (§3 there, UI redesign R4.10d). Their form (`editor-settings/f10-b`) adds a
-  block type through `ElementTypePickerPanel` (one element type, those already listed greyed out), which uses
-  `ContentTypeTree`'s picker parameters `Selectable` and `Chosen`, as the content picker's tree does.
+- Block lists: [BlockListEditor.md](BlockListEditor.md). Settings (`BlockListEditorSettingsModel`, §12 there;
+  `editor-settings/f10-b` on `PropertySettingsForm`): `Blocks` (`BlockListBlockType` rows of element type and optional
+  settings element type; legacy `AllowedElementTypeIds` still loads and maps to/from `Blocks`), `MinBlocks`,
+  `MaxBlocks`, `CreateLabel` (Add button label) and `Stylesheets`. Adding a block type opens `ElementTypePickerPanel`
+  (single-choice element-type tree with already listed types greyed out via `ContentTypeTree.Selectable` / `Chosen`).
+  A block whose type has a settings element type shows Content | Settings views in its side panel (§3 there, R4.10d);
+  rows start closed with session-only Expand all / Collapse all, drag with a dashed drop slot, a ⋮ row menu, and
+  keyboard grab mode (Space/Enter on the handle, arrow keys, Space/Enter/Tab to drop, Escape to put back; Alt+↑/↓ and
+  Delete from row buttons; §10 there). Copy and paste (§13 there, R4.9): Copy to clipboard in the row's ⋮ menu, the
+  catalogue's Clipboard tab (`BlockClipboardView`) and Paste beside Add block, backed by the replaceable
+  `IBlockClipboardService` and `IBlockClipboardStore` (default `BrowserBlockClipboardStore`, per user in browser local
+  storage, 20 newest kept).
 
 ## Availability
 

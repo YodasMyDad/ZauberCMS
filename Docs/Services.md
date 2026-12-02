@@ -149,7 +149,7 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   move and recycle clears the prefix, so it never outlives a change above the page. A
   language whose culture changes also clears the Domain and LanguageDictionary prefixes and takes Global Settings'
   default language with it when it was that language (D433). Its language keys and the default-language fallback are applied outside that cache, so dictionary
-  and settings changes show at once. `GetBlocks` (without pending changes), `GetMedia`/`GetMediaItems` and
+  and settings changes show at once. `GetBlocks` and `GetBlockItems` (without pending changes), `GetMedia`/`GetMediaItems` and
   `AnyContentAsync` (the 404 check; recycled content doesn't count) are cached as well; the items are shared, so
   don't change them. View, block-view and editor types are discovered once per app (`GetImplementations`, a static
   alias map in `RenderBlock`), not instantiated per request.

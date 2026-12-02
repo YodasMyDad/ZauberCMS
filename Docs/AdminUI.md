@@ -714,8 +714,10 @@ Structure's captions Create (kind)…, Create folder… and, after a separator, 
 item…. The tree's **Publish** and **Unpublish** (`ContextMenus/ContentMenus/PublishContentContextMenu.cs`) act on the
 page as it is stored, and check first that the user may open Content (`IBackOfficeAccessService`; services do no
 authorisation, D27). Publish takes the editor's path: it loads the page with its saved draft's values over it, runs the
-editor's validators (`ValidateService<Content>`) and saves it with `SaveContentAsync` (its blocks' drafts go with it,
-which writes the audit row and the version). Unpublish, the tree's and the editor's ▾ alike, is
+editor's validators (`ValidateService<Content>`) and saves it with `SaveContentAsync` with `ValidateBlocks = true`
+(its blocks' drafts go with it, every block the page reaches is validated — a problem refuses Publish with "Blocks on
+this page have problems. Open the page to fix them.", `content_blockProblemsOnPage`, R4.18 — and on success the save
+writes the audit row and the version). Unpublish, the tree's and the editor's ▾ alike, is
 `IContentPublishingService.UnpublishContentAsync` (ZA-902, RV-235, as Umbraco's): only the stored page's published state
 changes, with no field validation, so a page with an empty required field can be taken off; a saved draft stays a draft,
 and the audit row ("… Unpublished …") is written in the same change. The pages under it stay published but are not
@@ -1197,7 +1199,7 @@ failure's `PropertyName` (Services.md "Validation" has the keys). The keys Zaube
 
 | Form | Keys |
 | --- | --- |
-| Page, block | `Name`, `Url`, `ValidationFields.PropertyValue(propertyTypeId)` for each property |
+| Page, block | `Name`, `Url`, `ValidationFields.PropertyValue(propertyTypeId)` for each property; on a page, `ValidationFields.BlockPropertyValue(blockId, propertyTypeId)` for a block's or its settings row's property (`Guid.Empty` for a block-level error; R4.7, R4.18) |
 | Media | `Name`, `FileToSave` (no file) |
 | Content type | `Name`, `Alias` (shown under the name), `ValidationFields.PropertyName(id)` and `PropertyValidation(id)` (under its Validation button) for each property; tab panel `Name`; validation panel `ValidationPattern` |
 | Role | `Name`, `ValidationFields.PropertyName(id)` and `PropertyValidation(id)` for each property |
@@ -1701,9 +1703,7 @@ keys do nothing, so the button neither says them (`aria-keyshortcuts`) nor shows
 the ▾'s first item, so the ▾ shows on every saved page; it opens our confirm, kept open for the progress and the
 summary (RV-227). A refused save shows the summary of its problems and no toast (R3.8); a Save and publish refused
 because a page above isn't published says so in the "Not saved" toast (RV-225). At 768px and below the footer is
-Save and preview (an icon), Save and a full-width Save and publish. A block's side panel keeps the
-name box, its meta line and the tabs
-at the top of the panel's body, the cards under them (P4 rebuilds it). A content type's name field holds the alias at its end (a lock and the alias). Design,
+Save and preview (an icon), Save and a full-width Save and publish. A block's side panel (P4, [BlockListEditor.md](BlockListEditor.md) §3) has no name box: its header holds the breadcrumb (page › block › block) and level chip, the block's label ("Add {type}" when new), the Content | Settings view bar when its type has a settings type (R4.10d), and the element type's tabs in the header band; its footer holds Published, "Kept until you save the page", Cancel and Done (primary). A content type's name field holds the alias at its end (a lock and the alias). Design,
 Structure, Templates and Settings, then Actions, are the end of that row. Design is the property tabs: each property
 is a row of its name and alias, the editor, and its move, settings and delete; the description and switches sit
 under the name. Structure is allow at root, allowed children and list view. Templates is the allowed views.
@@ -2093,8 +2093,8 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   of it once it has. A panel needs nothing for this; one that wants the focus on its first field calls `FocusAsync()`
   on it in `OnAfterRenderAsync(firstRender)`. When the panel's content changes under the focus (a chooser answered and
   replaced by the editor in the same panel) the focus goes to the panel itself rather than falling to the page (ZA-360,
-  D263; `BlazoredModal.razor.js`), and the content may move it on: the content editor puts it on its name once a type is
-  chosen, on the page and in a block panel. `RemovalFocus` and a tree rebuilt in a panel take the panel's own focus as
+  D263; `BlazoredModal.razor.js`), and the content may move it on: on a page the content editor puts it on its name once
+  a type is chosen; in a block panel (which has no name box) a new block puts it on its first field (R4.3, R4.4). `RemovalFocus` and a tree rebuilt in a panel take the panel's own focus as
   lost, so they still move it to their next control. With panels stacked (R3.1) the ones under the top panel are
   `inert`, so nothing in them takes the focus or a click; the top panel's breadcrumb and Back are the keyboard's way
   down a level, and the peeks (`tabindex="-1"`) are the pointer's. Checked by `tests/ZauberCMS.Admin.E2E/SidePanelTests`

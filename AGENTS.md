@@ -134,9 +134,9 @@ don't reorder without a reason written in the commit.
 | --- | --- |
 | `IContentView` | Front-end page view (needs `@layout`) |
 | `IContentFinder` | Which page an address shows when no page has its URL (`/products/{sku}`); ordered by `SortOrder`, first found wins |
-| `IContentBlockView` / `IContentBlockPreview` | Block render on site / preview in admin (matched by `ContentTypeAlias`) |
+| `IContentBlockView` / `IContentBlockPreview` (+ opt-in `IContentBlockSettings`) | Block render on site / preview in admin (matched by `ContentTypeAlias`); implement `IContentBlockSettings` to receive the block's `Settings` row |
 | `IContentProperty` (+ `IContentPropertySettings<T>`) | Property editor (+ its settings UI) |
-| `INestedContentReferenceProvider` | Which blocks an editor's value owns (by editor alias), so they are saved, deleted, versioned and copied with the page |
+| `INestedContentReferenceProvider` | Which blocks (and settings rows) an editor's value owns (by editor alias), so they are saved, deleted, versioned, copied and pasted (`IBlockClipboardService`) with the page |
 | `IBlockLabelValueFormatter` | An editor's value as plain text in a block's label (`{{alias}}` in the element type's `BlockLabel`), by editor alias; a site's own wins |
 | `ISection`, `ISectionNavGroup`, `ISectionNav`, `ISectionNavGroupAction`, `ISectionDashboard` | Admin sections, nav groups, nav items, group "…" and "+" actions (on the caption, or the section's header when it has one group), dashboard tabs; which roles may open a section is set on the role (D66); a nav item, group action, dashboard or tree context menu with `[Authorize]` shows only to users who pass it |
 | `ITreeContextMenu` | Admin tree node "…" menu items (right-click, Menu key), also in the item page's "Actions" menu (`ShowInActionsMenu`); `Group` (`ContextMenuGroup`, default General) places an item, and a Create one is also the node's "+" ([Docs/AdminUI.md](Docs/AdminUI.md) "Tree and sidebar menus") |
@@ -243,11 +243,14 @@ engine), so a site's or plugin's controller can use the antiforgery attributes (
 
 ## High-risk areas — read the doc before editing
 
-- **Block List editor & nested content** (`Editors/BlockList*`, `ContentEditScope`, `BlockPreview`, `ContentEditor.razor`
-  block mode and save, `SaveContentAsync` (`ContentService.Save.cs` / `.Tree.cs`) / `NestedContentTree`, block snapshots). Block edits live in a
-  `ContentEditScope` (child scope per side panel: commit on save, rollback on cancel) and the page is saved with its
-  blocks in one transaction; Core finds blocks only through `INestedContentReferenceProvider`. Never save a block on its
-  own from the editor, and don't revive the obsolete callback types. → [Docs/BlockListEditor.md](Docs/BlockListEditor.md)
+- **Block List editor & nested content** (`Editors/BlockList*`, `ContentEditScope`, `BlockPreview`, `BlockListValue`,
+  `BlockEditResult`, `ContentEditor.razor` block mode and save, `SaveContentAsync` (`ContentService.Save.cs` / `.Tree.cs`,
+  `SaveContentParameters.ValidateBlocks` / `CheckBlocksOnly`), `NestedContentTree`, `IBlockClipboardService` /
+  `IBlockClipboardStore` (replaceable, default browser local storage per user), block snapshots). Block edits (and their
+  settings rows) live in a `ContentEditScope` (child scope per side panel: commit on Done/Back, rollback on cancel; panel
+  returns `BlockEditResult`) and the page is saved with its blocks in one transaction; Core finds blocks only through
+  `INestedContentReferenceProvider`. Never save a block on its own from the editor, and don't revive the obsolete
+  callback types. → [Docs/BlockListEditor.md](Docs/BlockListEditor.md)
 - **Soft delete / recycle bin** — filter defaults on Get/Query parameters; flipping one breaks callers silently (ZA-001).
 - **Bootstrap** (`ZauberSetup.cs`) — assembly order, middleware order, auto-migrate, seeders, and the DbContext
   that is chosen per scope so a site can start without a database.

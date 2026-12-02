@@ -2,14 +2,15 @@
 
 **High-risk area.** Read this before touching `ZauberCMS.Components/Editors/BlockList*`, `ContentEditScope`,
 `BlockPreview`, `ContentEditor.razor` (block mode and its save), `IContentService.SaveContentAsync`
-(`ContentService.Save.cs`; with its blocks `ContentService.Tree.cs`), `NestedContentTree`, `ContentExtensions.GetBlocks`, or block snapshots in
+(`ContentService.Save.cs`; with its blocks `ContentService.Tree.cs`), `NestedContentTree`, `BlockListValue`,
+`BlockLimits`, `IBlockClipboardService`, `ContentExtensions.GetBlocks` / `GetBlockItems`, or block snapshots in
 `ContentVersioningService`.
 
 Redesigned in the 2026 rework (Roadmap Phase 9, D5): edits live in an edit session, the page and its blocks are saved
 in one call, previews are static HTML. The old design (change sets bubbled up through callbacks, one save per block,
 Blazor nodes moved into a shadow root) is gone; §6 lists what it got wrong and where each is fixed.
 
-## 1. Data model (unchanged, no migration)
+## 1. Data model (no migration)
 
 - Property value = the list's blocks in `ContentPropertyValue.Value`, read and written by `BlockListValue` (Core,
   UI redesign R4.10a) in either of two formats, mixed in one list too: the ids `["id", …]` every list was stored as,
@@ -62,7 +63,7 @@ snapshotted or cloned.
 | Step | What happens |
 | --- | --- |
 | Open a page | `ContentEditor` loads it into `WorkingCopy` and makes a root `ContentEditScope`, cascaded to its property editors |
-| List loads | `BlockListEditorProperty` reads the ids from its value; each block comes from the scope (`GetDraft`) or the database (with its stored draft applied) |
+| List loads | `BlockListEditorProperty` reads the entries (`BlockListValue`, blocks and their settings ids) from its value; each block and settings row comes from the scope (`GetDraft`) or the database (with its stored draft applied) |
 | Add a block | the catalogue (`ListContentTypes`, its own side panel, R4.3) returns the type, unless the list allows one; the block's panel opens on it (`ContentTypeId`), "Add {type}", its first field focused |
 | Open block B1 | the list opens a side-panel `ContentEditor` (`IsBlockList`) with `EditScope = scope.BeginChild()`, and, when the list gives B1's type a settings type, `SettingsContentTypeId` and B1's settings row (`Settings`, the edit's newest first); that editor cascades its child scope to its own lists |
 | Open B2 inside B1 | same again, one level down |
@@ -172,9 +173,11 @@ It raises no `AppState` events; the editor raises one for the page. Publishing a
 publish) publishes the whole page, its blocks' drafts included. Clear changes and version restore run the save hooks
 for every block they delete or rewrite, and every draft they drop.
 
-Restoring a version writes the version's blocks, drops the drafts of every block the restored values reach, and
-deletes only blocks the restored values no longer reach (a version made by the old editor may lack snapshots of
-blocks its save added; those are kept as stored).
+Restoring a version on a published page saves the version's blocks (and their settings rows) as drafts
+(`SaveUnpublishedOnly`, `BlockListRulesWarnOnly`), leaving the live blocks untouched until the page is published
+(RV-141); on an unpublished page it writes the version's blocks, drops their drafts, and deletes only blocks the
+restored values no longer reach (a version made by the old editor may lack snapshots of blocks its save added; those
+are kept as stored).
 
 ## 5. Previews: `BlockPreview`
 
@@ -198,11 +201,12 @@ settings row with its blocks (the edit's drafts first, in the same query) and ha
 The preview gets `ContentEditScope.CreatePreviewCopy(block)`: a copy whose `PendingBlockListChanges[alias]` holds the
 unsaved blocks whose ids appear in that property's value (any format), copies of their own all the way down. **A
 preview only shows unsaved nested blocks if it asks for them:** call
-`Content.GetBlocks(alias, contentService, includePendingChanges: true)` (or read `PendingBlockListChanges` yourself
-for a custom format): unsaved blocks from the copy, the rest from the database as the editor shows them (stored drafts
-applied, unpublished included). A preview that reuses a front-end block view, which calls `GetBlocks` without the
-flag, shows saved, published values below it. Front-end views call `GetBlocks` without the flag: one level, in order,
-published only, live values.
+`Content.GetBlocks(alias, contentService, includePendingChanges: true)` or
+`Content.GetBlockItems(alias, contentService, includePendingChanges: true)` (or read `PendingBlockListChanges` yourself
+for a custom format): unsaved blocks (and settings rows) from the copy, the rest from the database as the editor shows them (stored drafts
+applied, unpublished included). A preview that reuses a front-end block view, which calls `GetBlocks` or `GetBlockItems` without the
+flag, shows saved, published values below it. Front-end views call `GetBlocks` / `GetBlockItems` without the flag: one level, in order,
+published only, live values (or drafts on a page preview, `Content.IsPreview`).
 
 Checked in a browser at four levels (FAQ → item → FAQ → item, the third level with a site stylesheet): each panel's
 preview shows the unsaved level below before anything is saved, cancel at level 2 drops levels 3 and 4, and after
@@ -229,15 +233,15 @@ preview shows the unsaved level below before anything is saved, cancel at level 
 ## 7. Extending: an editor that hosts nested content
 
 1. Implement `IContentProperty` as usual; store your blocks' ids in the value in any shape.
-2. Implement `INestedContentReferenceProvider` for your editor's alias, so Core saves, deletes, versions and copies
-   your blocks with the page.
+2. Implement `INestedContentReferenceProvider` for your editor's alias, so Core saves, deletes, versions, copies and
+   (through `IBlockClipboardService`, §13) copies/pastes your blocks with the page.
 3. Take `[CascadingParameter] ContentEditScope? Scope`. Read a block with `Scope.GetDraft(id)` before the database;
    open a block's editor with `ContentEditor` (`IsBlockList = true`, `EditScope = Scope.BeginChild()`; for settings,
-   `SettingsContentTypeId` and the block's `Settings` row), then `Commit()` on Ok and `Rollback()` otherwise; change
+   `SettingsContentTypeId`, the block's `Settings` row, and `ShowSettingsView`), then `Commit()` on Ok and `Rollback()` otherwise; change
    only your value (`ValueChanged`) for adds, removes and order. The Ok result's `Data` is a `BlockEditResult`
    (`Block`, and `Settings` or null; before R4.10d it was the block itself): store the settings row's id with the
    block in your value, and give your provider both ids.
-4. For previews use `BlockPreview` with `Scope.CreatePreviewCopy(block)`.
+4. For previews use `BlockPreview` with `Scope.CreatePreviewCopy(block)` (and `Settings` when the block has settings).
 5. For a block's name use `IBlockLabelService.GetBlockLabelAsync` (§9), falling back to the block's name.
 
 Don't save blocks yourself, and don't use the obsolete `ISupportsBlockListChanges` / `BlockListChanges` /
@@ -250,14 +254,20 @@ inside a nested panel → save → reload: order, values, deletions and the canc
 matches; "Save only" leaves the live page alone and the editor shows the draft; "Clear changes" drops it; restoring
 an older version restores its blocks; previews update before save; two block-list properties on one type both
 persist; a block's Settings (its row's Settings, or the panel's view) saved, reloaded and changed keeps one settings
-row, and a type without settings has no views; with the keyboard only: add a block between two others, move one with its ⋮ menu, with Alt+↑ / Alt+↓ and
+row, and a type without settings has no views; copy a nested block with settings and paste it into another page; with
+the keyboard only: add a block between two others, move one with its ⋮ menu, with Alt+↑ / Alt+↓ and
 by lifting it with Space on its handle (the focus stays with it, each move is announced, Escape puts it back), delete
 one (the focus goes to the next block); open and close rows and Expand all; a type with a label template shows it.
-Tests: `ContentTreeSaveTests` (Core, all three databases), `NestedContentTreeTests`, `ContentEditScopeTests`,
-`BlockListStateTests`, `BlockLabelTests` (Core, all three databases), `BlockTreeValidationTests` (Core, all three
-databases), `BlockListKeyboardTests`, `BlockListItemTests`, `BlockListDepthTests`, `BlockListRulesTests`,
-`BlockSettingsEditTests`, `BlockValidationTests`, and the browser's `BlockListTests` (`Workspace` and `BlockLists`),
-`BlockSettingsTests` and `NestedBlocksTests`.
+Tests:
+- **Core (three databases where provider-tested):** `ContentTreeSaveTests`, `NestedContentTreeTests`,
+  `BlockListValueTests`, `BlockSettingsTreeTests`, `BlockListLimitsTests`, `BlockItemsTests`, `BlockLabelTests`,
+  `BlockTreeValidationTests`, `BlockClipboardTests`.
+- **Components (bUnit):** `ContentEditScopeTests`, `BlockListStateTests`, `BlockListEditorSettingsTests`,
+  `BlockPreviewTests`, `BlockListKeyboardTests`, `BlockListItemTests`, `BlockListDropZoneTests`,
+  `BlockListDepthTests`, `BlockListRulesTests`, `BlockListReloadTests`, `ContentEditorBlockBackTests`,
+  `BlockPathTests`, `BlockSettingsEditTests`, `BlockValidationTests`, `BlockClipboardViewTests`.
+- **Admin E2E (browser):** `BlockListTests` (`Workspace` and `BlockLists`), `BlockCatalogueTests`,
+  `BlockSettingsTests`, `NestedBlocksTests`, `BlockClipboardTests`.
 
 ## 9. Block labels (Roadmap D212–D214, ZP-025)
 
@@ -405,8 +415,6 @@ a refusal of a list inside a block has no field on the page, so it joins the sum
 opens the block (R4.14, §3). An open block checks its own lists in the browser too (R4.6, `bl-29`): Done and Back hold
 a list changed in its panel, or any list of a new block, to its minimum and maximum, with the same words under the
 list and in its tab's count (§3).
-("Our services › Tabs: This list needs at least 2 blocks. Add 1 more."), not the "Not saved" toast. Checking an open
-block's lists before the page is saved is R4.6; the summary's item opens the block (R4.14, §3).
 
 ## 13. Copy and paste (UI redesign R4.9, M4.8; RV-465–RV-469)
 
