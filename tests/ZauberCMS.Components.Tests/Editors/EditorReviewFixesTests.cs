@@ -124,4 +124,38 @@ public class EditorReviewFixesTests
                     EventCallback.Factory.Create<string>(values, values.Add));
                 builder.CloseComponent();
             })));
+
+    // ZA-986 ---------------------------------------------------------------------------------------------------------
+
+    // The noun agrees with the total it follows (D170): one form for a total of one, another for more
+    [Fact]
+    public void ZA986_the_character_counter_says_character_for_a_limit_of_one()
+    {
+        using var context = new AdminTestContext();
+        var text = new EditorHost("Initial").Render<TextProperty>(context, string.Empty, """{"MaxLength":1}""");
+        Assert.Equal("0 of 1 character", text.Find(".zauber-field-meta .zauber-visually-hidden").TextContent);
+
+        var area = new EditorHost("Initial").Render<TextAreaProperty>(context, "A", """{"MaxLength":1}""");
+        Assert.Equal("1 of 1 character", area.Find(".zauber-field-meta .zauber-visually-hidden").TextContent);
+    }
+
+    [Fact]
+    public void ZA986_a_rating_of_one_star_says_star()
+    {
+        using var context = new AdminTestContext();
+        var cut = new EditorHost("Client rating").Render<RatingProperty>(context, "1", """{"AmountOfStars":1}""", readOnly: true);
+        Assert.Equal("1 of 1 star", cut.Find(".zauber-ro[role=img]").GetAttribute("aria-label"));
+    }
+
+    // Publish with descendants' progress (ContentEditor): the pages in all are the count, the page it is on the other
+    // number; a page with nothing under it is "1 of 1 page"
+    [Theory]
+    [InlineData(1, 1, "1 of 1 page")]
+    [InlineData(13, 4, "4 of 13 pages")]
+    public void ZA986_the_publish_progress_says_page_for_one_page(int total, int current, string expected)
+    {
+        using var context = new AdminTestContext();
+        var text = context.Services.GetRequiredService<IStringLocalizer<ZauberText>>();
+        Assert.Equal(expected, text.Plural("content_publishDescendantsProgressValue", total, current).Value);
+    }
 }

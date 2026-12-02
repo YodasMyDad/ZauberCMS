@@ -688,9 +688,13 @@
     <value>Publishing page {0} of {1}…</value>
     <comment>Publish with descendants' progress, over its bar (c19-b). {0} = the page it is on; {1} = the pages in all</comment>
   </data>
-  <data name="content_publishDescendantsProgressValue" xml:space="preserve">
-    <value>{0} of {1} pages</value>
-    <comment>Publish with descendants' progress bar's value in words, read by screen readers (c19-b). {0} = the page it is on; {1} = the pages in all</comment>
+  <data name="content_publishDescendantsProgressValue_one" xml:space="preserve">
+    <value>{1} of {0} page</value>
+    <comment>Plural form, chosen by the pages in all (ZA-986). Publish with descendants' progress bar's value in words, read by screen readers (c19-b). {0} = the pages in all; {1} = the page it is on</comment>
+  </data>
+  <data name="content_publishDescendantsProgressValue_other" xml:space="preserve">
+    <value>{1} of {0} pages</value>
+    <comment>Plural form, chosen by the pages in all (ZA-986). Publish with descendants' progress bar's value in words, read by screen readers (c19-b). {0} = the pages in all; {1} = the page it is on</comment>
   </data>
   <data name="content_publishDescendantsProgressLabel" xml:space="preserve">
     <value>Publishing progress</value>

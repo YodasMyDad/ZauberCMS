@@ -353,6 +353,15 @@ public partial class ZauberTextResourceTests
                     continue; // PluralProblems
                 }
 
+                // ZA-986: "{0} of {1} pages" read with the indexer: the noun never agrees with the total it follows
+                // ("1 of 1 pages"). A placeholder before a word in s alone can't be told from a verb ("{0} was", "{0}
+                // goes"), so only this shape is refused
+                if (file.Culture is null && CountOfTotal().Match(value) is { Success: true } counted)
+                {
+                    problems.Add($"{file.Path}: {key} writes \"{counted.Value}\" with no plural forms: write {key}_one and " +
+                                 $"{key}_other with the total as the count ({{0}}) and read it with Plural");
+                }
+
                 var placeholders = Placeholders(value);
                 if (placeholders.Count > 0 && placeholders.Max() != placeholders.Count - 1)
                 {
@@ -974,6 +983,10 @@ public partial class ZauberTextResourceTests
     // English that stands in for plural forms: "folder(s)" (not "http(s)")
     [GeneratedRegex(@"(?<!http)\(s\)")]
     private static partial Regex OptionalPlural();
+
+    // A count of a total with its noun in the plural: "{0} of {1} pages", "{0} of {1:N0} characters" (ZA-986)
+    [GeneratedRegex(@"\{\d+(?::[^}]*)?\}\s+of\s+\{\d+(?::[^}]*)?\}\s+\p{L}+s\b")]
+    private static partial Regex CountOfTotal();
 
     [GeneratedRegex(@"\b(?:Seo|Url)s?\b")]
     private static partial Regex MixedCaseAcronym();

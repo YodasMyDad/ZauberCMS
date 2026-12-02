@@ -8,7 +8,7 @@
 <div class="zauber-editor-states">
     @if (ReadOnly)
     {
-        <div class="zauber-ro" role="img" aria-label="@L["editors_ratingValue", SavedValue, Stars]">
+        <div class="zauber-ro" role="img" aria-label="@L.Plural("editors_ratingValue", Stars, SavedValue)">
             <span class="zauber-ro-stars" aria-hidden="true">
                 @for (var i = 1; i <= Stars; i++)
                 {

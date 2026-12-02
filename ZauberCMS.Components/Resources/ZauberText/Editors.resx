@@ -1193,9 +1193,13 @@
     <value>{0} / {1}</value>
     <comment>Text box and text area: the counter under the box, always shown (guide §7.3); {0} = the characters typed, {1} = the most the field takes</comment>
   </data>
-  <data name="editors_characterCountLabel" xml:space="preserve">
-    <value>{0} of {1} characters</value>
-    <comment>Text box and text area: the counter's words for a screen reader, the box's description; {0} = the characters typed, {1} = the most the field takes</comment>
+  <data name="editors_characterCountLabel_one" xml:space="preserve">
+    <value>{1} of {0} character</value>
+    <comment>Plural form, chosen by the most the field takes (ZA-986). Text box and text area: the counter's words for a screen reader, the box's description; {0} = the most the field takes, {1} = the characters typed</comment>
+  </data>
+  <data name="editors_characterCountLabel_other" xml:space="preserve">
+    <value>{1} of {0} characters</value>
+    <comment>Plural form, chosen by the most the field takes (ZA-986). Text box and text area: the counter's words for a screen reader, the box's description; {0} = the most the field takes, {1} = the characters typed</comment>
   </data>
   <data name="editors_switchOn" xml:space="preserve">
     <value>On</value>
@@ -1205,9 +1209,13 @@
     <value>Off</value>
     <comment>Switch (true/false) editor, read-only: the value as text when it is off</comment>
   </data>
-  <data name="editors_ratingValue" xml:space="preserve">
-    <value>{0} of {1} stars</value>
-    <comment>Rating editor, read-only: the stars' accessible name; {0} = the stars chosen, {1} = how many there are</comment>
+  <data name="editors_ratingValue_one" xml:space="preserve">
+    <value>{1} of {0} star</value>
+    <comment>Plural form, chosen by how many stars there are (ZA-986). Rating editor, read-only: the stars' accessible name; {0} = how many stars there are, {1} = the stars chosen</comment>
+  </data>
+  <data name="editors_ratingValue_other" xml:space="preserve">
+    <value>{1} of {0} stars</value>
+    <comment>Plural form, chosen by how many stars there are (ZA-986). Rating editor, read-only: the stars' accessible name; {0} = how many stars there are, {1} = the stars chosen</comment>
   </data>
   <data name="editors_pickerChosenItem" xml:space="preserve">
     <value>, chosen</value>

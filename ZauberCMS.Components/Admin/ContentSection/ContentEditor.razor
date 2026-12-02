@@ -1520,7 +1520,7 @@ else if (!Loading)
                 Progress = new InlineProgress<PublishWithDescendantsProgress>(at => progress.Report(new AdminConfirmProgress(
                     at.Current, at.Total,
                     L["content_publishDescendantsProgress", at.Current, at.Total],
-                    L["content_publishDescendantsProgressValue", at.Current, at.Total])))
+                    L.Plural("content_publishDescendantsProgressValue", at.Total, at.Current))))
             };
             // Off the circuit's thread, so the dialog draws each page's progress as it is reported (the confirm
             // marshals it back) also where the database's calls never yield, as SQLite's (ZA-901)
