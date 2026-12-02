@@ -338,7 +338,7 @@ public class TreeActionsTests(AdminSite site)
         await SidebarTree.CloseMenuAsync(page);
     }
 
-    public static TheoryData<string> StructureActions => ["Copy…", "Move…", "Delete"];
+    public static TheoryData<string> StructureActions => ["Copy…", "Move…", "Export", "Delete"];
 
     [Theory]
     [MemberData(nameof(StructureActions))]
@@ -349,9 +349,18 @@ public class TreeActionsTests(AdminSite site)
         await AdminPage.GotoAsync(page, "/admin/structure");
         var type = SidebarTree.Row(page, "Content page");
         await (await SidebarTree.ActionAsync(type, "more")).ClickAsync();
-        Assert.Equal(["Copy…", "Move…", "Delete"], await SidebarTree.MenuItemsAsync(page));
+        Assert.Equal(["Copy…", "Move…", "Export", "Delete"], await SidebarTree.MenuItemsAsync(page));
         // No "+" on a type: types are created in a folder or from the caption (SC-6)
         Assert.Equal(0, await type.Locator("[data-zauber-node-action=create]").CountAsync());
+        if (action == "Export")
+        {
+            // R5.18 (t36-a): the type's file at once, no dialog
+            var download = await page.RunAndWaitForDownloadAsync(() => SidebarTree.ChooseAsync(page, action));
+            Assert.Equal("contentPage.json", download.SuggestedFilename);
+            await AdminPage.AssertNoErrorAsync(page);
+            return;
+        }
+
         await SidebarTree.ChooseAsync(page, action);
         switch (action)
         {
@@ -359,7 +368,11 @@ public class TreeActionsTests(AdminSite site)
                 await AdminPage.WaitForUrlAsync(page, url => url.Contains("/admin/structure/copycontentype/", StringComparison.OrdinalIgnoreCase), Commit);
                 break;
             case "Delete":
-                await SidebarTree.CancelConfirmAsync(page);
+                // The sample's pages use it: refused before any red confirm, Close only (R5.16, t32-a)
+                var refusal = page.Locator(".rz-dialog.zauber-dlg");
+                await Assertions.Expect(refusal.Locator("h2")).ToHaveTextAsync("Content page can't be deleted yet");
+                await refusal.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Close" }).ClickAsync();
+                await Assertions.Expect(refusal).ToHaveCountAsync(0);
                 break;
             default:
                 await SidebarTree.PanelAsync(page);

@@ -138,7 +138,7 @@ else
         {
             args.Children!.Data = _byParent[content.Id].ToList();
             args.Children.TextProperty = "Name";
-            args.Children.Template = TreeExtensions.CreateContentTypeTreeTemplate<RadzenTreeItem>();
+            args.Children.Template = TreeExtensions.CreateContentTypeTreeTemplate<RadzenTreeItem>(Selectable, L);
             args.Children.HasChildren = HasChildren;
             // Folders that were open stay open when the tree reloads
             args.Children.Expanded = ShouldBeExpanded;
