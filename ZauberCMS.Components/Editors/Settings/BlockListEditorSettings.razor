@@ -9,10 +9,9 @@
    and a Remove that asks first); Add block type opens the element-type picker with the types already listed greyed
    out; Number of blocks, a minimum and a maximum (empty: no limit), a minimum over the maximum refused on Save under
    both; the Add button's label; the previews' stylesheets. No Blocks keeps today's meaning: every element type.
-   A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465). *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-<FormErrorSummary Validation="@_validation"/>
-<AdminBox Body="AdminBoxBody.Rows" class="zauber-tabcard">
+   On the one settings form pattern (R5.5, PropertySettingsForm): Enter in a box saves, Cancel beside Save asks before
+   the settings are dropped (ZP-231, Roadmap D465), the summary over the card. *@
+<PropertySettingsForm OnSave="Save" Validation="@_validation">
     <EditorRow>
         <LeftColumn>
             <PropertyInfo Name="@L["editors_blockTypes"]" Description="@L["editors_blockTypesInfo"]"
@@ -100,13 +99,9 @@
             <ListEditor TItem="string" @bind-Value="@Settings.Stylesheets"/>
         </CentreColumn>
     </EditorRow>
-</AdminBox>
-
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
-</form>
+</PropertySettingsForm>
 
 @code {
-    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
     [CascadingParameter] public IModalService? ModalService { get; set; }
     [Inject] public DialogService DialogService { get; set; } = null!;
 

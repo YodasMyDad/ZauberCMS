@@ -191,8 +191,8 @@ public class PropertySettingsTests(AdminSite site)
             s => Read<ListPropertySettingsModel>(s)?.MaxAmount == 2),
         ["RadioButtonList"] = new(new RadioButtonListProperty(), new ListPropertySettingsModel(), (_, p) => Number(p, "Amount allowed", "1"),
             s => Read<ListPropertySettingsModel>(s)?.MaxAmount == 1),
-        // Today's block list form (lane p4a rebuilds it as f10-b, R4.10c): not on the pattern yet, so the panel draws
-        // the line and the chip above it
+        // The block list's f10-b form (R4.10c) on the pattern: its stylesheets (the types, the number of blocks and the
+        // Add label are BlockLists.PropertySettingsTests')
         ["BlockList"] = new(new BlockListEditorProperty(), new BlockListEditorSettingsModel(), async (_, p) =>
             {
                 var box = p.GetByRole(AriaRole.Textbox, new() { Name = "New value", Exact = true });
