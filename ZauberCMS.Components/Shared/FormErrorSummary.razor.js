@@ -11,6 +11,20 @@ function isVisible(element) {
     return !!(element.offsetWidth || element.offsetHeight || element.getClientRects().length);
 }
 
+function focusTarget(field) {
+    if (field.matches(focusable)) {
+        return field;
+    }
+
+    // A Block List's own error (under-min, bl-29) focuses its Add button instead of "Expand all" (ZA-1369)
+    const add = field.querySelector('.block-list-add button:not([disabled])');
+    if (add && isVisible(add)) {
+        return add;
+    }
+
+    return field.querySelector(focusable);
+}
+
 // True when a field took the focus
 function focusField(summary) {
     const root = summary.closest('.zauber-ws') ?? summary.closest('form') ?? summary.closest('[role="dialog"]') ??
@@ -20,7 +34,7 @@ function focusField(summary) {
             continue;
         }
 
-        const target = field.matches(focusable) ? field : field.querySelector(focusable);
+        const target = focusTarget(field);
         if (target && isVisible(target)) {
             target.focus();
             return true;
@@ -64,7 +78,7 @@ function focusDescribed(messageId) {
             continue;
         }
 
-        const target = field.matches(focusable) ? field : field.querySelector(focusable);
+        const target = focusTarget(field);
         if (target && isVisible(target)) {
             target.focus();
             return true;

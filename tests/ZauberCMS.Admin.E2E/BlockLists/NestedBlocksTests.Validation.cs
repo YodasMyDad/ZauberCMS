@@ -161,4 +161,59 @@ public partial class NestedBlocksTests
             await samples.DeleteAsync();
         }
     }
+
+    [Fact]
+    public async Task ZA1363_ZA1369_Under_min_nested_list_focuses_Add_and_stays_refused_when_reopened()
+    {
+        var samples = new BlockListSamples(site);
+        try
+        {
+            var tab = await samples.ElementTypeAsync("Tab");
+            var services = await samples.ElementTypeAsync("Services",
+                ("children", new { Blocks = new[] { new { ElementTypeId = tab.Id } }, MinBlocks = 2 }));
+            var pageType = await samples.PageTypeAsync("Services page",
+                new { Blocks = new[] { new { ElementTypeId = services.Id } } });
+            var firstChild = BlockListSamples.Block(tab, "Planning");
+            var secondChild = BlockListSamples.Block(tab, "Delivery");
+            var container = BlockListSamples.Block(services, "Our services", ("children", [firstChild, secondChild]));
+            var stored = await samples.PageAsync(pageType, "Studio", [container], container, firstChild, secondChild);
+
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await OpenPageAsync(context, stored);
+
+            // Open container, delete 1 of 2 children so the list has 1 block ("Expand all" visible) and violates MinBlocks = 2
+            var panel = await OpenAsync(page, -1, "Our services", 1);
+            var deliveryRow = Row(panel, "Delivery");
+            await deliveryRow.HoverAsync();
+            await deliveryRow.GetByRole(AriaRole.Button, new() { Name = "Actions for Delivery", Exact = true }).ClickAsync();
+            await page.Locator(".rz-context-menu").GetByText("Delete…", new() { Exact = true }).ClickAsync();
+            await page.Locator(".rz-dialog").GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true }).ClickAsync();
+            await Assertions.Expect(panel.Locator(".block-list-item")).ToHaveCountAsync(1);
+
+            // Press Done: refused under-min list MUST focus Add button, NOT "Expand all" (ZA-1369)
+            await DoneAsync(panel);
+            await Assertions.Expect(panel.Locator(".zauber-field-message"))
+                .ToContainTextAsync("This list needs at least 2 blocks. Add 1 more.");
+            await Assertions.Expect(panel.Locator(".block-list-add button")).ToBeFocusedAsync();
+
+            // Keep changes with the problem (Close all -> Keep changes), then reopen and press Done without fixing (ZA-1363)
+            await panel.Locator(".bm-close").ClickAsync();
+            await page.Locator(".rz-dialog").GetByRole(AriaRole.Button, new() { Name = "Keep changes", Exact = true }).ClickAsync();
+            await Assertions.Expect(page.Locator(Panels)).ToHaveCountAsync(0);
+            var row = Row(page.Locator(".zauber-ws"), "Our services");
+            await Assertions.Expect(Badge(row)).ToHaveTextAsync("1 problem");
+
+            panel = await OpenAsync(page, -1, "Our services", 1);
+            await DoneAsync(panel);
+            await Assertions.Expect(page.Locator(Panels)).ToHaveCountAsync(1);
+            await Assertions.Expect(panel.Locator(".zauber-field-message"))
+                .ToContainTextAsync("This list needs at least 2 blocks. Add 1 more.");
+            await Assertions.Expect(panel.Locator(".block-list-add button")).ToBeFocusedAsync();
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await samples.DeleteAsync();
+        }
+    }
 }
