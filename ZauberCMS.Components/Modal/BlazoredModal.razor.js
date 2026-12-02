@@ -272,7 +272,7 @@ function take(id, dialog) {
     panels.set(id, panel);
     if (trapFocus) {
         panel.stopHoldingFocus = holdFocusUntilHandedOver(dialog);
-        if (!dialog.contains(document.activeElement)) {
+        if (isTopPanel(dialog) && !dialog.contains(document.activeElement)) {
             dialog.focus({ preventScroll: true });
         }
     }
@@ -308,7 +308,7 @@ export function panelOpened(id, dialog, instance) {
     panel.instance = instance;
     panel.stopHoldingFocus?.();
     panel.stopHoldingFocus = null;
-    if (panel.trapFocus && !dialog.contains(document.activeElement)) {
+    if (panel.trapFocus && isTopPanel(dialog) && !dialog.contains(document.activeElement)) {
         dialog.focus({ preventScroll: true });
     }
 

@@ -104,8 +104,9 @@
                 {
                     <span class="zauber-list-search zauber-dash-head-filter">
                         <RadzenIcon Icon="search" aria-hidden="true"/>
-                        <RadzenTextBox Value="@_recentFilter" @oninput="OnRecentFilterInput" Placeholder="@L["shared_filterByName"]"
-                                       aria-label="@L["shared_filterNamed", L["dashboards_recentActivity"]]" class="zauber-full-width"/>
+                        <input type="text" class="rz-textbox zauber-full-width" @bind="_recentFilter" @bind:event="oninput"
+                               @bind:after="ScheduleRecentFilter" placeholder="@L["shared_filterByName"]"
+                               aria-label="@L["shared_filterNamed", L["dashboards_recentActivity"]]" autocomplete="off"/>
                     </span>
                 }
             </HeaderActions>
@@ -520,9 +521,8 @@
         }
     }
 
-    private void OnRecentFilterInput(ChangeEventArgs e)
+    private void ScheduleRecentFilter()
     {
-        _recentFilter = e.Value?.ToString() ?? string.Empty;
         _filterDelay?.Cancel();
         _filterDelay?.Dispose();
         var cts = _filterDelay = new CancellationTokenSource();

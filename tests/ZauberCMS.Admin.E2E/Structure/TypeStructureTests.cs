@@ -214,7 +214,7 @@ public class TypeStructureTests(AdminSite site)
             await (await SidebarTree.ActionAsync(row, "more")).ClickAsync();
             await SidebarTree.ChooseAsync(page, "Create folder…");
             await SidebarTree.PanelAsync(page);
-            await page.WaitForFunctionAsync("() => !document.getAnimations().some(a => a.playState === 'running')");
+            await AxeReport.SettledAsync(page);
             await CheckAsync("create folder");
             await AdminPage.GotoAsync(page, "/admin/structure/createcomposition");
             await page.Locator($"{Head} input.zauber-name-input").WaitForAsync();

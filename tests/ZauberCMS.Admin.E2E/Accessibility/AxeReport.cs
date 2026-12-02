@@ -27,7 +27,7 @@ public static class AxeReport
     // Axe measures colours as they are drawn at that moment: a dialog or popup still fading in fails color-contrast
     // (ZA-1207 in one test, ZA-1330 for every run). Every timed animation on the page ends first; a spinner's (it runs
     // for ever) and a scroll-driven one (the workspace band's) are not waited for.
-    private static Task SettledAsync(IPage page) => page.WaitForFunctionAsync(
+    public static Task SettledAsync(IPage page) => page.WaitForFunctionAsync(
         "() => !document.getAnimations().some(a => a.playState === 'running' && a.timeline === document.timeline && " +
         "a.effect?.getComputedTiming().iterations !== Infinity)");
 

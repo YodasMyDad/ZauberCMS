@@ -15,8 +15,9 @@
     <div class="zauber-list-toolbar zauber-dash-filter">
         <span class="zauber-list-search">
             <RadzenIcon Icon="search" aria-hidden="true"/>
-            <RadzenTextBox Value="@_filter" @oninput="OnFilterInput" Placeholder="@L["users_filterByUsernameOrEmail"]"
-                           aria-label="@L["users_filterLabel"]" class="zauber-full-width"/>
+            <input type="text" class="rz-textbox zauber-full-width" @bind="_filter" @bind:event="oninput"
+                   @bind:after="ScheduleFilter" placeholder="@L["users_filterByUsernameOrEmail"]"
+                   aria-label="@L["users_filterLabel"]" autocomplete="off"/>
         </span>
     </div>
 }
@@ -260,9 +261,8 @@
         return ReloadAsync();
     }
 
-    private void OnFilterInput(ChangeEventArgs e)
+    private void ScheduleFilter()
     {
-        _filter = e.Value?.ToString() ?? string.Empty;
         _filterDelay?.Cancel();
         _filterDelay?.Dispose();
         var cts = _filterDelay = new CancellationTokenSource();

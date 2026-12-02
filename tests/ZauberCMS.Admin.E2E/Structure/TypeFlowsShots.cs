@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
+using ZauberCMS.Admin.E2E.Accessibility;
 using ZauberCMS.Admin.E2E.Infrastructure;
 using ZauberCMS.Admin.E2E.Trees;
 using ZauberCMS.Core.Content.Interfaces;
@@ -118,7 +119,7 @@ public class TypeFlowsShots(AdminSite site)
             }
 
             await scene(page);
-            await page.WaitForFunctionAsync("() => !document.getAnimations().some(a => a.playState === 'running')");
+            await AxeReport.SettledAsync(page);
             await page.ScreenshotAsync(new PageScreenshotOptions { Path = Path.Combine(Folder!, name + ".png") });
             if (after != null)
             {

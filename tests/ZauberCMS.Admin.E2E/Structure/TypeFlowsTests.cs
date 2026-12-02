@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
+using ZauberCMS.Admin.E2E.Accessibility;
 using ZauberCMS.Admin.E2E.Infrastructure;
 using ZauberCMS.Admin.E2E.RecycleBin;
 using ZauberCMS.Admin.E2E.Trees;
@@ -869,8 +870,7 @@ public partial class TypeFlowsTests(AdminSite site)
     // Axe once a dialog's or panel's opening (and a button's hover fade) has finished: a colour read mid-fade fails
     private static async Task AxeAsync(IPage page)
     {
-        await page.WaitForFunctionAsync(
-            "() => !document.getAnimations().some(a => a.playState === 'running')");
+        await AxeReport.SettledAsync(page);
         await RecycleBinPageTests.AssertNoAxeViolationsAsync(page);
     }
 
