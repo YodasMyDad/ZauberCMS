@@ -202,6 +202,43 @@ public class BlockSettingsEditTests
         Assert.False(first.Opened.IsCompleted);
     }
 
+    [Fact]
+    public async Task ZA1365_Content_error_summary_is_hidden_when_switching_to_Settings_view()
+    {
+        using var site = new SettingsPanels(shareComposition: true);
+        var root = ContentEditScope.CreateRoot();
+        var block = site.Block("The studio");
+        var scope = root.BeginChild();
+        var (opened, _) = await site.OpenAsync(block, scope, site.SettingsTypeId);
+
+        // Fill Settings' required Shared field so Settings has zero errors; leave Content's Shared empty and press Done.
+        await site.ChooseViewAsync("Settings");
+        await site.TypeInViewAsync(inSettings: true, site.SharedId, "settings-ok");
+        await site.ChooseViewAsync("Content");
+        await site.Done().ClickAsync(new MouseEventArgs());
+
+        // Refused Done on Content shows Content's FormErrorSummary.
+        site.Host.WaitForAssertion(() =>
+        {
+            var visibleSummaries = site.Host.FindAll("[data-zauber-panel] .zauber-form-errors")
+                .Where(e => e.Closest("[hidden]") == null).ToList();
+            Assert.Single(visibleSummaries);
+        });
+
+        // Switching to Settings MUST hide Content's summary so Settings shows no stale Content banner (ZA-1365).
+        await site.ChooseViewAsync("Settings");
+        var visibleInSettings = site.Host.FindAll("[data-zauber-panel] .zauber-form-errors")
+            .Where(e => e.Closest("[hidden]") == null).ToList();
+        Assert.Empty(visibleInSettings);
+
+        // Switching back to Content shows Content's summary again.
+        await site.ChooseViewAsync("Content");
+        var visibleBackInContent = site.Host.FindAll("[data-zauber-panel] .zauber-form-errors")
+            .Where(e => e.Closest("[hidden]") == null).ToList();
+        Assert.Single(visibleBackInContent);
+        Assert.False(opened.IsCompleted);
+    }
+
     /// <summary>
     /// Block panels on the side-panel shell, each a <see cref="ContentEditor"/> in block mode as the list opens it: an
     /// element type with a Title on its Content tab, and a settings type with an Anchor on its Layout tab.

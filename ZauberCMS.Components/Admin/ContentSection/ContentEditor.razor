@@ -69,11 +69,17 @@ else if (!IsPage && HasWorkspace)
             {
                 <div class="zauber-ws-tabs zauber-block-tabs">@TabBar</div>
             }
-            @Notices
+            <RecycledItemNotice Binned="@WorkingCopy!.Deleted" Restore="@RestoreCallback"/>
             <div class="zauber-ws-panels" @ref="_tabCards">
                 @if (HasSettingsView)
                 {
-                    <div hidden="@ShowsSettings">@TabCards</div>
+                    <div hidden="@ShowsSettings">
+                        @if (_doneRefused)
+                        {
+                            <FormErrorSummary/>
+                        }
+                        @TabCards
+                    </div>
                     <div hidden="@(!ShowsSettings)">
                         @* The settings' own summary: a refused Done puts the focus on their first field in error (opened
                            with problems, its fields and tab counts say so until then, R4.6) *@
@@ -88,6 +94,10 @@ else if (!IsPage && HasWorkspace)
                 }
                 else
                 {
+                    @if (_doneRefused)
+                    {
+                        <FormErrorSummary/>
+                    }
                     @TabCards
                 }
             </div>
