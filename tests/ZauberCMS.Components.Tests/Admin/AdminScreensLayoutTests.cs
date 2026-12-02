@@ -28,13 +28,17 @@ public class AdminScreensLayoutTests
     public void ZA541_the_unhandled_error_bar_is_drawn_in_the_theme_s_colours()
     {
         var css = File.ReadAllText(Path.Combine(RepositoryRoot(), "ZauberCMS.Components", "Admin", "Layout", "SectionLayout.razor.css"));
-        var bar = Regex.Match(css, @"#blazor-error-ui\s*\{(?<body>[^}]*)\}").Groups["body"].Value;
+        var host = Regex.Match(css, @"#blazor-error-ui\s*\{(?<body>[^}]*)\}").Groups["body"].Value;
+        var bar = Regex.Match(css, @"\.zauber-error-bar\s*\{(?<body>[^}]*)\}").Groups["body"].Value;
 
-        // lightyellow under the dark theme's light text could not be read; its link was the browser's blue
-        Assert.DoesNotContain("lightyellow", bar, StringComparison.Ordinal);
-        Assert.Contains("var(--rz-base-background-color)", bar, StringComparison.Ordinal);
-        Assert.Contains("color: var(--rz-text-color)", bar, StringComparison.Ordinal);
-        Assert.Matches(@"#blazor-error-ui \.reload\s*\{[^}]*color: inherit", css);
+        // lightyellow under the dark theme's light text could not be read; its link was the browser's blue.
+        // R8.6 (screens-05-12/s12-a, RV-522) draws the bar on tokens (z-error, danger+header-bg mix, on-accent text).
+        Assert.DoesNotContain("lightyellow", css, StringComparison.Ordinal);
+        Assert.Contains("var(--zauber-z-error)", host, StringComparison.Ordinal);
+        Assert.Contains("var(--zauber-color-danger)", bar, StringComparison.Ordinal);
+        Assert.Contains("var(--zauber-color-header-bg)", bar, StringComparison.Ordinal);
+        Assert.Contains("color: var(--zauber-color-on-accent)", bar, StringComparison.Ordinal);
+        Assert.Matches(@"#blazor-error-ui \.reload\s*\{[^}]*color:\s*var\(--zauber-color-on-accent\)", css);
     }
 
     [Fact]

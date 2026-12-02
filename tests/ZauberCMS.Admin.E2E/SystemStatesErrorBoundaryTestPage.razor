@@ -1,0 +1,69 @@
+@page "/admin/content/test-error-boundary"
+@attribute [ZauberCMS.Core.Sections.Authorization.AuthorizeSection(ZauberCMS.Core.Constants.Sections.ContentSection)]
+@layout ZauberCMS.Components.Admin.Layout.SectionLayout
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using Radzen.Blazor
+@using ZauberCMS.Components.Admin.Layout
+@using ZauberCMS.Components.Shared
+@using ZauberCMS.Core
+
+<PageTitle>Error boundary test</PageTitle>
+
+<div class="zauber-ws">
+    <div class="zauber-ws-head">
+        <div class="zauber-ws-row">
+            <span class="zauber-ws-icon" aria-hidden="true"><RadzenIcon Icon="article"/></span>
+            <div class="zauber-ws-name">
+                <div class="zauber-ws-title"><h1>Content</h1></div>
+            </div>
+        </div>
+    </div>
+    <div class="zauber-ws-scroll">
+        <div class="zauber-ws-inner zauber-ws-inner-wide">
+            <AdminErrorBoundary Name="The Latest content dashboard">
+                @ChildFragment
+            </AdminErrorBoundary>
+        </div>
+    </div>
+</div>
+
+@code {
+    public static volatile bool FailNextRender = true;
+
+    [CascadingParameter] protected SectionLayout? Layout { get; set; }
+
+    protected override void OnInitialized() => Layout?.SetSection(Constants.Sections.ContentSection);
+
+    private RenderFragment ChildFragment => builder =>
+    {
+        builder.OpenComponent<ThrowingChild>(0);
+        builder.AddComponentParameter(1, nameof(ThrowingChild.ShouldThrow), (Func<bool>)(() => FailNextRender));
+        builder.AddComponentParameter(2, nameof(ThrowingChild.OnRecovered), (Action)(() => FailNextRender = false));
+        builder.CloseComponent();
+    };
+
+    private sealed class ThrowingChild : ComponentBase
+    {
+        [Parameter] public Func<bool> ShouldThrow { get; set; } = () => false;
+        [Parameter] public Action OnRecovered { get; set; } = () => { };
+
+        protected override void OnInitialized()
+        {
+            if (ShouldThrow())
+            {
+                throw new InvalidOperationException("Simulated dashboard failure for E2E");
+            }
+
+            OnRecovered();
+        }
+
+        protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "p");
+            builder.AddAttribute(1, "data-recovered", "true");
+            builder.AddContent(2, "Dashboard recovered");
+            builder.CloseElement();
+        }
+    }
+}

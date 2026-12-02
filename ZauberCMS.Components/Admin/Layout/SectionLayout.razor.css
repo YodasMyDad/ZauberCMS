@@ -29,7 +29,7 @@
 }
 
 .zauber-error-bar-text {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 0;
 }
 
@@ -74,7 +74,7 @@
 
 @media (max-width: 768px) {
     .zauber-error-bar {
-        flex-wrap: wrap;
+        gap: var(--zauber-space-2);
         padding-inline: var(--zauber-space-4) var(--zauber-space-2);
     }
 
