@@ -68,6 +68,14 @@
                             <RadzenTextBox class="zauber-ws-description" Name="Description" Placeholder="@L["structure_optionalDescription"]"
                                            @bind-Value="ContentType.Description" aria-label="@L["general_description"]"/>
                         }
+                        @if (_usedBy.Count > 0)
+                        {
+                            @* A composition's types, counted; it goes to the list on Settings (R5.12, t08-a, B8) *@
+                            <span aria-hidden="true">·</span>
+                            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small" Icon="link"
+                                          class="zauber-type-usedby-link" Text="@L.Plural("structure_usedByTypes", _usedBy.Count)"
+                                          Click="@ShowUsedByAsync"/>
+                        }
                     </div>
                 </div>
             </div>
@@ -162,6 +170,12 @@
                 }
                 else
                 {
+                    @if (_usedBy.Count > 0)
+                    {
+                        @* A composition's changes reach every type that uses it (t08-a, B8) *@
+                        <TailwindAlert Type="ZauberCMS.Core.Shared.Models.AlertType.Info" Title="@null" role="note"
+                                       DefaultMessage="@L.Plural("structure_compositionAppliesTo", _usedBy.Count, HeaderTitle)"/>
+                    }
                     @TabCards
                 }
             }
@@ -386,6 +400,34 @@
                         </CentreColumn>
                     </EditorRow>
                 </AdminBox>
+                @if (ContentType.IsComposition && ContentTypeId != null)
+                {
+                    @* The types that use this composition, each with how many pages it has (R5.12, t08-b, B8; RB.7) *@
+                    <AdminBox Body="AdminBoxBody.Rows" class="zauber-tabcard" HeadlineId="@UsedByHeadingId"
+                              Headline="@(_usedBy.Count > 0 ? L.Plural("structure_usedByTypes", _usedBy.Count).Value : L["structure_usedBy"].Value)"
+                              Text="@(_usedBy.Count > 0 ? L["structure_usedByHelp"].Value : null)">
+                        @if (_usedBy.Count == 0)
+                        {
+                            <p class="zauber-type-usedby-none">@L["structure_compositionUnused"]</p>
+                        }
+                        else
+                        {
+                            <ul class="zauber-type-usedby" aria-labelledby="@UsedByHeadingId">
+                                @foreach (var type in _usedBy)
+                                {
+                                    <li>
+                                        <RadzenIcon Icon="@(type.Icon.IsNullOrWhiteSpace() ? "article" : type.Icon)" aria-hidden="true"/>
+                                        <span class="zauber-type-usedby-text">
+                                            <a class="rz-link" href="@NavigationManager.ToSiteUrl($"{Urls.AdminStructureUpdateContentType}/{type.Id}")"
+                                               title="@type.Name">@type.Name</a>
+                                            <span class="zauber-type-usedby-meta zauber-tabular-nums">@UsedByMeta(type)</span>
+                                        </span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </AdminBox>
+                }
             }
             @* Where Up/Down put a property, for a screen reader (the focus stays on the button, D300) *@
             <div class="zauber-visually-hidden" role="status" aria-live="polite" aria-atomic="true">@_moveAnnouncement</div>
@@ -664,6 +706,21 @@
             await _lockButton.FocusAsync();
         }
 
+        if (_focusUsedBy)
+        {
+            _focusUsedBy = false;
+            try
+            {
+                _script ??= await JS.InvokeAsync<IJSObjectReference>("import",
+                    "./_content/ZauberCMS.Components/Admin/StructureSection/ContentTypeEditor.razor.js");
+                await _script.InvokeVoidAsync("focusHeading", UsedByHeadingId);
+            }
+            catch (Exception e) when (e is JSDisconnectedException or JSException or TaskCanceledException)
+            {
+                // The circuit is gone: the list is shown without the focus
+            }
+        }
+
         if (!_focusAlias || _aliasBox == null)
         {
             return;
@@ -781,6 +838,49 @@
         ContentType.IsComposition || !property.IsFromComposition
             ? null
             : SelectedCompositions.FirstOrDefault(c => c.ContentProperties.Any(p => p.Id == property.Id))?.Name;
+
+    // A composition's "Used by" (R5.12, t08-a, t08-b, B8; RB.7): the types whose compositions include it, in name order,
+    // each with its usage; read when the page opens, and again when another type is saved (it may have taken it on or off)
+    private List<ContentType> _usedBy = [];
+    private const string UsedByHeadingId = "typeUsedByHeading";
+    private bool _focusUsedBy;
+
+    private async Task LoadUsedByAsync()
+    {
+        if (!ContentType.IsComposition || ContentTypeId is not { } id)
+        {
+            _usedBy = [];
+            return;
+        }
+
+        var usedBy = await ContentService.QueryContentTypesAsync(new QueryContentTypesParameters
+        {
+            UsingCompositionId = id, IncludeUsage = true, AmountPerPage = 1000, OrderBy = GetContentTypesOrderBy.Name
+        });
+        _usedBy = usedBy.Items.ToList();
+    }
+
+    // A row's second line: a page type's pages (drafts and the recycle bin counted, as RB.7 counts), an element type's
+    // kind and the pages its blocks are on (RV-401)
+    private string UsedByMeta(ContentType type)
+    {
+        var usage = type.Usage ?? new ContentTypeUsage();
+        if (!type.IsElementType)
+        {
+            return L.Plural("structure_usedByPages", usage.Pages).Value;
+        }
+
+        return usage.BlockPages.Count == 0
+            ? L["structure_kindElementType"].Value
+            : L.Plural("structure_usedByBlockPages", usage.BlockPages.Count).Value;
+    }
+
+    // The header's "Used by N content types": the Settings view, its list's heading focused (t08-a links to it)
+    private async Task ShowUsedByAsync()
+    {
+        await SelectWorkspace(WorkspaceView.Settings);
+        _focusUsedBy = true;
+    }
 
     // What uses the stored type (RB.7), read when Settings is first shown: while it has pages (an element type, blocks),
     // Is element type can't change (R5.17, t34-a; Umbraco's ContentTypeEditingService refuses it too)
@@ -1098,6 +1198,7 @@
         _aliasUnlocked = false;
         await LoadFoldersAsync();
         await LoadLastUpdatedByAsync();
+        await LoadUsedByAsync();
         _edited.Remember(EditedNow());
         _rememberedSortOrders.Remember(ContentType, AllProperties);
         NotifyMissingEditors();
@@ -1159,9 +1260,28 @@
     /// </summary>
     private Task HandleContentTypeChanged(ContentType? changed, string username) => InvokeAsync(async () =>
     {
-        // Only this type's change (a delete may name none); a page for a new type has nothing stored
-        if (ContentTypeId is not { } id || (changed != null && changed.Id != id) || !_stored.IsRemembered)
+        // A page for a new type has nothing stored
+        if (ContentTypeId is not { } id || !_stored.IsRemembered)
         {
+            return;
+        }
+
+        if (changed != null && changed.Id != id)
+        {
+            // Another type. A composition this one uses: the page shows its properties and tabs as saved now, the
+            // page's own edits kept (COMP-12, RV-404). On a composition's page, any other type may have taken it on or
+            // off: its Used by is read again (R5.12)
+            if (ContentType.CompositionIds.Contains(changed.Id))
+            {
+                await RefreshCompositionsAsync();
+            }
+
+            if (ContentType.IsComposition)
+            {
+                await LoadUsedByAsync();
+            }
+
+            StateHasChanged();
             return;
         }
 
@@ -1305,6 +1425,26 @@
 
         InitialCompositionIds = [.. ContentType.CompositionIds];
 
+    }
+
+    // A composition this type uses was saved (COMP-12, RV-404; Umbraco's workspace observes its compositions): their
+    // properties and tabs as stored now take the old ones' places, the page's own edits kept. A page with no unsaved
+    // edits stays without them
+    private async Task RefreshCompositionsAsync()
+    {
+        var clean = !HasUnsavedChanges();
+        var compositions = await ContentService.QueryContentTypesAsync(TabPropertyOrder.AllCompositions());
+        Compositions = compositions.Items.ToList();
+        SelectedCompositions = TabPropertyOrder.InTypeOrder(Compositions, ContentType);
+        TabPropertyOrder.TakeCompositions(AllProperties, SelectedCompositions, IsOwnProperty);
+        SortTabsKeepingSelection();
+        // The choices' clashes are read from the compositions as they are now
+        _compositionChoicesKey = null;
+        if (clean)
+        {
+            _edited.Remember(EditedNow());
+            _rememberedSortOrders.Remember(ContentType, AllProperties);
+        }
     }
     
     private async Task<ContentType> NewContentType()

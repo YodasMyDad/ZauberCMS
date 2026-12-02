@@ -574,6 +574,19 @@ with asks first (its properties named, RB.5's count, "The {composition} composit
 again); one ticked since the last save goes without asking. Is element type is a value to read with why while the
 stored type has pages (an element type: blocks), from RB.7's usage read when Settings is first shown; the service
 refuses the flip too (`content_elementTypeChangeInUse`, in the "Not saved" toast), as Umbraco's does.
+
+**The Structure and Settings views, a composition's Used by (R5.6, R5.12; mock-ups `types/t05`, `t07-a`, `t07-b`,
+`t08-a`, `t08-b`; RV-400, RV-401, RV-403, RV-404).** Structure is one card: Allowed at root, Allowed child content
+types as the chips drop-down (`.zauber-chips`; none chosen means any type, `ContentType.AllowsChildContentType`) and
+Enable list view; each type switch (Is element type too) says On or Off beside it. In Settings' Compositions list a
+composition not chosen whose property alias the type or a chosen composition already has is off, with why under its
+name and in the option's name (the save refuses the clash as well, RB.3). A composition's page counts the types that
+use it in its header ("Used by N content types", a button to the list) and lists them in Settings under Details
+(`QueryContentTypesParameters.UsingCompositionId` with `IncludeUsage`: each type a link, its pages under it; an element
+type, the pages its blocks are on), read again when another type is saved; its Design view says changes reach those
+types. A type page open when a composition it uses is saved (`AppState.OnContentTypeChanged`) takes that composition's
+properties and tabs as saved, keeping its own unsaved edits (COMP-12).
+
 **Structure: delete, move, export and import (UI redesign R5.13, R5.16, R5.18; mock-ups `types/t11-*`, `t31-a`,
 `t32-*`, `t36-*`; RV-370–RV-375).** `DeleteContentTypeContextMenu` reads what holds an item back before it asks: a
 content type's pages (`QueryContentTypesParameters.IncludeUsage`: its pages, those in the recycle bin counted), an

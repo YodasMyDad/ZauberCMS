@@ -6777,6 +6777,59 @@ button.zauber-ws-icon:focus-visible {
   color: var(--zauber-color-text-secondary);
 }
 
+/* A composition's header link to its Used by (R5.12, t08-a): a text button in the meta line, in the link's colour */
+.zauber-ws-meta .rz-button.zauber-type-usedby-link {
+  color: var(--zauber-color-accent-text);
+}
+
+/* A composition's Used by (R5.12, t08-b): a row per type, its icon, its name as a link (one line, cut with an ellipsis,
+   the whole name in its tooltip) and its pages under it, a hairline between rows */
+.zauber-type-usedby {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zauber-type-usedby > li {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-3);
+  padding-block: var(--zauber-space-3);
+}
+
+.zauber-type-usedby > li + li {
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-type-usedby > li > .rzi {
+  flex: none;
+  font-size: var(--zauber-size-icon-sm);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-type-usedby-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.zauber-type-usedby-text > .rz-link {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zauber-type-usedby-meta {
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-type-usedby-none {
+  margin: 0;
+  padding-block: var(--zauber-space-3);
+  color: var(--zauber-color-text-secondary);
+}
+
 /* ---- Media (UI redesign P6: R6.1, R6.2, R6.4, R6.6; guide §7.8; RV-41; mock-ups screens-05-12/s07-*, s10-a,
    media/g06-*, g07-*, editors/e05-*). The folder view's band meta, its canvas with the drop layer, its toolbar and its
    grid; the one media card (MediaCard, RV-47: the folder view's and the picker's) and its skeleton; the folder table's

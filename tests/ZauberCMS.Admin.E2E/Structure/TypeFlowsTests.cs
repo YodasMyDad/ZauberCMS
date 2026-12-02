@@ -443,6 +443,107 @@ public class TypeFlowsTests(AdminSite site)
         }
     }
 
+    // ---- R5.12: a composition's Used by (t08-a, t08-b) and COMP-12 ----
+
+    [Fact]
+    public async Task Composition_settings_lists_used_by_and_header_count()
+    {
+        var suffix = Suffix();
+        var shared = await SaveTypeAsync(Composition($"Flow share {suffix}", $"flowShare{suffix}", ("Share title", $"shareTitle{suffix}")));
+        var unused = await SaveTypeAsync(Composition($"Flow lone {suffix}", $"flowLone{suffix}", ("Lone title", $"loneTitle{suffix}")));
+        var news = await SaveTypeAsync(new ContentType { Name = $"Flow b news {suffix}", Alias = $"flowBNews{suffix}", CompositionIds = [shared.Id], Icon = "newspaper" });
+        var event_ = await SaveTypeAsync(new ContentType { Name = $"Flow a event {suffix}", Alias = $"flowAEvent{suffix}", CompositionIds = [shared.Id], Icon = "event" });
+        var card = await SaveTypeAsync(new ContentType { Name = $"Flow c card {suffix}", Alias = $"flowCCard{suffix}", IsElementType = true, CompositionIds = [shared.Id], Icon = "style" });
+        await site.Data.AllowUnderLegalAsync(event_.Id);
+        var first = await SavePageAsync(event_, $"Flow event one {suffix}");
+        var second = await SavePageAsync(event_, $"Flow event two {suffix}");
+        try
+        {
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await context.NewPageAsync();
+            await OpenTypeAsync(page, shared.Id);
+
+            // The header counts the types that use it (t08-a); the Design view says changes reach them
+            var link = page.Locator(".zauber-ws-head .zauber-ws-meta .zauber-type-usedby-link");
+            await Assertions.Expect(link).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("Used by 3 content types$"));
+            await Assertions.Expect(page.Locator(".zauber-ws-inner [role=note]")).ToContainTextAsync(
+                $"Changes here apply to the 3 content types that use {shared.Name}. Their editors see these properties, locked, on the Design view.");
+
+            // The link shows Settings, its list's heading focused (t08-b): each type a link, with its pages under it
+            await link.ClickAsync();
+            var heading = page.Locator("#typeUsedByHeading");
+            await Assertions.Expect(heading).ToBeFocusedAsync();
+            await Assertions.Expect(heading).ToHaveTextAsync("Used by 3 content types");
+            await Assertions.Expect(page.Locator(".zauber-ws-inner .zauber-tabcard h2")).ToHaveTextAsync(["Details", "Used by 3 content types"]);
+            var rows = page.GetByRole(AriaRole.List, new() { Name = "Used by 3 content types" }).Locator("li");
+            await Assertions.Expect(rows.Locator("a")).ToHaveTextAsync([event_.Name!, news.Name!, card.Name!]);
+            await Assertions.Expect(rows.Locator(".zauber-type-usedby-meta")).ToHaveTextAsync(["2 pages", "0 pages", "Element type"]);
+            await Assertions.Expect(rows.First.Locator("a")).ToHaveAttributeAsync("href", $"/admin/structure/updatecontentype/{event_.Id}");
+            // The heading scrolled into view starts the band's scroll-driven raise, which runs while scrolled: axe at once
+            await RecycleBinPageTests.AssertNoAxeViolationsAsync(page);
+
+            // One unused: no header count, and Settings says so
+            await OpenTypeAsync(page, unused.Id);
+            await Assertions.Expect(page.Locator(".zauber-type-usedby-link")).ToHaveCountAsync(0);
+            await page.Locator(".zauber-ws-head .zauber-viewbar [role=radio]").Filter(new() { HasText = "Settings" }).ClickAsync();
+            await Assertions.Expect(heading).ToHaveTextAsync("Used by");
+            await Assertions.Expect(page.Locator(".zauber-type-usedby-none")).ToHaveTextAsync("No content types use it.");
+
+            // A type that takes it on, saved elsewhere: the composition's page counts it (the change event)
+            await OpenTypeAsync(page, shared.Id);
+            var other = await context.NewPageAsync();
+            await OpenTypeAsync(other, news.Id);
+            await other.Locator(".zauber-ws-head .zauber-viewbar [role=radio]").Filter(new() { HasText = "Settings" }).ClickAsync();
+            await other.Locator($"li.rz-multiselect-item[aria-label^=\"{shared.Name}\"]").ClickAsync();
+            await Assertions.Expect(Dialog(other).Locator("h2")).ToHaveTextAsync($"Remove {shared.Name} from {news.Name}?");
+            await Dialog(other).GetByRole(AriaRole.Button, new() { Name = "Remove", Exact = true }).ClickAsync();
+            await other.Locator("[data-zauber-save]").ClickAsync();
+            await Assertions.Expect(link).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("Used by 2 content types$"));
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await site.Data.DeletePageAsync(first.Id);
+            await site.Data.DeletePageAsync(second.Id);
+            await DeleteTypesAsync(news.Id, event_.Id, card.Id, shared.Id, unused.Id);
+        }
+    }
+
+    // COMP-12: a type page open when a composition it uses is saved shows the composition as saved, keeping its own edits
+    [Fact]
+    public async Task Type_page_shows_its_composition_as_saved()
+    {
+        var suffix = Suffix();
+        var shared = await SaveTypeAsync(Composition($"Flow live {suffix}", $"flowLive{suffix}", ("Live title", $"liveTitle{suffix}")));
+        var type = await SaveTypeAsync(new ContentType { Name = $"Flow user {suffix}", Alias = $"flowUser{suffix}", CompositionIds = [shared.Id], Icon = "web" });
+        try
+        {
+            await using var context = await site.NewContextAsync(1440, 900);
+            var typePage = await context.NewPageAsync();
+            await OpenTypeAsync(typePage, type.Id);
+            var inherited = typePage.Locator(".zauber-type-prop.is-inherited input.zauber-type-prop-name");
+            await Assertions.Expect(inherited).ToHaveValueAsync("Live title");
+            // An edit of the type's own, not saved
+            await typePage.Locator(".zauber-ws-head input.zauber-name-input").FillAsync($"Flow user edited {suffix}");
+
+            // The composition's property renamed and saved on its own page
+            var compositionPage = await context.NewPageAsync();
+            await OpenTypeAsync(compositionPage, shared.Id);
+            await compositionPage.Locator("input.zauber-type-prop-name").FillAsync("Live heading");
+            await compositionPage.Locator("[data-zauber-save]").ClickAsync();
+            await Assertions.Expect(compositionPage.Locator(".zauber-toasts > .zauber-toast")).ToContainTextAsync("saved");
+
+            // The type's page shows it as saved, its own edit still there
+            await Assertions.Expect(inherited).ToHaveValueAsync("Live heading");
+            await Assertions.Expect(typePage.Locator(".zauber-ws-head input.zauber-name-input")).ToHaveValueAsync($"Flow user edited {suffix}");
+            await AdminPage.AssertNoErrorAsync(typePage);
+        }
+        finally
+        {
+            await DeleteTypesAsync(type.Id, shared.Id);
+        }
+    }
+
     // ---- Keyboard (guide §14.2): each panel and dialog of the flows works from the keyboard alone ----
 
     [Fact]
@@ -536,6 +637,33 @@ public class TypeFlowsTests(AdminSite site)
     }
 
     private static string Suffix() => Guid.NewGuid().ToString("N")[..6];
+
+    // A type's page, drawn
+    private static async Task OpenTypeAsync(IPage page, Guid id)
+    {
+        await AdminPage.GotoAsync(page, $"/admin/structure/updatecontentype/{id}");
+        await page.Locator(".zauber-ws-head input.zauber-name-input").WaitForAsync();
+        await AdminPage.WaitForLoadedAsync(page);
+    }
+
+    // A composition with one tab and the given text box properties
+    private static ContentType Composition(string name, string alias, params (string Name, string Alias)[] properties)
+    {
+        var tab = new Tab { Name = name, SortOrder = 50, IsCompositionTab = true };
+        var type = new ContentType { Name = name, Alias = alias, Icon = "link", IsComposition = true };
+        type.Tabs.Add(tab);
+        var editor = new ZauberCMS.Components.Editors.TextProperty();
+        foreach (var (propertyName, propertyAlias) in properties)
+        {
+            type.ContentProperties.Add(new PropertyType
+            {
+                Name = propertyName, Alias = propertyAlias, Component = editor.GetType().FullName, ComponentAlias = editor.Alias,
+                TabId = tab.Id, TabAlias = tab.Alias, SortOrder = type.ContentProperties.Count + 1, IsFromComposition = true
+            });
+        }
+
+        return type;
+    }
 
     private static async Task OpenMenuAsync(IPage page, string name)
     {

@@ -10,3 +10,19 @@ export function focusAndSelect(element) {
         element.select();
     }
 }
+
+// A composition's "Used by N content types" in the header shows the Settings view's list and puts the focus on its
+// heading, as a link to it would (R5.12, mock-up types/t08-a): the heading takes the focus without being a Tab stop
+export function focusHeading(id) {
+    const heading = document.getElementById(id);
+    if (!heading) {
+        return;
+    }
+
+    if (!heading.hasAttribute('tabindex')) {
+        heading.setAttribute('tabindex', '-1');
+    }
+
+    heading.focus();
+    heading.scrollIntoView({ block: 'nearest' });
+}
