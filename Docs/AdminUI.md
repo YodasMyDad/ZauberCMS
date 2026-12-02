@@ -1051,9 +1051,15 @@ ModalService.OpenSidePanel<MoveContent>("Move", subtitle: content.Name, icon: "d
   moves 64px left a level (Umbraco's `uui-modal-container`), and its visible edge is its **peek**: its level and title,
   and a click there goes back to it. At most three peeks, and only those that fit the window (a panel whose edge
   would not fit is drawn off the window); none at 768px and below. From level 2 the top panel's header has a
-  **breadcrumb** (the panels under it, then itself; at 768px and below the one under it and itself) and **Back**.
-  Back, a peek and a crumb close the panels over that level, the top one first, each as its close button does (so
-  one with unsaved changes asks first, and a block panel's edits are rolled back, as a Cancel's are). One scrim,
+  **breadcrumb** (the panels under it, then itself) and **Back**. Back, a peek and a crumb close the panels over that
+  level, the top one first, each as its close button does (so one with unsaved changes asks first). A panel whose
+  content is a level of a stack of its own (`BlazoredModalInstance.SetLevel` with an internal `ISidePanelLevel`: a
+  block's panel, UI redesign R4.4) changes three things: its breadcrumb starts with the item the stack is on (the
+  page) and ends with a level chip, Back, a peek and a crumb leave it as it says (a block panel keeps its changes,
+  R4.12), and its close button is its own (a block panel's closes every block panel, "Close all panels"). At 768px
+  and below the breadcrumb is "… / parent / current": the crumbs before the last fold into a 44px "…" whose menu lists
+  them. A slot in the title row after the title (`SetTitleBar`) is there for a block's Content | Settings views
+  (R4.10d); nothing is drawn while it is empty. One scrim,
   the first panel's: a click on it closes the top panel. Panels under the top one are `inert`. The panels sit at
   `z-panel`, over the drawer and under Radzen's dialogs, so a confirm opened from a panel shows over it.
 - **The content is drawn once.** The shell draws again as the stack changes; a panel's content is not handed its
@@ -2036,7 +2042,7 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   {section}" ("Home - Content", "red.png - Media", "Blog Post - Structure", "Editors - Users"; ZP-024, D208), with
   the page's own title while it loads or creates one; an image says what it shows (`alt`), and one next to the same
   text (a thumbnail beside its name) has `alt=""`.
-- **Side panel titles** name what they edit (ZP-022, D207): "Edit block: {name}", "Add block", "Settings: {property}",
+- **Side panel titles** name what they edit (ZP-022, D207): a block's label ("Add {type}" for a new one, R4.4), "Add block" (the catalogue), "Settings: {property}",
   "Validation: {property}", "Add tab", "Edit tab: {name}", "Culture and hostnames" with the page under it (R3.16), "Edit sitemap: {name}",
   "Edit redirect: {from}"; give `OpenSidePanel` a title of the same kind. The title is the panel's `<h2>` (D362), so a
   heading inside the panel is an `AdminHeading` at level 3.

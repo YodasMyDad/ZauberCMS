@@ -60,12 +60,13 @@ snapshotted or cloned.
 | --- | --- |
 | Open a page | `ContentEditor` loads it into `WorkingCopy` and makes a root `ContentEditScope`, cascaded to its property editors |
 | List loads | `BlockListEditorProperty` reads the ids from its value; each block comes from the scope (`GetDraft`) or the database (with its stored draft applied) |
+| Add a block | the catalogue (`ListContentTypes`, its own side panel, R4.3) returns the type, unless the list allows one; the block's panel opens on it (`ContentTypeId`), "Add {type}", its first field focused |
 | Open block B1 | the list opens a side-panel `ContentEditor` (`IsBlockList`) with `EditScope = scope.BeginChild()`; that editor cascades its child scope to its own lists |
 | Open B2 inside B1 | same again, one level down |
-| Save in B2 | `EditScope.SetDraft(WorkingCopy)`, close Ok; B1's list `Commit()`s the child scope (B2's values move into B1's scope) and updates its value if B2 is new |
-| Cancel (or close) | the list `Rollback()`s the child scope: everything done inside, deeper blocks included, is gone |
-| Back, a peek or a crumb (the side-panel shell, R3.1) | closes the panels over that level, the top one first, each as its close button does: asked first when it has unsaved changes, then rolled back, innermost first (R4.4 makes these commit instead) |
-| Save the page | `SaveContentAsync` with `Content = WorkingCopy`, `Blocks = RootScope.Drafts`, `SaveUnpublishedOnly`; on success one `NotifyContentSaved(page)`, and the editor reloads from the database with a fresh scope |
+| Done in B2 | B2's own fields are checked (a problem keeps the panel open on it; a block inside B2 left with problems does not stop it); `EditScope.SetDraft(WorkingCopy)`, close Ok; B1's list `Commit()`s the child scope (B2's values and problems move into B1's scope) and updates its value if B2 is new |
+| Back, a peek, a crumb, Close all's Keep (R4.12) | the level is kept whatever its fields say: `SetDraft`, its problems recorded in its scope (`SetProblems`), close Ok, and the next level waits until the list under it has committed (`ContentEditScope.Settled`). A level left as it was opened closes as Cancel does |
+| Cancel, Escape, Close all's Discard | the list `Rollback()`s the child scope: everything done inside, deeper blocks and their problems included, is gone (Cancel and Escape ask first when the level has changes) |
+| Save the page | refused while a block the page's values reach has problems (each in the summary as the path to its field, a link that opens the panels down to it); else `SaveContentAsync` with `Content = WorkingCopy`, `Blocks = RootScope.Drafts`, `SaveUnpublishedOnly`; on success one `NotifyContentSaved(page)`, and the editor reloads from the database with a fresh scope |
 
 The scope only holds edited blocks. Which blocks a list holds, and their order, is the list's value on the item that
 owns it, so removing a block is just removing its id: the save deletes it (and everything below it) once nothing
@@ -76,8 +77,27 @@ edits. The side-panel shell hands a panel's content its parameters once (`Shield
 and close over it; the rule stays for any host that renders the editor again.
 
 Each block level is its own side panel at the one width, stacked (Docs/AdminUI.md "Dialogs, confirms,
-notifications"): the panel under the top one moves 64px left a level and shows its peek, and from level 2 the
-header has the breadcrumb of the panels under it (their titles, "Edit block: …") and Back.
+notifications"; UI redesign R4.4, `blocklist/bl-03`, `bl-04`, `bl-13`): the panel under the top one moves 64px left a
+level and shows its peek. A block panel is a level of the stack (`ContentEditor` gives the shell its
+`ISidePanelLevel`): its breadcrumb starts with the page's name (the root scope's `ItemName`), then the panels under it,
+then itself, with a level chip ("Level 2"); from level 2 it has Back ("Back to the level above, keeping changes"). Its
+title is the block's label (a new block's "Add {type}"), its sub line "{type} · block 2 of 6 in {list}" ("· new, …"),
+its icon the type's; it has no name box, the stored name staying the label's fallback (one stored without a name takes
+"Block {n}"), and the type's tabs sit in its header band. The footer is Published, "Kept until you save the page",
+Cancel and Done (primary). The × is "Close all panels": it closes every block panel, the top one first, asking
+"Close all block panels?" (Stay, focused, and Escape; Discard changes; Keep changes) only when a level has changes;
+Keep commits each level as Back does. At 768px and below the breadcrumb is "… / parent / current", the "…" a menu of
+the folded levels ("Go back to"), each a way back that keeps every level's changes.
+
+A level left with problems (Back, a peek, a crumb, Keep) keeps them in its scope as `BlockProblem`s (the property and
+the message), so they commit and roll back with its values. Its row in the list under it is marked "1 problem" (danger
+edge, described to its Edit) and has the focus. The page's Save and Save and publish are refused while a block its
+values still reach has problems (`BlockPaths.FindAsync`); each joins the summary as the path to its field, the page's
+list, then each block's label, then the field ("Page sections › Before you visit › Is the studio step-free? ›
+Getting here › Link: Link is required"), a link that opens the block panels down to the block and focuses the field (a
+nested list's Add for its count). A server refusal of a list inside a block (§12) joins it the same way. Each list says
+to its editor's scope which property it edits (`AddList`), so a summary link, or an open container's child link (§10),
+opens one level after another (`ContentEditScope.Target`). After a panel closes, the focus is on its block's row.
 
 ## 4. Saving: `IContentService.SaveContentAsync`
 
@@ -123,7 +143,10 @@ the pencil), and it has no interactivity, no `OnAfterRender`/JS, no admin cascad
 With the editor's `Stylesheets` set, `block-preview.js` puts the HTML in a shadow root with those stylesheets (site CSS
 styles the preview and nothing else); without them it sits in the page and takes the admin's CSS. No global `<link>`.
 A preview re-renders only when its block, or a block inside it, was edited (a new preview copy); reorder and remove
-reuse the rendered previews, and a render that finishes after a newer one is dropped.
+reuse the rendered previews, and a render that finishes after a newer one is dropped. The list reads its blocks again
+only for a value it has not been given before, or a new scope (a reload): the host gives the list's own value back
+after each move, and the scope's cascade gives again the value it gave before, neither of which reads the database
+(ZA-1135).
 
 A preview that implements `IContentBlockSettings` is given the block's settings row as `BlockPreview`'s `Settings`
 (UI redesign R4.10e; a new object renders it again); one that does not is given none. The list hands it the settings
@@ -241,13 +264,18 @@ with the stripping and the cut done for every value.
 - **Open and closed** (R4.5): every row starts closed. Open, it shows its preview (§5, a skeleton after 300 ms), or,
   for a block whose values hold blocks, those blocks' labels and type names (read when it opens, through
   `BlockListValue` in either format, so a settings row is never listed as a block; its preview too when the site has its
-  own `IContentBlockPreview` for the type). One "Expand all" / "Collapse all" toggle per list, at the end of the bar the
+  own `IContentBlockPreview` for the type). Each of those is a link (R4.14): the block's panel opens, and the child's
+  over it, its first field focused; read-only it is a link standing in for a button, as Open is. One "Expand all" / "Collapse all" toggle per list, at the end of the bar the
   list's count starts. Which rows are open lives in `BlockListState.Expanded` for as long as the editor is open:
   nothing is stored.
 - **Adding:** before each block (none after the last) is a button, "Add a block before …", whose "+ Add here" shows on
   an accent line when the pointer or the keyboard is on it, and always at 768px and below; "Add block" (secondary)
-  under the list adds at the end. Both run the list's one way in for a new block (`AddBlockAtAsync`), which opens the
-  block in a side panel; an existing block opens by `OpenBlockAtAsync`. A new block is named by its place ("Block two").
+  under the list adds at the end. Both run the list's one way in for a new block (`AddBlockAtAsync`): the catalogue
+  (R4.3, its own panel: search over names and descriptions, the types' cards in their folders' groups, the arrows
+  between them) gives its type, unless the list allows one type, and the block opens in its panel; Done puts it at
+  that place. An existing block opens by `OpenBlockAtAsync`. A new block is named by its place ("Block two").
+- **Problems** (R4.12): a block left with problems has a danger edge and "1 problem" / "N problems" on its row,
+  described to its Edit (§3).
 - **Dragging** (R4.2): the row is dragged by the pointer; its place fades and a dashed slot the row's height shows
   where it lands (beyond the row the pointer is over); over its own place there is none, and a drop outside the list
   moves nothing. Every move is said in the status region.
@@ -320,4 +348,4 @@ row's badge only. The
 page's editor shows a refusal of its own list under the list and in the summary (a list on another tab switches to it);
 a refusal of a list inside a block has no field on the page, so it joins the summary headed by its block and list
 ("Our services › Tabs: This list needs at least 2 blocks. Add 1 more."), not the "Not saved" toast. Checking an open
-block's lists before the page is saved, and opening the block from the summary, are R4.6 and R4.14.
+block's lists before the page is saved is R4.6; the summary's item opens the block (R4.14, §3).
