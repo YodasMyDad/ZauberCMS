@@ -105,6 +105,7 @@
     [Inject] public AppState AppState { get; set; } = null!;
     [Inject] public ILogger<ImportContentType> Logger { get; set; } = null!;
     [Inject] public Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+    [Inject] public ZauberCMS.Core.Sections.Interfaces.IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
 
     private readonly string _helpId = $"zauberImportHelp{Guid.NewGuid():N}";
     private InputFile? _input;
@@ -208,6 +209,18 @@
         _refusal = null;
         try
         {
+            // The caller checks access, not the service (Roadmap D27), asked again at the write: a role may lose Structure
+            // while the panel is open (ZA-1281, as Delete and Export ask)
+            var principal = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+            if (!await BackOfficeAccess.CanOpenSectionAsync(principal, Constants.Sections.StructureSection))
+            {
+                NotificationService.ToastError(L["general_actionFailed"], L["structure_cannotImportContentType"]);
+                await BlazoredModal.CloseAsync(ModalResult.Cancel());
+                return;
+            }
+
+            // The type alone: the file's pages are never imported from Structure, and the report says how many were
+            // left out (IncludeContent stays off; ZA-1280, RV-450)
             var result = await ContentService.ImportContentTypeAsync(new ImportContentTypeParameters { Json = _json });
             if (!result.Success)
             {

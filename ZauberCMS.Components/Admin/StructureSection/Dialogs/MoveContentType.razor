@@ -49,6 +49,7 @@
     [Inject] public NotificationService NotificationService { get; set; } = null!;
     [Inject] public AppState AppState { get; set; } = null!;
     [Inject] public Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+    [Inject] public ZauberCMS.Core.Sections.Interfaces.IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
 
     private readonly string _offHelpId = $"zauberMoveTypeOff{Guid.NewGuid():N}";
 
@@ -128,6 +129,16 @@
         _moving = true;
         try
         {
+            // The caller checks access, not the service (Roadmap D27), asked again at the write: a plugin page may show the
+            // Structure trees, and a role may lose Structure while the panel is open (ZA-1281, as Delete and Export ask)
+            var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+            if (!await BackOfficeAccess.CanOpenSectionAsync(user, Constants.Sections.StructureSection))
+            {
+                NotificationService.ToastError(L["general_actionFailed"], L["structure_cannotMoveContentType"]);
+                await BlazoredModal.CloseAsync(ModalResult.Cancel());
+                return;
+            }
+
             // The stored type, not the tree's copy: a save of an older copy that would delete content is refused
             var type = await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = Item.Id });
             if (type == null)
@@ -147,7 +158,6 @@
                 return;
             }
 
-            var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
             await AppState.NotifyContentTypeChanged(result.Entity ?? type, user.GetUserName() ?? string.Empty);
             await BlazoredModal.CloseAsync(ModalResult.Ok(result.Entity ?? type));
         }

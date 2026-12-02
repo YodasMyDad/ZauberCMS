@@ -36,6 +36,7 @@
     [Inject] public AppState AppState { get; set; } = null!;
     [Inject] public TreeState TreeState { get; set; } = null!;
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+    [Inject] public ZauberCMS.Core.Sections.Interfaces.IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
 
     /// <summary>The folder the new folder goes into; none: the top level of its tree.</summary>
     [Parameter] public Guid? ParentId { get; set; }
@@ -71,9 +72,9 @@
             {
                 await _nameBox.FocusAsync();
             }
-            catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException)
             {
-                // The browser is gone: there is nothing to focus
+                // The browser is gone, or the box is not drawn (no element yet): there is nothing to focus
             }
         }
     }
@@ -109,6 +110,16 @@
         _creating = true;
         try
         {
+            // The caller checks access, not the service (Roadmap D27), asked again at the write: the folder page this panel
+            // replaced was gated by its address, a panel is not (ZA-1281)
+            var principal = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+            if (!await BackOfficeAccess.CanOpenSectionAsync(principal, Constants.Sections.StructureSection))
+            {
+                NotificationService.ToastError(L["general_actionFailed"], L["structure_cannotCreateTypeFolder"]);
+                await BlazoredModal.CloseAsync(ModalResult.Cancel());
+                return;
+            }
+
             folder.Alias = await FreeAliasAsync(AliasMaker.GenerateSlug(name));
             var result = await ContentService.SaveContentTypeAsync(new SaveContentTypeParameters { ContentType = folder });
             if (result.Success)

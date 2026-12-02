@@ -1,5 +1,6 @@
 ﻿using Blazored.Modal.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Localization;
 using Radzen;
 using ZauberCMS.Components.Admin.StructureSection.Dialogs;
@@ -7,15 +8,18 @@ using ZauberCMS.Core;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
+using ZauberCMS.Core.Sections.Interfaces;
 using ZauberCMS.Core.Shared;
 
 namespace ZauberCMS.Components.ContextMenus.Structure;
 
 /// <summary>
 /// Moves a type or folder to the top level or a folder of its own tree (UI redesign R5.16, mock-up <c>types/t31-a</c>;
-/// RV-39): the Move panel lists folders only and moves when Move is pressed, saying so.
+/// RV-39): the Move panel lists folders only and moves when Move is pressed, saying so. Only for a user who may open
+/// Structure, asked as it opens and again at the move (ZA-1281).
 /// </summary>
-public class MoveContentTypeContextMenu(IStringLocalizer<ZauberText> text) : ITreeContextMenu
+public class MoveContentTypeContextMenu(IStringLocalizer<ZauberText> text, IBackOfficeAccessService backOfficeAccess,
+    AuthenticationStateProvider authenticationStateProvider, NotificationService notificationService) : ITreeContextMenu
 {
     public List<string> Sections { get; } = [];
 
@@ -33,7 +37,7 @@ public class MoveContentTypeContextMenu(IStringLocalizer<ZauberText> text) : ITr
         return args.Value is ContentType;
     }
 
-    public Task ContextMenuAction(TreeItemContextMenuEventArgs args, MenuItemEventArgs e,
+    public async Task ContextMenuAction(TreeItemContextMenuEventArgs args, MenuItemEventArgs e,
         NavigationManager navigationManager,
         ContextMenuService contextMenuService,
         IModalService modalService)
@@ -41,7 +45,15 @@ public class MoveContentTypeContextMenu(IStringLocalizer<ZauberText> text) : ITr
         contextMenuService.Close();
         if (args.Value is not ContentType item)
         {
-            return Task.CompletedTask;
+            return;
+        }
+
+        // The caller checks access, not the service (Roadmap D27): a plugin page may show the Structure trees' items
+        var user = (await authenticationStateProvider.GetAuthenticationStateAsync()).User;
+        if (!await backOfficeAccess.CanOpenSectionAsync(user, Constants.Sections.StructureSection))
+        {
+            notificationService.ToastError(text["general_actionFailed"], text["structure_cannotMoveContentType"]);
+            return;
         }
 
         // The panel moves it, says so and reloads the trees (AppState); its title is the verb, the item under it
@@ -52,7 +64,6 @@ public class MoveContentTypeContextMenu(IStringLocalizer<ZauberText> text) : ITr
             { nameof(MoveContentType.IsComposition), item.IsComposition }
         };
         modalService.OpenSidePanel<MoveContentType>(text["general_move"], item.Name, "drive_file_move", parameters);
-        return Task.CompletedTask;
     }
 
     public int SortOrder => -98;

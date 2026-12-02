@@ -1,5 +1,6 @@
 ﻿using Blazored.Modal.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Localization;
 using Radzen;
 using ZauberCMS.Components.Admin.StructureSection;
@@ -7,10 +8,16 @@ using ZauberCMS.Core;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
+using ZauberCMS.Core.Sections.Interfaces;
 
 namespace ZauberCMS.Components.ContextMenus.Structure;
 
-public class CreateContentTypeFolderContextMenu(IStringLocalizer<ZauberText> text) : ITreeContextMenu
+/// <summary>
+/// Create folder… on a Structure folder's "…" (UI redesign R5.7, mock-up <c>types/t30-d</c>): the Create folder panel in
+/// that folder. Only for a user who may open Structure, asked as it opens and again at the save (ZA-1281).
+/// </summary>
+public class CreateContentTypeFolderContextMenu(IStringLocalizer<ZauberText> text, IBackOfficeAccessService backOfficeAccess,
+    AuthenticationStateProvider authenticationStateProvider, NotificationService notificationService) : ITreeContextMenu
 {
     public List<string> Sections { get; } = [];
     public List<string> TreeAlias { get; } = [Constants.Sections.Trees.StructureContentTypeTree, Constants.Sections.Trees.StructureElementTypeTree, Constants.Sections.Trees.StructureCompositionsTree];
@@ -30,18 +37,25 @@ public class CreateContentTypeFolderContextMenu(IStringLocalizer<ZauberText> tex
     }
 
 
-    public Task ContextMenuAction(TreeItemContextMenuEventArgs args, MenuItemEventArgs e, NavigationManager navigationManager,
+    public async Task ContextMenuAction(TreeItemContextMenuEventArgs args, MenuItemEventArgs e, NavigationManager navigationManager,
         ContextMenuService contextMenuService, IModalService modalService)
     {
         if (args.Value is not ContentType contentType)
         {
-            return Task.CompletedTask;
+            return;
+        }
+
+        contextMenuService.Close();
+        // The caller checks access, not the service (Roadmap D27): a plugin page may show the Structure trees' items
+        var user = (await authenticationStateProvider.GetAuthenticationStateAsync()).User;
+        if (!await backOfficeAccess.CanOpenSectionAsync(user, Constants.Sections.StructureSection))
+        {
+            notificationService.ToastError(text["general_actionFailed"], text["structure_cannotCreateTypeFolder"]);
+            return;
         }
 
         // The Create folder panel in this folder (R5.7, mock-up types/t30-d), where the folder page opened
-        contextMenuService.Close();
         StructurePanels.CreateFolder(modalService, text, contentType);
-        return Task.CompletedTask;
     }
 
     public int SortOrder => -99;

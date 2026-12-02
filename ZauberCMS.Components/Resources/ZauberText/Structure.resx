@@ -773,4 +773,20 @@
     <value>What saving {0} would delete can't be counted: {0} as it is stored can't be saved now. The reason:</value>
     <comment>A type's delete or removal confirm when the dry run that counts what saving deletes is refused (ZA-1196): before the service's reason. {0} = the type's name</comment>
   </data>
+  <data name="structure_cannotMoveContentType" xml:space="preserve">
+    <value>You cannot move types: you may not open Structure.</value>
+    <comment>Toast text (UI redesign p5f, ZA-1281): Move on a type or folder, or the Move panel's Move, by someone who may not open the Structure section (a plugin page showing its trees, or a role that lost it while the panel was open)</comment>
+  </data>
+  <data name="structure_cannotCreateTypeFolder" xml:space="preserve">
+    <value>You cannot create folders: you may not open Structure.</value>
+    <comment>Toast text (UI redesign p5f, ZA-1281): Create folder on a Structure folder, or the Create folder panel's button, by someone who may not open the Structure section</comment>
+  </data>
+  <data name="structure_cannotImportContentType" xml:space="preserve">
+    <value>You cannot import types: you may not open Structure.</value>
+    <comment>Toast text (UI redesign p5f, ZA-1281): the import panel's Import by someone who may no longer open the Structure section</comment>
+  </data>
+  <data name="structure_copyOfNumbered" xml:space="preserve">
+    <value>Copy of {0} ({1})</value>
+    <comment>The name of a copy of a type when "Copy of {0}" (structure_copyOf) is another type's already (UI redesign p5f, ZA-1285): its alias is made from it. {0} = the type copied; {1} = the first number from 2 that makes the alias one no type has</comment>
+  </data>
 </root>
