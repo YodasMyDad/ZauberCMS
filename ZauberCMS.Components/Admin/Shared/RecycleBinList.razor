@@ -8,7 +8,6 @@
 @using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Core.Media.Models
 @using ZauberCMS.Core.Media.Parameters
-@using ZauberCMS.Core.Membership.Interfaces
 @using ZauberCMS.Core.Plugins
 @using ZauberCMS.Core.Shared
 @using ZauberCMS.Core.Shared.Models
@@ -551,12 +550,19 @@
             return;
         }
 
-        await InvokeAsync(async () =>
+        try
         {
-            await LoadAsync(quiet: true);
-            _restoreFocus = true;
-            StateHasChanged();
-        });
+            await InvokeAsync(async () =>
+            {
+                await LoadAsync(quiet: true);
+                _restoreFocus = true;
+                StateHasChanged();
+            });
+        }
+        catch (ObjectDisposedException)
+        {
+            // The circuit went while the action ran (the menu's callback is not awaited): nothing to show
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
