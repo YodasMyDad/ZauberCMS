@@ -168,6 +168,8 @@ public static class ZauberSetup
         builder.Services.AddScoped<IContentPublishingService, ContentPublishingService>();
         // A block's label from its element type's template (Docs/BlockListEditor.md "Block labels"); replaceable
         builder.Services.AddScoped<IBlockLabelService, BlockLabelService>();
+        // A block's copy and paste (UI redesign R4.9, Docs/BlockListEditor.md "Copy and paste"); replaceable
+        builder.Services.AddScoped<IBlockClipboardService, BlockClipboardService>();
         builder.Services.AddScoped<IMembershipService, MembershipService>();
         builder.Services.AddScoped<IMediaService, MediaService>();
         builder.Services.AddScoped<ILanguageService, LanguageService>();

@@ -386,6 +386,34 @@
     <value>'{0}' has content, so it can't change whether it is an element type.</value>
     <comment>A type save refused: Is element type was turned on or off while pages (or, for an element type, blocks) of the type exist (R5.17, types/t34-a). {0} = the type</comment>
   </data>
+  <data name="content_pasteUnreadable" xml:space="preserve">
+    <value>The copy of '{0}' can't be read. Copy the block again.</value>
+    <comment>A paste of a copied block refused (UI redesign R4.9): the clipboard entry has no block in it. {0} = the copied block's label</comment>
+  </data>
+  <data name="content_pasteTypeDeleted" xml:space="preserve">
+    <value>The block type of '{0}' was deleted after it was copied.</value>
+    <comment>A paste refused (R4.9, RV-468): the copied block's element type no longer exists. {0} = the copied block's label</comment>
+  </data>
+  <data name="content_pasteNestedTypeDeleted" xml:space="preserve">
+    <value>A block inside '{0}' is of a type deleted after it was copied.</value>
+    <comment>A paste refused (R4.9, RV-468): a block inside the copy is of an element type that no longer exists. {0} = the copied block's label</comment>
+  </data>
+  <data name="content_pasteNotAllowed" xml:space="preserve">
+    <value>{0} isn't allowed in {1}.</value>
+    <comment>A paste refused (R4.9, RV-468): the list does not allow the copied block's type. {0} = the block type's name; {1} = the list's name</comment>
+  </data>
+  <data name="content_pasteListFull_one" xml:space="preserve">
+    <value>{1} holds at most 1 block.</value>
+    <comment>Plural form. A paste refused (R4.9, RV-468): the list is at its maximum. {0} = the maximum; {1} = the list's name</comment>
+  </data>
+  <data name="content_pasteListFull_other" xml:space="preserve">
+    <value>{1} holds at most {0} blocks.</value>
+    <comment>Plural form. A paste refused (R4.9, RV-468): the list is at its maximum. {0} = the maximum; {1} = the list's name</comment>
+  </data>
+  <data name="content_pasteNestedList" xml:space="preserve">
+    <value>{0} › {1}: {2}</value>
+    <comment>A paste refused (R4.9, RV-468): a list inside the copy breaks its own rules as its property is set now. {0} = the name of the block that holds the list; {1} = the list's name; {2} = the problem, as the page's save says it (content_blockListUnderMin, content_blockListOverMax, content_disallowedBlockType, content_wrongBlockSettingsType)</comment>
+  </data>
   <data name="content_blockProblemsOnPage" xml:space="preserve">
     <value>Blocks on this page have problems: open the page to fix them.</value>
     <comment>Why a page was not published by the tree's Publish or Publish with descendants: a block its values reach fails its checks (a required field empty, a pattern), whether opened or not (UI redesign R4.18). The page's editor names each problem with its path</comment>

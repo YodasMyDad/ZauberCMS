@@ -747,7 +747,7 @@ public partial class ContentService
                     "Block list property '{PropertyAlias}' on content {ContentId} breaks its rules ({Problem})",
                     property.Alias, content.Id, problem.Kind);
                 handlerResult.AddMessage(
-                    BlockListProblemText(problem, property.Name ?? property.Alias ?? string.Empty, typeNames,
+                    BlockListProblemText(text, problem, property.Name ?? property.Alias ?? string.Empty, typeNames,
                         warning: true), ResultMessageType.Warning);
             }
         }

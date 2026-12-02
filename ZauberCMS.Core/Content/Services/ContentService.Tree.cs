@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using ZauberCMS.Core.Content.Mapping;
 using ZauberCMS.Core.Content.Models;
@@ -471,7 +472,7 @@ public partial class ContentService
                         : ValidationFields.BlockPropertyValue(owner.Id, property.Property.Id);
                     foreach (var problem in problems)
                     {
-                        handlerResult.AddMessage(BlockListProblemText(problem, listName, typeNames, warning: false),
+                        handlerResult.AddMessage(BlockListProblemText(text, problem, listName, typeNames, warning: false),
                             ResultMessageType.Error, field);
                     }
 
@@ -484,7 +485,7 @@ public partial class ContentService
                     logger.LogWarning(
                         "Block list property '{PropertyAlias}' on content {ContentId} breaks its rules ({Problem}); it is saved as it was",
                         property.Property.Alias, owner.Id, problem.Kind);
-                    handlerResult.AddMessage(BlockListProblemText(problem, listName, typeNames, warning: true),
+                    handlerResult.AddMessage(BlockListProblemText(text, problem, listName, typeNames, warning: true),
                         ResultMessageType.Warning);
                 }
             }
@@ -596,7 +597,7 @@ public partial class ContentService
     }
 
     /// <summary>What breaks one of a list's rules (see <see cref="FindBlockListProblems"/>).</summary>
-    private enum BlockListProblemKind
+    internal enum BlockListProblemKind
     {
         UnderMin,
         OverMax,
@@ -609,16 +610,16 @@ public partial class ContentService
     /// <param name="Limit">The minimum or maximum.</param>
     /// <param name="By">How many blocks short of the minimum, or over the maximum.</param>
     /// <param name="TypeId">The block type a type problem is about.</param>
-    private sealed record BlockListProblem(BlockListProblemKind Kind, int Limit = 0, int By = 0, Guid TypeId = default);
+    internal sealed record BlockListProblem(BlockListProblemKind Kind, int Limit = 0, int By = 0, Guid TypeId = default);
 
-    private static bool IsBlockListEditor(PropertyType property) =>
+    internal static bool IsBlockListEditor(PropertyType property) =>
         string.Equals(property.ComponentAlias, BlockListEditorComponentAlias, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// How <paramref name="list"/> breaks <paramref name="config"/>. <paramref name="typeOf"/> gives a row's element
     /// type, or null for an id that is not a block here (not stored, or not reached): such entries are not counted.
     /// </summary>
-    private static List<BlockListProblem> FindBlockListProblems(BlockListConfiguration config, BlockListValue list,
+    internal static List<BlockListProblem> FindBlockListProblems(BlockListConfiguration config, BlockListValue list,
         Func<Guid, Guid?> typeOf)
     {
         var problems = new List<BlockListProblem>();
@@ -658,9 +659,10 @@ public partial class ContentService
 
     /// <summary>
     /// What a problem says: under its list (a refusal), or in a warning, where a count problem names its list first.
+    /// A paste of a copied block refuses with the same words (R4.9, <see cref="BlockClipboardService"/>).
     /// </summary>
-    private string BlockListProblemText(BlockListProblem problem, string listName,
-        IReadOnlyDictionary<Guid, string> typeNames, bool warning)
+    internal static string BlockListProblemText(IStringLocalizer<ZauberText> text, BlockListProblem problem,
+        string listName, IReadOnlyDictionary<Guid, string> typeNames, bool warning)
     {
         var typeName = typeNames.GetValueOrDefault(problem.TypeId) ?? string.Empty;
         string message = problem.Kind switch

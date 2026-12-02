@@ -410,6 +410,8 @@ ZauberCMS.Core: ZauberCMS.Core.Constants+Sections+Trees
 ZauberCMS.Core: ZauberCMS.Core.Content.ContentPreview
 ZauberCMS.Core: ZauberCMS.Core.Content.ContentTypeCompositions
 ZauberCMS.Core: ZauberCMS.Core.Content.ContentUrl
+ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IBlockClipboardService
+ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IBlockClipboardStore
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IBlockLabelService
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IBlockLabelValueFormatter
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IContentBlock
@@ -432,6 +434,8 @@ ZauberCMS.Core: ZauberCMS.Core.Content.Mapping.ContentMappingExtensions
 ZauberCMS.Core: ZauberCMS.Core.Content.Mapping.ContentPropertyValueMappingExtensions
 ZauberCMS.Core: ZauberCMS.Core.Content.Mapping.ContentTypeMappingExtensions
 ZauberCMS.Core: ZauberCMS.Core.Content.Mapping.DomainMappingExtensions
+ZauberCMS.Core: ZauberCMS.Core.Content.Models.BlockClipboardBlock
+ZauberCMS.Core: ZauberCMS.Core.Content.Models.BlockClipboardEntry
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.BlockItem
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.BlockLabelValueContext
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.BlockLimits
@@ -459,6 +463,7 @@ ZauberCMS.Core: ZauberCMS.Core.Content.Models.DataListItem
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.Domain
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.EntryContentResult
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.EntryModel
+ZauberCMS.Core: ZauberCMS.Core.Content.Models.PastedBlock
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.PublishWithDescendantsPage
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.PublishWithDescendantsProgress
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.PublishWithDescendantsResult
@@ -476,6 +481,7 @@ ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.ContentDifference
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.ContentTreeLevelParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.ContentVersionComparison
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.ContentVersionOrderBy
+ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.CopyBlockParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.CopyContentParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.CreateContentVersionParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.DataGridContentParameters
@@ -497,6 +503,7 @@ ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.GetDomainParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.HasChildContentParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.HasChildContentTypeParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.ImportContentTypeParameters
+ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.PasteBlockParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.PropertyDifference
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.PruneContentVersionsParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.PublishContentVersionParameters
