@@ -1,12 +1,167 @@
-/* The page checker (R1.6: was inline and Tailwind). Token values only. */
+/* The SEO checker (UI redesign R7.5; mock-ups admin/p23-*, p26-a, p26-b; the mock-ups' zauber-settings.css section 7,
+   ".zset-*"). Token values only. */
 
-/* The address box: 416px (six and a half 64px steps), never wider than the panel */
-.zauber-seo-checker ::deep .zauber-seo-checker-address {
-    width: calc(var(--zauber-space-10) * 6.5);
-    max-width: 100%;
+/* The address and its buttons on one line: the box takes what is left, the buttons their own width */
+.zauber-seo-run {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--zauber-space-2);
 }
 
-.zauber-seo-checker-error,
-.zauber-seo-checker ::deep .zauber-seo-checker-results {
+.zauber-seo-run ::deep .zauber-seo-address {
+    flex: 1 1 calc(var(--zauber-space-10) * 5);
+    min-width: 0;
+}
+
+.zauber-seo-run ::deep .rz-button {
+    flex: 0 0 auto;
+}
+
+/* On a page and in a panel: the address card, the notice (p23-d) and the results card a step apart, as the
+   workspace's cards */
+.zauber-seo-checker:not(.is-property) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--zauber-space-5);
+}
+
+/* The cards' own step (a box after a box, zauber-components.css) is the column's gap here */
+.zauber-seo-checker ::deep .zauber-box + .zauber-box {
+    margin-top: 0;
+}
+
+/* In the property's tab: the notice under the address row */
+.zauber-seo-checker.is-property .zauber-seo-notice {
+    margin-bottom: var(--zauber-space-4);
+}
+
+/* The results: Umbraco's health-check rows (an icon, then the name and the message), a divider between them */
+.zauber-seo-checks {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.zauber-seo-check {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--zauber-space-3);
+    padding-block: var(--zauber-space-4);
+}
+
+.zauber-seo-check + .zauber-seo-check {
+    border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+/* The status tile: 28px round, the tone's tint and its text colour */
+.zauber-seo-status {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(var(--zauber-space-6) + var(--zauber-space-1));
+    height: calc(var(--zauber-space-6) + var(--zauber-space-1));
+    border-radius: var(--zauber-radius-full);
+}
+
+.zauber-seo-status ::deep .rzi {
+    font-size: var(--zauber-size-icon-sm);
+}
+
+.zauber-seo-status.is-ok {
+    background: var(--zauber-color-positive-tint);
+    color: var(--zauber-color-on-positive-tint);
+}
+
+.zauber-seo-status.is-warn {
+    background: var(--zauber-color-warning-tint);
+    color: var(--zauber-color-on-warning-tint);
+}
+
+.zauber-seo-status.is-err {
+    background: var(--zauber-color-danger-tint);
+    color: var(--zauber-color-danger-text);
+}
+
+.zauber-seo-status.is-info {
+    background: var(--zauber-color-accent-tint);
+    color: var(--zauber-color-accent-text);
+}
+
+.zauber-seo-status.is-loading {
+    background: var(--zauber-color-surface-hover);
+}
+
+.zauber-seo-check-text {
+    flex: 1;
+    min-width: 0;
+    padding-top: var(--zauber-space-1);
+}
+
+.zauber-seo-check-name {
+    display: block;
+    font: var(--zauber-type-label) var(--zauber-font-sans);
+    color: var(--zauber-color-text-title);
+}
+
+.zauber-seo-check-message {
+    margin: calc(var(--zauber-space-1) / 2) 0 0;
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+    color: var(--zauber-color-text);
+    overflow-wrap: anywhere;
+}
+
+.zauber-seo-check-extra {
+    margin: var(--zauber-space-1) 0 0;
+    padding-inline-start: var(--zauber-space-5);
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+/* The skeleton row: a short bar for the name, a longer one for the message (p23-b) */
+.zauber-seo-check-text ::deep .zauber-seo-skel-name {
+    display: block;
+    width: calc(var(--zauber-space-10) * 2.5);
+    height: var(--zauber-space-3);
+    margin-top: var(--zauber-space-1);
+}
+
+.zauber-seo-check-text ::deep .zauber-seo-skel-message {
+    display: block;
+    width: calc(var(--zauber-space-10) * 5);
+    max-width: 100%;
+    height: var(--zauber-space-3);
     margin-top: var(--zauber-space-2);
+}
+
+/* In the SEO property's tab: "Results" as a caption under the address row (p26-b) */
+.zauber-seo-results-caption {
+    margin: var(--zauber-space-5) 0 0;
+    font: var(--zauber-type-caption) var(--zauber-font-sans);
+    letter-spacing: 0.01em;
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-seo-results-caption + .zauber-seo-checks > .zauber-seo-check:first-child {
+    padding-top: var(--zauber-space-3);
+}
+
+/* 768px and below (guide §10): the box and a full-width Run stacked, 44px high (p23-f) */
+@media (max-width: 768px) {
+    .zauber-seo-run {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .zauber-seo-run ::deep .zauber-seo-address {
+        flex: 0 0 auto;
+        min-height: var(--zauber-size-touch-target);
+    }
+
+    .zauber-seo-run ::deep .rz-button {
+        min-height: var(--zauber-size-touch-target);
+        justify-content: center;
+    }
 }

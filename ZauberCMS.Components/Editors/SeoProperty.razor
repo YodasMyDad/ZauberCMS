@@ -177,7 +177,9 @@
             </EditorRow>
         </RadzenTabsItem>
         <RadzenTabsItem Text="@L["editors_seoChecker"]">
-            <SeoChecker Content="Content" FullUrl="@FullUrl" />
+            @* The checker's tab (R7.5, admin/p26-b): the address row, then the results under a "Results" caption; the
+               checks are given this page *@
+            <SeoChecker Content="Content" FullUrl="@FullUrl" Layout="SeoCheckerLayout.Property"/>
         </RadzenTabsItem>
     </Tabs>
 </RadzenTabs>

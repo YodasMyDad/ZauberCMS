@@ -2,56 +2,74 @@
 @using ZauberCMS.Core.Plugins
 @using ZauberCMS.Core.Seo
 @using ZauberCMS.Core.Seo.Models
+@using ZauberCMS.Core.Shared.Models
 @using Microsoft.Extensions.Logging
 @implements IDisposable
 
-@* The checker's parts in one box, the scope of SeoChecker.razor.css (R1.6) *@
-<div class="zauber-seo-checker">
-    @* The buttons in the box's size, beside it (Docs/AdminUI.md "Typography and page layout"): Run checks is the view's
-       primary action, Stop the secondary one (guide §6.1) *@
-    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="var(--zauber-space-2)">
-        @* Named for screen readers (ZA-261); the placeholder is only a hint: the page's address, or how to write one *@
-        <RadzenTextBox class="zauber-seo-checker-address" Placeholder="@(FullUrl ?? L["seo_pageAddressHint"])" @bind-Value="@_url"
-                       aria-label="@L["seo_pageAddress"]" />
-        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["seo_runChecks"]" Disabled="@ShowLoader"
-                      Click="@(() => RunSeoChecks())"/>
-        @if (ShowLoader)
+@* The SEO checker (UI redesign R7.5, H07, C16, E13; mock-ups admin/p23-a…p23-f, p26-a, p26-b; RV-43): the page's
+   address as a labelled row with its help, "Run SEO checks" beside the box (busy "Running SEO checks…", with Stop
+   beside it while the checks run), then each check's result as one of Umbraco's health-check rows: a status tile,
+   the check's name with its kind as screen-reader text, its message and any extra lines; a skeleton row while the
+   next check runs. A bad address is the field's error; a page that cannot be loaded, the danger notice. On a page and
+   in the side panel the address and the results are cards (the panel's card title an h3 under its h2, and Close in
+   its footer); in the SEO property's tab the results sit under a "Results" caption. Every ISeoCheck is given the page
+   being checked: the panel's and the property's; the page checker checks any address and gives none (null). *@
+@if (Layout == SeoCheckerLayout.Property)
+{
+    <div class="zauber-seo-checker is-property">
+        @AddressRow
+        @Notice
+        @if (ShowResults)
         {
-            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["seo_stop"]" Click="@StopSeoChecks"/>
+            <p class="zauber-seo-results-caption" id="@($"{_id}-results")">@L["seo_results"]</p>
+            @Results
         }
-        <RadzenProgressBarCircular ShowValue="true" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Small" Visible="@ShowLoader">
-            <Template>@L["seo_wait"]</Template>
-        </RadzenProgressBarCircular>
-    </RadzenStack>
-
-    @* That the checks run and how many are done, for a screen reader (WCAG 4.1.3, ZA-549): the results come in below
-       with nothing else said; a failed run is the alert's *@
-    <div class="zauber-visually-hidden" role="status" aria-live="polite" aria-atomic="true">@_status</div>
-
-    @if (!string.IsNullOrEmpty(ErrorMessage))
+        @Status
+    </div>
+}
+else
+{
+    @* The cards a step apart (space-5), as the workspace's; the panel's footer outside them, the panel body's own *@
+    <div class="zauber-seo-checker">
+        <AdminBox class="zauber-tabcard" Body="AdminBoxBody.Rows" aria-label="@L["seo_pageAddress"]">
+            @AddressRow
+        </AdminBox>
+        @Notice
+        @if (ShowResults)
+        {
+            <AdminBox Headline="@L["seo_results"]" HeadlineLevel="@(Layout == SeoCheckerLayout.Panel ? 3 : 2)" Body="AdminBoxBody.Rows">
+                @Results
+            </AdminBox>
+        }
+        @Status
+    </div>
+    @if (Layout == SeoCheckerLayout.Panel)
     {
-        <div class="zauber-seo-checker-error" role="alert">
-            <TailwindAlert Type="ZauberCMS.Core.Shared.Models.AlertType.Error" Title="@L["seo_checksTitle"]" DefaultMessage="@ErrorMessage" />
-        </div>
+        <AdminFooterActions>
+            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_close"]" Click="@CloseAsync"/>
+        </AdminFooterActions>
     }
-
-    <RadzenStack Orientation="Orientation.Vertical" Gap="var(--zauber-space-4)" class="zauber-seo-checker-results">
-        @foreach (var check in SeoCheckResults)
-        {
-            foreach (var checkResultItem in check.Items)
-            {
-                <TailwindAlert Type="@checkResultItem.Status" Title="@check.Name" DefaultMessage="@checkResultItem.DefaultMessage" Messages="@checkResultItem.AdditionalMessages" />
-            }
-        }
-    </RadzenStack>
-</div>
+}
 
 @code
 {
+    /// <summary>
+    /// The page being checked, given to every <see cref="ISeoCheck"/>: the SEO checker panel's page and the SEO
+    /// property's page. Null on the page checker (Settings › SEO checker), which checks any address.
+    /// </summary>
     [Parameter] public Content? Content { get; set; }
+
+    /// <summary>The page's address, put in the box; the editor can change it before the checks run.</summary>
     [Parameter] public string? FullUrl { get; set; }
+
+    /// <summary>True to run the checks as soon as it is shown (the SEO checker panel, C16).</summary>
     [Parameter] public bool RunNow { get; set; }
-    
+
+    /// <summary>Where it is shown: a page (the default), a side panel or the SEO property's tab.</summary>
+    [Parameter] public SeoCheckerLayout Layout { get; set; } = SeoCheckerLayout.Page;
+
+    [CascadingParameter] private BlazoredModalInstance? Panel { get; set; }
+
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
     [Inject] public IHttpClientFactory HttpClientFactory { get; set; } = null!;
     [Inject] public ILogger<SeoChecker> Logger { get; set; } = null!;
@@ -59,18 +77,35 @@
     /// <summary>How long a run may take before it is stopped: the broken-links check alone can make 50 requests.</summary>
     private static readonly TimeSpan RunTimeLimit = TimeSpan.FromMinutes(3);
 
+    // The address's field, for its message (FormValidation)
+    private const string AddressField = "Url";
+
+    // Ids unique on the page: the property's tab can show beside a page checker panel
+    private readonly string _id = $"seoChecker{Guid.NewGuid():N}";
+    private string AddressId => $"{_id}-address";
+    private string HelpId => $"{_id}-address-help";
+
     // The current run: cancelled when the editor leaves, runs the checks again, presses Stop or the time is up (ZA-085)
     private CancellationTokenSource? _run;
 
     private List<SeoCheckResult> SeoCheckResults { get; set; } = [];
     private string _status = string.Empty;
-    private bool ShowLoader { get; set; }
-    private string? ErrorMessage { get; set; }
+    private bool _running;
+    private bool _stopped;
+    private bool _ranOnOpen;
+    private string? _notice;
+    private AlertType _noticeType = AlertType.Error;
+    private readonly FormValidation _validation = new();
+    private RadzenTextBox? _addressBox;
+    private bool _focusAddress;
 
     // The URL being checked, typed by the editor: the parent passes FullUrl again on every render, which would
     // otherwise overwrite what was typed (ZA-127)
     private string? _url;
     private string? _lastFullUrl;
+
+    // The results card (or caption) once a run has started: none before, none when the page could not be loaded
+    private bool ShowResults => _running || SeoCheckResults.Count > 0;
 
     protected override void OnParametersSet()
     {
@@ -81,29 +116,163 @@
         }
     }
 
-    /*
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (RunNow && !FullUrl.IsNullOrWhiteSpace())
+        if (_focusAddress && _addressBox != null)
         {
-            await Task.Delay(1000); // Add a 1-second delay
+            // A refused address: the focus on its box, its message under it (guide §9)
+            _focusAddress = false;
+            try
+            {
+                await _addressBox.Element.FocusAsync();
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException
+                                           or TaskCanceledException)
+            {
+                // The page is gone, or the box is not on it any more
+            }
+        }
+
+        if (firstRender && RunNow && !_ranOnOpen)
+        {
+            // The panel runs as it opens (C16), once it is drawn, so its address and the busy Run show at once
+            _ranOnOpen = true;
             await RunSeoChecks();
         }
     }
-    */
+
+    // The address row: the label and its help, the box, Run and (while it runs) Stop; the box's message under it
+    private RenderFragment AddressRow => __builder =>
+    {
+        <EditorRow>
+            <LeftColumn>
+                <PropertyInfo Name="@L["seo_pageAddress"]" Description="@L["seo_pageAddressHint"]" For="@AddressId"
+                              DescriptionId="@HelpId"/>
+            </LeftColumn>
+            <CentreColumn>
+                <div class="zauber-seo-run">
+                    <RadzenTextBox @ref="_addressBox" Name="@AddressId" @bind-Value="@_url" class="zauber-seo-address"
+                                   @bind-Value:after="@(() => _validation.ClearField(AddressField))"
+                                   inputmode="url" autocomplete="url"
+                                   @attributes="@_validation.InputAttributes(AddressId, AddressField, HelpId)"/>
+                    <AdminStateButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["seo_runChecks"]"
+                                      BusyText="@L["seo_runningChecks"]" IsBusy="@_running" BusyOnClick="false"
+                                      Click="@(() => RunSeoChecks())" data-zauber-seo-run=""/>
+                    @if (_running)
+                    {
+                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["seo_stop"]"
+                                      Click="@StopSeoChecks" data-zauber-seo-stop=""/>
+                    }
+                </div>
+                <FieldMessage Validation="@_validation" For="@AddressId" Field="@AddressField"/>
+            </CentreColumn>
+        </EditorRow>
+    };
+
+    // Why the run stopped: the page could not be loaded (the danger notice, p23-d), the time was up, or Stop
+    private RenderFragment Notice => __builder =>
+    {
+        @if (!string.IsNullOrEmpty(_notice))
+        {
+            <div class="zauber-seo-notice" role="alert">
+                <TailwindAlert Type="@_noticeType" Title="@L["seo_checksTitle"]" DefaultMessage="@_notice"/>
+            </div>
+        }
+    };
+
+    // The results, one row a result, in the checks' run order; a skeleton row while the next check runs (p23-b)
+    private RenderFragment Results => __builder =>
+    {
+        <ul class="zauber-seo-checks" aria-label="@L["seo_resultsLabel"]" aria-busy="@(_running ? "true" : null)"
+            data-zauber-seo-results="">
+            @foreach (var check in SeoCheckResults)
+            {
+                foreach (var item in check.Items)
+                {
+                    var (tone, icon) = StatusOf(item.Status);
+                    <li class="zauber-seo-check" data-zauber-seo-status="@tone">
+                        <span class="zauber-seo-status @($"is-{tone}")" aria-hidden="true"><RadzenIcon Icon="@icon"/></span>
+                        <div class="zauber-seo-check-text">
+                            <strong class="zauber-seo-check-name"><span class="zauber-visually-hidden">@KindText(item.Status)&nbsp;</span>@check.Name</strong>
+                            @if (!string.IsNullOrWhiteSpace(item.DefaultMessage))
+                            {
+                                <p class="zauber-seo-check-message">@item.DefaultMessage</p>
+                            }
+                            @if (item.AdditionalMessages.Count > 0)
+                            {
+                                <ul class="zauber-seo-check-extra">
+                                    @foreach (var line in item.AdditionalMessages)
+                                    {
+                                        <li>@line</li>
+                                    }
+                                </ul>
+                            }
+                        </div>
+                    </li>
+                }
+            }
+            @if (_running)
+            {
+                <li class="zauber-seo-check is-loading" aria-hidden="true">
+                    <span class="zauber-seo-status is-loading"></span>
+                    <div class="zauber-seo-check-text">
+                        <RadzenSkeleton class="zauber-skel zauber-seo-skel-name"/>
+                        <RadzenSkeleton class="zauber-skel zauber-seo-skel-message"/>
+                    </div>
+                </li>
+            }
+        </ul>
+    };
+
+    // That the checks run and how many are done, for a screen reader (WCAG 4.1.3, ZA-549): the results come in with
+    // nothing else said; a stopped run is the notice's
+    private RenderFragment Status => __builder =>
+    {
+        <div class="zauber-visually-hidden" role="status" aria-live="polite" aria-atomic="true">@_status</div>
+    };
+
+    /// <summary>The status tile's tone and icon for a result's kind (the mock-ups' check, "!", cross and "i").</summary>
+    internal static (string Tone, string Icon) StatusOf(AlertType status) => status switch
+    {
+        AlertType.Success => ("ok", "check"),
+        AlertType.Warning => ("warn", "priority_high"),
+        AlertType.Error => ("err", "close"),
+        _ => ("info", "info_i")
+    };
+
+    // The kind in words before the name: the tile's colour and icon alone do not say it (WCAG 1.4.1)
+    private string KindText(AlertType status) => status switch
+    {
+        AlertType.Success => L["shared_alertSuccess"],
+        AlertType.Warning => L["shared_alertWarning"],
+        AlertType.Error => L["shared_alertError"],
+        _ => L["shared_alertInformation"]
+    };
 
     private async Task RunSeoChecks()
     {
-        var results = new List<SeoCheckResult>();
-        SeoCheckResults = results;
-        ErrorMessage = null;
-        _status = string.Empty;
-
-        if (!SeoHttp.IsHttpUrl(_url, out var pageUri))
+        if (_running)
         {
-            ErrorMessage = L["seo_enterFullAddress"];
             return;
         }
+
+        _validation.Clear();
+        _notice = null;
+        _status = string.Empty;
+
+        if (!SeoHttp.IsHttpUrl(_url?.Trim(), out var pageUri))
+        {
+            // Under the box, the focus on it (p23-e); the results of an earlier run go, as they were for another
+            // address
+            SeoCheckResults = [];
+            _validation.AddFieldError(AddressField, L["seo_enterFullAddress"]);
+            _focusAddress = true;
+            StateHasChanged();
+            return;
+        }
+
+        var results = new List<SeoCheckResult>();
+        SeoCheckResults = results;
 
         _run?.Cancel();
         _run?.Dispose();
@@ -112,8 +281,9 @@
         _stopped = false;
         var token = run.Token;
 
-        ShowLoader = true;
+        _running = true;
         _status = L["seo_checksRunning"];
+        StateHasChanged();
         try
         {
             // The SEO client refuses private addresses, follows a few redirects only and has a timeout (SeoHttp).
@@ -139,18 +309,22 @@
         {
             if (ReferenceEquals(_run, run))
             {
-                ErrorMessage = _stopped
+                // Stop is the editor's own: information; the time running out, an error
+                _noticeType = _stopped ? AlertType.Info : AlertType.Error;
+                _notice = _stopped
                     ? L["seo_checksStopped"]
                     : L.Plural("seo_checksTimedOut", (int)Math.Round(RunTimeLimit.TotalMinutes));
             }
         }
         catch (HttpRequestException e) when (ReferenceEquals(_run, run))
         {
-            ErrorMessage = L["seo_pageLoadFailed", e.Message];
+            _noticeType = AlertType.Error;
+            _notice = L["seo_pageLoadFailed", e.Message];
         }
         catch (TaskCanceledException) when (ReferenceEquals(_run, run))
         {
-            ErrorMessage = L["seo_pageTimedOut"];
+            _noticeType = AlertType.Error;
+            _notice = L["seo_pageTimedOut"];
         }
         catch (Exception) when (!ReferenceEquals(_run, run))
         {
@@ -161,15 +335,17 @@
             if (ReferenceEquals(_run, run))
             {
                 // Not a newer run's state
-                ShowLoader = false;
+                _running = false;
                 _stopped = false;
-                if (ErrorMessage != null)
+                if (_notice != null)
                 {
-                    // The alert says why it stopped
+                    // The notice says why it stopped
                     _status = string.Empty;
                 }
             }
         }
+
+        StateHasChanged();
     }
 
     // One check that throws is shown as a failed check; the others still run (a site's own ISeoCheck included)
@@ -178,6 +354,7 @@
     {
         try
         {
+            // The page being checked; the page checker has none (ISeoCheck's content is null there).
             // WaitAsync: a check that only implements the method without a token still stops being waited for
             return await seoCheck.Check(url, doc, Content!, token).WaitAsync(token);
         }
@@ -191,20 +368,20 @@
             var result = new SeoCheckResult(seoCheck.Name);
             result.Items.Add(new SeoCheckResultItem
             {
-                Status = ZauberCMS.Core.Shared.Models.AlertType.Error,
+                Status = AlertType.Error,
                 DefaultMessage = L["seo_checkFailed"].Value
             });
             return result;
         }
     }
 
-    private bool _stopped;
-
     private void StopSeoChecks()
     {
         _stopped = true;
         _run?.Cancel();
     }
+
+    private Task CloseAsync() => Panel?.RequestCloseAsync() ?? Task.CompletedTask;
 
     public void Dispose()
     {

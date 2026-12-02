@@ -294,6 +294,7 @@ ZauberCMS.Components: ZauberCMS.Components.Seo.Navigation.SettingsSeoTree
 ZauberCMS.Components: ZauberCMS.Components.Seo.PageChecker
 ZauberCMS.Components: ZauberCMS.Components.Seo.RenderSeoTags
 ZauberCMS.Components: ZauberCMS.Components.Seo.SeoChecker
+ZauberCMS.Components: ZauberCMS.Components.Seo.SeoCheckerLayout
 ZauberCMS.Components: ZauberCMS.Components.Seo.SeoRedirects
 ZauberCMS.Components: ZauberCMS.Components.Seo.SeoSitemaps
 ZauberCMS.Components: ZauberCMS.Components.Shared.AdminBox

@@ -13,12 +13,12 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="seo_addNewSitemap" xml:space="preserve">
-    <value>Add new sitemap</value>
-    <comment>Side panel title: adding or editing a sitemap</comment>
+    <value>Create sitemap</value>
+    <comment>The Create sitemap panel's title</comment>
   </data>
   <data name="seo_addSitemap" xml:space="preserve">
-    <value>Add sitemap</value>
-    <comment>Button</comment>
+    <value>Create sitemap</value>
+    <comment>Sitemaps page: the header button that opens the Create sitemap panel</comment>
   </data>
   <data name="seo_anyDomain" xml:space="preserve">
     <value>Any</value>
@@ -56,20 +56,12 @@
     <value>Enter the full address of the page, starting with http:// or https://</value>
     <comment>SEO checker</comment>
   </data>
-  <data name="seo_fileName" xml:space="preserve">
-    <value>File name</value>
-    <comment>Sitemap list column</comment>
-  </data>
-  <data name="seo_filePath" xml:space="preserve">
-    <value>File path</value>
-    <comment>Sitemap list column</comment>
-  </data>
   <data name="seo_fromUrl" xml:space="preserve">
     <value>From URL</value>
     <comment>The address a redirect is from</comment>
   </data>
   <data name="seo_fromUrlDescription" xml:space="preserve">
-    <value>The address to redirect from, starting with / (the query string too, if it has one)</value>
+    <value>The address to redirect from, starting with / (the query string too, if it has one).</value>
   </data>
   <data name="seo_fromUrlEmpty" xml:space="preserve">
     <value>From URL must not be empty</value>
@@ -98,24 +90,20 @@
   </data>
   <data name="seo_pageAddressHint" xml:space="preserve">
     <value>The full address, starting with https://</value>
-    <comment>Placeholder of the SEO page checker's address box when no page is open</comment>
-  </data>
-  <data name="seo_pageCheckerTitle" xml:space="preserve">
-    <value>SEO page checker</value>
-    <comment>Browser tab title</comment>
+    <comment>SEO checker: the help under the Page address label</comment>
   </data>
   <data name="seo_pageLoadFailed" xml:space="preserve">
     <value>The page could not be loaded: {0}</value>
     <comment>{0} = why (.NET's message, in English)</comment>
   </data>
   <data name="seo_permanentRedirect" xml:space="preserve">
-    <value>Permanent redirect?</value>
+    <value>Permanent redirect</value>
   </data>
   <data name="seo_permanentRedirectDescription" xml:space="preserve">
-    <value>Do you want a permanent (301) or temporary redirect (302)?</value>
+    <value>On: permanent (301), which search engines remember. Off: temporary (302).</value>
   </data>
   <data name="seo_redirectDomainDescription" xml:space="preserve">
-    <value>Optional domain to restrict the redirect to</value>
+    <value>Optional domain to restrict the redirect to.</value>
   </data>
   <data name="seo_redirects" xml:space="preserve">
     <value>SEO redirects</value>
@@ -125,8 +113,8 @@
     <value>Redirect saved</value>
   </data>
   <data name="seo_redirectType" xml:space="preserve">
-    <value>Redirect type</value>
-    <comment>Redirect list column: 301 or 302</comment>
+    <value>Type</value>
+    <comment>Redirects page: the column of a redirect's type, Permanent (301) or Temporary (302)</comment>
   </data>
   <data name="seo_regexCaseIgnored" xml:space="preserve">
     <value>Letter case is ignored.</value>
@@ -137,7 +125,7 @@
     <comment>A link to regex101.com, after seo_regexCaseIgnored</comment>
   </data>
   <data name="seo_regularExpression" xml:space="preserve">
-    <value>Regular expression?</value>
+    <value>Regular expression</value>
   </data>
   <data name="seo_regularExpressionDescription" xml:space="preserve">
     <value>On: the From URL is a regular expression matched against the address (path and query string). Off: the address must be exactly the From URL.</value>
@@ -151,10 +139,10 @@
     <comment>Placeholder of the content type list</comment>
   </data>
   <data name="seo_selectWebsiteRoot" xml:space="preserve">
-    <value>Select website root</value>
+    <value>Website root</value>
   </data>
   <data name="seo_selectWebsiteRootDescription" xml:space="preserve">
-    <value>Select the website root that should be used for the sitemap.</value>
+    <value>The top page of the pages the sitemap lists.</value>
   </data>
   <data name="seo_seoChecker" xml:space="preserve">
     <value>SEO checker</value>
@@ -164,18 +152,14 @@
     <value>Unable to add sitemap, you already have this content in the list</value>
   </data>
   <data name="seo_sitemapDomainDescription" xml:space="preserve">
-    <value>The domain of the website (used for the sitemap URL)</value>
+    <value>The address every page's address in the sitemap starts with.</value>
   </data>
   <data name="seo_sitemapNameDescription" xml:space="preserve">
-    <value>The name of the sitemap (used for the file name)</value>
+    <value>The file is named after it: /{0}.xml.</value>
   </data>
   <data name="seo_sitemaps" xml:space="preserve">
     <value>Sitemaps</value>
     <comment>Tree item</comment>
-  </data>
-  <data name="seo_sitemapsTitle" xml:space="preserve">
-    <value>SEO sitemaps</value>
-    <comment>Browser tab title</comment>
   </data>
   <data name="seo_sitemapsUpdated" xml:space="preserve">
     <value>Sitemaps updated</value>
@@ -189,17 +173,13 @@
     <comment>The address a redirect goes to</comment>
   </data>
   <data name="seo_toUrlDescription" xml:space="preserve">
-    <value>URL you want to redirect to</value>
+    <value>Where visitors are sent: a path on this site (/new-page) or a full https:// address.</value>
   </data>
   <data name="seo_toUrlEmpty" xml:space="preserve">
     <value>To URL must not be empty</value>
   </data>
   <data name="seo_toUrlInvalid" xml:space="preserve">
     <value>To URL must be a path on this site (/new-page) or a full http or https address</value>
-  </data>
-  <data name="seo_wait" xml:space="preserve">
-    <value>Wait</value>
-    <comment>Inside the progress spinner while the SEO checks run</comment>
   </data>
   <data name="seo_sitemapNameRequired" xml:space="preserve">
     <value>Enter a name for the sitemap</value>
@@ -208,14 +188,6 @@
   <data name="seo_sitemapContentTypesRequired" xml:space="preserve">
     <value>Choose at least one content type</value>
     <comment>New sitemap panel: shown under the content types when none is chosen</comment>
-  </data>
-  <data name="seo_editSitemap" xml:space="preserve">
-    <value>Edit sitemap: {0}</value>
-    <comment>Side panel title when a sitemap is opened from the list. {0} = the sitemap's name</comment>
-  </data>
-  <data name="seo_editRedirectOf" xml:space="preserve">
-    <value>Edit redirect: {0}</value>
-    <comment>Side panel title when a redirect is opened from the list. {0} = the address it redirects from</comment>
   </data>
   <data name="seo_deleteRedirectConfirm" xml:space="preserve">
     <value>Delete the redirect from {0} to {1}? This can't be undone.</value>
@@ -257,12 +229,108 @@
     <value>The stored sitemaps could not be read, so nothing was changed.</value>
     <comment>Sitemaps page: the stored list of sitemaps is not in a form ZauberCMS can read; a change would have replaced it (Roadmap D452)</comment>
   </data>
-  <data name="seo_sitemapDomainIsLocal" xml:space="preserve">
-    <value>Sitemap domain is localhost</value>
-    <comment>Warning toast title when a sitemap is saved with a localhost domain; its text is seo_sitemapDomainIsLocalText</comment>
+  <data name="seo_runningChecks" xml:space="preserve">
+    <value>Running SEO checks…</value>
+    <comment>SEO checker: the Run button while the checks run (busy)</comment>
   </data>
-  <data name="seo_sitemapDomainIsLocalText" xml:space="preserve">
-    <value>Search engines can't follow its links until the domain is the site's public one.</value>
-    <comment>Text of the seo_sitemapDomainIsLocal toast</comment>
+  <data name="seo_results" xml:space="preserve">
+    <value>Results</value>
+    <comment>SEO checker: the title of the results' card (the caption in the SEO property's tab)</comment>
+  </data>
+  <data name="seo_resultsLabel" xml:space="preserve">
+    <value>SEO check results</value>
+    <comment>SEO checker: the results list's name for screen readers</comment>
+  </data>
+  <data name="seo_editRedirect" xml:space="preserve">
+    <value>Edit redirect</value>
+    <comment>The redirect panel's title when it edits one; the From URL is under it</comment>
+  </data>
+  <data name="seo_redirect" xml:space="preserve">
+    <value>Redirect</value>
+    <comment>Redirect panel: the card of the redirect's fields, for screen readers</comment>
+  </data>
+  <data name="seo_permanent301" xml:space="preserve">
+    <value>Permanent (301)</value>
+    <comment>Redirects page: the Type of a permanent redirect</comment>
+  </data>
+  <data name="seo_temporary302" xml:space="preserve">
+    <value>Temporary (302)</value>
+    <comment>Redirects page: the Type of a temporary redirect</comment>
+  </data>
+  <data name="seo_redirectsFilter" xml:space="preserve">
+    <value>Filter by From URL</value>
+    <comment>Redirects page: the toolbar filter's placeholder</comment>
+  </data>
+  <data name="seo_redirectsFilterLabel" xml:space="preserve">
+    <value>Filter redirects by From URL</value>
+    <comment>Redirects page: the toolbar filter's name for screen readers</comment>
+  </data>
+  <data name="seo_redirectsEmpty" xml:space="preserve">
+    <value>No redirects yet</value>
+    <comment>Redirects page: the empty state's title</comment>
+  </data>
+  <data name="seo_redirectsEmptyHelp" xml:space="preserve">
+    <value>A redirect sends visitors from an old address to a new one.</value>
+    <comment>Redirects page: the empty state's line</comment>
+  </data>
+  <data name="seo_redirectsNoMatches" xml:space="preserve">
+    <value>No redirects match “{0}”</value>
+    <comment>Redirects page: no redirect's From URL holds the filter. {0} = the filter</comment>
+  </data>
+  <data name="seo_redirectsNoMatchesHelp" xml:space="preserve">
+    <value>The filter looks for this text in each From URL.</value>
+    <comment>Redirects page: the line under seo_redirectsNoMatches</comment>
+  </data>
+  <data name="seo_deleteRedirectTitle" xml:space="preserve">
+    <value>Delete '{0}'?</value>
+    <comment>The confirm's title before a redirect is deleted. {0} = its From URL</comment>
+  </data>
+  <data name="seo_dateToday" xml:space="preserve">
+    <value>Today, {0}</value>
+    <comment>Redirects page, Last updated: a date today. {0} = the time, 08:57</comment>
+  </data>
+  <data name="seo_dateYesterday" xml:space="preserve">
+    <value>Yesterday, {0}</value>
+    <comment>Redirects page, Last updated: a date yesterday. {0} = the time, 17:40</comment>
+  </data>
+  <data name="seo_websiteRoot" xml:space="preserve">
+    <value>Website root</value>
+    <comment>Sitemaps page: the column of a sitemap's top page</comment>
+  </data>
+  <data name="seo_file" xml:space="preserve">
+    <value>File</value>
+    <comment>Sitemaps page: the column of a sitemap's file, /sitemap.xml</comment>
+  </data>
+  <data name="seo_sitemap" xml:space="preserve">
+    <value>Sitemap</value>
+    <comment>Sitemap panel: the card of the sitemap's fields, for screen readers</comment>
+  </data>
+  <data name="seo_editSitemapTitle" xml:space="preserve">
+    <value>Edit sitemap</value>
+    <comment>The sitemap panel's title when it edits one; the sitemap's name is under it</comment>
+  </data>
+  <data name="seo_chooseRootFirst" xml:space="preserve">
+    <value>Choose a website root first</value>
+    <comment>Sitemap panel: beside Save, which waits for a website root</comment>
+  </data>
+  <data name="seo_sitemapsEmpty" xml:space="preserve">
+    <value>No sitemaps yet</value>
+    <comment>Sitemaps page: the empty state's title</comment>
+  </data>
+  <data name="seo_sitemapsEmptyHelp" xml:space="preserve">
+    <value>A sitemap lists a site's pages for search engines. Each website root can have one.</value>
+    <comment>Sitemaps page: the empty state's line</comment>
+  </data>
+  <data name="seo_deleteSitemapTitle" xml:space="preserve">
+    <value>Delete '{0}'?</value>
+    <comment>The confirm's title before a sitemap is deleted. {0} = its name</comment>
+  </data>
+  <data name="seo_sitemapNameDescriptionEmpty" xml:space="preserve">
+    <value>The file is named after it.</value>
+    <comment>Sitemap panel: the help under Name before the name makes a file name</comment>
+  </data>
+  <data name="seo_sitemapDomainLocalWarning" xml:space="preserve">
+    <value>The domain is localhost: search engines can't follow the sitemap's addresses until it is the site's public one.</value>
+    <comment>Sitemap panel: a warning under Domain while it holds localhost</comment>
   </data>
 </root>

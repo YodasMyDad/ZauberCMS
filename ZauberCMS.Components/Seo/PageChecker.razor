@@ -4,15 +4,30 @@
 
 @layout SectionLayout
 
-<PageTitle>@L["seo_pageCheckerTitle"]</PageTitle>
+<PageTitle>@L["seo_seoChecker"]</PageTitle>
 
-
-@* Umbraco's section view: the page's title in one header, the checker in a box (Docs/AdminUI.md
-   "Typography and page layout") *@
-<AdminPageHeader Title="@L["seo_pageCheckerTitle"]" Icon="troubleshoot"/>
-<AdminBox>
-    <SeoChecker />
-</AdminBox>
+@* The SEO checker page (UI redesign R7.5, H07; mock-ups admin/p23-a…p23-f; RV-43): the title only in the header, the
+   node's name "SEO checker", then the checker on the canvas, with no footer. It checks any address, so the checks are
+   given no page (ISeoCheck's content is null here). *@
+<div class="zauber-ws">
+    <div class="zauber-ws-head">
+        <div class="zauber-ws-row">
+            <span class="zauber-ws-icon" title="@L["seo_seoChecker"]">
+                <RadzenIcon Icon="troubleshoot" aria-hidden="true"/>
+            </span>
+            <div class="zauber-ws-name">
+                <div class="zauber-ws-title">
+                    <AdminHeading Role="AdminHeadingRole.Page" Level="1">@L["seo_seoChecker"]</AdminHeading>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="zauber-ws-scroll no-foot">
+        <div class="zauber-ws-inner">
+            <SeoChecker Layout="SeoCheckerLayout.Page"/>
+        </div>
+    </div>
+</div>
 
 @code {
 
@@ -22,5 +37,5 @@
     {
         Layout?.SetSection(Constants.Sections.SettingsSection);
     }
-    
+
 }

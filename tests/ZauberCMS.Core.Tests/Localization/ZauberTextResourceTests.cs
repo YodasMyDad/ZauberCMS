@@ -282,6 +282,11 @@ public partial class ZauberTextResourceTests
         "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: Url",
         "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: HideFromNavigation",
         "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: ContentDateCreated",
+        // The SEO pages' render fragments, in their @code (R7.5): the address box's id, and a row menu's title, which
+        // is the redirect's From URL or the sitemap's name (data). Not for a reader to read as ZauberCMS's text
+        "ZauberCMS.Components/Seo/SeoChecker.razor: @AddressId",
+        "ZauberCMS.Components/Seo/SeoRedirects.razor: @(row.FromUrl ?? string.Empty)",
+        "ZauberCMS.Components/Seo/SeoSitemaps.razor: @(sitemap.Name ?? string.Empty)",
     ];
 
     // Keys written ahead of the code that uses them (the part that converts that code takes its line out).

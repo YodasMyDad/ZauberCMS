@@ -60,13 +60,20 @@ public class EditorsAndSeoTests
     }
 
     [Fact]
-    public async Task ZA261_the_page_checkers_address_box_is_named_and_its_placeholder_is_a_hint()
+    public async Task ZA261_R75_the_page_checkers_address_box_is_labelled_and_described_by_its_help()
     {
         var html = await AdminRenderer.RenderAsync<SeoChecker>(AddScreenServices);
 
-        var address = TagWith(html, "aria-label=\"Page address\"");
+        // A labelled row with its help (p23-a; guide §6.2: a placeholder is not a label): the box is named by its
+        // label and described by the help, and has no placeholder
+        var id = Regex.Match(html, "<label[^>]*for=\"(?<id>seoChecker[0-9a-f]{32}-address)\"[^>]*>Page address").Groups["id"].Value;
+        Assert.NotEmpty(id);
+        var address = TagWith(html, $"id=\"{id}\"");
         Assert.StartsWith("<input", address);
-        Assert.Contains("placeholder=\"The full address, starting with https://\"", address);
+        Assert.Contains($"aria-describedby=\"{id}-help\"", address);
+        Assert.Contains($"id=\"{id}-help\">The full address, starting with https://", html);
+        Assert.DoesNotContain("placeholder=", address);
+        Assert.Contains("inputmode=\"url\"", address);
     }
 
     [Fact]
