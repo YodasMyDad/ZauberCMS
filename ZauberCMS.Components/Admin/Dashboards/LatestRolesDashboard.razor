@@ -61,9 +61,8 @@
                     <div class="zauber-list-pages">
                         <IconButton Icon="chevron_left" Size="ButtonSize.Small" Label="@L["shared_previousPage"]"
                                     Disabled="@(_page <= 1)" Click="@(() => GoToPageAsync(_page - 1))"/>
-                        @for (var p = 1; p <= TotalPages; p++)
+                        @foreach (var pageNumber in ListPages.Window(_page, TotalPages))
                         {
-                            var pageNumber = p;
                             <button type="button" class="zauber-list-page@(pageNumber == _page ? " is-current" : null)"
                                     aria-label="@L["shared_pageNumber", pageNumber]"
                                     aria-current="@(pageNumber == _page ? "page" : null)"
@@ -89,12 +88,12 @@
                     </li>
                 }
             </ul>
-            @if (_rows.Count < _total)
+            @if (HasMorePages)
             {
                 <div class="zauber-list-more">
                     <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="expand_more"
-                                  Text="@L["dashboards_showMoreCount", Math.Min(PageSize, _total - _rows.Count)]"
-                                  Click="@ShowMoreAsync"/>
+                                  Text="@L["dashboards_showMoreCount", Math.Min(PageSize, Math.Max(1, _total - _rows.Count))]"
+                                  Click="@ShowMoreAsync" Disabled="@_loadingMore"/>
                 </div>
             }
         </div>
@@ -122,16 +121,20 @@
     private List<Role> _rows = [];
     private int _total;
     private int _page = 1;
+    private int _lastPage = 1;
     private bool _loading = true;
+    private bool _loadingMore;
     private bool _failed;
     private string _orderBy = UpdatedOrder;
     private bool _descending = true;
     private int _loadVersion;
+    private bool _disposed;
 
     private int PageSize => AmountPerPage > 0 ? AmountPerPage : 20;
     private int TotalPages => Math.Max(1, (_total + PageSize - 1) / PageSize);
     private int FirstRowNumber => _total == 0 ? 0 : (_page - 1) * PageSize + 1;
     private int LastRowNumber => Math.Min(_total, (_page - 1) * PageSize + _rows.Count);
+    private bool HasMorePages => _lastPage * PageSize < _total && _rows.Count < _total;
 
     protected override async Task OnInitializedAsync()
     {
@@ -145,41 +148,52 @@
         await ReloadAsync();
     }
 
-    private QueryRolesParameters QueryFor(int pageIndex) => new()
+    private QueryRolesParameters QueryFor(int pageIndex, int? amountPerPage = null) => new()
     {
         OrderBy = _orderBy == NameOrder
             ? (_descending ? GetRolesOrderBy.NameDescending : GetRolesOrderBy.Name)
             : (_descending ? GetRolesOrderBy.DateUpdatedDescending : GetRolesOrderBy.DateUpdated),
         PageIndex = pageIndex,
-        AmountPerPage = PageSize
+        AmountPerPage = amountPerPage ?? PageSize
     };
 
-    private async Task ReloadAsync()
+    private Task ReloadAsync() => ReloadAsync(preserveShown: false);
+
+    private async Task ReloadAsync(bool preserveShown)
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         var version = ++_loadVersion;
+        _loading = true;
         _failed = false;
+        var last = preserveShown ? Math.Max(_page, _lastPage) : _page;
         try
         {
-            var result = await MembershipService.QueryRolesAsync(QueryFor(_page));
-            if (version != _loadVersion)
+            var (pageIndex, amountPerPage, skip) = ListPages.PagesQuery(_page, last, PageSize);
+            var result = await MembershipService.QueryRolesAsync(QueryFor(pageIndex, amountPerPage));
+            if (_disposed || version != _loadVersion)
             {
                 return;
             }
 
             _total = result.TotalItems;
-            _rows = result.Items.ToList();
+            _rows = result.Items.Skip(skip).Take((last - _page + 1) * PageSize).ToList();
+            _lastPage = last;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger?.LogError(ex, "Latest roles could not be loaded");
-            if (version == _loadVersion)
+            if (!_disposed && version == _loadVersion)
             {
                 _failed = true;
             }
         }
         finally
         {
-            if (version == _loadVersion)
+            if (!_disposed && version == _loadVersion)
             {
                 _loading = false;
             }
@@ -188,26 +202,38 @@
 
     private async Task ShowMoreAsync()
     {
+        if (_disposed || _loadingMore)
+        {
+            return;
+        }
+
         var version = _loadVersion;
-        var nextPage = (_rows.Count / PageSize) + 1;
+        var nextPage = _lastPage + 1;
+        _loadingMore = true;
         try
         {
             var result = await MembershipService.QueryRolesAsync(QueryFor(nextPage));
-            if (version != _loadVersion)
+            if (_disposed || version != _loadVersion)
             {
                 return;
             }
 
             _total = result.TotalItems;
-            _rows.AddRange(result.Items);
+            var seen = _rows.Select(r => r.Id).ToHashSet();
+            _rows.AddRange(result.Items.Where(item => seen.Add(item.Id)));
+            _lastPage = nextPage;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger?.LogError(ex, "More roles could not be loaded");
-            if (version == _loadVersion)
+            if (!_disposed && version == _loadVersion)
             {
                 _failed = true;
             }
+        }
+        finally
+        {
+            _loadingMore = false;
         }
     }
 
@@ -259,16 +285,30 @@
 
     private Task HandleUserChanged(User? changed, string username)
     {
+        if (_disposed)
+        {
+            return Task.CompletedTask;
+        }
+
         _ = InvokeAsync(async () =>
         {
-            await ReloadAsync();
-            StateHasChanged();
+            if (_disposed)
+            {
+                return;
+            }
+
+            await ReloadAsync(preserveShown: true);
+            if (!_disposed)
+            {
+                StateHasChanged();
+            }
         });
         return Task.CompletedTask;
     }
 
     public void Dispose()
     {
+        _disposed = true;
         if (_appState != null)
         {
             _appState.OnUserChanged -= HandleUserChanged;

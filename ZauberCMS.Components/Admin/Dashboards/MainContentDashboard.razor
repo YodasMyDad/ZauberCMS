@@ -205,6 +205,7 @@
     private bool _yourLoading = true;
     private bool _yourLoadingMore;
     private bool _yourFailed;
+    private int _yourVersion;
 
     private List<Content> _recentItems = [];
     private int _recentTotal;
@@ -215,6 +216,7 @@
     private string _appliedRecentFilter = string.Empty;
     private CancellationTokenSource? _filterDelay;
     private int _recentVersion;
+    private bool _disposed;
 
     private int Step => AmountPerPage > 0 ? AmountPerPage : PageStep;
 
@@ -249,9 +251,28 @@
 
     private async Task LoadAllAsync()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         await LoadUnpublishedCountAsync();
+        if (_disposed)
+        {
+            return;
+        }
+
         await ReloadYourAsync();
+        if (_disposed)
+        {
+            return;
+        }
+
         await ReloadRecentAsync();
+        if (_disposed)
+        {
+            return;
+        }
 
         // Check whether the site has no pages at all (s10-b) and, if so, whether root content types exist
         _siteHasNoPages = !_recentFailed && string.IsNullOrWhiteSpace(_appliedRecentFilter) && _recentTotal == 0;
@@ -260,7 +281,10 @@
             await LoadEmptySiteContextAsync();
         }
 
-        _initialLoaded = true;
+        if (!_disposed)
+        {
+            _initialLoaded = true;
+        }
     }
 
     private async Task LoadEmptySiteContextAsync()
@@ -306,6 +330,13 @@
 
     private async Task ReloadYourAsync()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
+        var version = ++_yourVersion;
+        _yourLoading = true;
         _yourFailed = false;
         try
         {
@@ -316,7 +347,7 @@
                 return;
             }
 
-            var take = Math.Max(Step, _yourItems.Count);
+            var take = ListPages.ReloadTake(_yourItems.Count, Step);
             var result = await ContentService.GetDataGridContentAsync(new DataGridContentParameters
             {
                 ParentId = ParentId,
@@ -326,27 +357,39 @@
                 Skip = 0,
                 Take = take
             });
+            if (_disposed || version != _yourVersion)
+            {
+                return;
+            }
+
             _yourTotal = result.Count;
             _yourItems = result.Items.ToList();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger?.LogError(ex, "Your activity could not be loaded");
-            _yourFailed = true;
+            if (!_disposed && version == _yourVersion)
+            {
+                _yourFailed = true;
+            }
         }
         finally
         {
-            _yourLoading = false;
+            if (!_disposed && version == _yourVersion)
+            {
+                _yourLoading = false;
+            }
         }
     }
 
     private async Task ShowMoreYourAsync()
     {
-        if (_currentUser == null || _yourLoadingMore)
+        if (_disposed || _currentUser == null || _yourLoadingMore)
         {
             return;
         }
 
+        var version = _yourVersion;
         _yourLoadingMore = true;
         try
         {
@@ -359,13 +402,22 @@
                 Skip = _yourItems.Count,
                 Take = Step
             });
+            if (_disposed || version != _yourVersion)
+            {
+                return;
+            }
+
             _yourTotal = result.Count;
-            _yourItems.AddRange(result.Items);
+            var seen = _yourItems.Select(x => x.Id).ToHashSet();
+            _yourItems.AddRange(result.Items.Where(item => seen.Add(item.Id)));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger?.LogError(ex, "More rows of Your activity could not be loaded");
-            _yourFailed = true;
+            if (!_disposed && version == _yourVersion)
+            {
+                _yourFailed = true;
+            }
         }
         finally
         {
@@ -375,11 +427,17 @@
 
     private async Task ReloadRecentAsync()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         var version = ++_recentVersion;
+        _recentLoading = true;
         _recentFailed = false;
         try
         {
-            var take = Math.Max(Step, _recentItems.Count);
+            var take = ListPages.ReloadTake(_recentItems.Count, Step);
             var result = await ContentService.GetDataGridContentAsync(new DataGridContentParameters
             {
                 ParentId = ParentId,
@@ -389,7 +447,7 @@
                 Skip = 0,
                 Take = take
             });
-            if (version != _recentVersion)
+            if (_disposed || version != _recentVersion)
             {
                 return;
             }
@@ -400,14 +458,14 @@
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger?.LogError(ex, "Recent activity could not be loaded");
-            if (version == _recentVersion)
+            if (!_disposed && version == _recentVersion)
             {
                 _recentFailed = true;
             }
         }
         finally
         {
-            if (version == _recentVersion)
+            if (!_disposed && version == _recentVersion)
             {
                 _recentLoading = false;
             }
@@ -416,7 +474,7 @@
 
     private async Task ShowMoreRecentAsync()
     {
-        if (_recentLoadingMore)
+        if (_disposed || _recentLoadingMore)
         {
             return;
         }
@@ -434,18 +492,19 @@
                 Skip = _recentItems.Count,
                 Take = Step
             });
-            if (version != _recentVersion)
+            if (_disposed || version != _recentVersion)
             {
                 return;
             }
 
             _recentTotal = result.Count;
-            _recentItems.AddRange(result.Items);
+            var seen = _recentItems.Select(x => x.Id).ToHashSet();
+            _recentItems.AddRange(result.Items.Where(item => seen.Add(item.Id)));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger?.LogError(ex, "More rows of Recent activity could not be loaded");
-            if (version == _recentVersion)
+            if (!_disposed && version == _recentVersion)
             {
                 _recentFailed = true;
             }
@@ -470,14 +529,22 @@
         try
         {
             await Task.Delay(250, token);
+            if (_disposed)
+            {
+                return;
+            }
+
             _appliedRecentFilter = _recentFilter.Trim();
             _recentItems = [];
             await ReloadRecentAsync();
-            await InvokeAsync(StateHasChanged);
+            if (!_disposed)
+            {
+                await InvokeAsync(StateHasChanged);
+            }
         }
-        catch (OperationCanceledException)
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
         {
-            // Superseded by the next keystroke
+            // Superseded by the next keystroke or component disposal
         }
     }
 
@@ -527,16 +594,30 @@
 
     private Task HandleContentChanged(Content? changed, string username)
     {
+        if (_disposed)
+        {
+            return Task.CompletedTask;
+        }
+
         _ = InvokeAsync(async () =>
         {
+            if (_disposed)
+            {
+                return;
+            }
+
             await LoadAllAsync();
-            StateHasChanged();
+            if (!_disposed)
+            {
+                StateHasChanged();
+            }
         });
         return Task.CompletedTask;
     }
 
     public void Dispose()
     {
+        _disposed = true;
         if (_appState != null)
         {
             _appState.OnContentChanged -= HandleContentChanged;

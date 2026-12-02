@@ -40,4 +40,21 @@ internal static class ListPages
             }
         }
     }
+
+    /// <summary>
+    /// Returns up to <paramref name="maxButtons"/> page numbers centred around <paramref name="currentPage"/> so
+    /// list pagers never overflow horizontally on large datasets (ZA-1471).
+    /// </summary>
+    public static IEnumerable<int> Window(int currentPage, int totalPages, int maxButtons = 7)
+    {
+        if (totalPages <= 0)
+        {
+            return [];
+        }
+
+        var count = Math.Min(Math.Max(1, maxButtons), totalPages);
+        var half = count / 2;
+        var first = Math.Max(1, Math.Min(currentPage - half, totalPages - count + 1));
+        return Enumerable.Range(first, count);
+    }
 }

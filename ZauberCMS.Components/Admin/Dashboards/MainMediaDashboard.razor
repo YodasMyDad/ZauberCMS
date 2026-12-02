@@ -105,9 +105,8 @@
                     <div class="zauber-list-pages">
                         <IconButton Icon="chevron_left" Size="ButtonSize.Small" Label="@L["shared_previousPage"]"
                                     Disabled="@(_page <= 1)" Click="@(() => GoToPageAsync(_page - 1))"/>
-                        @for (var p = 1; p <= TotalPages; p++)
+                        @foreach (var pageNumber in ListPages.Window(_page, TotalPages))
                         {
-                            var pageNumber = p;
                             <button type="button" class="zauber-list-page@(pageNumber == _page ? " is-current" : null)"
                                     aria-label="@L["shared_pageNumber", pageNumber]"
                                     aria-current="@(pageNumber == _page ? "page" : null)"
@@ -146,7 +145,7 @@
                 <div class="zauber-list-more">
                     <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="expand_more"
                                   Text="@L["dashboards_showMoreCount", Math.Min(PageSize, _total - _rows.Count)]"
-                                  Click="@ShowMoreAsync"/>
+                                  Click="@ShowMoreAsync" Disabled="@_loadingMore"/>
                 </div>
             }
         </div>
@@ -179,6 +178,7 @@
     private int _total;
     private int _page = 1;
     private bool _loading = true;
+    private bool _loadingMore;
     private bool _failed;
     private string _orderBy = UpdatedOrder;
     private bool _descending = true;
@@ -186,6 +186,7 @@
     private string _appliedFilter = string.Empty;
     private CancellationTokenSource? _filterDelay;
     private int _loadVersion;
+    private bool _disposed;
 
     private int PageSize => AmountPerPage > 0 ? AmountPerPage : 20;
     private int TotalPages => Math.Max(1, (_total + PageSize - 1) / PageSize);
@@ -204,20 +205,29 @@
         await ReloadAsync();
     }
 
-    private async Task ReloadAsync()
+    private Task ReloadAsync() => ReloadAsync(preserveShown: false);
+
+    private async Task ReloadAsync(bool preserveShown)
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         var version = ++_loadVersion;
+        _loading = true;
         _failed = false;
         try
         {
+            var take = preserveShown ? ListPages.ReloadTake(_rows.Count, PageSize) : PageSize;
             var result = await DataService.GetDataGridAsync(new DataGridParameters<Media>
             {
                 Skip = (_page - 1) * PageSize,
-                Take = PageSize,
+                Take = take,
                 Filter = BuildFilter(_appliedFilter),
                 OrderBy = $"{_orderBy} {(_descending ? "desc" : "asc")}"
             });
-            if (version != _loadVersion)
+            if (_disposed || version != _loadVersion)
             {
                 return;
             }
@@ -228,14 +238,14 @@
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger?.LogError(ex, "Latest media could not be loaded");
-            if (version == _loadVersion)
+            if (!_disposed && version == _loadVersion)
             {
                 _failed = true;
             }
         }
         finally
         {
-            if (version == _loadVersion)
+            if (!_disposed && version == _loadVersion)
             {
                 _loading = false;
             }
@@ -244,7 +254,13 @@
 
     private async Task ShowMoreAsync()
     {
+        if (_disposed || _loadingMore)
+        {
+            return;
+        }
+
         var version = _loadVersion;
+        _loadingMore = true;
         try
         {
             var result = await DataService.GetDataGridAsync(new DataGridParameters<Media>
@@ -254,21 +270,26 @@
                 Filter = BuildFilter(_appliedFilter),
                 OrderBy = $"{_orderBy} {(_descending ? "desc" : "asc")}"
             });
-            if (version != _loadVersion)
+            if (_disposed || version != _loadVersion)
             {
                 return;
             }
 
             _total = result.Count;
-            _rows.AddRange(result.Items);
+            var seen = _rows.Select(r => r.Id).ToHashSet();
+            _rows.AddRange(result.Items.Where(item => seen.Add(item.Id)));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger?.LogError(ex, "More media items could not be loaded");
-            if (version == _loadVersion)
+            if (!_disposed && version == _loadVersion)
             {
                 _failed = true;
             }
+        }
+        finally
+        {
+            _loadingMore = false;
         }
     }
 
@@ -331,12 +352,20 @@
         try
         {
             await Task.Delay(250, token);
+            if (_disposed)
+            {
+                return;
+            }
+
             _appliedFilter = _filter.Trim();
             _page = 1;
             await ReloadAsync();
-            await InvokeAsync(StateHasChanged);
+            if (!_disposed)
+            {
+                await InvokeAsync(StateHasChanged);
+            }
         }
-        catch (OperationCanceledException)
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
         {
         }
     }
@@ -379,16 +408,30 @@
 
     private Task HandleMediaChanged(Media? changed, string username)
     {
+        if (_disposed)
+        {
+            return Task.CompletedTask;
+        }
+
         _ = InvokeAsync(async () =>
         {
-            await ReloadAsync();
-            StateHasChanged();
+            if (_disposed)
+            {
+                return;
+            }
+
+            await ReloadAsync(preserveShown: true);
+            if (!_disposed)
+            {
+                StateHasChanged();
+            }
         });
         return Task.CompletedTask;
     }
 
     public void Dispose()
     {
+        _disposed = true;
         if (_appState != null)
         {
             _appState.OnMediaChanged -= HandleMediaChanged;

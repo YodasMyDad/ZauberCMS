@@ -82,9 +82,8 @@
                     <div class="zauber-list-pages">
                         <IconButton Icon="chevron_left" Size="ButtonSize.Small" Label="@L["shared_previousPage"]"
                                     Disabled="@(_page <= 1)" Click="@(() => GoToPageAsync(_page - 1))"/>
-                        @for (var p = 1; p <= TotalPages; p++)
+                        @foreach (var pageNumber in ListPages.Window(_page, TotalPages))
                         {
-                            var pageNumber = p;
                             <button type="button" class="zauber-list-page@(pageNumber == _page ? " is-current" : null)"
                                     aria-label="@L["shared_pageNumber", pageNumber]"
                                     aria-current="@(pageNumber == _page ? "page" : null)"
@@ -117,7 +116,7 @@
                 <div class="zauber-list-more">
                     <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="expand_more"
                                   Text="@L["dashboards_showMoreCount", Math.Min(PageSize, _total - _rows.Count)]"
-                                  Click="@ShowMoreAsync"/>
+                                  Click="@ShowMoreAsync" Disabled="@_loadingMore"/>
                 </div>
             }
         </div>
@@ -140,7 +139,9 @@
     private int _total;
     private int _page = 1;
     private bool _loading = true;
+    private bool _loadingMore;
     private bool _failed;
+    private int _loadVersion;
 
     private int TotalPages => Math.Max(1, (_total + PageSize - 1) / PageSize);
     private int FirstRowNumber => _total == 0 ? 0 : (_page - 1) * PageSize + 1;
@@ -155,6 +156,8 @@
 
     private async Task LoadAsync()
     {
+        var version = ++_loadVersion;
+        _loading = true;
         _failed = false;
         try
         {
@@ -166,6 +169,11 @@
                 Skip = (_page - 1) * PageSize,
                 Take = PageSize
             });
+            if (version != _loadVersion)
+            {
+                return;
+            }
+
             _total = result.Count;
             _rows = result.Items.ToList();
             BlazoredModal?.SetSubtitle(_total > 0 ? L.Plural("dashboards_unpublishedPagesSubtitle", _total).Value : null);
@@ -173,11 +181,17 @@
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger?.LogError(ex, "Unpublished content list could not be loaded");
-            _failed = true;
+            if (version == _loadVersion)
+            {
+                _failed = true;
+            }
         }
         finally
         {
-            _loading = false;
+            if (version == _loadVersion)
+            {
+                _loading = false;
+            }
         }
     }
 
@@ -195,6 +209,13 @@
 
     private async Task ShowMoreAsync()
     {
+        if (_loadingMore)
+        {
+            return;
+        }
+
+        var version = _loadVersion;
+        _loadingMore = true;
         try
         {
             var result = await ContentService.GetDataGridContentAsync(new DataGridContentParameters
@@ -205,13 +226,26 @@
                 Skip = _rows.Count,
                 Take = PageSize
             });
+            if (version != _loadVersion)
+            {
+                return;
+            }
+
             _total = result.Count;
-            _rows.AddRange(result.Items);
+            var seen = _rows.Select(r => r.Id).ToHashSet();
+            _rows.AddRange(result.Items.Where(item => seen.Add(item.Id)));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger?.LogError(ex, "More unpublished pages could not be loaded");
-            _failed = true;
+            if (version == _loadVersion)
+            {
+                _failed = true;
+            }
+        }
+        finally
+        {
+            _loadingMore = false;
         }
     }
 
