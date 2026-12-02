@@ -1,0 +1,40 @@
+/* M4.8 (lane p4g, 2 Dec 2026): the block clipboard (R4.9; RV-465–RV-469), loaded last on bl-01x, bl-02x, bl-06 and
+   bl-09x. The Clipboard tab's lines round its list of copies (.zclip, zauber-blocks.css). Token values only. */
+.zclip-help {
+  margin: 0 0 var(--zauber-space-4);
+  max-width: 640px;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zclip .zbl-label {
+  display: block;
+}
+
+.zclip .zbl-meta {
+  display: block;
+}
+
+.zclip-left-out {
+  margin: var(--zauber-space-3) 0 0;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zclip-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  margin-top: var(--zauber-space-4);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+/* bl-09x: Paste beside Add block in the empty list */
+.zbl-empty .row,
+.row:has(> .rz-button + .rz-button) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--zauber-space-2);
+}
