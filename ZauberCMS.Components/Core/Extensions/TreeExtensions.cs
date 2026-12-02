@@ -365,7 +365,14 @@ public static class TreeExtensions
         IStringLocalizer<ZauberText> text)
         where T : class => MediaTreeTemplate<T>(new LoadMoreHandler(receiver, loadMore, text), text);
 
-    private static RenderFragment<T> MediaTreeTemplate<T>(LoadMoreHandler? loadMore, IStringLocalizer<ZauberText>? text)
+    // As above; with thumbnails false an image's row shows its type's icon, as a file's (MediaTree.Thumbnails: the
+    // picker's tree, e05-i, RV-281)
+    internal static RenderFragment<T> CreateMediaTreeTemplate<T>(object receiver, Func<TreeLoadMore, Task> loadMore,
+        IStringLocalizer<ZauberText> text, bool thumbnails)
+        where T : class => MediaTreeTemplate<T>(new LoadMoreHandler(receiver, loadMore, text), text, thumbnails);
+
+    private static RenderFragment<T> MediaTreeTemplate<T>(LoadMoreHandler? loadMore, IStringLocalizer<ZauberText>? text,
+        bool thumbnails = true)
         where T : class
     {
         return context => builder =>
@@ -377,7 +384,7 @@ public static class TreeExtensions
             }
             else if (treeItem?.Value is Media.Models.Media media)
             {
-                if (media.MediaType == MediaType.Image)
+                if (thumbnails && media.MediaType == MediaType.Image)
                 {
                     // A small copy through the site's writer of image addresses, signed when the site signs (D255,
                     // ZA-407); "??width" asked for the original (ZA-400)

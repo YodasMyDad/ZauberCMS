@@ -24,7 +24,7 @@ else
           ShouldBeExpanded="@(e => ShouldBeExpanded(e))"
           DisableContextMenu="DisableContextMenu"
           DisableSectionOnlyContextMenu="DisableSectionOnlyContextMenu"
-          Template="@(TreeExtensions.CreateMediaTreeTemplate<object>(this, LoadMoreAsync, L))">
+          Template="@(TreeExtensions.CreateMediaTreeTemplate<object>(this, LoadMoreAsync, L, Thumbnails))">
 </BaseTree>
 }
 
@@ -54,6 +54,12 @@ else
     [Parameter] public EventCallback<object> ValueChanged { get; set; }
     [Parameter] public bool DisableContextMenu { get; set; }
     [Parameter] public bool DisableSectionOnlyContextMenu { get; set; }
+
+    /// <summary>
+    /// Whether an image's row shows a small copy of it (the default, the Media section's tree, b05-a); false shows the
+    /// image type's icon, as a file's, as a picker's tree does (Umbraco's media tree items, mock-up editors/e05-i; RV-281).
+    /// </summary>
+    [Parameter] public bool Thumbnails { get; set; } = true;
 
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
@@ -308,7 +314,7 @@ else
 
             args.Children!.Data = children;
             args.Children.Text = TreeExtensions.TreeNodeText(L);
-            args.Children.Template = TreeExtensions.CreateMediaTreeTemplate<RadzenTreeItem>(this, LoadMoreAsync, L);
+            args.Children.Template = TreeExtensions.CreateMediaTreeTemplate<RadzenTreeItem>(this, LoadMoreAsync, L, Thumbnails);
             args.Children.HasChildren = HasChildren;
             // Nodes that were open stay open when the tree reloads
             args.Children.Expanded = ShouldBeExpanded;

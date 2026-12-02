@@ -378,6 +378,23 @@ public class MockupPairsTests(AdminSite site)
             Assert.Equal("1px", await StyleAsync(tabs, "borderBottomWidth"));
         }, Pickers());
 
+    // RV-281: the media picker's tree shows an image by its type's icon, not a thumbnail, as e05-i draws it and as
+    // Umbraco's media tree items do; the Media section's tree keeps its thumbnails (b05-a)
+    [Fact]
+    public Task RV281_the_media_picker_s_tree_shows_icons_not_thumbnails() =>
+        WithEditorPageAsync("Media picker tree", 1440, 900, async page =>
+        {
+            await Group(page, "Gallery").GetByRole(AriaRole.Button, new() { Name = "Add media" }).ClickAsync();
+            var panel = await SidebarTree.PanelAsync(page);
+            var images = panel.Locator(".rz-treenode-content")
+                .Filter(new() { Has = page.Locator($"[data-zauber-tree-item=\"{site.Data.ImagesFolderId:D}\"]") });
+            await SidebarTree.ExpandAsync(page, images);
+            var hero = panel.Locator(".rz-treenode-content")
+                .Filter(new() { Has = page.Locator($"[data-zauber-tree-item=\"{site.Data.HeroImageId:D}\"]") });
+            await Assertions.Expect(hero.Locator(".rz-treenode-label .rzi")).ToHaveTextAsync("image");
+            await Assertions.Expect(panel.Locator(".zauber-tree-thumb")).ToHaveCountAsync(0);
+        }, Pickers());
+
     // ---- Steps ----
 
     // Makes an editor page of these properties, opens it at this size and runs the check; removes the page after

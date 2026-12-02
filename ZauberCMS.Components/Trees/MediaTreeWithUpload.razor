@@ -15,7 +15,8 @@
 {
     @* Made again each time Media is chosen, so it shows what the Upload tab added *@
     <RadzenCard class="zauber-picker-box zauber-picker-tree" role="tabpanel" aria-labelledby="@TabLabelId(0)">
-        <MediaTree ValueChanged="OnValueChangedHandler" DisableContextMenu="@(true)"/>
+        @* Icons, not thumbnails, as e05-i draws the picker's tree and Umbraco's media tree items (RV-281) *@
+        <MediaTree ValueChanged="OnValueChangedHandler" DisableContextMenu="@(true)" Thumbnails="false"/>
     </RadzenCard>
     <AdminFooterActions>
         <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_close"]" Click="@CloseAsync"/>
