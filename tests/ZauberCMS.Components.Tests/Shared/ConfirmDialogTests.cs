@@ -80,5 +80,52 @@ public class ConfirmDialogTests
         Assert.True(await moved);
     }
 
+    // ZA-970: a confirm that stays open for what it starts (R3.13, c19-b) says its progress politely; a status inside an
+    // aria-busy region may have its updates held until the region is no longer busy, so only the bar is busy
+    [Fact]
+    public async Task ZA970_while_it_runs_only_the_progress_bar_is_busy_not_the_status_round_it()
+    {
+        using var context = new AdminTestContext();
+        var host = context.Render<RadzenDialog>();
+        var dialogs = context.Services.GetRequiredService<DialogService>();
+        var finish = new TaskCompletionSource<AdminConfirmResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        IProgress<AdminConfirmProgress>? progress = null;
+
+        Task<bool> published = null!;
+        await host.InvokeAsync(() => { published = dialogs.ConfirmAsync(new AdminConfirmOptions
+        {
+            Title = "Publish 'Journal' and the pages below it?",
+            ConfirmText = "Publish",
+            RunningTitle = "Publishing 'Journal'…",
+            BusyText = "Publishing…",
+            ProgressLabel = "Pages published",
+            RunAsync = report =>
+            {
+                progress = report;
+                return finish.Task;
+            }
+        }); });
+        var verb = host.WaitForElement(".rz-dialog.zauber-dlg [data-zauber-confirm-stays]");
+        // The click's handler runs until the work ends
+        var clicked = verb.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        host.WaitForAssertion(() => Assert.NotNull(progress));
+        progress!.Report(new AdminConfirmProgress(1, 4, "Published 'Lime plaster'", "1 of 4"));
+
+        host.WaitForAssertion(() => Assert.Contains("Lime plaster", host.Find(".zauber-dlg-progress-text[role=status]").TextContent));
+        var status = host.Find(".zauber-dlg-progress-text[role=status]");
+        for (var element = status; element != null; element = element.ParentElement)
+        {
+            Assert.Null(element.GetAttribute("aria-busy"));
+        }
+
+        Assert.Equal("true", host.Find(".zauber-dlg-progress [role=progressbar]").GetAttribute("aria-busy"));
+
+        finish.SetResult(new AdminConfirmResult { Title = "'Journal' and 3 pages published" });
+        await clicked;
+        host.WaitForAssertion(() => Assert.Empty(host.FindAll("[role=progressbar]")));
+        await host.InvokeAsync(() => dialogs.Close(true));
+        Assert.True(await published);
+    }
+
     private static IReadOnlyList<IElement> Buttons(IElement dialog) => dialog.QuerySelectorAll(".zauber-dlg-btns button").ToList();
 }

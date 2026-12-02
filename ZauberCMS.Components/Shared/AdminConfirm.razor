@@ -32,15 +32,16 @@
         }
         break;
     case Stage.Running:
-        <div class="zauber-dlg-body@(Inset)" aria-busy="true">
-            @* The progress (guide §6.12, c19-b): what it is on, said politely as it changes, and the bar *@
+        <div class="zauber-dlg-body@(Inset)">
+            @* The progress (guide §6.12, c19-b): what it is on, said politely as it changes, and the bar. Only the bar is
+               busy: a status inside a busy region may have its updates held until the run ends (ZA-970) *@
             <div class="zauber-dlg-progress">
                 <div class="zauber-dlg-progress-text" role="status">
                     <span>@_progress?.Text</span>
                     <span class="zauber-dlg-progress-value" aria-hidden="true">@($"{Percent}%")</span>
                 </div>
                 <RadzenProgressBar Value="@Percent" Max="100" ShowValue="false"
-                                   AriaLabel="@Options?.ProgressLabel"
+                                   AriaLabel="@Options?.ProgressLabel" aria-busy="true"
                                    aria-valuetext="@(_progress?.ValueText ?? $"{Percent}%")"/>
             </div>
         </div>
