@@ -166,16 +166,19 @@ public class ContentAndMediaTests
                 nameof(IContentService.GetDataGridContentAsync) => Task.FromResult(new DataGridResult<Content>()),
                 nameof(IContentService.QueryContentAsync) =>
                     Task.FromResult(new PaginatedList<Content> { Items = [unpublished], TotalItems = 1 }),
+                nameof(IContentService.QueryContentTypesAsync) =>
+                    Task.FromResult(new PaginatedList<ContentType>()),
                 _ => throw new InvalidOperationException($"{method.Name} was not expected")
             }));
         });
 
-        var button = Regex.Match(html, "<button type=\"button\" class=\"zauber-plain-button\"[^>]*>(?<content>.*?)</button>",
-            RegexOptions.Singleline);
-        Assert.True(button.Success, "The unpublished count is not a button");
-        Assert.Contains("aria-describedby=\"unpublishedContentHelp\"", button.Value);
-        Assert.Contains("Unpublished content", button.Groups["content"].Value);
-        Assert.Contains("id=\"unpublishedContentHelp\"", html);
+        // R8.2 (s08-a): outlined "Show the list" button opening C13, described by the plural count sentence
+        var help = Regex.Match(html, "<p class=\"zauber-help\" id=\"(?<id>unpublishedCount[0-9a-f]+)\"[^>]*>1 page has unpublished changes waiting to go live\\.</p>");
+        Assert.True(help.Success, "The unpublished count sentence was not rendered");
+        var id = help.Groups["id"].Value;
+        Assert.Contains($"aria-describedby=\"{id}\"", html, StringComparison.Ordinal);
+        Assert.Contains("aria-haspopup=\"dialog\"", html, StringComparison.Ordinal);
+        Assert.Contains("Show the list", html, StringComparison.Ordinal);
     }
 
     private static ServiceProvider CreateTextServices()

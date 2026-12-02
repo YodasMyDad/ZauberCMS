@@ -47,6 +47,11 @@ internal static class MediaFixture
     {
         var context = new AdminTestContext();
         AdminRenderer.AddActionsMenuServices(context.Services);
+        context.Services.AddSingleton(Fake<ZauberCMS.Core.Sections.Interfaces.IBackOfficeAccessService>.Create((method, _) => method.Name switch
+        {
+            nameof(ZauberCMS.Core.Sections.Interfaces.IBackOfficeAccessService.CanOpenSectionAsync) => Task.FromResult(true),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
         context.Services.AddSingleton<IImageUrlGenerator, ImageResizeUrlGenerator>();
         context.Services.AddSingleton(Fake<IMediaService>.Create((method, args) => method.Name switch
         {

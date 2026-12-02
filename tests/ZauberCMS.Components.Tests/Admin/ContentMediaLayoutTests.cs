@@ -173,16 +173,20 @@ public class ContentMediaLayoutTests
     {
         var page = new Content { Name = "Draft page" };
         var html = await AdminRenderer.RenderAsync<UnpublishedContentList>(services =>
+        {
+            services.AddRadzenComponents();
             services.AddSingleton(Fake<IContentService>.Create((method, _) => method.Name switch
             {
-                nameof(IContentService.QueryContentAsync) =>
-                    Task.FromResult(new PaginatedList<Content> { Items = [page], TotalItems = 1, TotalPages = 1 }),
+                nameof(IContentService.GetDataGridContentAsync) =>
+                    Task.FromResult(new DataGridResult<Content> { Items = [page], Count = 1 }),
                 _ => throw new InvalidOperationException($"{method.Name} was not expected")
-            })));
+            }));
+        });
 
-        // A plain link took the browser's blue (#0000ee), 1.8:1 on the dark theme's panel
-        Assert.Contains($"<a class=\"rz-link\" href=\"/admin/content/updatecontent/{page.Id}\">Draft page</a>", html,
+        // Styled with --zauber-color-accent-text (.zauber-unpub-link), never the browser's default blue
+        Assert.Contains($"<a class=\"zauber-unpub-link\" href=\"/admin/content/updatecontent/{page.Id}\"", html,
             StringComparison.Ordinal);
+        Assert.Contains(">Draft page</a>", html, StringComparison.Ordinal);
     }
 
     // The media item's page (UpdateMediaForm) is the workspace since R6.3: MediaItemWorkspaceTests. Its create form
