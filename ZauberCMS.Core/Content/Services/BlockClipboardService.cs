@@ -84,8 +84,38 @@ internal sealed class BlockClipboardService(
         ArgumentNullException.ThrowIfNull(parameters);
         var result = new HandlerResult<PastedBlock>();
         var entry = parameters.Entry;
-        var label = entry.Label;
-        var rowsById = entry.Blocks.GroupBy(b => b.Id).ToDictionary(g => g.Key, g => g.First());
+        if (entry == null)
+        {
+            return Refused(result, text["content_pasteUnreadable", string.Empty]);
+        }
+
+        var label = entry.Label ?? string.Empty;
+        if (entry.BlockId == Guid.Empty || entry.Blocks is not { Count: > 0 })
+        {
+            return Refused(result, text["content_pasteUnreadable", label]);
+        }
+
+        if (parameters.Level > BlockLimits.MaxDepth)
+        {
+            return Refused(result, text["content_blocksTooDeep", BlockLimits.MaxDepth]);
+        }
+
+        if (entry.Blocks.Count > BlockLimits.MaxBlocks)
+        {
+            return Refused(result, text.Plural("content_tooManyBlocks", BlockLimits.MaxBlocks));
+        }
+
+        var rowsById = new Dictionary<Guid, BlockClipboardBlock>(entry.Blocks.Count);
+        foreach (var row in entry.Blocks)
+        {
+            if (row == null || row.Id == Guid.Empty)
+            {
+                return Refused(result, text["content_pasteUnreadable", label]);
+            }
+
+            rowsById.TryAdd(row.Id, row);
+        }
+
         if (!rowsById.TryGetValue(entry.BlockId, out var rootRow))
         {
             return Refused(result, text["content_pasteUnreadable", label]);
@@ -95,90 +125,151 @@ internal sealed class BlockClipboardService(
         var dbContext = scope.ServiceProvider.GetRequiredService<IZauberDbContext>();
         var tree = new NestedContentTree(dbContext, extensionManager, logger);
 
-        // The types as they are now: one deleted since the copy can't be pasted
-        var typeIds = rowsById.Values.Select(r => r.ContentTypeId).Distinct().ToList();
-        var types = await dbContext.ContentTypes.AsNoTracking().Where(t => typeIds.Contains(t.Id))
-            .ToDictionaryAsync(t => t.Id, cancellationToken);
-        if (!types.TryGetValue(rootRow.ContentTypeId, out var rootType) || !rootType.IsElementType)
+        BlockClipboardBlock? settingsRow = null;
+        if (entry.SettingsId is { } settingsId && settingsId != Guid.Empty && settingsId != entry.BlockId)
+        {
+            rowsById.TryGetValue(settingsId, out settingsRow);
+        }
+
+        // Element types loaded lazily per BFS level, excluding pages, compositions and folders (ZA-1353, ZA-1355)
+        var types = new Dictionary<Guid, ContentType?>();
+        var initialTypeIds = settingsRow != null && settingsRow.ContentTypeId != rootRow.ContentTypeId
+            ? new[] { rootRow.ContentTypeId, settingsRow.ContentTypeId }
+            : [rootRow.ContentTypeId];
+        await LoadElementTypesAsync(dbContext, types, initialTypeIds, cancellationToken);
+        if (!types.TryGetValue(rootRow.ContentTypeId, out var rootType) || rootType == null)
         {
             return Refused(result, text["content_pasteTypeDeleted", label]);
         }
 
         // The list's own rules for the block itself (R4.7, R4.10b)
         var config = BlockListConfiguration.Read(parameters.ListSettings);
+        var listName = parameters.ListName ?? string.Empty;
         var typeName = rootType.Name ?? rootType.Alias ?? string.Empty;
         if (!config.Allows(rootType.Id))
         {
-            return Refused(result, text["content_pasteNotAllowed", typeName, parameters.ListName]);
+            return Refused(result, text["content_pasteNotAllowed", typeName, listName]);
         }
 
-        BlockClipboardBlock? settingsRow = null;
-        if (entry.SettingsId is { } settingsId && settingsId != entry.BlockId)
-        {
-            rowsById.TryGetValue(settingsId, out settingsRow);
-        }
-
-        // A settings row of another type than the list gives the block's type (or none) is left out, as the block's
-        // panel leaves out a stale one (RV-420): the block's panel makes one of the list's type when it is opened
-        if (settingsRow != null && settingsRow.ContentTypeId != config.SettingsTypeOf(rootType.Id))
+        // A settings row of another type than the list gives the block's type (or none, or deleted/non-element) is left
+        // out, as the block's panel leaves out a stale one (RV-420): the block's panel makes one when it is opened
+        ContentType? settingsType = null;
+        if (settingsRow != null && (settingsRow.ContentTypeId != config.SettingsTypeOf(rootType.Id) ||
+                                    !types.TryGetValue(settingsRow.ContentTypeId, out settingsType) ||
+                                    settingsType == null))
         {
             settingsRow = null;
+            settingsType = null;
         }
 
         if (config.MaxBlocks is { } max && parameters.ListCount + 1 > max)
         {
-            return Refused(result, text.Plural("content_pasteListFull", max, parameters.ListName));
+            return Refused(result, text.Plural("content_pasteListFull", max, listName));
         }
 
-        // The rows as blocks of their types now: a value of a property the type no longer has is left out
+        // Rows are converted lazily as reached: a value of a property the type no longer has is left out
         var contents = new Dictionary<Guid, Models.Content>();
         var propertiesByType = new Dictionary<Guid, Dictionary<Guid, PropertyType>>();
-        foreach (var row in rowsById.Values)
-        {
-            if (!types.TryGetValue(row.ContentTypeId, out var type)) continue;
-            if (!propertiesByType.TryGetValue(type.Id, out var properties))
-            {
-                properties = (await ContentTypeCompositions.LoadPropertiesAsync(dbContext, type.Id, cancellationToken))
-                    .GroupBy(p => p.Id).ToDictionary(g => g.Key, g => g.First());
-                propertiesByType[type.Id] = properties;
-            }
-
-            contents[row.Id] = ToContent(row, type, properties);
-        }
+        var rootContent = await ToContentAsync(dbContext, rootRow, rootType, propertiesByType, cancellationToken);
+        contents[rootRow.Id] = rootContent;
 
         // The copy's tree, as its values reach it now: the block and its settings row, then level by level
-        var rootContent = contents[rootRow.Id];
         var reached = new List<(Models.Content Content, Guid? ParentId, int Depth)> { (rootContent, null, 0) };
+        var currentLevel = new List<Models.Content> { rootContent };
         Models.Content? settingsContent = null;
-        if (settingsRow != null && contents.TryGetValue(settingsRow.Id, out settingsContent))
+        if (settingsRow != null && settingsType != null)
         {
+            settingsContent = await ToContentAsync(dbContext, settingsRow, settingsType, propertiesByType, cancellationToken);
+            contents[settingsRow.Id] = settingsContent;
             reached.Add((settingsContent, null, 0));
+            currentLevel.Add(settingsContent);
         }
 
         var reachedIds = reached.Select(r => r.Content.Id).ToHashSet();
-        for (var i = 0; i < reached.Count; i++)
+        var currentDepth = 0;
+        while (currentLevel.Count > 0)
         {
-            var (owner, _, depth) = reached[i];
-            await LeaveOutStaleSettingsAsync(tree, owner, contents, cancellationToken);
-            foreach (var (_, _, ids) in await tree.GetReferencesAsync(owner, cancellationToken))
+            if (parameters.Level + currentDepth + 1 > BlockLimits.MaxDepth)
             {
-                foreach (var id in ids.Where(id => rowsById.ContainsKey(id) && !reachedIds.Contains(id)))
+                var hasAnyRef = false;
+                foreach (var owner in currentLevel)
                 {
-                    if (!contents.TryGetValue(id, out var child))
+                    foreach (var (_, _, ids) in await tree.GetReferencesAsync(owner, cancellationToken))
                     {
-                        return Refused(result, text["content_pasteNestedTypeDeleted", label]);
+                        foreach (var id in ids)
+                        {
+                            hasAnyRef = true;
+                            if (rowsById.ContainsKey(id) && !reachedIds.Contains(id))
+                            {
+                                return Refused(result, text["content_blocksTooDeep", BlockLimits.MaxDepth]);
+                            }
+                        }
                     }
+                }
 
-                    reachedIds.Add(id);
-                    reached.Add((child, owner.Id, depth + 1));
+                if (hasAnyRef)
+                {
+                    return Refused(result, text["content_pasteUnreadable", label]);
+                }
+
+                break;
+            }
+
+            // Batch-load element types for all rows referenced by this level in one query
+            var levelTypeIds = new HashSet<Guid>();
+            foreach (var owner in currentLevel)
+            {
+                foreach (var (_, _, ids) in await tree.GetReferencesAsync(owner, cancellationToken))
+                {
+                    foreach (var id in ids)
+                    {
+                        if (rowsById.TryGetValue(id, out var referenced) && !types.ContainsKey(referenced.ContentTypeId))
+                        {
+                            levelTypeIds.Add(referenced.ContentTypeId);
+                        }
+                    }
                 }
             }
-        }
 
-        // Its deepest block lands at the list's level plus its depth in the copy (R4.13)
-        if (parameters.Level + reached.Max(r => r.Depth) > BlockLimits.MaxDepth)
-        {
-            return Refused(result, text["content_blocksTooDeep", BlockLimits.MaxDepth]);
+            if (levelTypeIds.Count > 0)
+            {
+                await LoadElementTypesAsync(dbContext, types, levelTypeIds, cancellationToken);
+            }
+
+            var nextLevel = new List<Models.Content>();
+            foreach (var owner in currentLevel)
+            {
+                await LeaveOutStaleSettingsAsync(tree, owner, rowsById, types, cancellationToken);
+                foreach (var (_, _, ids) in await tree.GetReferencesAsync(owner, cancellationToken))
+                {
+                    foreach (var id in ids)
+                    {
+                        // Refuse dangling/foreign IDs, cycles, and duplicate/shared references across lists/settings (ZA-1354)
+                        if (!rowsById.TryGetValue(id, out var childRow) || !reachedIds.Add(id))
+                        {
+                            return Refused(result, text["content_pasteUnreadable", label]);
+                        }
+
+                        if (reached.Count >= BlockLimits.MaxBlocks)
+                        {
+                            return Refused(result, text.Plural("content_tooManyBlocks", BlockLimits.MaxBlocks));
+                        }
+
+                        if (!types.TryGetValue(childRow.ContentTypeId, out var childType) || childType == null)
+                        {
+                            return Refused(result, text["content_pasteNestedTypeDeleted", label]);
+                        }
+
+                        var child = await ToContentAsync(dbContext, childRow, childType, propertiesByType, cancellationToken);
+                        contents[id] = child;
+                        reached.Add((child, owner.Id, currentDepth + 1));
+                        nextLevel.Add(child);
+                    }
+                }
+            }
+
+            currentLevel = nextLevel;
+            currentDepth++;
         }
 
         // Every list inside the copy is new, so its rules hold now, as the page's save would hold them (RV-290)
@@ -237,7 +328,7 @@ internal sealed class BlockClipboardService(
     /// </summary>
     private async Task<string?> NestedListProblemAsync(NestedContentTree tree, IEnumerable<Models.Content> owners,
         Dictionary<Guid, Models.Content> contents, HashSet<Guid> reachedIds,
-        IReadOnlyDictionary<Guid, ContentType> types, CancellationToken cancellationToken)
+        IReadOnlyDictionary<Guid, ContentType?> types, CancellationToken cancellationToken)
     {
         foreach (var owner in owners)
         {
@@ -254,7 +345,8 @@ internal sealed class BlockClipboardService(
                     id => reachedIds.Contains(id) && contents.TryGetValue(id, out var block) ? block.ContentTypeId : null);
                 if (problems.Count == 0) continue;
 
-                var names = types.ToDictionary(t => t.Key, t => t.Value.Name ?? t.Value.Alias ?? string.Empty);
+                var names = types.Where(t => t.Value != null)
+                    .ToDictionary(t => t.Key, t => t.Value!.Name ?? t.Value.Alias ?? string.Empty);
                 var listName = property.Property.Name ?? property.Property.Alias ?? string.Empty;
                 var ownerName = !string.IsNullOrWhiteSpace(owner.Name) ? owner.Name!
                     : names.GetValueOrDefault(owner.ContentTypeId) ?? string.Empty;
@@ -276,7 +368,8 @@ internal sealed class BlockClipboardService(
     /// not pasted, and the block's panel makes one of the list's type when it is opened.
     /// </summary>
     private static async Task LeaveOutStaleSettingsAsync(NestedContentTree tree, Models.Content owner,
-        Dictionary<Guid, Models.Content> contents, CancellationToken cancellationToken)
+        Dictionary<Guid, BlockClipboardBlock> rowsById, Dictionary<Guid, ContentType?> types,
+        CancellationToken cancellationToken)
     {
         foreach (var (value, property, _) in await tree.GetReferencesAsync(owner, cancellationToken))
         {
@@ -290,9 +383,12 @@ internal sealed class BlockClipboardService(
             var stale = false;
             var entries = list.Entries.Select(entry =>
             {
-                if (entry.SettingsId is not { } settingsId || !contents.TryGetValue(entry.ContentId, out var block) ||
-                    contents.TryGetValue(settingsId, out var settings) &&
-                    settings.ContentTypeId == config.SettingsTypeOf(block.ContentTypeId))
+                if (entry.SettingsId is not { } settingsId ||
+                    !rowsById.TryGetValue(entry.ContentId, out var block) ||
+                    !types.TryGetValue(block.ContentTypeId, out var blockType) || blockType == null ||
+                    (rowsById.TryGetValue(settingsId, out var settings) &&
+                     types.TryGetValue(settings.ContentTypeId, out var settingsType) && settingsType != null &&
+                     settings.ContentTypeId == config.SettingsTypeOf(block.ContentTypeId)))
                 {
                     return entry;
                 }
@@ -305,6 +401,35 @@ internal sealed class BlockClipboardService(
                 value.Value = new BlockListValue(entries).ToJson();
             }
         }
+    }
+
+    private static async Task LoadElementTypesAsync(IZauberDbContext dbContext, Dictionary<Guid, ContentType?> types,
+        IEnumerable<Guid> typeIds, CancellationToken cancellationToken)
+    {
+        var missing = typeIds.Where(id => !types.ContainsKey(id)).Distinct().ToList();
+        if (missing.Count == 0) return;
+
+        var found = await dbContext.ContentTypes.AsNoTracking()
+            .Where(t => missing.Contains(t.Id) && t.IsElementType && !t.IsComposition && !t.IsFolder)
+            .ToDictionaryAsync(t => t.Id, cancellationToken);
+        foreach (var id in missing)
+        {
+            types[id] = found.GetValueOrDefault(id);
+        }
+    }
+
+    private static async Task<Models.Content> ToContentAsync(IZauberDbContext dbContext, BlockClipboardBlock row,
+        ContentType type, Dictionary<Guid, Dictionary<Guid, PropertyType>> propertiesByType,
+        CancellationToken cancellationToken)
+    {
+        if (!propertiesByType.TryGetValue(type.Id, out var properties))
+        {
+            properties = (await ContentTypeCompositions.LoadPropertiesAsync(dbContext, type.Id, cancellationToken))
+                .GroupBy(p => p.Id).ToDictionary(g => g.Key, g => g.First());
+            propertiesByType[type.Id] = properties;
+        }
+
+        return ToContent(row, type, properties);
     }
 
     /// <summary>
@@ -345,12 +470,16 @@ internal sealed class BlockClipboardService(
     }
 
     // The nearest scope's draft of a block wins (the caller lists them nearest first)
-    private static Dictionary<Guid, Models.Content> DraftsById(IEnumerable<Models.Content> drafts)
+    private static Dictionary<Guid, Models.Content> DraftsById(IEnumerable<Models.Content>? drafts)
     {
         var byId = new Dictionary<Guid, Models.Content>();
+        if (drafts == null) return byId;
         foreach (var draft in drafts)
         {
-            byId.TryAdd(draft.Id, draft);
+            if (draft != null)
+            {
+                byId.TryAdd(draft.Id, draft);
+            }
         }
 
         return byId;
@@ -379,14 +508,14 @@ internal sealed class BlockClipboardService(
             Name = row.Name,
             Published = row.Published,
             IsNestedContent = true,
-            PropertyData = row.Values.Where(v => properties.ContainsKey(v.Key))
+            PropertyData = (row.Values ?? []).Where(v => properties.ContainsKey(v.Key))
                 .Select(v => new ContentPropertyValue
                 {
                     Id = Guid.NewGuid().NewSequentialGuid(),
                     ContentId = row.Id,
                     ContentTypePropertyId = v.Key,
                     Alias = properties[v.Key].Alias ?? string.Empty,
-                    Value = v.Value
+                    Value = v.Value ?? string.Empty
                 }).ToList()
         };
 

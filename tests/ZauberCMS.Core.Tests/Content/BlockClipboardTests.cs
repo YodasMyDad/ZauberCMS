@@ -20,6 +20,8 @@ public class BlockClipboardTests : IAsyncLifetime
     /// <summary>Overridden by the PostgreSQL and SQL Server copies of this class at the end of the file.</summary>
     protected virtual string DatabaseProvider => TestSite.SqliteProvider;
 
+    private static readonly JsonSerializerOptions CaseInsensitiveJson = new() { PropertyNameCaseInsensitive = true };
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private TestSite _site = null!;
@@ -253,6 +255,338 @@ public class BlockClipboardTests : IAsyncLifetime
 
         // A new page (not stored): the copy alone is over the limit
         Assert.False((await PasteAsync(copy, _pageListSettings)).Success);
+    }
+
+    [Fact]
+    public async Task Paste_refuses_corrupt_or_null_entries_without_throwing()
+    {
+        // Null entry
+        AssertRefused(await PasteAsync(null!, _pageListSettings), "The copy of '' can't be read. Copy the block again.");
+
+        // Empty BlockId even when a row has Id == Guid.Empty
+        var emptyIdJson = $$"""
+            {
+              "id": "{{Guid.NewGuid()}}",
+              "blockId": "{{Guid.Empty}}",
+              "contentTypeId": "{{_hero.Id}}",
+              "label": "Broken",
+              "blocks": [
+                { "id": "{{Guid.Empty}}", "contentTypeId": "{{_hero.Id}}", "published": true, "values": {} }
+              ]
+            }
+            """;
+        var emptyIdEntry = JsonSerializer.Deserialize<BlockClipboardEntry>(emptyIdJson,
+            CaseInsensitiveJson)!;
+        AssertRefused(await PasteAsync(emptyIdEntry, _pageListSettings),
+            "The copy of 'Broken' can't be read. Copy the block again.");
+
+        // Null Blocks list
+        var nullBlocks = new BlockClipboardEntry
+        {
+            BlockId = Guid.NewGuid(), ContentTypeId = _hero.Id, Label = "NullBlocks", Blocks = null!
+        };
+        AssertRefused(await PasteAsync(nullBlocks, _pageListSettings),
+            "The copy of 'NullBlocks' can't be read. Copy the block again.");
+
+        // Null element in Blocks array
+        var nullElementJson = $$"""
+            {
+              "id": "{{Guid.NewGuid()}}",
+              "blockId": "{{Guid.NewGuid()}}",
+              "contentTypeId": "{{_hero.Id}}",
+              "label": null,
+              "blocks": [null]
+            }
+            """;
+        var nullElementEntry = JsonSerializer.Deserialize<BlockClipboardEntry>(nullElementJson,
+            CaseInsensitiveJson)!;
+        AssertRefused(await PasteAsync(nullElementEntry, _pageListSettings),
+            "The copy of '' can't be read. Copy the block again.");
+
+        // Valid root plus a row with Guid.Empty id
+        var validRootId = Guid.NewGuid();
+        var emptyChildRow = new BlockClipboardEntry
+        {
+            BlockId = validRootId, ContentTypeId = _hero.Id, Label = "Mixed",
+            Blocks =
+            [
+                new BlockClipboardBlock { Id = validRootId, ContentTypeId = _hero.Id, Published = true },
+                new BlockClipboardBlock { Id = Guid.Empty, ContentTypeId = _hero.Id, Published = true }
+            ]
+        };
+        AssertRefused(await PasteAsync(emptyChildRow, _pageListSettings),
+            "The copy of 'Mixed' can't be read. Copy the block again.");
+
+        // Null Values dictionary and null Label: treated as empty, does not throw
+        var nullValuesId = Guid.NewGuid();
+        var nullValuesJson = $$"""
+            {
+              "id": "{{Guid.NewGuid()}}",
+              "blockId": "{{nullValuesId}}",
+              "contentTypeId": "{{_hero.Id}}",
+              "label": null,
+              "blocks": [
+                { "id": "{{nullValuesId}}", "contentTypeId": "{{_hero.Id}}", "published": true, "values": null }
+              ]
+            }
+            """;
+        var nullValuesEntry = JsonSerializer.Deserialize<BlockClipboardEntry>(nullValuesJson,
+            CaseInsensitiveJson)!;
+        var pastedEmpty = await PasteAsync(nullValuesEntry, _pageListSettings);
+        Assert.True(pastedEmpty.Success, TestSite.Describe(pastedEmpty.Messages));
+        Assert.Empty(pastedEmpty.Entity!.Block.PropertyData);
+
+        // Null property value inside Values dictionary: coalesced to string.Empty so DB NOT NULL never fails
+        var titleProperty = (await _build.StoredTypeAsync(_hero.Id)).ContentProperties.Single(p => p.Alias == "title");
+        var nullPropValId = Guid.NewGuid();
+        var nullPropValJson = $$"""
+            {
+              "id": "{{Guid.NewGuid()}}",
+              "blockId": "{{nullPropValId}}",
+              "contentTypeId": "{{_hero.Id}}",
+              "label": "NullProp",
+              "blocks": [
+                {
+                  "id": "{{nullPropValId}}",
+                  "contentTypeId": "{{_hero.Id}}",
+                  "published": true,
+                  "values": { "{{titleProperty.Id}}": null }
+                }
+              ]
+            }
+            """;
+        var nullPropValEntry = JsonSerializer.Deserialize<BlockClipboardEntry>(nullPropValJson,
+            CaseInsensitiveJson)!;
+        var pastedCoalesced = await PasteAsync(nullPropValEntry, _pageListSettings);
+        Assert.True(pastedCoalesced.Success, TestSite.Describe(pastedCoalesced.Messages));
+        Assert.Equal(string.Empty, Assert.Single(pastedCoalesced.Entity!.Block.PropertyData).Value);
+    }
+
+    [Fact]
+    public async Task Paste_refuses_non_element_types_for_nested_blocks()
+    {
+        var unrestricted = await _build.TypeAsync("unrestricted", isElementType: true,
+            properties: [ContentBuilder.BlockList("children")]);
+        var childrenProp = (await _build.StoredTypeAsync(unrestricted.Id)).ContentProperties.Single(p => p.Alias == "children");
+        var composition = await _build.TypeAsync("clipComp", isComposition: true,
+            properties: [ContentBuilder.TextBox("note")]);
+        var folderResult = await _build.SaveTypeAsync(new ContentType
+        {
+            Name = "clipFolder", Alias = "clipFolder", IsFolder = true
+        });
+        Assert.True(folderResult.Success, TestSite.Describe(folderResult.Messages));
+        var folder = folderResult.Entity!;
+        var anySettings = JsonSerializer.Serialize(new { AllowedElementTypeIds = new[] { unrestricted.Id } });
+
+        foreach (var badTypeId in new[] { _page.Id, composition.Id, folder.Id })
+        {
+            var rootId = Guid.NewGuid();
+            var childId = Guid.NewGuid();
+            var entry = new BlockClipboardEntry
+            {
+                BlockId = rootId, ContentTypeId = unrestricted.Id, Label = "Container",
+                Blocks =
+                [
+                    new BlockClipboardBlock
+                    {
+                        Id = rootId, ContentTypeId = unrestricted.Id, Published = true,
+                        Values = { [childrenProp.Id] = new BlockListValue([new BlockListEntry(childId)]).ToJson() }
+                    },
+                    new BlockClipboardBlock { Id = childId, ContentTypeId = badTypeId, Published = true }
+                ]
+            };
+
+            AssertRefused(await PasteAsync(entry, anySettings),
+                "A block inside 'Container' is of a type deleted after it was copied.");
+        }
+
+        // Composition or folder at root is also refused
+        var compRootId = Guid.NewGuid();
+        var compRoot = new BlockClipboardEntry
+        {
+            BlockId = compRootId, ContentTypeId = composition.Id, Label = "Comp",
+            Blocks = [new BlockClipboardBlock { Id = compRootId, ContentTypeId = composition.Id, Published = true }]
+        };
+        AssertRefused(await PasteAsync(compRoot, string.Empty),
+            "The block type of 'Comp' was deleted after it was copied.");
+    }
+
+    [Fact]
+    public async Task Paste_refuses_cycles_shared_children_and_dangling_references()
+    {
+        var nest = await _build.TypeAsync("nest", isElementType: true,
+            properties: [ContentBuilder.BlockList("children")]);
+        var childrenProp = (await _build.StoredTypeAsync(nest.Id)).ContentProperties.Single(p => p.Alias == "children");
+        var nestSettings = JsonSerializer.Serialize(new { AllowedElementTypeIds = new[] { nest.Id } });
+
+        // (a) Self-reference: A -> A
+        var selfId = Guid.NewGuid();
+        var selfEntry = new BlockClipboardEntry
+        {
+            BlockId = selfId, ContentTypeId = nest.Id, Label = "Self",
+            Blocks =
+            [
+                new BlockClipboardBlock
+                {
+                    Id = selfId, ContentTypeId = nest.Id, Published = true,
+                    Values = { [childrenProp.Id] = new BlockListValue([new BlockListEntry(selfId)]).ToJson() }
+                }
+            ]
+        };
+        AssertRefused(await PasteAsync(selfEntry, nestSettings),
+            "The copy of 'Self' can't be read. Copy the block again.");
+
+        // (b) 2-node cycle: A -> B -> A
+        var aId = Guid.NewGuid();
+        var bId = Guid.NewGuid();
+        var cycleEntry = new BlockClipboardEntry
+        {
+            BlockId = aId, ContentTypeId = nest.Id, Label = "Cycle",
+            Blocks =
+            [
+                new BlockClipboardBlock
+                {
+                    Id = aId, ContentTypeId = nest.Id, Published = true,
+                    Values = { [childrenProp.Id] = new BlockListValue([new BlockListEntry(bId)]).ToJson() }
+                },
+                new BlockClipboardBlock
+                {
+                    Id = bId, ContentTypeId = nest.Id, Published = true,
+                    Values = { [childrenProp.Id] = new BlockListValue([new BlockListEntry(aId)]).ToJson() }
+                }
+            ]
+        };
+        AssertRefused(await PasteAsync(cycleEntry, nestSettings),
+            "The copy of 'Cycle' can't be read. Copy the block again.");
+
+        // (c) Two siblings referencing the same child C
+        var rootId = Guid.NewGuid();
+        var sib1Id = Guid.NewGuid();
+        var sib2Id = Guid.NewGuid();
+        var sharedId = Guid.NewGuid();
+        var sharedEntry = new BlockClipboardEntry
+        {
+            BlockId = rootId, ContentTypeId = nest.Id, Label = "Shared",
+            Blocks =
+            [
+                new BlockClipboardBlock
+                {
+                    Id = rootId, ContentTypeId = nest.Id, Published = true,
+                    Values = { [childrenProp.Id] = new BlockListValue([new BlockListEntry(sib1Id), new BlockListEntry(sib2Id)]).ToJson() }
+                },
+                new BlockClipboardBlock
+                {
+                    Id = sib1Id, ContentTypeId = nest.Id, Published = true,
+                    Values = { [childrenProp.Id] = new BlockListValue([new BlockListEntry(sharedId)]).ToJson() }
+                },
+                new BlockClipboardBlock
+                {
+                    Id = sib2Id, ContentTypeId = nest.Id, Published = true,
+                    Values = { [childrenProp.Id] = new BlockListValue([new BlockListEntry(sharedId)]).ToJson() }
+                },
+                new BlockClipboardBlock { Id = sharedId, ContentTypeId = _item.Id, Published = true }
+            ]
+        };
+        AssertRefused(await PasteAsync(sharedEntry, nestSettings),
+            "The copy of 'Shared' can't be read. Copy the block again.");
+
+        // (d) Dangling / foreign block ID owned by another page
+        var (_, foreignSection, _) = await CreateSectionPageAsync();
+        var foreignRootId = Guid.NewGuid();
+        var foreignEntry = new BlockClipboardEntry
+        {
+            BlockId = foreignRootId, ContentTypeId = nest.Id, Label = "Foreign",
+            Blocks =
+            [
+                new BlockClipboardBlock
+                {
+                    Id = foreignRootId, ContentTypeId = nest.Id, Published = true,
+                    Values = { [childrenProp.Id] = new BlockListValue([new BlockListEntry(foreignSection.Id)]).ToJson() }
+                }
+            ]
+        };
+        AssertRefused(await PasteAsync(foreignEntry, nestSettings),
+            "The copy of 'Foreign' can't be read. Copy the block again.");
+
+        // (e) Root's own settings row reused inside a nested list
+        var withSettings = JsonSerializer.Serialize(new
+        {
+            Blocks = new[] { new { ElementTypeId = nest.Id, SettingsElementTypeId = (Guid?)_heroSettings.Id } }
+        });
+        var sRootId = Guid.NewGuid();
+        var sSettingsId = Guid.NewGuid();
+        var reusedSettingsEntry = new BlockClipboardEntry
+        {
+            BlockId = sRootId, SettingsId = sSettingsId, ContentTypeId = nest.Id, Label = "ReusedSettings",
+            Blocks =
+            [
+                new BlockClipboardBlock
+                {
+                    Id = sRootId, ContentTypeId = nest.Id, Published = true,
+                    Values = { [childrenProp.Id] = new BlockListValue([new BlockListEntry(sSettingsId)]).ToJson() }
+                },
+                new BlockClipboardBlock { Id = sSettingsId, ContentTypeId = _heroSettings.Id, Published = true }
+            ]
+        };
+        AssertRefused(await PasteAsync(reusedSettingsEntry, withSettings),
+            "The copy of 'ReusedSettings' can't be read. Copy the block again.");
+    }
+
+    [Fact]
+    public async Task Paste_enforces_depth_and_block_count_bounds_during_traversal()
+    {
+        var nest = await _build.TypeAsync("deepNest", isElementType: true,
+            properties: [ContentBuilder.BlockList("children")]);
+        var childrenProp = (await _build.StoredTypeAsync(nest.Id)).ContentProperties.Single(p => p.Alias == "children");
+        var nestSettings = JsonSerializer.Serialize(new { AllowedElementTypeIds = new[] { nest.Id } });
+
+        // Level > MaxDepth refused immediately
+        var leafId = Guid.NewGuid();
+        var leaf = new BlockClipboardEntry
+        {
+            BlockId = leafId, ContentTypeId = nest.Id, Label = "Leaf",
+            Blocks = [new BlockClipboardBlock { Id = leafId, ContentTypeId = nest.Id, Published = true }]
+        };
+        AssertRefused(await PasteAsync(leaf, nestSettings, level: BlockLimits.MaxDepth + 1),
+            $"Blocks can't be nested deeper than {BlockLimits.MaxDepth} levels.");
+
+        // 200-level deep chain aborts cleanly at MaxDepth without walking all 200 levels
+        var chainIds = Enumerable.Range(0, 200).Select(_ => Guid.NewGuid()).ToList();
+        var deepChain = new BlockClipboardEntry
+        {
+            BlockId = chainIds[0], ContentTypeId = nest.Id, Label = "Deep",
+            Blocks = chainIds.Select((id, idx) => new BlockClipboardBlock
+            {
+                Id = id, ContentTypeId = nest.Id, Published = true,
+                Values = idx + 1 < chainIds.Count
+                    ? new Dictionary<Guid, string>
+                    {
+                        [childrenProp.Id] = new BlockListValue([new BlockListEntry(chainIds[idx + 1])]).ToJson()
+                    }
+                    : []
+            }).ToList()
+        };
+        AssertRefused(await PasteAsync(deepChain, nestSettings, level: 1),
+            $"Blocks can't be nested deeper than {BlockLimits.MaxDepth} levels.");
+
+        // 10,000 unreachable garbage rows refused fast up front with content_tooManyBlocks
+        var garbageRootId = Guid.NewGuid();
+        var garbage = new BlockClipboardEntry
+        {
+            BlockId = garbageRootId, ContentTypeId = nest.Id, Label = "Garbage",
+            Blocks =
+            [
+                new BlockClipboardBlock { Id = garbageRootId, ContentTypeId = nest.Id, Published = true },
+                .. Enumerable.Range(0, 10_000).Select(_ => new BlockClipboardBlock
+                {
+                    Id = Guid.NewGuid(), ContentTypeId = Guid.NewGuid(), Published = true
+                })
+            ]
+        };
+        var refusedGarbage = await PasteAsync(garbage, nestSettings);
+        Assert.False(refusedGarbage.Success);
+        Assert.StartsWith("This page has more blocks than can be saved",
+            Assert.Single(refusedGarbage.Messages, m => m.MessageType == ResultMessageType.Error).Message);
     }
 
     // ---- helpers ----
