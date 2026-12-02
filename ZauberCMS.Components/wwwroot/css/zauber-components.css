@@ -6725,8 +6725,14 @@ button.zauber-ws-icon:focus-visible {
 .zauber-dlg-body .zauber-dlg-ref-name {
   overflow: hidden;
   font: var(--zauber-type-label) var(--zauber-font-sans);
+  text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A row's link is a list's, not a sentence's: underlined on hover only, as drawn */
+.zauber-dlg-body .zauber-dlg-ref-name:hover {
+  text-decoration: underline;
 }
 
 .zauber-dlg-ref-meta {

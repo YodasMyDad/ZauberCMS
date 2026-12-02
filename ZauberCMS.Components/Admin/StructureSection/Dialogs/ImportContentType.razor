@@ -175,8 +175,9 @@
             _json = json;
             _focus = Focus.Card;
         }
-        catch (IOException exception)
+        catch (Exception exception) when (exception is IOException or JSException or TaskCanceledException)
         {
+            // The browser could not hand the file over (it went, or was taken away while it was read)
             Logger.LogWarning(exception, "The import panel could not read {File}", file.Name);
             _readError = L["structure_importNotRead"];
         }

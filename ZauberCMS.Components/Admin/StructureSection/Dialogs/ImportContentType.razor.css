@@ -4,6 +4,13 @@
     display: flex;
     flex-direction: column;
     gap: var(--zauber-space-3);
+    padding-block: var(--zauber-space-5);
+}
+
+/* The file's card: its type's icon on the accent tint, as drawn (t36-d) */
+.zauber-import-file ::deep .zauber-picked-icon {
+    background: var(--zauber-color-accent-tint);
+    color: var(--zauber-color-on-accent-tint);
 }
 
 /* The drop zone: a dashed edge, the upload icon, the outlined "Choose a file" and "or drop it here" in the middle; the
@@ -103,4 +110,12 @@
 /* The alias in the refusal as code (t36-e) */
 .zauber-import ::deep .zauber-alert-text code {
     font-family: var(--zauber-font-mono);
+}
+
+/* The type named in the refusal: a link in a sentence, so underlined, in the notice's own colour (t36-e) */
+.zauber-import ::deep .zauber-alert-text a {
+    color: inherit;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: var(--zauber-size-underline);
 }
