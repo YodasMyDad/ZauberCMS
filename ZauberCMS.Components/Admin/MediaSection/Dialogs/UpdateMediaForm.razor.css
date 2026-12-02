@@ -81,6 +81,11 @@
     color: var(--zauber-color-text-secondary);
 }
 
+/* Hidden while a chosen file waits for Save (its input stays in the page) */
+.zauber-mfile-drop[hidden] {
+    display: none;
+}
+
 .zauber-mfile-drop:hover {
     border-color: var(--zauber-color-border-control-hover);
 }

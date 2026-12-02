@@ -204,8 +204,12 @@ public static class Screens
             await Page(page, ".zauber-page-title");
             await Visible(page, ".zauber-media-grid .zauber-mcard");
         }),
-        new("G05", "media-item", site => $"/admin/media/updatemedia/{site.HeroImageId}", (page, _) =>
-            Page(page, ".zauber-page-title")),
+        // The item's workspace since R6.3 (media/g05-a): the band's name box, then the focal point on its picture
+        new("G05", "media-item", site => $"/admin/media/updatemedia/{site.HeroImageId}", async (page, _) =>
+        {
+            await Page(page, ".zauber-ws-head .zauber-name-input");
+            await Visible(page, "[data-zauber-media-details] .zauber-cropper-focal");
+        }),
 
         // Settings (P7)
         new("H02", "global-settings", _ => "/admin/settings/globalsettings", async (page, _) =>

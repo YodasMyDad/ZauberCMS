@@ -89,6 +89,8 @@ else
                     <ChildContent>
                         @if (Loaded)
                         {
+                            @* The view's parts a step apart (as the content workspace's), an empty summary taking no step *@
+                            <div class="zauber-ws-form">
                             @* Validation next to the field (Roadmap D232): the summary over the card, each message under its field *@
                             <FormErrorSummary Validation="@_validation"/>
                             @* An item in the recycle bin opens read-only, with Restore (ZA-524, Roadmap D421) *@
@@ -116,33 +118,36 @@ else
                                                        image (one the crop step can cut: its focal point, as the Image Cropper draws one; an
                                                        SVG or another image: its picture) or a file's tile; a file just chosen: its name and
                                                        Remove over its tile, saved with the item; with none, the drop zone *@
-                                                    @if (ShowsDropZone)
+                                                    @if (ShowsFileInput)
                                                     {
+                                                        @if (NewFile is { } chosen)
+                                                        {
+                                                            <div role="group" aria-labelledby="@FileLabelId">
+                                                                <div class="zauber-mfile-bar">
+                                                                    <span class="zauber-label zauber-mfile-name" title="@chosen.Name">@chosen.Name</span>
+                                                                    <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small"
+                                                                                  Text="@(chosen.Name.ToFileType() == MediaType.Image ? L["media_deleteImage"] : L["media_removeFile"])"
+                                                                                  Click="@ClearNewFile"/>
+                                                                </div>
+                                                                <span class="zauber-mfile-tile">
+                                                                    <RadzenIcon Icon="@chosen.Name.ToFileType().GetIcon()" aria-hidden="true"/>
+                                                                    <span>@MediaMeta.TypeName(chosen.Name.ToFileType(), L)</span>
+                                                                </span>
+                                                            </div>
+                                                        }
                                                         @* The single-file drop zone (g05-f): the input over the whole zone is what is clicked,
-                                                           dropped on and focused *@
-                                                        <div class="@(_validation.IsInvalid(nameof(SaveMediaParameters.FileToSave)) ? "zauber-mfile-drop is-invalid" : "zauber-mfile-drop")">
+                                                           dropped on and focused. It stays in the page, hidden, while a chosen file waits for
+                                                           Save: the browser reads the file through it *@
+                                                        <div class="@(_validation.IsInvalid(nameof(SaveMediaParameters.FileToSave)) ? "zauber-mfile-drop is-invalid" : "zauber-mfile-drop")"
+                                                             hidden="@(NewFile != null)">
                                                             <RadzenIcon Icon="upload" class="zauber-mfile-drop-icon" aria-hidden="true"/>
                                                             <span class="zauber-mfile-drop-button" aria-hidden="true"><RadzenIcon Icon="attach_file"/>@L["media_chooseFile"]</span>
                                                             <span aria-hidden="true">@L["media_dropFileHere"]</span>
-                                                            <InputFile OnChange="@OnChange" class="zauber-mfile-input" id="@FileField" aria-label="@L["media_chooseFile"]"
+                                                            <InputFile @key="_fileInputKey" OnChange="@OnChange" class="zauber-mfile-input" id="@FileField"
+                                                                       aria-label="@L["media_chooseFile"]"
                                                                        @attributes="@_validation.InputAttributes(FileField, nameof(SaveMediaParameters.FileToSave))"/>
                                                         </div>
                                                         <FieldMessage Validation="@_validation" For="@FileField" Field="@nameof(SaveMediaParameters.FileToSave)"/>
-                                                    }
-                                                    else if (NewFile is { } chosen)
-                                                    {
-                                                        <div role="group" aria-labelledby="@FileLabelId">
-                                                            <div class="zauber-mfile-bar">
-                                                                <span class="zauber-label zauber-mfile-name" title="@chosen.Name">@chosen.Name</span>
-                                                                <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small"
-                                                                              Text="@(chosen.Name.ToFileType() == MediaType.Image ? L["media_deleteImage"] : L["media_removeFile"])"
-                                                                              Click="@ClearNewFile"/>
-                                                            </div>
-                                                            <span class="zauber-mfile-tile">
-                                                                <RadzenIcon Icon="@chosen.Name.ToFileType().GetIcon()" aria-hidden="true"/>
-                                                                <span>@MediaMeta.TypeName(chosen.Name.ToFileType(), L)</span>
-                                                            </span>
-                                                        </div>
                                                     }
                                                     else if (ShowsFocalPoint)
                                                     {
@@ -229,6 +234,7 @@ else
                             {
                                 <MediaInfoView Media="@Media"/>
                             }
+                            </div>
                         }
                     </ChildContent>
                 </AdminLoadRegion>
@@ -318,8 +324,14 @@ else
     // A folder has nothing for Details: its page shows Info only, and no views
     private bool HasDetails => Media.MediaType != MediaType.Folder;
 
-    // No stored file and none chosen: the drop zone (g05-f); never in the recycle bin, where nothing is chosen
-    private bool ShowsDropZone => string.IsNullOrWhiteSpace(Media.Url) && NewFile == null && !Media.Deleted;
+    // No stored file: a file is chosen here (the drop zone, g05-f); never in the recycle bin, where nothing is chosen
+    private bool ShowsFileInput => string.IsNullOrWhiteSpace(Media.Url) && !Media.Deleted;
+
+    // The drop zone shows: no stored file and none chosen
+    private bool ShowsDropZone => ShowsFileInput && NewFile == null;
+
+    // A new input for each pick after Remove: a browser fires no change for the same file chosen again
+    private int _fileInputKey;
 
     // A stored image the crop step can cut has a focal point to set (D252), shown read-only in the bin (k07-a)
     private bool ShowsFocalPoint => NewFile == null && Media.MediaType == MediaType.Image && !string.IsNullOrWhiteSpace(Media.Url) &&
@@ -594,7 +606,11 @@ else
         Media.SetFocalPoint(null);
     }
 
-    private void ClearNewFile() => NewFile = null;
+    private void ClearNewFile()
+    {
+        NewFile = null;
+        _fileInputKey++;
+    }
 
     // Remove image or Remove file (RV-40): the drop zone takes the file's place; Save without a new one is refused
     private void ClearUrl()
