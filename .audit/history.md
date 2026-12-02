@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+UI programme P5b (2026-12-02, lane p5b on `ui-p5b`, RV-320–RV-328; not an audit run): the editor picker and the property settings panels (R5.4, R5.5, R5.11, R5.14, R5.15). ZA-1075 found by the lane's axe test and fixed with it. Used: ZA-1075, RV-320…RV-328 (ZA-1076…ZA-1089 and RV-329 unused).
 UI programme P3x (2026-12-02, on `ui-p3x`, RV-280–RV-286; not an audit run): the after-P3 comparison with the approved mock-ups (`pairs-p3`): ZA-1005…ZA-1018 (a1–a14) recorded, then fixed, each with its regression test; its notes N1–N5 decided the Umbraco way (RV-280–RV-284); RV-285 and RV-286 are two fixes' calls. Tests: see the section below. Used: ZA-1005…ZA-1018, RV-280…RV-286 (ZA-1019…ZA-1024 and RV-287…RV-289 unused, skipped, not to be filled).
 UI programme P3w (2026-12-02, on `ui-p3w`; not an audit run): P3's docs pass. ZA-987 (AdminUI.md and Services.md against the code: the content page's toasts, the user page's roles refusal, the audit rows' writers) and ZA-988 (P3's release notes: `ContentListView`'s break, new public parameters, the 230 text keys P3 added) fixed; the duplicates ZA-890 and ZA-900, and ZA-891, ZA-870 and ZA-840, noted. Tests: see the section below. Used: ZA-987, ZA-988 (ZA-1000…ZA-1004 unused, skipped, not to be filled).
 UI programme P3v (2026-12-02, on `ui-p3v`, RV-275, RV-276; not an audit run): the P3 review's editor fixes, ZA-985, ZA-986, ZA-989, ZA-990, ZA-992 and ZA-993 fixed. Tests: see the section below. Used: RV-275, RV-276 (ZA-994…ZA-999 and RV-277…RV-279 unused, skipped, not to be filled).
@@ -109,6 +110,13 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 ## Fixed, resolved, closed and declined
 
+- **UI programme P5b (2026-12-02, lane p5b: ZA-1075; on `ui-p5b`).** Not an audit run. Found by the lane's axe test
+  of every property settings panel (`PropertySettingsAxeTests`, 1440 light and dark and 390) and fixed in the same
+  change; the behaviour in `Docs/Editors.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P5b").
+  - **ZA-1075 (Low)**: at 768px and below the filter box of a list box of choices (`RadzenListBox AllowFiltering`,
+    `zauber-listbox`: TinyMCE's menu bar and toolbar items, `f10-q`) was a target under 24px beside the select-all box
+    (axe `target-size`, serious). It is a 44px target there, as every box at that width (guide §10). Test:
+    `PropertySettingsAxeTests.Panel_has_no_axe_violations(screen: "f10-q")`, which failed before the fix. `a7c823f2`.
 - **UI programme P3x (2026-12-02, the after-P3 comparison with the mock-ups: ZA-1005…ZA-1018; on `ui-p3x`).** Not an
   audit run. The comparison of every P3 screen with its approved mock-up (`C:/Projects/ZauberCMS-artifacts/pairs-p3`,
   defects a1–a14 and notes N1–N5) found them; they were recorded open in `report.md` (`13242edf`), then fixed, each in

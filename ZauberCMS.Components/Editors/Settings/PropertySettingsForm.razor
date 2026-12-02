@@ -11,7 +11,7 @@
     {
         @* The tabs hold no content of their own (the workspace's zauber-ws-tabview): the card under them is the
            selected tab's panel *@
-        <RadzenTabs id="@_tabsId" class="zauber-ws-tabview zauber-settings-tabs" AriaLabel="@ViewsLabel"
+        <RadzenTabs id="@_tabsId" class="zauber-ws-tabview zauber-settings-tabs" AriaLabel="@TabsLabel"
                     SelectedIndex="@View" Change="@ViewChangedAsync">
             <Tabs>
                 @foreach (var view in views)
@@ -25,7 +25,7 @@
     {
         <FormErrorSummary Validation="@Validation"/>
     }
-    @if (Context != null)
+    @if (Context is { PanelShowsInfo: false })
     {
         <PropertySettingsInfo Property="@Context.Property" Editor="@Context.Editor" OwnerName="@Context.OwnerName"/>
     }
@@ -69,7 +69,10 @@
     /// <summary>The form's views, by name: two or more are underline tabs in the panel's header band.</summary>
     [Parameter] public IReadOnlyList<string>? Views { get; set; }
 
-    /// <summary>The name of the views' tab list, for a screen reader ("Checkbox list settings").</summary>
+    /// <summary>
+    /// The name of the views' tab list, for a screen reader; in a property's settings panel, "&lt;editor&gt; settings"
+    /// when not given ("Checkbox list settings").
+    /// </summary>
     [Parameter] public string? ViewsLabel { get; set; }
 
     /// <summary>The index of the view shown; the card is that view's tab panel.</summary>
@@ -94,6 +97,8 @@
             Context.InfoShown = true;
         }
     }
+
+    private string? TabsLabel => ViewsLabel ?? (Context != null ? L["structure_editorSettings", Context.Editor.Name].Value : null);
 
     private Task SubmitAsync() => OnSave.InvokeAsync();
 

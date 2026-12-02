@@ -65,6 +65,7 @@ else
             if (_context is { InfoShown: false })
             {
                 _infoHere = true;
+                _context.PanelShowsInfo = true;
                 StateHasChanged();
             }
         }

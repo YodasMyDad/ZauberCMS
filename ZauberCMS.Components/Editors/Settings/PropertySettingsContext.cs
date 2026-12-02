@@ -30,4 +30,10 @@ internal sealed class PropertySettingsContext
 
     /// <summary>True once a form on the pattern has drawn the line: the panel then draws none of its own.</summary>
     public bool InfoShown { get; set; }
+
+    /// <summary>
+    /// True once the panel has drawn the line itself, because nothing had when it first drew: a form on the pattern
+    /// shown only later (after a load of its own) then draws none, so the line is never there twice.
+    /// </summary>
+    public bool PanelShowsInfo { get; set; }
 }

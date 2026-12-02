@@ -70,6 +70,68 @@ public class PropertySettingsTests(AdminSite site)
         }
     }
 
+    // The keyboard pass (guide §14.2): Enter on the row's Settings opens the panel with the focus in it; Tab reaches the
+    // field, Enter in it saves and closes, and the focus goes back to Settings; Escape closes an untouched panel at
+    // once and asks first after an edit
+    [Fact]
+    public async Task Settings_panel_works_by_keyboard()
+    {
+        var name = "Keys " + Guid.NewGuid().ToString("N")[..6];
+        var type = await SettingsTypes.MakeAsync(site, "Settings keys", (name, new TextProperty(), new TextContentSettingsModel { MaxLength = 60 }));
+        try
+        {
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await context.NewPageAsync();
+            await AdminPage.GotoAsync(page, $"/admin/structure/updatecontentype/{type.Id}");
+            await AdminPage.WaitForLoadedAsync(page);
+            var settings = page.GetByRole(AriaRole.Button, new() { Name = $"Edit the settings of {name}", Exact = true });
+            var panel = page.GetByRole(AriaRole.Dialog, new() { Name = name, Exact = true });
+            var maxLength = panel.GetByRole(AriaRole.Spinbutton, new() { Name = "Max length", Exact = true });
+
+            await settings.FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(panel).ToBeVisibleAsync();
+            await page.WaitForFunctionAsync("() => document.activeElement?.closest('[data-zauber-panel]') != null");
+            for (var tab = 0; tab < 8 && !await maxLength.EvaluateAsync<bool>("e => e === document.activeElement"); tab++)
+            {
+                await page.Keyboard.PressAsync("Tab");
+            }
+
+            await Assertions.Expect(maxLength).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Control+A");
+            await page.Keyboard.TypeAsync("80");
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(panel).ToHaveCountAsync(0);
+            await Assertions.Expect(settings).ToBeFocusedAsync();
+
+            // Untouched, Escape closes at once
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(panel).ToBeVisibleAsync();
+            await page.WaitForFunctionAsync("() => document.activeElement?.closest('[data-zauber-panel]') != null");
+            await page.Keyboard.PressAsync("Escape");
+            await Assertions.Expect(panel).ToHaveCountAsync(0);
+
+            // After an edit, Escape asks first; Discard closes it and the edit goes (the 80 saved before stays)
+            await settings.FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(maxLength).ToHaveValueAsync("80");
+            await maxLength.FillAsync("90");
+            await maxLength.PressAsync("Tab");
+            await page.Keyboard.PressAsync("Escape");
+            var confirm = page.Locator(".rz-dialog");
+            await Assertions.Expect(confirm).ToContainTextAsync("Discard unsaved changes?");
+            await confirm.GetByRole(AriaRole.Button, new() { Name = "Discard", Exact = true }).ClickAsync();
+            await Assertions.Expect(panel).ToHaveCountAsync(0);
+            await settings.ClickAsync();
+            await Assertions.Expect(maxLength).ToHaveValueAsync("80");
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await SettingsTypes.DeleteAsync(site, type.Id);
+        }
+    }
+
     private sealed record Case(IContentProperty Editor, object? Settings, Func<IPage, ILocator, Task> Change, Func<string?, bool> Saved);
 
     private static readonly Dictionary<string, Case> Cases = new(StringComparer.Ordinal)
