@@ -330,6 +330,27 @@ public class MockupPairsTests(AdminSite site)
         }
     }
 
+    // ZA-1016: the picker panels' boxes have their 1px divider edge (e04-b, e05-i)
+    [Fact]
+    public Task ZA1016_the_picker_panels_boxes_have_their_edge() =>
+        WithEditorPageAsync("Picker edges", 1440, 900, async page =>
+        {
+            var divider = await TokenColourAsync(page, "--zauber-color-divider");
+            await Group(page, "Related pages").GetByRole(AriaRole.Button, new() { Name = "Add content" }).ClickAsync();
+            var panel = await SidebarTree.PanelAsync(page);
+            var box = panel.Locator(".zauber-picker-box").First;
+            await box.WaitForAsync();
+            Assert.Equal("1px solid " + divider, await BorderAsync(box));
+            await panel.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+            await page.Locator("[data-zauber-panel]").WaitForAsync(new() { State = WaitForSelectorState.Detached });
+
+            await Group(page, "Gallery").GetByRole(AriaRole.Button, new() { Name = "Add media" }).ClickAsync();
+            panel = await SidebarTree.PanelAsync(page);
+            box = panel.Locator(".zauber-picker-box").First;
+            await box.WaitForAsync();
+            Assert.Equal("1px solid " + divider, await BorderAsync(box));
+        }, Pickers());
+
     // ---- Steps ----
 
     // Makes an editor page of these properties, opens it at this size and runs the check; removes the page after

@@ -4247,6 +4247,12 @@ button.zauber-tree-load-more {
   padding: 0;
 }
 
+/* Its 1px divider edge, as a box's (.rz-card.zauber-box): Radzen 13.4 draws --rz-card-border on an outlined card only
+   (e04-b, e04-c, e05-i; ZA-1016, the kind of ZA-870) */
+.rz-card.zauber-picker-box {
+  border: var(--rz-card-border);
+}
+
 .zauber-picker-tree {
   padding: var(--zauber-space-2);
 }
