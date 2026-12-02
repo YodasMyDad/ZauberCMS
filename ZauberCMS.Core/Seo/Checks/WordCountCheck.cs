@@ -36,7 +36,10 @@ public partial class WordCountCheck(IStringLocalizer<ZauberText> text) : ISeoChe
         }
         else
         {
-            return Task.FromResult(result); // No issues, don't add anything
+            // Enough words: said as a passed check, so the check shows in the results (ZA-1182; it added nothing and
+            // vanished, while every other check says it passed)
+            seoItem.Status = AlertType.Success;
+            seoItem.DefaultMessage = text.Plural("seo_wordCountGood", wordCount);
         }
 
         result.Items.Add(seoItem);

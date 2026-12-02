@@ -227,4 +227,8 @@
     <value>Page contains only {0} words. Consider adding more content for better SEO.</value>
     <comment>Plural form. {0} = the number of words on the page</comment>
   </data>
+  <data name="seo_wordCountGood_other" xml:space="preserve">
+    <value>Page contains {0} words.</value>
+    <comment>Plural form (English has one for every count) (500 words or more: the word count check passes). {0} = the number of words on the page</comment>
+  </data>
 </root>
