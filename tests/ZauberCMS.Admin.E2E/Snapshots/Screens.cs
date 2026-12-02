@@ -143,6 +143,9 @@ public static class Screens
             await Visible(page, ".is-row-menu");
             await AdminPage.WaitForLoadedAsync(page);
         }),
+        // Content recycle bin (R3.22, C21)
+        new("C21", "content-recycle-bin", _ => "/admin/content/recyclebin", (page, _) =>
+            Page(page, ".zauber-bin-table tbody tr")),
 
         // Block list (P4): Home's blocks (nested three deep), then the first block's side panel
         new("D01", "block-list", site => $"/admin/content/updatecontent/{site.HomeId}", async (page, _) =>
@@ -188,7 +191,8 @@ public static class Screens
         new("K04", "side-panels-stacked", site => $"/admin/content/updatecontent/{site.HomeId}", (page, _) => BlockPanels(page, 2)),
         new("K04", "side-panels-three-deep", site => $"/admin/content/updatecontent/{site.HomeId}", (page, _) => BlockPanels(page, 3)),
 
-        // Structure (P5): the Content page type, then a property's settings panel
+        // Structure (P5, P8): the Structure dashboard, the Content page type, then a property's settings panel
+        new("F01", "structure-dashboard", _ => "/admin/structure", (page, _) => List(page)),
         new("F02", "type-editor", site => $"/admin/structure/updatecontentype/{site.ContentPageTypeId}", (page, _) =>
             Page(page, ".zauber-type-prop")),
         new("F09", "property-settings", site => $"/admin/structure/updatecontentype/{site.ContentPageTypeId}", async (page, _) =>
@@ -199,7 +203,8 @@ public static class Screens
             await AdminPage.WaitForLoadedAsync(page);
         }),
 
-        // Media (P6)
+        // Media (P6, P8)
+        new("G01", "media-dashboard", _ => "/admin/media", (page, _) => List(page)),
         new("G02", "media-folder", site => $"/admin/media/folder/{site.ImagesFolderId}", async (page, _) =>
         {
             await Page(page, ".zauber-page-title");
@@ -222,8 +227,10 @@ public static class Screens
         new("H03", "languages", _ => "/admin/settings/languages", (page, _) => List(page)),
         new("H04", "dictionary", _ => "/admin/settings/languagedictionaries", (page, _) => List(page)),
         new("H05", "audit-log", _ => "/admin/settings/auditlog", (page, _) => List(page)),
+        new("H08", "seo-redirects", _ => "/admin/seo/redirects", (page, _) => List(page)),
 
-        // Users (P7)
+        // Users (P7, P8)
+        new("I01", "users-dashboard", _ => "/admin/users", (page, _) => List(page)),
         // The table at desktop widths, the stacked list at 768px and below (R7.6)
         new("I02", "users-list", site => $"/admin/users/list/{site.EditorRoleId}", (page, _) =>
             Page(page, ".zauber-users-table tbody tr:visible, .zauber-list-stack li:visible")),
