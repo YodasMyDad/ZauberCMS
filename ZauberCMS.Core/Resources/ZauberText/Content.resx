@@ -90,8 +90,8 @@
     <value>Unable to delete, as no content with that ID exists</value>
   </data>
   <data name="content_disallowedBlockType" xml:space="preserve">
-    <value>Block list '{0}' contains a disallowed element type</value>
-    <comment>{0} = the alias of the block list property</comment>
+    <value>{0} isn't allowed in {1}. Delete this block before you change the list.</value>
+    <comment>A page's save that changes a block list holding a block of a type the list does not allow (UI redesign R4.7): refused, shown under the list; a list left as it was saves, with this as a warning. {0} = the block type's name; {1} = the list's name (the property's name)</comment>
   </data>
   <data name="content_domainIsNull" xml:space="preserve">
     <value>Domain is null</value>
@@ -325,6 +325,30 @@
   <data name="content_placeRefusedParentInBin" xml:space="preserve">
     <value>{0} can't go under {1}, because {1} is in the recycle bin: restore it first</value>
     <comment>A move, copy, restore to another place or new page under a page that is in the recycle bin (ZA-921): refused, nothing is saved (the page would be live under one that is not, in neither tree). The admin never offers it (its pickers list live pages), so a plugin's or a site's code meets it. {0} = the page's name; {1} = the name of the binned page it was to go under</comment>
+  </data>
+  <data name="content_blockListUnderMin_one" xml:space="preserve">
+    <value>This list needs at least 1 block. Add {1} more.</value>
+    <comment>Plural form, by the minimum. A block list with fewer blocks than its minimum (UI redesign R4.7, blocklist/bl-27, bl-29): a save that changes it is refused, shown under the list; the list's own check in the admin shows it too. {0} = the minimum; {1} = how many blocks are missing. English's one is only 1, so it leaves {0} out</comment>
+  </data>
+  <data name="content_blockListUnderMin_other" xml:space="preserve">
+    <value>This list needs at least {0} blocks. Add {1} more.</value>
+    <comment>Plural form, by the minimum. A block list with fewer blocks than its minimum (UI redesign R4.7, blocklist/bl-27, bl-29): a save that changes it is refused, shown under the list; the list's own check in the admin shows it too. {0} = the minimum; {1} = how many blocks are missing</comment>
+  </data>
+  <data name="content_blockListOverMax_one" xml:space="preserve">
+    <value>This list holds at most 1 block. Remove {1}.</value>
+    <comment>Plural form, by the maximum. A block list with more blocks than its maximum (UI redesign R4.7): a save that changes it is refused, shown under the list. {0} = the maximum; {1} = how many blocks are too many. English's one is only 1, so it leaves {0} out</comment>
+  </data>
+  <data name="content_blockListOverMax_other" xml:space="preserve">
+    <value>This list holds at most {0} blocks. Remove {1}.</value>
+    <comment>Plural form, by the maximum. A block list with more blocks than its maximum (UI redesign R4.7): a save that changes it is refused, shown under the list. {0} = the maximum; {1} = how many blocks are too many</comment>
+  </data>
+  <data name="content_wrongBlockSettingsType" xml:space="preserve">
+    <value>The settings of a {0} block aren't of the settings type {1} gives it.</value>
+    <comment>A page's save that changes a block list where a block's settings are of another element type than the one the list gives the block's type, or the list gives that type no settings (UI redesign R4.10b): refused, shown under the list; a list left as it was saves, with this as a warning. {0} = the block type's name; {1} = the list's name (the property's name)</comment>
+  </data>
+  <data name="content_blockListWarning" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>A block list's count problem (content_blockListUnderMin, content_blockListOverMax) in a list the save left as it was (UI redesign R4.7): the page is saved and this is a warning. {0} = the list's name (the property's name); {1} = the problem</comment>
   </data>
   <data name="content_blocksTooDeep" xml:space="preserve">
     <value>Blocks can't be nested deeper than {0} levels.</value>

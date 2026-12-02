@@ -226,9 +226,8 @@ public partial class ZauberTextResourceTests
         "ZauberCMS.Core/Content/Services/ContentService.Delete.cs: Successfully cleared RelatedContentId for {OrphanedCount} orphaned content items",
         "ZauberCMS.Core/Content/Services/ContentService.Routing.cs: The content finder {ContentFinder} named {ContentId} for {Address}, which is not a live page; ",
         "ZauberCMS.Core/Content/Services/ContentService.Routing.cs: The content finder {ContentFinder} gave the language {LanguageIsoCode}, which is not a culture; ",
-        "ZauberCMS.Core/Content/Services/ContentService.Save.cs: Failed to parse BlockListEditor settings for property {PropertyAlias} on content type {ContentTypeAlias}",
-        "ZauberCMS.Core/Content/Services/ContentService.Save.cs: Block list property '{PropertyAlias}' on content {ContentId} references content {NestedId} of disallowed type {ContentTypeId}",
-        "ZauberCMS.Core/Content/Services/ContentService.Tree.cs: Block list property '{PropertyAlias}' on content {ContentId} holds block {BlockId} of disallowed type {ContentTypeId}",
+        "ZauberCMS.Core/Content/Services/ContentService.Save.cs: Block list property '{PropertyAlias}' on content {ContentId} breaks its rules ({Problem})",
+        "ZauberCMS.Core/Content/Services/ContentService.Tree.cs: Block list property '{PropertyAlias}' on content {ContentId} breaks its rules ({Problem}); it is saved as it was",
         "ZauberCMS.Core/Content/Services/NestedContentTree.cs: Two nested content reference providers for the editor {EditorAlias}: {Used} and {Ignored}",
         // exception messages on the line after the throw (ProviderService's constants are also the English of
         // the result messages, media_noStorageProvider and the email one)

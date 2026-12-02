@@ -884,6 +884,14 @@ public partial class ContentService
         var changed = false;
         foreach (var (name, node) in settingsObject.ToList())
         {
+            // The Block List editor's block types (R4.10c): a deleted element type's row goes, a deleted settings type
+            // leaves its rows without settings
+            if (node is JsonArray blocks && string.Equals(name, "Blocks", StringComparison.OrdinalIgnoreCase))
+            {
+                changed |= WithoutBlockType(blocks, typeId);
+                continue;
+            }
+
             if (node is not JsonArray ids ||
                 !TypeIdSettings.Contains(name, StringComparer.OrdinalIgnoreCase))
             {
@@ -902,6 +910,43 @@ public partial class ContentService
         }
 
         return changed ? settingsObject.ToJsonString() : null;
+    }
+
+    /// <summary>
+    /// Takes <paramref name="typeId"/> out of the Block List editor's <c>Blocks</c> rows (<c>ElementTypeId</c>,
+    /// <c>SettingsElementTypeId</c>): the row of a deleted element type goes; a row whose settings type was deleted keeps
+    /// its element type, with no settings. True when a row changed.
+    /// </summary>
+    private static bool WithoutBlockType(JsonArray blocks, Guid typeId)
+    {
+        var changed = false;
+        foreach (var item in blocks.ToList())
+        {
+            if (item is not JsonObject block) continue;
+            foreach (var (name, value) in block.ToList())
+            {
+                if (value is not JsonValue idValue || !idValue.TryGetValue<string>(out var text) ||
+                    !Guid.TryParse(text, out var id) || id != typeId)
+                {
+                    continue;
+                }
+
+                if (string.Equals(name, "ElementTypeId", StringComparison.OrdinalIgnoreCase))
+                {
+                    blocks.Remove(item);
+                    changed = true;
+                    break;
+                }
+
+                if (string.Equals(name, "SettingsElementTypeId", StringComparison.OrdinalIgnoreCase))
+                {
+                    block[name] = null;
+                    changed = true;
+                }
+            }
+        }
+
+        return changed;
     }
 
     /// <summary>

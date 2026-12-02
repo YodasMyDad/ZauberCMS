@@ -697,118 +697,52 @@ public partial class ContentService
     }
 
     /// <summary>
-    /// Validates that every nested content referenced by a BlockListEditor property of this content
-    /// has a ContentTypeId in the property's configured AllowedElementTypeIds list. Logs a warning
-    /// (and adds a non-fatal warning to the result) for each violation; does not block the save.
+    /// The type rules of this item's own Block List properties, for a save that leaves its values as they are (a sort,
+    /// move, restore): a block of a type its list does not allow, or a settings row of another type than the list gives
+    /// it, gives a warning (UI redesign R4.7, through the same settings reader as the save of values). The count rules
+    /// are not told here: a sort or a move does not change a list.
     /// </summary>
     private async Task ValidateBlockListAllowedTypesAsync(Models.Content content,
         IZauberDbContext dbContext, HandlerResult<Models.Content> handlerResult,
         CancellationToken cancellationToken)
     {
-        var contentType = await dbContext.ContentTypes
-            .AsNoTracking()
-            .FirstOrDefaultAsync(ct => ct.Id == content.ContentTypeId, cancellationToken);
-
-        if (contentType == null) return;
-
-        var blockListProps = contentType.ContentProperties
-            .Where(p => p.ComponentAlias == BlockListEditorComponentAlias)
-            .ToList();
-
-        if (blockListProps.Count == 0) return;
-
-        // Build per-property allowed-type maps from settings JSON. Settings model lives in
-        // ZauberCMS.Components which Core can't reference, so we parse the JSON here directly.
-        var propertyAllowedTypes = new Dictionary<Guid, HashSet<Guid>>();
-        var allReferencedIds = new HashSet<Guid>();
-
-        foreach (var bp in blockListProps)
+        var properties = await ContentTypeCompositions.LoadPropertiesAsync(dbContext, content.ContentTypeId,
+            cancellationToken);
+        var lists = new List<(PropertyType Property, BlockListConfiguration Config, BlockListValue List)>();
+        foreach (var property in properties.Where(IsBlockListEditor))
         {
-            if (!string.IsNullOrWhiteSpace(bp.Settings))
+            var config = BlockListConfiguration.Read(property.Settings);
+            var value = content.PropertyData.FirstOrDefault(p => p.ContentTypePropertyId == property.Id)?.Value;
+            if (BlockListValue.TryParse(value, out var list) && list.Entries.Count > 0)
             {
-                try
-                {
-                    using var doc = JsonDocument.Parse(bp.Settings);
-                    if (doc.RootElement.TryGetProperty("AllowedElementTypeIds", out var allowedProp) &&
-                        allowedProp.ValueKind == JsonValueKind.Array)
-                    {
-                        var allowed = new HashSet<Guid>();
-                        foreach (var element in allowedProp.EnumerateArray())
-                        {
-                            if (element.ValueKind == JsonValueKind.String &&
-                                Guid.TryParse(element.GetString(), out var allowedId))
-                            {
-                                allowed.Add(allowedId);
-                            }
-                        }
-                        if (allowed.Count > 0)
-                        {
-                            propertyAllowedTypes[bp.Id] = allowed;
-                        }
-                    }
-                }
-                catch (JsonException ex)
-                {
-                    logger.LogWarning(ex,
-                        "Failed to parse BlockListEditor settings for property {PropertyAlias} on content type {ContentTypeAlias}",
-                        bp.Alias, contentType.Alias);
-                }
-            }
-
-            if (!propertyAllowedTypes.ContainsKey(bp.Id)) continue;
-
-            var pv = content.PropertyData.FirstOrDefault(p => p.ContentTypePropertyId == bp.Id);
-            if (pv == null || string.IsNullOrWhiteSpace(pv.Value)) continue;
-
-            try
-            {
-                var ids = JsonSerializer.Deserialize<List<Guid>>(pv.Value);
-                if (ids != null)
-                {
-                    foreach (var id in ids)
-                    {
-                        if (id != Guid.Empty) allReferencedIds.Add(id);
-                    }
-                }
-            }
-            catch (JsonException)
-            {
-                // Logged in the save path; skip here.
+                lists.Add((property, config, list));
             }
         }
 
-        if (propertyAllowedTypes.Count == 0 || allReferencedIds.Count == 0) return;
+        if (lists.Count == 0) return;
 
-        // Batch load nested content type IDs in one query
-        var nestedTypeMap = await dbContext.Contents
-            .AsNoTracking()
-            .Where(c => allReferencedIds.Contains(c.Id))
-            .Select(c => new { c.Id, c.ContentTypeId })
-            .ToDictionaryAsync(x => x.Id, x => x.ContentTypeId, cancellationToken);
-
-        foreach (var bp in blockListProps)
+        var ids = lists.SelectMany(l => l.List.ReferencedIds).Distinct().ToList();
+        var types = await dbContext.Contents.AsNoTracking()
+            .Where(c => ids.Contains(c.Id) && c.IsNestedContent)
+            .ToDictionaryAsync(c => c.Id, c => c.ContentTypeId, cancellationToken);
+        Dictionary<Guid, string>? typeNames = null;
+        foreach (var (property, config, list) in lists)
         {
-            if (!propertyAllowedTypes.TryGetValue(bp.Id, out var allowed)) continue;
+            var problems = FindBlockListProblems(config, list,
+                    id => types.TryGetValue(id, out var typeId) ? typeId : null)
+                .Where(p => p.Kind is BlockListProblemKind.DisallowedType or BlockListProblemKind.WrongSettingsType)
+                .ToList();
+            if (problems.Count == 0) continue;
 
-            var pv = content.PropertyData.FirstOrDefault(p => p.ContentTypePropertyId == bp.Id);
-            if (pv == null || string.IsNullOrWhiteSpace(pv.Value)) continue;
-
-            List<Guid>? ids;
-            try { ids = JsonSerializer.Deserialize<List<Guid>>(pv.Value); }
-            catch (JsonException) { continue; }
-            if (ids == null) continue;
-
-            foreach (var id in ids)
+            typeNames ??= await LoadTypeNamesAsync(dbContext, types.Values.Distinct().ToList(), cancellationToken);
+            foreach (var problem in problems)
             {
-                if (id == Guid.Empty) continue;
-                if (!nestedTypeMap.TryGetValue(id, out var nestedTypeId)) continue;
-                if (allowed.Contains(nestedTypeId)) continue;
-
                 logger.LogWarning(
-                    "Block list property '{PropertyAlias}' on content {ContentId} references content {NestedId} of disallowed type {ContentTypeId}",
-                    bp.Alias, content.Id, id, nestedTypeId);
-                handlerResult.AddMessage(text["content_disallowedBlockType", bp.Alias ?? string.Empty],
-                    ResultMessageType.Warning);
+                    "Block list property '{PropertyAlias}' on content {ContentId} breaks its rules ({Problem})",
+                    property.Alias, content.Id, problem.Kind);
+                handlerResult.AddMessage(
+                    BlockListProblemText(problem, property.Name ?? property.Alias ?? string.Empty, typeNames,
+                        warning: true), ResultMessageType.Warning);
             }
         }
     }

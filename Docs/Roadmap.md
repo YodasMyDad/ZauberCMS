@@ -7628,6 +7628,21 @@ The decisions for this part are RV-290 onwards in `Docs/ui-ux/ROADMAP.md`; how i
   `GetBlocks`, the editor, version restore and the version comparison read both formats. Code that read a list with
   `GetValue<List<Guid>>` or `JsonSerializer.Deserialize<List<Guid>>` reads `BlockListValue.Parse(value).ContentIds`
   instead: a list whose blocks have settings is not a list of ids.
+- **R4.10b, settings rows:** a block's settings are a nested `Content` row of the settings element type its list gives
+  the block's type, saved, drafted, versioned, copied, restored and deleted with the block. A save that changes a list
+  refuses a settings row of another type, or one on a block whose type the list gives no settings type
+  (`content_wrongBlockSettingsType`, RV-292). A settings row has no publish state of its own (RV-291).
+- **R4.7, the list's rules on save (behaviour change):** the minimum, maximum and allowed types of a Block List are
+  enforced when a page is saved: a save that changes a list breaking them is refused, each problem under the list
+  (`ValidationFields.PropertyValue`, or the new `ValidationFields.BlockPropertyValue(blockId, propertyId)` for a list
+  inside a block, with `TryParseBlockPropertyValue`). A disallowed type was a warning only. A list the save leaves as
+  it was still saves, with a warning (RV-290), so pages made before a rule keep saving. A sort, move or restore warns
+  only about types (it warned about them before, read by its own parser). Text keys: new `content_blockListUnderMin_one`
+  / `_other`, `content_blockListOverMax_one` / `_other`, `content_wrongBlockSettingsType`, `content_blockListWarning`;
+  changed `content_disallowedBlockType` ("{0} isn't allowed in {1}. Delete this block before you change the list.",
+  now the type's and the list's names; it was the list's alias).
+- **Content type delete:** deleting a type also takes it out of every Block List's `Blocks` rows (RB.6): a deleted
+  element type's row goes, a deleted settings type leaves its rows without settings.
 
 ### UI redesign P5c — type deletes, Move, Export and Import (R5.13, R5.16 in part, R5.18, ZA-1150, ZA-1151, `Docs/ui-ux/ROADMAP.md`)
 

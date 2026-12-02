@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -9,6 +8,7 @@ using ZauberCMS.Core.Data;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Shared.Models;
+using ZauberCMS.Core.Shared.Validation;
 using ZauberCMS.Core.Tags.Services;
 
 namespace ZauberCMS.Core.Content.Services;
@@ -125,7 +125,23 @@ public partial class ContentService
             after.UnionWith(liveBefore.Ids);
         }
 
-        await WarnAboutDisallowedBlockTypesAsync(tree, root, newTree, handlerResult, cancellationToken);
+        // The lists' own rules (R4.7, R4.10b). The stored values as the editor showed them (with their drafts) tell a
+        // list the save changes from one it leaves as it was
+        var storedValues = new Dictionary<Guid, Models.Content>();
+        if (storedRoot != null)
+        {
+            storedValues[root.Id] = NestedContentTree.WithStoredDraft(storedRoot);
+        }
+
+        foreach (var node in draftBefore.Nodes.Concat(liveBefore.Nodes))
+        {
+            storedValues.TryAdd(node.Id, node.Values);
+        }
+
+        if (!await CheckBlockListsAsync(dbContext, tree, root, newTree, storedValues, handlerResult, cancellationToken))
+        {
+            return handlerResult;
+        }
 
         // The item itself
         Models.Content rootEntity;
@@ -394,59 +410,170 @@ public partial class ContentService
     }
 
     /// <summary>
-    /// Warns (does not refuse) when a block list holds a block of a type its settings do not allow. The editor only
-    /// offers allowed types; this catches old data and crafted saves.
+    /// The Block List editor's rules, for every list the save reaches (UI redesign R4.7, R4.10b; Lee's B4): the
+    /// minimum and maximum number of blocks, the block types the list allows, and each block's settings row of the
+    /// settings element type the list gives its type (a settings row is never checked against the allowed types). A
+    /// list the save changes (its blocks, their order or their settings rows differ from what is stored, a row changed
+    /// type, or its item is new) is refused, each problem under the list: the page's own list keyed
+    /// <see cref="ValidationFields.PropertyValue"/>, a list inside a block <see cref="ValidationFields.BlockPropertyValue"/>.
+    /// A list the save leaves as it was (stored before its rules were set) only gives a warning, so the rest of the
+    /// page can still be saved. False when the save is refused.
     /// </summary>
-    private async Task WarnAboutDisallowedBlockTypesAsync(NestedContentTree tree, Models.Content root,
-        NestedContentTree.Walk walk, HandlerResult<Models.Content> handlerResult, CancellationToken cancellationToken)
+    private async Task<bool> CheckBlockListsAsync(IZauberDbContext dbContext, NestedContentTree tree,
+        Models.Content root, NestedContentTree.Walk walk, IReadOnlyDictionary<Guid, Models.Content> storedValues,
+        HandlerResult<Models.Content> handlerResult, CancellationToken cancellationToken)
     {
-        var typeById = walk.Nodes.ToDictionary(n => n.Id, n => n.Values.ContentTypeId);
-        foreach (var parent in walk.Nodes.Select(n => n.Values).Prepend(root))
+        var nodes = walk.Nodes.ToDictionary(n => n.Id);
+        Dictionary<Guid, string>? typeNames = null;
+        var refused = false;
+        foreach (var owner in walk.Nodes.Select(n => n.Values).Prepend(root))
         {
-            foreach (var (_, property, ids) in await tree.GetReferencesAsync(parent, cancellationToken))
+            foreach (var (value, property, _) in await tree.GetReferencesAsync(owner, cancellationToken))
             {
-                var allowed = ParseAllowedElementTypeIds(property.Property.Settings);
-                if (allowed.Count == 0) continue;
-                foreach (var id in ids)
+                // An empty value is a list with no blocks (a new page's untouched list counts for its minimum)
+                if (!IsBlockListEditor(property.Property) ||
+                    (!BlockListValue.TryParse(value.Value, out var list) && !string.IsNullOrWhiteSpace(value.Value)))
                 {
-                    if (!typeById.TryGetValue(id, out var typeId) || allowed.Contains(typeId)) continue;
+                    continue;
+                }
+
+                list ??= BlockListValue.Empty;
+
+                var problems = FindBlockListProblems(BlockListConfiguration.Read(property.Property.Settings), list,
+                    id => nodes.TryGetValue(id, out var node) ? node.Values.ContentTypeId : null);
+                if (problems.Count == 0) continue;
+
+                typeNames ??= await LoadTypeNamesAsync(dbContext,
+                    walk.Nodes.Select(n => n.Values.ContentTypeId).Distinct().ToList(), cancellationToken);
+                var listName = property.Property.Name ?? property.Property.Alias ?? string.Empty;
+                if (IsListChanged(storedValues.GetValueOrDefault(owner.Id), property.Property.Id, list, nodes))
+                {
+                    var field = owner.Id == root.Id
+                        ? ValidationFields.PropertyValue(property.Property.Id)
+                        : ValidationFields.BlockPropertyValue(owner.Id, property.Property.Id);
+                    foreach (var problem in problems)
+                    {
+                        handlerResult.AddMessage(BlockListProblemText(problem, listName, typeNames, warning: false),
+                            ResultMessageType.Error, field);
+                    }
+
+                    refused = true;
+                    continue;
+                }
+
+                foreach (var problem in problems)
+                {
                     logger.LogWarning(
-                        "Block list property '{PropertyAlias}' on content {ContentId} holds block {BlockId} of disallowed type {ContentTypeId}",
-                        property.Property.Alias, parent.Id, id, typeId);
-                    handlerResult.AddMessage(
-                        text["content_disallowedBlockType", property.Property.Alias ?? string.Empty],
+                        "Block list property '{PropertyAlias}' on content {ContentId} breaks its rules ({Problem}); it is saved as it was",
+                        property.Property.Alias, owner.Id, problem.Kind);
+                    handlerResult.AddMessage(BlockListProblemText(problem, listName, typeNames, warning: true),
                         ResultMessageType.Warning);
                 }
             }
         }
+
+        return !refused;
     }
 
-    /// <summary>The Block List editor's <c>AllowedElementTypeIds</c> setting (empty when not set).</summary>
-    private static HashSet<Guid> ParseAllowedElementTypeIds(string? settings)
+    /// <summary>What breaks one of a list's rules (see <see cref="FindBlockListProblems"/>).</summary>
+    private enum BlockListProblemKind
     {
-        var allowed = new HashSet<Guid>();
-        if (string.IsNullOrWhiteSpace(settings)) return allowed;
-        try
+        UnderMin,
+        OverMax,
+        DisallowedType,
+        WrongSettingsType
+    }
+
+    /// <summary>One broken rule of a list.</summary>
+    /// <param name="Kind">Which rule.</param>
+    /// <param name="Limit">The minimum or maximum.</param>
+    /// <param name="By">How many blocks short of the minimum, or over the maximum.</param>
+    /// <param name="TypeId">The block type a type problem is about.</param>
+    private sealed record BlockListProblem(BlockListProblemKind Kind, int Limit = 0, int By = 0, Guid TypeId = default);
+
+    private static bool IsBlockListEditor(PropertyType property) =>
+        string.Equals(property.ComponentAlias, BlockListEditorComponentAlias, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// How <paramref name="list"/> breaks <paramref name="config"/>. <paramref name="typeOf"/> gives a row's element
+    /// type, or null for an id that is not a block here (not stored, or not reached): such entries are not counted.
+    /// </summary>
+    private static List<BlockListProblem> FindBlockListProblems(BlockListConfiguration config, BlockListValue list,
+        Func<Guid, Guid?> typeOf)
+    {
+        var problems = new List<BlockListProblem>();
+        var blocks = list.Entries.Where(e => typeOf(e.ContentId) != null).ToList();
+        if (config.MinBlocks is { } min && blocks.Count < min)
         {
-            using var doc = JsonDocument.Parse(settings);
-            if (doc.RootElement.ValueKind == JsonValueKind.Object &&
-                doc.RootElement.TryGetProperty("AllowedElementTypeIds", out var ids) &&
-                ids.ValueKind == JsonValueKind.Array)
+            problems.Add(new BlockListProblem(BlockListProblemKind.UnderMin, min, min - blocks.Count));
+        }
+
+        if (config.MaxBlocks is { } max && blocks.Count > max)
+        {
+            problems.Add(new BlockListProblem(BlockListProblemKind.OverMax, max, blocks.Count - max));
+        }
+
+        foreach (var typeId in blocks.Select(e => typeOf(e.ContentId)!.Value).Distinct())
+        {
+            if (!config.Allows(typeId))
             {
-                foreach (var element in ids.EnumerateArray())
-                {
-                    if (element.ValueKind == JsonValueKind.String && Guid.TryParse(element.GetString(), out var id))
-                    {
-                        allowed.Add(id);
-                    }
-                }
+                problems.Add(new BlockListProblem(BlockListProblemKind.DisallowedType, TypeId: typeId));
             }
         }
-        catch (JsonException)
+
+        // Each settings row is of the settings type the list gives its block's type (none: no settings row)
+        foreach (var entry in blocks)
         {
-            // Settings in another shape: nothing to check against
+            if (entry.SettingsId is not { } settingsId || typeOf(settingsId) is not { } settingsType) continue;
+            var blockType = typeOf(entry.ContentId)!.Value;
+            if (config.Allows(blockType) && settingsType != config.SettingsTypeOf(blockType) &&
+                !problems.Any(p => p.Kind == BlockListProblemKind.WrongSettingsType && p.TypeId == blockType))
+            {
+                problems.Add(new BlockListProblem(BlockListProblemKind.WrongSettingsType, TypeId: blockType));
+            }
         }
 
-        return allowed;
+        return problems;
     }
+
+    /// <summary>
+    /// What a problem says: under its list (a refusal), or in a warning, where a count problem names its list first.
+    /// </summary>
+    private string BlockListProblemText(BlockListProblem problem, string listName,
+        IReadOnlyDictionary<Guid, string> typeNames, bool warning)
+    {
+        var typeName = typeNames.GetValueOrDefault(problem.TypeId) ?? string.Empty;
+        string message = problem.Kind switch
+        {
+            BlockListProblemKind.UnderMin => text.Plural("content_blockListUnderMin", problem.Limit, problem.By),
+            BlockListProblemKind.OverMax => text.Plural("content_blockListOverMax", problem.Limit, problem.By),
+            BlockListProblemKind.DisallowedType => text["content_disallowedBlockType", typeName, listName],
+            _ => text["content_wrongBlockSettingsType", typeName, listName]
+        };
+        return warning && problem.Kind is BlockListProblemKind.UnderMin or BlockListProblemKind.OverMax
+            ? text["content_blockListWarning", listName, message]
+            : message;
+    }
+
+    /// <summary>
+    /// Whether the save changes the list: its item is new, its blocks, their order or their settings rows differ from
+    /// the stored value the editor showed, or the caller changed the type of one of its rows.
+    /// </summary>
+    private static bool IsListChanged(Models.Content? stored, Guid propertyId, BlockListValue list,
+        Dictionary<Guid, NestedContentTree.Node> nodes)
+    {
+        if (stored == null) return true;
+        var before = BlockListValue.Parse(stored.PropertyData
+            .FirstOrDefault(p => p.ContentTypePropertyId == propertyId)?.Value);
+        if (!before.Entries.SequenceEqual(list.Entries)) return true;
+        return list.ReferencedIds.Any(id => nodes.TryGetValue(id, out var node) &&
+                                            node is { FromCaller: true, Stored: { } row } &&
+                                            row.ContentTypeId != node.Values.ContentTypeId);
+    }
+
+    /// <summary>The names of the given content types, for a message.</summary>
+    private static Task<Dictionary<Guid, string>> LoadTypeNamesAsync(IZauberDbContext dbContext, List<Guid> ids,
+        CancellationToken cancellationToken) =>
+        dbContext.ContentTypes.AsNoTracking().Where(x => ids.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.Name ?? x.Alias ?? string.Empty, cancellationToken);
 }

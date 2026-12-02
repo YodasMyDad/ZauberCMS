@@ -58,6 +58,36 @@ public class ContentTypeDeleteTests : IAsyncLifetime
         Assert.Equal(3, related.RootElement.GetProperty("MaxAllowed").GetInt32());
     }
 
+    // R4.10c: the Block List's Blocks rows (an element type and its settings type each)
+    [Fact]
+    public async Task Deleting_a_type_removes_its_block_list_blocks_row_and_clears_it_as_a_settings_type()
+    {
+        var card = await _build.TypeAsync("card", isElementType: true, properties: [TextBox("title")]);
+        var quote = await _build.TypeAsync("quote", isElementType: true, properties: [TextBox("text")]);
+        var look = await _build.TypeAsync("look", isElementType: true, properties: [TextBox("colour")]);
+        var list = BlockList("blocks");
+        list.Settings = JsonSerializer.Serialize(new
+        {
+            Blocks = new object[]
+            {
+                new { ElementTypeId = card.Id, SettingsElementTypeId = (Guid?)look.Id },
+                new { ElementTypeId = quote.Id, SettingsElementTypeId = (Guid?)look.Id }
+            },
+            MaxBlocks = 4
+        });
+        var home = await _build.TypeAsync("home", properties: [list]);
+
+        Assert.True((await _build.DeleteTypeAsync(card.Id)).Success);
+        Assert.True((await _build.DeleteTypeAsync(look.Id)).Success);
+
+        var stored = await _build.StoredTypeAsync(home.Id);
+        using var settings = JsonDocument.Parse(stored.ContentProperties.Single(p => p.Alias == "blocks").Settings!);
+        var row = Assert.Single(settings.RootElement.GetProperty("Blocks").EnumerateArray());
+        Assert.Equal(quote.Id, row.GetProperty("ElementTypeId").GetGuid());
+        Assert.Equal(JsonValueKind.Null, row.GetProperty("SettingsElementTypeId").ValueKind);
+        Assert.Equal(4, settings.RootElement.GetProperty("MaxBlocks").GetInt32());
+    }
+
     [Fact]
     public async Task A_vetoed_type_delete_leaves_the_other_types_as_they_were()
     {

@@ -93,6 +93,7 @@ One scope, one DbContext, one transaction:
 1. Walk what the stored page reaches now, live and through drafts: its own, and those its blocks still have (`before`).
 2. Walk what the new values reach (`after`), reading each block from the caller's drafts or the database. Refused: a
    tree over the limits, a "block" that is a page, an existing block not in `before` (it belongs to other content).
+   Then each Block List's own rules (§12): a list the save changes that breaks them is refused under the list.
 3. Stage the page (`StageContentAsync`, the same checks as `SaveContentAsync`), or its draft in "Save only".
 4. Stage the blocks, parents first. Publish: edited blocks are saved live (concurrency-checked on `DateUpdated`) and
    their drafts removed; unedited blocks with a draft from an earlier "Save only" are published. "Save only": edited
@@ -104,8 +105,7 @@ One scope, one DbContext, one transaction:
    only" writes (a new block in a "Save only" is a row, so it fires `Content` "Added"); commit, then **one** version
    of the page, taken after the blocks are written.
 
-It raises no `AppState` events; the editor raises one for the page. `AllowedElementTypeIds` is still a warning only,
-now checked for new blocks too. Publishing a page from code without passing any blocks (an import, a site's own
+It raises no `AppState` events; the editor raises one for the page. Publishing a page from code without passing any blocks (an import, a site's own
 publish) publishes the whole page, its blocks' drafts included. Clear changes and version restore run the save hooks
 for every block they delete or rewrite, and every draft they drop.
 
@@ -266,3 +266,34 @@ with `ReadOnly`: its fields read-only (the nested lists in it too, through `Read
 selected and copied, D491), Close in place of Save
 and the Published switch, nothing asked on closing and nothing kept: the child scope is rolled back, as a Cancel's is.
 Umbraco's Block List in a read-only workspace opens its blocks the same way.
+
+## 12. The list's rules: block types, settings, minimum and maximum (UI redesign R4.7, R4.10b, R4.10c)
+
+A Block List property's settings (`BlockListEditorSettingsModel`, set in the type editor's property settings,
+`editor-settings/f10-b`; Lee's B2 and B4, RV-3):
+
+- `Blocks`: one row per block type, `ElementTypeId` and an optional `SettingsElementTypeId`. No rows: every element
+  type may be added and none has settings. Settings saved before it (`AllowedElementTypeIds`) load as rows without
+  settings; the model's `AllowedElementTypeIds` is now a view of `Blocks` (setting it writes rows).
+- `MinBlocks`, `MaxBlocks`: how many blocks the list holds; empty (or under 1) is no limit.
+- `CreateLabel`: the text of the list's Add button; `Stylesheets`: the previews' stylesheets (§5).
+
+Deleting a content type takes it out of every list's `Blocks` (RB.6): the row of a deleted element type goes, a deleted
+settings type leaves its rows without settings.
+
+**On save.** Saving a page with its values checks every list its new values reach, the page's and those inside its
+blocks, through an internal reader of these settings (`BlockListConfiguration`, Core; Core cannot use the model):
+
+- the number of blocks against `MinBlocks` and `MaxBlocks` (an empty value is a list with no blocks);
+- each block's type against `Blocks` (a settings row is never checked against them);
+- each settings row against the settings type `Blocks` gives its block's type (a type with none takes no settings).
+
+A list the save **changes** (its blocks, their order or their settings rows differ from the stored value the editor
+showed, the draft's when there is one; a row of it changed type; or its item is new) is refused if it breaks a rule:
+nothing is saved, and each problem is an error keyed by the list, `ValidationFields.PropertyValue(propertyId)` for the
+page's own list (shown under it and in the summary), `ValidationFields.BlockPropertyValue(blockId, propertyId)` for a
+list inside a block. A list the save leaves as it was (stored before its rules were set) saves, each problem a warning
+("Page sections: This list holds at most 3 blocks. Remove 1."), so a page is never locked by a rule set after it was
+made; changing such a list asks it to keep them. A sort, move or restore (`ExcludePropertyData`) changes no list and
+warns only about types. The texts are `content_blockListUnderMin`, `content_blockListOverMax` (plural forms),
+`content_disallowedBlockType` and `content_wrongBlockSettingsType`.
