@@ -1,4 +1,4 @@
-# Property Editors
+﻿# Property Editors
 
 Paths relative to `ZauberCMS.Components/` unless prefixed. Reference set to copy: `Editors/NumericProperty.razor` +
 `Editors/Settings/NumericPropertySettings.razor` + `Editors/Models/NumericPropertySettingsModel.cs`. For an editor
@@ -79,7 +79,10 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
 - **Validation** ([AdminUI.md](AdminUI.md) "Validation next to the field", Roadmap D231, D270): "Value required" and a
   property's pattern are checked on the value the editor reports, as stored (the save, and the host as soon as
   `ValueChanged` is raised), with the message under the editor; an editor needs nothing for that. A pattern suits an
-  editor whose value is the text typed; on a JSON value it matches the JSON.
+  editor whose value is the text typed; on a JSON value it matches the JSON. Inside a block the same rules hold: the
+  block's panel checks them on Done and Back, and the page's save checks every block it reaches, opened or not
+  (`SaveContentParameters.ValidateBlocks`, UI redesign R4.18; [BlockListEditor.md](BlockListEditor.md) §3, §4), so an
+  editor's value in a block is held to them as on the page.
 - **States** (UI redesign R3.17, `Docs/ui-ux/UI-UX-GUIDE.md` §6.2, §7.6; RV-180): an editor draws its own error state:
   a box marks itself `aria-invalid` (`Host.InputAttributes`, `Host.AriaInvalid`, `Host.DescribedBy`, as the built-in
   ones do), a group or a button takes the danger edge the guide draws. Put `class="zauber-editor-states"` on the

@@ -1,4 +1,4 @@
-# Admin UI
+﻿# Admin UI
 
 `/admin` is `InteractiveServer` + Radzen + Blazored.Modal. Code lives in `ZauberCMS.Components/` (paths below are
 relative to it unless prefixed). Everything is discovered by interface (see AGENTS.md → Extension points); public
@@ -1235,7 +1235,8 @@ the summary, so nothing is lost.
   `FocusFirstError()` (which `CanSave(item, validation)` calls) it moves the focus to the first
   `[aria-invalid="true"]` or `[data-zauber-invalid="true"]` in its workspace (`.zauber-ws`), else its form, else its
   side panel, else the page, and to itself when none is shown. Show the tab with the first message before
-  (`SelectedIndex`); `FieldErrorCount Fields="…"` in a tab's `Template` is its count.
+  (`SelectedIndex`); `FieldErrorCount Fields="…"` in a tab's `Template` is its count, and its `Extra` adds problems
+  the tab holds that are no field of the form (the problems of the blocks its block lists hold, UI redesign R4.6).
 - **A summary that lists each problem** (R3.8, `03-workspace-content-validation`, RV-226): give it `Fields` (a
   `Func<IReadOnlyList<FormErrorSummaryField>>`, the form's fields in its order, each `(Field, Label)`; read again on
   every change, so a label can say where its field is, "SEO › Meta description"), `Title` (`Func<int, string>`, the

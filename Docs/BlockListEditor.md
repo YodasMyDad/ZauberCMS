@@ -1,4 +1,4 @@
-# Block List Editor
+﻿# Block List Editor
 
 **High-risk area.** Read this before touching `ZauberCMS.Components/Editors/BlockList*`, `ContentEditScope`,
 `BlockPreview`, `ContentEditor.razor` (block mode and its save), `IContentService.SaveContentAsync`
@@ -65,10 +65,10 @@ snapshotted or cloned.
 | Add a block | the catalogue (`ListContentTypes`, its own side panel, R4.3) returns the type, unless the list allows one; the block's panel opens on it (`ContentTypeId`), "Add {type}", its first field focused |
 | Open block B1 | the list opens a side-panel `ContentEditor` (`IsBlockList`) with `EditScope = scope.BeginChild()`, and, when the list gives B1's type a settings type, `SettingsContentTypeId` and B1's settings row (`Settings`, the edit's newest first); that editor cascades its child scope to its own lists |
 | Open B2 inside B1 | same again, one level down |
-| Done in B2 | B2's own fields are checked, then its settings' (a problem keeps the panel open on it, in the view it is in; a block inside B2 left with problems does not stop it); `EditScope.SetDraft` of B2 and its settings row, close Ok with `BlockEditResult(Block, Settings)`; B1's list `Commit()`s the child scope (B2's values, settings and problems move into B1's scope) and writes the pair into its value (B2 added when new) |
-| Back, a peek, a crumb, Close all's Keep (R4.12) | the level is kept whatever its fields say: `SetDraft` of the block and its settings row, their problems recorded in its scope under the block (`SetProblems`), close Ok, and the next level waits until the list under it has committed (`ContentEditScope.Settled`). A level left as it was opened closes as Cancel does |
+| Done in B2 | B2's own fields are checked, its own lists' counts with them (R4.6), then its settings' (a problem keeps the panel open on it, in the view it is in; a block inside B2 left with problems does not stop it); `EditScope.SetDraft` of B2 and its settings row, close Ok with `BlockEditResult(Block, Settings)`; B1's list `Commit()`s the child scope (B2's values, settings and problems move into B1's scope) and writes the pair into its value (B2 added when new) |
+| Back, a peek, a crumb, Close all's Keep (R4.12) | the level is kept whatever its fields say: `SetDraft` of the block and its settings row, their problems recorded in its scope under the block (`SetProblems`; its own lists' counts with them, R4.6), close Ok, and the next level waits until the list under it has committed (`ContentEditScope.Settled`). A level left as it was opened closes as Cancel does |
 | Cancel, Escape, Close all's Discard | the list `Rollback()`s the child scope: everything done inside, deeper blocks and their problems included, is gone (Cancel and Escape ask first when the level has changes) |
-| Save the page | refused while a block the page's values reach has problems (each in the summary as the path to its field, a link that opens the panels down to it); else `SaveContentAsync` with `Content = WorkingCopy`, `Blocks = RootScope.Drafts`, `SaveUnpublishedOnly`; on success one `NotifyContentSaved(page)`, and the editor reloads from the database with a fresh scope |
+| Save the page | refused while a block the page's values reach has problems (each in the summary as the path to its field, a link that opens the panels down to it), and then the server is asked about the rest (`CheckBlocksOnly`, storing nothing) so the same summary lists every block's problem; else `SaveContentAsync` with `Content = WorkingCopy`, `Blocks = RootScope.Drafts`, `SaveUnpublishedOnly`, `ValidateBlocks` (every block the page reaches checked, opened or not, §4); on success one `NotifyContentSaved(page)`, and the editor reloads from the database with a fresh scope |
 
 The scope only holds edited blocks. Which blocks a list holds, and their order, is the list's value on the item that
 owns it, so removing a block is just removing its id: the save deletes it (and everything below it) once nothing
@@ -107,14 +107,29 @@ Settings view on its tab and focuses it.
 
 A level left with problems (Back, a peek, a crumb, Keep) keeps them in its scope as `BlockProblem`s (the property and
 the message; a settings field's under its block, with the settings property), so they commit and roll back with its
-values. Its row in the list under it is marked "1 problem" (danger
-edge, described to its Edit) and has the focus. The page's Save and Save and publish are refused while a block its
-values still reach has problems (`BlockPaths.FindAsync`); each joins the summary as the path to its field, the page's
-list, then each block's label, then the field ("Page sections › Before you visit › Is the studio step-free? ›
-Getting here › Link: Link is required"), a link that opens the block panels down to the block and focuses the field (a
-nested list's Add for its count). A server refusal of a list inside a block (§12) joins it the same way. Each list says
-to its editor's scope which property it edits (`AddList`), so a summary link, or an open container's child link (§10),
-opens one level after another (`ContentEditScope.Target`). After a panel closes, the focus is on its block's row.
+values. Done checks the block's own fields and its own lists' minimum and maximum (UI redesign R4.6, `bl-29`: a list
+changed in the panel, or any list of a new block; one left as it was only warns when the page is saved, §12), and
+stays open on a problem; Back keeps those problems too. Each scope knows the block its panel is on
+(`ContentEditScope.BlockId`), so every problem is recorded with the blocks it sits in, from the page down
+(`AncestorsOf`). Its row in the list under it is marked "1 problem" (danger edge, described to its Edit) and has the
+focus; every block it sits in says "Contains problems" (its own count wins when it has one, RV-463); an open
+container's child row is marked the same way, in words; the list says "1 problem in these blocks" under Add
+(`ProblemCountWithin`); and the tab the list is on counts them (`FieldErrorCount.Extra`). Deleting a block forgets
+its problems and those inside it. The page's Save and Save and publish are refused while a block its values still
+reach has problems (`BlockPaths.ReachedAsync`); each joins the summary as the path to its field, the page's list, then
+each block's label, then the field ("Page sections › Before you visit › Is the studio step-free? › Getting here ›
+Link: Link is required"; a settings field after "Settings": "Page sections › The studio › Settings › Anchor"), a link
+that opens the block panels down to the block and focuses the field (a nested list's Add for its count; a settings
+field on the Settings view). After a refused save the first row in error has the focus, on the tab that holds it. A
+block opened with problems shows them on its fields (its settings' on the Settings view's) and its tabs' counts.
+
+The server checks the blocks never opened (UI redesign R4.18, §4): what it finds (and a server refusal of a list inside
+a block, §12) joins the summary the same way and is kept in the page's scope as checked problems
+(`BlockProblem.Checked`), so the same marks show on the rows and a block opened by its path shows its field marked;
+the next save drops them and asks again (`ClearChecked`), and a block fixed in its panel (Done, Back) replaces them.
+Each list says to its editor's scope which property it edits (`AddList`), so a summary link, or an open container's
+child link (§10), opens one level after another (`ContentEditScope.Target`). After a panel closes, the focus is on
+its block's row.
 
 ## 4. Saving: `IContentService.SaveContentAsync`
 
@@ -131,7 +146,14 @@ One scope, one DbContext, one transaction:
 1. Walk what the stored page reaches now, live and through drafts: its own, and those its blocks still have (`before`).
 2. Walk what the new values reach (`after`), reading each block from the caller's drafts or the database. Refused: a
    tree over the limits, a "block" that is a page, an existing block not in `before` (it belongs to other content).
-   Then each Block List's own rules (§12): a list the save changes that breaks them is refused under the list.
+   Then each Block List's own rules (§12): a list the save changes that breaks them is refused under the list. With
+   `ValidateBlocks` (UI redesign R4.18, off by default) every block and settings row the new values reach is checked
+   by the discovered `IValidate<Content>`, as its panel checks it: a required value, a pattern, a site's own rules
+   (not a block's name, which has no box). Each problem is an error keyed `ValidationFields.BlockPropertyValue(row,
+   property)` (`Guid.Empty` for one about the row), the lists' refusals with them, and nothing is saved. Removed blocks
+   are not reached, so they are not checked. It reads nothing per block: the walk has each row's values (the caller's
+   drafts, else the stored drafts), each type's properties are read once (`ValidateContent.PropertiesOfType`), and a
+   tree over the 5,000-block cap was refused before. `CheckBlocksOnly` stops here and stores nothing.
 3. Stage the page (`StageContentAsync`, the same checks as `SaveContentAsync`), or its draft in "Save only".
 4. Stage the blocks, parents first. Publish: edited blocks are saved live (concurrency-checked on `DateUpdated`) and
    their drafts removed; unedited blocks with a draft from an earlier "Save only" are published. "Save only": edited
@@ -229,9 +251,10 @@ row, and a type without settings has no views; with the keyboard only: add a blo
 by lifting it with Space on its handle (the focus stays with it, each move is announced, Escape puts it back), delete
 one (the focus goes to the next block); open and close rows and Expand all; a type with a label template shows it.
 Tests: `ContentTreeSaveTests` (Core, all three databases), `NestedContentTreeTests`, `ContentEditScopeTests`,
-`BlockListStateTests`, `BlockLabelTests` (Core, all three databases), `BlockListKeyboardTests`, `BlockListItemTests`,
-`BlockListDepthTests`, `BlockListRulesTests`, `BlockSettingsEditTests`, and the browser's `BlockListTests`
-(`Workspace` and `BlockLists`) and `BlockSettingsTests`.
+`BlockListStateTests`, `BlockLabelTests` (Core, all three databases), `BlockTreeValidationTests` (Core, all three
+databases), `BlockListKeyboardTests`, `BlockListItemTests`, `BlockListDepthTests`, `BlockListRulesTests`,
+`BlockSettingsEditTests`, `BlockValidationTests`, and the browser's `BlockListTests` (`Workspace` and `BlockLists`),
+`BlockSettingsTests` and `NestedBlocksTests`.
 
 ## 9. Block labels (Roadmap D212–D214, ZP-025)
 
@@ -297,8 +320,9 @@ with the stripping and the cut done for every value.
   (R4.3, its own panel: search over names and descriptions, the types' cards in their folders' groups, the arrows
   between them) gives its type, unless the list allows one type, and the block opens in its panel; Done puts it at
   that place. An existing block opens by `OpenBlockAtAsync`. A new block is named by its place ("Block two").
-- **Problems** (R4.12): a block left with problems has a danger edge and "1 problem" / "N problems" on its row,
-  described to its Edit (§3).
+- **Problems** (R4.6, R4.12, R4.18): a block left with problems, or one the page's save found, has a danger edge and "1
+  problem" / "N problems" on its row, described to its Edit; a block with problems inside it "Contains problems"; an
+  open container's child row the same in words; the list "N problems in these blocks" under Add (§3).
 - **Dragging** (R4.2): the row is dragged by the pointer; its place fades and a dashed slot the row's height shows
   where it lands (beyond the row the pointer is over); over its own place there is none, and a drop outside the list
   moves nothing. Every move is said in the status region.
@@ -373,5 +397,7 @@ opens, moves and deletes, and a save that changes the list refuses it (`content_
 row's badge only. The
 page's editor shows a refusal of its own list under the list and in the summary (a list on another tab switches to it);
 a refusal of a list inside a block has no field on the page, so it joins the summary headed by its block and list
-("Our services › Tabs: This list needs at least 2 blocks. Add 1 more."), not the "Not saved" toast. Checking an open
-block's lists before the page is saved is R4.6; the summary's item opens the block (R4.14, §3).
+("Our services › Tabs: This list needs at least 2 blocks. Add 1 more."), not the "Not saved" toast; the summary's item
+opens the block (R4.14, §3). An open block checks its own lists in the browser too (R4.6, `bl-29`): Done and Back hold
+a list changed in its panel, or any list of a new block, to its minimum and maximum, with the same words under the
+list and in its tab's count (§3).

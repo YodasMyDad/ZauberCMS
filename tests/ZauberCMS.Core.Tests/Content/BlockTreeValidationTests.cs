@@ -191,7 +191,7 @@ public class BlockTreeValidationTests : IAsyncLifetime
 
         Assert.False(result.Success);
         var page = Assert.Single(result.Entity!.NotPublished);
-        Assert.Equal("Blocks on this page have problems. Open the page to fix them.", page.Reason);
+        Assert.Equal("Blocks on this page have problems: open the page to fix them.", page.Reason);
         Assert.False((await _build.LoadAsync(tree.Page.Id)).Published);
     }
 

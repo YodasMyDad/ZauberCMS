@@ -387,7 +387,7 @@
     <comment>A type save refused: Is element type was turned on or off while pages (or, for an element type, blocks) of the type exist (R5.17, types/t34-a). {0} = the type</comment>
   </data>
   <data name="content_blockProblemsOnPage" xml:space="preserve">
-    <value>Blocks on this page have problems. Open the page to fix them.</value>
+    <value>Blocks on this page have problems: open the page to fix them.</value>
     <comment>Why a page was not published by the tree's Publish or Publish with descendants: a block its values reach fails its checks (a required field empty, a pattern), whether opened or not (UI redesign R4.18). The page's editor names each problem with its path</comment>
   </data>
 </root>

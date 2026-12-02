@@ -1,4 +1,4 @@
-# Services
+﻿# Services
 
 How Core services are built. Paths relative to `ZauberCMS.Core/`. Standards: [Standards.md](Standards.md).
 
@@ -301,7 +301,8 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   only with `IncludeUnpublished` (else it and every page under it are skipped, as they are); a page in the recycle
   bin is not part of the run. When the top page can't be published (a page above it, the recycle bin, validation, a
   save hook) nothing is and the result fails with the reason; a page under it that fails (the discovered
-  `IValidate<Content>`, a save hook) is not published and neither is any page under it, each with its reason. It
+  `IValidate<Content>`, a block its values reach that fails them, UI redesign R4.18: "Blocks on this page have problems.
+  Open the page to fix them.", a save hook) is not published and neither is any page under it, each with its reason. It
   reports progress before each page (`Progress`, page N of M) and returns `PublishWithDescendantsResult` (`Total`,
   `Published`, `AlreadyPublished`, `NotPublished` with `Reason`, `Skipped`). The caller checks the Content section
   first (D27).
@@ -651,6 +652,23 @@ empty value is not checked (that is "required"'s); a pattern that times out or c
 says so; `EmailAddress`, `Number` and `Url` are Umbraco's presets, matching the whole value. `ValidateContentType` and
 `ValidateRole` refuse a pattern .NET cannot read (`PropertyValidation(id)`), so it never reaches a page. Not checked
 by the services (as Umbraco's `ContentService` does not): an import or a site's code that saves a page directly.
+
+**A page's blocks (UI redesign R4.18, Lee's B5).** `SaveContentParameters.ValidateBlocks` asks `SaveContentAsync` to
+check every block and settings row the item's new values reach, opened in the editor or not, with the discovered
+`IValidate<Content>` (a property's Required and pattern through `ValidateContent`, and a site's own validators), as the
+admin checks a block in its panel. One with a problem refuses the save: nothing is stored, and each problem is an error
+keyed `ValidationFields.BlockPropertyValue(blockOrSettingsRowId, propertyId)` (`Guid.Empty` for one about the row as a
+whole), with the Block Lists' own refusals (BlockListEditor.md §12). A block the values no longer reach is not
+checked, and a block's name is not (a block has no name box). The check reads nothing per block: the save's walk has
+every row's values, one query a level, and each type's properties are read once for the run
+(`ValidateContent.PropertiesOfType`, internal); a tree over the 5,000-block cap is refused before. It is off by
+default, so an import, a starter kit, the installer, a version restore and a site's own code save as they did (updates
+are safe, D270 above); the admin's editor (Save, Save and publish, Save and preview), the tree's Publish and publish
+with descendants set it. `SaveContentParameters.CheckBlocksOnly` runs the same checks of the blocks (the tree's limits
+and owners, the lists' rules and, with `ValidateBlocks`, the values) and stores nothing, no version and no audit row:
+the editor asks it when the page is refused in the browser, so one summary lists every problem (Umbraco's backoffice
+validates the whole value, blocks included, without saving the same way). The page's own fields, place, URL and
+publish rules are not part of it.
 
 **Domains (D274).** `SaveDomainAsync` refuses an empty domain, one no request could match (`DomainMatching.IsValid`:
 a host name or IP address, a port 1–65535 and a path if given, no spaces), one longer than its column (350), one

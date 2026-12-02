@@ -1,4 +1,4 @@
-# Rework 2026 — Roadmap & Handoff
+﻿# Rework 2026 — Roadmap & Handoff
 
 **Start here when resuming the rework.** Read order: [AGENTS.md](../AGENTS.md) → this file →
 [.audit/report.md](../.audit/report.md) (findings by ID) → the Docs file for the area you're touching.
@@ -8024,6 +8024,38 @@ findings in `.audit/history.md`, the confirm's focus in [AdminUI.md](AdminUI.md)
     found" show `person_off`. A site's own CSS over `zauber-components.css` classes may see these.
   - No public type or member added or removed, no text key added or removed, no schema or setting changed.
     `EntityActionsMenu.razor.js` has a new export, `anchorEnd` (internal script).
+### UI redesign P4e — blocks with problems marked, and the page's save checking every block (R4.6, R4.18, RV-460–RV-464, `Docs/ui-ux/ROADMAP.md`)
+
+The rest of R4.6 (the marks of blocks with problems, the list's line, the tab's count, the focus after a refused save,
+an open block's own lists checked in the browser) and R4.18, Lee's B5 whole-tree check (L-13): the page's save checks,
+on the server, every block it reaches, opened or not. How it works: [BlockListEditor.md](BlockListEditor.md) §3, §4,
+§10, §12; [Services.md](Services.md) "Validation"; [Editors.md](Editors.md) "Editor contract".
+
+- **Release notes (D18):**
+  - Behaviour: **unopened invalid blocks no longer save from the admin** (it ends R4.6's "unopened invalid blocks still
+    save"). The editor's Save, Save and publish and Save and preview, the tree's Publish and publish with descendants
+    check every block and settings row the page's values reach with the discovered `IValidate<Content>` (a Required
+    value, a pattern, a site's own validators), opened or not; a page whose blocks fail is refused, each problem in the
+    editor's summary as the path to its field, a link that opens the block panels down to it. The tree's Publish says
+    "Blocks on this page have problems: open the page to fix them." in its "Not saved" toast, and publish with
+    descendants gives it as the page's reason. A page saved by code (an import, a starter kit, the installer, a version
+    restore, a site's own code) is checked only when it asks (RV-460, RV-461).
+  - Behaviour: a block's row says "N problems" (its own, its settings row's too) or "Contains problems" (a block inside
+    it, at any depth); an open container's child rows say it in words; the list says "N problems in these blocks" under
+    Add; the tab counts them; after a refused save the first row in error has the focus; a block opened with problems
+    shows them on its fields (RV-463).
+  - Behaviour: a block panel's Done and Back check the block's own lists' minimum and maximum (a list changed in the
+    panel, or any list of a new block), so Done stays open on a nested list under its minimum, as on a required field;
+    one left as it was still only warns when the page is saved (RV-464).
+  - New members: `SaveContentParameters.ValidateBlocks` and `SaveContentParameters.CheckBlocksOnly` (Core, public);
+    `FieldErrorCount.Extra`; `BlockListItem.ContainsProblems`. Internal: `ContentEditScope.BlockId`, `AncestorsOf`,
+    `ContainsProblems`, `ProblemCountWithin`, `ClearChecked`, `BlockProblem.Checked`, `BlockPaths.ReachedAsync`,
+    `BlockPaths.Step.SettingsId`, `ValidateContent.PropertiesOfType`. `ValidateContent` reads a type once per item as
+    before when it is not given one.
+  - Text keys added: `Editors.resx` `editors_blockContainsProblems`, `editors_blockListProblems_one`/`_other`; Core
+    `Content.resx` `content_blockProblemsOnPage`. None removed.
+  - Classes: `block-list-problems`, `block-list-child.is-error`, `block-list-child-problem` (scoped).
+  - No schema or setting changed.
 
 ## Open questions for the owner
 
