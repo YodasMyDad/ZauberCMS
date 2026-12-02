@@ -687,7 +687,8 @@ public partial class ZauberTextResourceTests
 
         before = before.TrimEnd();
         if (!before.EndsWith("Paragraph(", StringComparison.Ordinal) && !before.EndsWith("WithCode(", StringComparison.Ordinal) &&
-            !before.EndsWith("EmphasisedText.Format(", StringComparison.Ordinal) && !before.EndsWith("EmphasisedText.Mono(", StringComparison.Ordinal))
+            !before.EndsWith("EmphasisedText.Format(", StringComparison.Ordinal) && !before.EndsWith("EmphasisedText.Mono(", StringComparison.Ordinal) &&
+            !before.EndsWith("EmphasisedText.FormatFirst(", StringComparison.Ordinal))
         {
             return null;
         }

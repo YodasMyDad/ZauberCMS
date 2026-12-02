@@ -54,7 +54,8 @@
             </div>
         </div>
     }
-    <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="add" Text="@L["editors_imageCropperSettingsAddCrop"]" Click="@AddCrop"
+    @* A small text button, as f10-h and f10-k draw it (ZA-1299) *@
+    <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Icon="add" Text="@L["editors_imageCropperSettingsAddCrop"]" Click="@AddCrop"
                   data-zauber-list-add="crop"/>
 </div>
 

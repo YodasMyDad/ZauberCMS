@@ -7896,6 +7896,11 @@ input[type="search"]::-webkit-search-cancel-button {
    Clear beside it (.z6-row) */
 .zauber-note-editor .rz-html-editor-content {
   min-height: calc(var(--zauber-space-10) * 2.5);
+  padding: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2) var(--zauber-space-3);
+}
+
+.zauber-note-editor .rz-html-editor-content p {
+  margin: 0 0 var(--zauber-space-2);
 }
 
 .zauber-inline-row {

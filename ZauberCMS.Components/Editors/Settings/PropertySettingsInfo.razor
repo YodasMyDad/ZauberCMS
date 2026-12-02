@@ -28,7 +28,7 @@
 
     /// <summary>
     /// The sentence for a property on one type, when the form has its own ("Each switch shows or hides one toolbar
-    /// button for {0} on {1}.", <c>f10-n</c>): <c>{0}</c> the property, <c>{1}</c> the type, in bold. Unused for a
+    /// button for {0} on {1}.", <c>f10-n</c>): <c>{0}</c> the property, in bold, <c>{1}</c> the type. Unused for a
     /// composition's property, whose sentence says every type that uses it has the settings (S4), and with no type.
     /// </summary>
     [Parameter] public string? Format { get; set; }
@@ -41,11 +41,11 @@
             var owner = string.IsNullOrWhiteSpace(OwnerName) ? null : OwnerName;
             return (Property.IsFromComposition, owner) switch
             {
-                (true, not null) => EmphasisedText.Format(L["structure_settingsBelongToComposition"], property, owner),
-                (true, null) => EmphasisedText.Format(L["structure_settingsBelongToCompositionProperty"], property),
-                (false, not null) when Format is { } own => EmphasisedText.Format(own, property, owner),
-                (false, not null) => EmphasisedText.Format(L["structure_settingsBelongTo"], property, owner),
-                _ => EmphasisedText.Format(L["structure_settingsBelongToProperty"], property)
+                (true, not null) => EmphasisedText.FormatFirst(L["structure_settingsBelongToComposition"], property, owner),
+                (true, null) => EmphasisedText.FormatFirst(L["structure_settingsBelongToCompositionProperty"], property),
+                (false, not null) when Format is { } own => EmphasisedText.FormatFirst(own, property, owner),
+                (false, not null) => EmphasisedText.FormatFirst(L["structure_settingsBelongTo"], property, owner),
+                _ => EmphasisedText.FormatFirst(L["structure_settingsBelongToProperty"], property)
             };
         }
     }

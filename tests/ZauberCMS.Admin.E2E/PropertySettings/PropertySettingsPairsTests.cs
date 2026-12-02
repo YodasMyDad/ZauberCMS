@@ -81,8 +81,10 @@ public class PropertySettingsPairsTests(AdminSite site)
             var editor = panel.Locator(".rz-html-editor.zauber-note-editor");
             await Assertions.Expect(editor).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("zauber-html-editor"));
             await Assertions.Expect(editor.Locator(".rz-html-editor-toolbar button")).ToHaveCountAsync(6);
-            Assert.True((await BoxAsync(editor.Locator(".rz-html-editor-content"))).Height >= 160,
-                "The note's text area is lower than 160px");
+            var text = await BoxAsync(editor.Locator(".rz-html-editor-content"));
+            Assert.True(text.Height >= 160, "The note's text area is lower than 160px");
+            // Its first line a 10px step under the area's top (.z6-he-area), no paragraph margin above it
+            Assert.Equal(text.Y + 10, (await BoxAsync(editor.Locator(".rz-html-editor-content p").First)).Y, 1);
 
             var picker = await BoxAsync(panel.Locator(".zauber-colour > .rz-colorpicker"));
             var clear = await BoxAsync(panel.GetByRole(AriaRole.Button, new() { Name = "Clear", Exact = true }));
@@ -107,6 +109,10 @@ public class PropertySettingsPairsTests(AdminSite site)
             var first = await BoxAsync(cards.Nth(0));
             var second = await BoxAsync(cards.Nth(1));
             Assert.Equal(10, second.Y - (first.Y + first.Height), 0.5);
+            // Add crop: the small text button (f10-h, f10-k)
+            var add = panel.GetByRole(AriaRole.Button, new() { Name = "Add crop" });
+            await Assertions.Expect(add).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("rz-variant-text"));
+            await Assertions.Expect(add).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("rz-button-sm"));
             var alias = await BoxAsync(cards.Nth(0).Locator("input.rz-textbox"));
             var width = await BoxAsync(cards.Nth(0).Locator(".rz-numeric").First);
             Assert.Equal(120, width.Width, 0.5);
@@ -130,6 +136,19 @@ public class PropertySettingsPairsTests(AdminSite site)
                     "e => { const s = getComputedStyle(e); return [s.paddingTop, s.paddingBottom]; }");
                 Assert.Equal(["12px", "12px"], padding);
             }
+        });
+    }
+
+    // f10-*: the settings line bolds the property alone, its type plain ("These settings belong to <b>Score</b> on Pairs
+    // settings only.")
+    [Fact]
+    public async Task ZA1299_the_settings_line_bolds_the_property_alone()
+    {
+        await WithPanelAsync(("Score", new RatingProperty(), new RatingPropertySettingsModel { AmountOfStars = 5 }), false, async (_, panel) =>
+        {
+            var line = panel.Locator(".zauber-settings-info");
+            await Assertions.Expect(line).ToContainTextAsync("These settings belong to Score on Pairs settings only.");
+            await Assertions.Expect(line.Locator("b")).ToHaveTextAsync(["Score"]);
         });
     }
 

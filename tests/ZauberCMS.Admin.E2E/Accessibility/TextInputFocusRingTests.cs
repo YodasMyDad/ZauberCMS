@@ -137,5 +137,14 @@ public class TextInputFocusRingTests(AdminSite site)
         {
             missing.Add($"{what}: {string.Join(" ", ring)} (the ring: solid 2px 2px {focus})");
         }
+
+        // The accent border and the ring with the 2px gap between them: no 1px shadow in the gap (the mock-ups'
+        // .is-focus), except on the band's name and description, which draw theirs
+        var shadow = await (ringed ?? input).EvaluateAsync<string>(
+            "e => e.matches('.zauber-name-input, .zauber-ws-description') ? 'none' : getComputedStyle(e).boxShadow");
+        if (shadow != "none")
+        {
+            missing.Add($"{what}: a shadow in the ring's gap ({shadow})");
+        }
     }
 }
