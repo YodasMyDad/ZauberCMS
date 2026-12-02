@@ -154,6 +154,51 @@ public class BlockSettingsTreeTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Restore_unpublished_page_with_deleted_block_type_omits_settings_and_nested_children()
+    {
+        var childList = ContentBuilder.BlockList("items");
+        childList.Settings = JsonSerializer.Serialize(new
+        {
+            Blocks = new[] { new { ElementTypeId = _text.Id, SettingsElementTypeId = (Guid?)_otherSettings.Id } }
+        });
+        var removableHero = await _build.TypeAsync("removableHero", isElementType: true,
+            properties: [ContentBuilder.TextBox("title"), childList]);
+        var pageBlocks = ContentBuilder.BlockList("blocks");
+        pageBlocks.Settings = JsonSerializer.Serialize(new
+        {
+            Blocks = new[] { new { ElementTypeId = removableHero.Id, SettingsElementTypeId = (Guid?)_heroSettings.Id } }
+        });
+        var hostPageType = await _build.TypeAsync("restoreUnpubPage", properties: [pageBlocks]);
+
+        var child = await _build.NewAsync(_text, "Child", ("body", "Nested"));
+        var childSettings = await _build.NewAsync(_otherSettings, "Child settings", ("background", "blue"));
+        var hero = await _build.NewAsync(removableHero, "Hero", ("title", "Welcome"),
+            ("items", new BlockListValue([new BlockListEntry(child.Id, childSettings.Id)]).ToJson()));
+        var heroSettings = await _build.NewAsync(_heroSettings, "Hero settings", ("background", "dark"));
+        var page = await _build.NewAsync(hostPageType, "Draft page",
+            ("blocks", new BlockListValue([new BlockListEntry(hero.Id, heroSettings.Id)]).ToJson()));
+        page.Published = false;
+        await _build.SaveTreeOkAsync(page, hero, heroSettings, child, childSettings);
+
+        var v1 = Assert.Single(await VersionsAsync(page.Id));
+
+        // Remove the block so removableHero is no longer in use and can be deleted
+        var cleared = await _build.LoadAsync(page.Id);
+        ContentBuilder.SetValue(cleared, "blocks", "[]");
+        await _build.SaveTreeOkAsync(cleared);
+        Assert.True((await _build.DeleteTypeAsync(removableHero.Id)).Success);
+
+        // Restore V1 of the unpublished page: Hero is omitted because its type is gone, and its settings row plus
+        // nested child (and child's settings row) must also be omitted with zero orphans left in ZauberContents
+        var restore = await _build.WithVersioningService(s => s.PublishVersionAsync(
+            new PublishContentVersionParameters { VersionId = v1.Id }, Ct));
+
+        Assert.True(restore.Success, TestSite.Describe(restore.Messages));
+        Assert.Empty(await RowsAsync(hero.Id, heroSettings.Id, child.Id, childSettings.Id));
+        Assert.Equal("[]", await StoredValueAsync(page.Id, "blocks"));
+    }
+
+    [Fact]
     public async Task Permanent_delete_removes_settings()
     {
         var (page, hero, settings) = await CreatePageAsync("dark");

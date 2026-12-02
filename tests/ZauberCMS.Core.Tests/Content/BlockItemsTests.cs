@@ -102,6 +102,41 @@ public class BlockItemsTests : IAsyncLifetime
         Assert.Equal(hero.Id, item.Block.Id);
         Assert.Equal("light", item.Settings!.GetValue<string>("background"));
     }
+
+    [Fact]
+    public async Task Pending_changes_keep_content_type_when_overlaying_saved_draft()
+    {
+        var hero = await _build.NewAsync(_hero, "Hero", ("title", "Live title"));
+        var settings = await _build.NewAsync(_heroSettings, "Hero settings", ("background", "dark"));
+        var page = await _build.NewAsync(_page, "Home",
+            ("blocks", new BlockListValue([new BlockListEntry(hero.Id, settings.Id)]).ToJson()));
+        await _build.SaveTreeOkAsync(page, hero, settings);
+
+        // Save pending drafts ("Save only") on both the block and its settings row
+        var draftedHero = await _build.LoadAsync(hero.Id);
+        ContentBuilder.SetValue(draftedHero, "title", "Draft title");
+        var draftedSettings = await _build.LoadAsync(settings.Id);
+        ContentBuilder.SetValue(draftedSettings, "background", "light");
+        Assert.True((await _build.SaveTreeAsync(await _build.LoadAsync(page.Id), [draftedHero, draftedSettings],
+            draftOnly: true)).Success);
+
+        var loaded = await _build.LoadAsync(page.Id);
+        var items = await _build.WithContentService(s => loaded.GetBlockItems("blocks", s, includePendingChanges: true));
+        var item = Assert.Single(items);
+        Assert.Equal("Draft title", item.Block.GetValue<string>("title"));
+        Assert.NotNull(item.Block.ContentType);
+        Assert.Equal(_hero.Id, item.Block.ContentType!.Id);
+        Assert.NotNull(item.Settings);
+        Assert.Equal("light", item.Settings.GetValue<string>("background"));
+        Assert.NotNull(item.Settings.ContentType);
+        Assert.Equal(_heroSettings.Id, item.Settings.ContentType.Id);
+
+        var blocks = (await _build.WithContentService(s => loaded.GetBlocks("blocks", s, includePendingChanges: true))).ToList();
+        var block = Assert.Single(blocks);
+        Assert.Equal("Draft title", block.GetValue<string>("title"));
+        Assert.NotNull(block.ContentType);
+        Assert.Equal(_hero.Id, block.ContentType!.Id);
+    }
 }
 
 /// <summary>The same tests on a real PostgreSQL (Roadmap D15); skipped without Docker.</summary>

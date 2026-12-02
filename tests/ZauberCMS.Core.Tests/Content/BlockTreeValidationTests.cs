@@ -136,10 +136,45 @@ public class BlockTreeValidationTests : IAsyncLifetime
 
         Assert.False(result.Success);
         var problem = Assert.Single(result.Messages, m => m.MessageType == ResultMessageType.Error);
-        // Under its block, with the settings field's property, as the block's panel keeps a settings problem (R4.10d)
-        Assert.Equal(ValidationFields.BlockPropertyValue(tree.Link.Id,
-            _linkSettings.ContentProperties.Single(p => p.Alias == "style").Id), problem.Field);
+        var stylePropertyId = _linkSettings.ContentProperties.Single(p => p.Alias == "style").Id;
+        // Under its block's settings key, so shared properties between block and settings never collide (ZA-1364)
+        Assert.Equal(ValidationFields.BlockSettingsPropertyValue(tree.Link.Id, stylePropertyId), problem.Field);
         Assert.Equal("style is required", problem.Message);
+        Assert.True(ValidationFields.TryParseBlockPropertyValue(problem.Field, out var parsedBlockId, out var parsedPropId,
+            out var inSettings));
+        Assert.Equal((tree.Link.Id, stylePropertyId, true), (parsedBlockId, parsedPropId, inSettings));
+        Assert.True(ValidationFields.TryParseBlockPropertyValue(problem.Field, out var compatBlockId, out var compatPropId));
+        Assert.Equal((tree.Link.Id, stylePropertyId), (compatBlockId, compatPropId));
+    }
+
+    [Fact]
+    public async Task Shared_composition_property_between_block_and_settings_produces_distinct_keys()
+    {
+        var anchor = ContentBuilder.TextBox("anchor");
+        anchor.IsRequired = true;
+        var sharedComp = await _build.TypeAsync("sharedAnchorComp", isComposition: true, properties: [anchor]);
+        var sharedBlock = await _build.TypeAsync("sharedBlock", isElementType: true, compositions: [sharedComp]);
+        var sharedSettings = await _build.TypeAsync("sharedSettings", isElementType: true, compositions: [sharedComp]);
+        var blocksProp = ContentBuilder.BlockList("blocks");
+        blocksProp.Settings = JsonSerializer.Serialize(new
+        {
+            Blocks = new[] { new { ElementTypeId = sharedBlock.Id, SettingsElementTypeId = (Guid?)sharedSettings.Id } }
+        });
+        var hostPageType = await _build.TypeAsync("sharedHostPage", properties: [blocksProp]);
+
+        var block = await _build.NewAsync(sharedBlock, "Shared block", ("anchor", ""));
+        var settings = await _build.NewAsync(sharedSettings, "Shared settings", ("anchor", ""));
+        var page = await _build.NewAsync(hostPageType, "Host",
+            ("blocks", new BlockListValue([new BlockListEntry(block.Id, settings.Id)]).ToJson()));
+
+        var result = await SaveAsync(page, [block, settings], validateBlocks: true, checkOnly: true);
+
+        Assert.False(result.Success);
+        var anchorId = sharedComp.ContentProperties.Single(p => p.Alias == "anchor").Id;
+        var errors = result.Messages.Where(m => m.MessageType == ResultMessageType.Error).ToList();
+        Assert.Equal(2, errors.Count);
+        Assert.Contains(errors, m => m.Field == ValidationFields.BlockPropertyValue(block.Id, anchorId));
+        Assert.Contains(errors, m => m.Field == ValidationFields.BlockSettingsPropertyValue(block.Id, anchorId));
     }
 
     [Fact]

@@ -220,10 +220,14 @@ public static class ContentExtensions
                 IncludeUnpublished = true,
                 NestedFilter = BaseQueryContentParameters.NestedContentFilter.Only
             });
-            // A block with a pending draft shows the draft, as in the editor (on a copy: the result may be cached)
-            stored = result.Items.ToDictionary(x => x.Id, x => x.UnpublishedContent == null
-                ? x
-                : x.UnpublishedContent.JsonContent.MapBlockDraftTo(x.MapToNew()));
+            // A block with a pending draft shows the draft, as in the editor (on a copy with its type: the result may be cached)
+            stored = result.Items.ToDictionary(x => x.Id, x =>
+            {
+                if (x.UnpublishedContent == null) return x;
+                var draft = x.UnpublishedContent.JsonContent.MapBlockDraftTo(x.MapToNew());
+                draft.ContentType = x.ContentType;
+                return draft;
+            });
         }
 
         return ids.Select(id => pendingChanges.TryGetValue(id, out var unsaved) ? unsaved
@@ -299,12 +303,18 @@ public static class ContentExtensions
                 IncludeUnpublished = true,
                 NestedFilter = BaseQueryContentParameters.NestedContentFilter.Only
             });
-            // A row with a pending draft shows the draft, as in the editor (on a copy: the result may be cached)
+            // A row with a pending draft shows the draft, as in the editor (on a copy with its type: the result may be cached)
             foreach (var row in result.Items)
             {
-                rows[row.Id] = row.UnpublishedContent == null
-                    ? row
-                    : row.UnpublishedContent.JsonContent.MapBlockDraftTo(row.MapToNew());
+                if (row.UnpublishedContent == null)
+                {
+                    rows[row.Id] = row;
+                    continue;
+                }
+
+                var draft = row.UnpublishedContent.JsonContent.MapBlockDraftTo(row.MapToNew());
+                draft.ContentType = row.ContentType;
+                rows[row.Id] = draft;
             }
         }
 

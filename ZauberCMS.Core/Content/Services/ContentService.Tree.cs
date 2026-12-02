@@ -577,20 +577,25 @@ public partial class ContentService
             }
 
             valid = false;
-            var rowId = blockOfSettings.GetValueOrDefault(node.Id, node.Id);
+            var inSettings = blockOfSettings.TryGetValue(node.Id, out var ownerBlockId);
+            var rowId = inSettings ? ownerBlockId : node.Id;
             var properties = await PropertiesOfType(node.Values.ContentTypeId) ?? [];
             foreach (var problem in problems)
             {
                 var propertyId = properties.FirstOrDefault(p => ValidationFields.PropertyValue(p.Id) == problem.Field)?.Id
                                  ?? Guid.Empty;
                 handlerResult.AddMessage(problem.Message, ResultMessageType.Error,
-                    ValidationFields.BlockPropertyValue(rowId, propertyId));
+                    inSettings
+                        ? ValidationFields.BlockSettingsPropertyValue(rowId, propertyId)
+                        : ValidationFields.BlockPropertyValue(rowId, propertyId));
             }
 
             foreach (var message in found.ErrorMessages.Distinct())
             {
                 handlerResult.AddMessage(message, ResultMessageType.Error,
-                    ValidationFields.BlockPropertyValue(rowId, Guid.Empty));
+                    inSettings
+                        ? ValidationFields.BlockSettingsPropertyValue(rowId, Guid.Empty)
+                        : ValidationFields.BlockPropertyValue(rowId, Guid.Empty));
             }
         }
 

@@ -24,13 +24,34 @@ public static class ValidationFields
         $"Blocks[{blockId:D}].PropertyData[{propertyTypeId:D}].Value";
 
     /// <summary>
-    /// The block and property a <see cref="BlockPropertyValue"/> key names; false for any other key.
+    /// The value of a settings property of a block, on the page that holds the block (UI redesign R4.10d, R4.18,
+    /// ZA-1364): <paramref name="blockId"/> is the block's content id, <paramref name="propertyTypeId"/> the property's
+    /// id on the block's settings element type (<see cref="Guid.Empty"/> for a whole-settings error). Kept distinct from
+    /// <see cref="BlockPropertyValue"/> so a property shared between a block and its settings type (via a composition or
+    /// the same element type) keeps its own key.
     /// </summary>
-    public static bool TryParseBlockPropertyValue(string? field, out Guid blockId, out Guid propertyTypeId)
+    public static string BlockSettingsPropertyValue(Guid blockId, Guid propertyTypeId) =>
+        $"Blocks[{blockId:D}].Settings.PropertyData[{propertyTypeId:D}].Value";
+
+    /// <summary>
+    /// The block and property a <see cref="BlockPropertyValue"/> or <see cref="BlockSettingsPropertyValue"/> key names;
+    /// false for any other key.
+    /// </summary>
+    public static bool TryParseBlockPropertyValue(string? field, out Guid blockId, out Guid propertyTypeId) =>
+        TryParseBlockPropertyValue(field, out blockId, out propertyTypeId, out _);
+
+    /// <summary>
+    /// The block, property and whether it sits on the block's settings row for a <see cref="BlockPropertyValue"/> or
+    /// <see cref="BlockSettingsPropertyValue"/> key; false for any other key.
+    /// </summary>
+    public static bool TryParseBlockPropertyValue(string? field, out Guid blockId, out Guid propertyTypeId,
+        out bool inSettings)
     {
         blockId = propertyTypeId = Guid.Empty;
+        inSettings = false;
         const string blocks = "Blocks[";
-        const string middle = "].PropertyData[";
+        const string contentMiddle = "].PropertyData[";
+        const string settingsMiddle = "].Settings.PropertyData[";
         const string end = "].Value";
         if (field == null || !field.StartsWith(blocks, StringComparison.Ordinal) ||
             !field.EndsWith(end, StringComparison.Ordinal))
@@ -39,9 +60,33 @@ public static class ValidationFields
         }
 
         var inner = field[blocks.Length..^end.Length];
-        var split = inner.IndexOf(middle, StringComparison.Ordinal);
-        return split > 0 && Guid.TryParse(inner[..split], out blockId) &&
-               Guid.TryParse(inner[(split + middle.Length)..], out propertyTypeId);
+        string middle;
+        var split = inner.IndexOf(settingsMiddle, StringComparison.Ordinal);
+        if (split > 0)
+        {
+            middle = settingsMiddle;
+            inSettings = true;
+        }
+        else
+        {
+            split = inner.IndexOf(contentMiddle, StringComparison.Ordinal);
+            if (split <= 0)
+            {
+                return false;
+            }
+
+            middle = contentMiddle;
+        }
+
+        if (!Guid.TryParse(inner[..split], out blockId) ||
+            !Guid.TryParse(inner[(split + middle.Length)..], out propertyTypeId))
+        {
+            blockId = propertyTypeId = Guid.Empty;
+            inSettings = false;
+            return false;
+        }
+
+        return true;
     }
 
     /// <summary>The name of a property being defined, on a content type's or role's page.</summary>

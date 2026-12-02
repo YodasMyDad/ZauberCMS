@@ -1044,21 +1044,72 @@ public class ContentVersioningService(
                 snapshot.ContentSnapshot.ContentTypeAlias ?? string.Empty], ResultMessageType.Warning));
         }
 
-        // A block inside one that was left out cannot be inserted: its parent row is not there (the parent foreign key)
+        // A block inside one that was left out cannot be inserted: cascade to children (ParentId or RelatedContentId),
+        // settings rows paired with an omitted block in any Block List property, and anything listed inside an omitted
+        // block's own Block List properties so zero orphan rows remain in ZauberContents (ZA-1358).
+        var nestedSnapshots = version.BlockListSnapshots
+            .Where(s => s.ContentSnapshot.IsNestedContent)
+            .GroupBy(s => s.ContentId)
+            .ToDictionary(g => g.Key, g => g.First());
         var grew = true;
         while (grew)
         {
             grew = false;
-            foreach (var snapshot in version.BlockListSnapshots)
+
+            foreach (var prop in content.PropertyData)
             {
-                if (!snapshot.ContentSnapshot.IsNestedContent || omitted.Contains(snapshot.ContentId)) continue;
-                if (snapshot.ContentSnapshot.ParentId is { } parentId && omitted.Contains(parentId))
+                if (!BlockListValue.TryParse(prop.Value, out var list)) continue;
+                foreach (var entry in list.Entries)
+                {
+                    if (entry.SettingsId is { } settingsId && omitted.Contains(entry.ContentId) &&
+                        nestedSnapshots.TryGetValue(settingsId, out var settingsSnap) && omitted.Add(settingsId))
+                    {
+                        logger.LogWarning("Restore of content {ContentId}: block {BlockId} ({BlockName}) was left out " +
+                                          "with the block it belongs to", version.ContentId, settingsSnap.ContentId,
+                            settingsSnap.ContentSnapshot.Name);
+                        grew = true;
+                    }
+                }
+            }
+
+            foreach (var snapshot in nestedSnapshots.Values)
+            {
+                if (!omitted.Contains(snapshot.ContentId) &&
+                    ((snapshot.ContentSnapshot.ParentId is { } parentId && omitted.Contains(parentId)) ||
+                     (snapshot.ContentSnapshot.RelatedContentId is { } relatedId && omitted.Contains(relatedId))))
                 {
                     omitted.Add(snapshot.ContentId);
                     logger.LogWarning("Restore of content {ContentId}: block {BlockId} ({BlockName}) was left out " +
                                       "with the block it belongs to", version.ContentId, snapshot.ContentId,
                         snapshot.ContentSnapshot.Name);
                     grew = true;
+                }
+
+                var ownerOmitted = omitted.Contains(snapshot.ContentId);
+                foreach (var prop in snapshot.PropertySnapshots)
+                {
+                    if (!BlockListValue.TryParse(prop.Value, out var list)) continue;
+                    foreach (var entry in list.Entries)
+                    {
+                        if (ownerOmitted && nestedSnapshots.TryGetValue(entry.ContentId, out var childSnap) &&
+                            omitted.Add(entry.ContentId))
+                        {
+                            logger.LogWarning("Restore of content {ContentId}: block {BlockId} ({BlockName}) was left out " +
+                                              "with the block it belongs to", version.ContentId, childSnap.ContentId,
+                                childSnap.ContentSnapshot.Name);
+                            grew = true;
+                        }
+
+                        if (entry.SettingsId is { } settingsId &&
+                            (ownerOmitted || omitted.Contains(entry.ContentId)) &&
+                            nestedSnapshots.TryGetValue(settingsId, out var settingsSnap) && omitted.Add(settingsId))
+                        {
+                            logger.LogWarning("Restore of content {ContentId}: block {BlockId} ({BlockName}) was left out " +
+                                              "with the block it belongs to", version.ContentId, settingsSnap.ContentId,
+                                settingsSnap.ContentSnapshot.Name);
+                            grew = true;
+                        }
+                    }
                 }
             }
         }
