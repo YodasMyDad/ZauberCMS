@@ -17,7 +17,7 @@ namespace ZauberCMS.Components.Editors.Models;
 /// <see cref="MaxEntries"/> newest are kept. It lasts as long as the browser keeps it: through signing out and
 /// restarting, not to another browser. One per circuit.
 /// </summary>
-internal sealed class BrowserBlockClipboardStore(
+public class BrowserBlockClipboardStore(
     IJSRuntime jsRuntime,
     ICurrentUserAccessor currentUser,
     ILogger<BrowserBlockClipboardStore> logger) : IBlockClipboardStore, IAsyncDisposable
@@ -29,10 +29,13 @@ internal sealed class BrowserBlockClipboardStore(
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    private IJSObjectReference? _script;
+    private Task<IJSObjectReference>? _scriptTask;
+    private bool _disposed;
 
+    /// <inheritdoc />
     public event EventHandler? Changed;
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<BlockClipboardEntry>> GetEntriesAsync(CancellationToken cancellationToken = default)
     {
         var key = await KeyAsync(cancellationToken);
@@ -42,7 +45,25 @@ internal sealed class BrowserBlockClipboardStore(
         try
         {
             var stored = JsonSerializer.Deserialize<StoredClipboard>(json, Json);
-            return stored?.Entries?.Where(e => e is { Blocks.Count: > 0 }).ToList() ?? [];
+            if (stored?.Entries == null) return [];
+            var entries = stored.Entries
+                .Where(e => e is { Blocks.Count: > 0 }
+                            && e.Id != Guid.Empty
+                            && e.BlockId != Guid.Empty
+                            && e.ContentTypeId != Guid.Empty
+                            && e.Blocks.All(b => b != null && b.Id != Guid.Empty))
+                .DistinctBy(e => e.Id)
+                .ToList();
+            foreach (var entry in entries)
+            {
+                entry.Label ??= string.Empty;
+                foreach (var block in entry.Blocks)
+                {
+                    block.Values ??= new();
+                }
+            }
+
+            return entries;
         }
         catch (JsonException ex)
         {
@@ -52,6 +73,7 @@ internal sealed class BrowserBlockClipboardStore(
         }
     }
 
+    /// <inheritdoc />
     public async Task<bool> AddAsync(BlockClipboardEntry entry, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entry);
@@ -63,6 +85,7 @@ internal sealed class BrowserBlockClipboardStore(
         return await WriteAsync(entries, cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task RemoveAsync(IReadOnlyCollection<Guid> entryIds, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entryIds);
@@ -98,14 +121,48 @@ internal sealed class BrowserBlockClipboardStore(
         return "zauber-block-clipboard-" + Convert.ToHexStringLower(hash);
     }
 
-    private async Task<T?> CallAsync<T>(string function, CancellationToken cancellationToken, params object?[] arguments)
+    private Task<IJSObjectReference> GetScriptAsync(CancellationToken cancellationToken)
+    {
+        var existing = _scriptTask;
+        if (existing is { IsFaulted: false, IsCanceled: false })
+        {
+            return existing;
+        }
+
+        var task = ImportScriptAsync(cancellationToken);
+        _scriptTask = task;
+        return task;
+    }
+
+    private async Task<IJSObjectReference> ImportScriptAsync(CancellationToken cancellationToken)
     {
         try
         {
-            _script ??= await jsRuntime.InvokeAsync<IJSObjectReference>("import", cancellationToken, ScriptPath);
-            return await _script.InvokeAsync<T>(function, cancellationToken, arguments);
+            var script = await jsRuntime.InvokeAsync<IJSObjectReference>("import", cancellationToken, ScriptPath);
+            if (_disposed)
+            {
+                await DisposeScriptAsync(script);
+                throw new ObjectDisposedException(nameof(BrowserBlockClipboardStore));
+            }
+
+            return script;
         }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+        catch
+        {
+            _scriptTask = null;
+            throw;
+        }
+    }
+
+    private async Task<T?> CallAsync<T>(string function, CancellationToken cancellationToken, params object?[] arguments)
+    {
+        if (_disposed) return default;
+        try
+        {
+            var script = await GetScriptAsync(cancellationToken);
+            return await script.InvokeAsync<T>(function, cancellationToken, arguments);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException or ObjectDisposedException)
         {
             // No browser to ask (gone, or not drawn yet): nothing read, nothing kept
             logger.LogDebug(ex, "The block clipboard's script did not answer ({Function})", function);
@@ -113,19 +170,42 @@ internal sealed class BrowserBlockClipboardStore(
         }
     }
 
+    /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
-        if (_script == null) return;
+        GC.SuppressFinalize(this);
+        _disposed = true;
+        var task = _scriptTask;
+        _scriptTask = null;
+        if (task == null) return;
         try
         {
-            await _script.DisposeAsync();
+            if (task.IsCompletedSuccessfully)
+            {
+                await DisposeScriptAsync(task.Result);
+            }
+            else if (!task.IsFaulted && !task.IsCanceled)
+            {
+                var script = await task;
+                await DisposeScriptAsync(script);
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or ObjectDisposedException or InvalidOperationException)
+        {
+            // The browser is gone with the circuit
+        }
+    }
+
+    private static async ValueTask DisposeScriptAsync(IJSObjectReference script)
+    {
+        try
+        {
+            await script.DisposeAsync();
         }
         catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or ObjectDisposedException)
         {
             // The browser is gone with the circuit
         }
-
-        _script = null;
     }
 
     /// <summary>What is kept in the browser: a version for a later shape, and the entries, newest first.</summary>

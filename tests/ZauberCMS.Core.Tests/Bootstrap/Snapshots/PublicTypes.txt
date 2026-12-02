@@ -242,6 +242,7 @@ ZauberCMS.Components: ZauberCMS.Components.Editors.Models.BlockEditResult
 ZauberCMS.Components: ZauberCMS.Components.Editors.Models.BlockListBlockType
 ZauberCMS.Components: ZauberCMS.Components.Editors.Models.BlockListEditorSettingsModel
 ZauberCMS.Components: ZauberCMS.Components.Editors.Models.BlockListState
+ZauberCMS.Components: ZauberCMS.Components.Editors.Models.BrowserBlockClipboardStore
 ZauberCMS.Components: ZauberCMS.Components.Editors.Models.CodeEditorPropertySettingsModel
 ZauberCMS.Components: ZauberCMS.Components.Editors.Models.ColourThemePickerSettings
 ZauberCMS.Components: ZauberCMS.Components.Editors.Models.ContentEditScope
