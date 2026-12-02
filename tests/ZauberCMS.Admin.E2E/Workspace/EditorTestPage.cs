@@ -55,7 +55,9 @@ public sealed class EditorTestPage
             TabAlias = tab.Alias,
             SortOrder = i + 1,
             Settings = p.Settings,
-            IsRequired = p.Required
+            IsRequired = p.Required,
+            // As the type editor adds it (ContentTypeEditor.razor, AddProperty): the editor's own default (SEO's is on)
+            FullWidth = p.Editor.FullWidth
         }).ToList();
 
         var type = await site.Data.AsAdministratorAsync(async sp => Ok(await sp.GetRequiredService<IContentService>()
