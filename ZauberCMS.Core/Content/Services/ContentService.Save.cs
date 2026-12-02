@@ -389,8 +389,10 @@ public partial class ContentService
 
         // A move (a new parent, or the top level; the bin's restore to another place too) goes only where the page's
         // type is allowed, as Umbraco's move refuses (ZA-842, RV-240). A save that leaves the page where it is isn't
-        // checked, so a page whose type the rules no longer allow there can still be saved; a block is not in the tree
-        var moves = isUpdate && !content.IsNestedContent &&
+        // checked, so a page whose type the rules no longer allow there can still be saved; a block is not in the tree.
+        // A copy older than the stored page is left to the save, which refuses it as changed by someone else (its parent
+        // may be the one it had before someone else moved it), the reason that holds
+        var moves = isUpdate && !staleCopy && !content.IsNestedContent &&
                     (content.ParentId != storedParentId ||
                      (content.ParentId == null && content.IsRootContent && !storedIsRootContent));
         if (moves && await ContentPlaceRules.RefusalAsync(dbContext, text, content.Name, content.ContentTypeId,

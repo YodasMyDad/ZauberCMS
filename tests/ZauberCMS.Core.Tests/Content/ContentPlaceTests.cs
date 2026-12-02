@@ -151,6 +151,38 @@ public class ContentPlaceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ZA842_a_copy_opened_before_someone_else_moved_the_page_is_refused_as_outdated_not_by_the_place()
+    {
+        // The editor's copy still has the parent the page had; someone else moved it since, then the old parent's type
+        // stopped allowing it. The save is refused as changed by someone else, the reason that holds
+        var other = await _site.CreateContentAsync(_pageType, "Other");
+        var news = await _site.CreateContentAsync(_sectionType, "News");
+        var story = await _site.CreateContentAsync(_articleType, "Story", other.Id);
+        ContentItem opened;
+        using (var scope = _site.CreateScope())
+        {
+            opened = (await scope.ServiceProvider.GetRequiredService<IContentService>().GetContentAsync(
+                new GetContentParameters { Id = story.Id, IncludeUnpublished = true, Cached = false }, Ct))!;
+        }
+
+        Assert.True((await MoveAsync(story.Id, news.Id)).Success);
+        await SetTypeAsync(_pageType.Id, t => t.AllowedChildContentTypes = [_sectionType.Id]);
+        opened.Name = "Story renamed";
+        HandlerResult<ContentItem> result;
+        using (var scope = _site.CreateScope())
+        {
+            result = await scope.ServiceProvider.GetRequiredService<IContentService>().SaveContentAsync(
+                new SaveContentParameters { Content = opened }, Ct);
+        }
+
+        Assert.False(result.Success);
+        Assert.DoesNotContain(result.Messages, m => m.Message.Contains("can't go", StringComparison.Ordinal));
+        var stored = await StoredAsync(story.Id);
+        Assert.Equal(news.Id, stored.ParentId);
+        Assert.Equal("Story", stored.Name);
+    }
+
+    [Fact]
     public async Task ZA842_a_restore_to_a_place_that_refuses_the_page_is_refused()
     {
         // The bin's Restore to another place is a move too (Umbraco's restore is its move)
