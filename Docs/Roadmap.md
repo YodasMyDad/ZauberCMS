@@ -6189,7 +6189,7 @@ Phase 10h" below).
   **ZA-294** a site's own cookies feature was replaced (now kept), **ZA-295** the first-wins rule reads a stale
   cookie when the site writes its own above the path base or two differ only by Domain (documented, with the way
   back), **ZA-296** the new sitemap's default Domain, **ZA-297** the source scan missed `Assets["/…"]`, `srcset`,
-  `url(/…)` in styles and stylesheets and media fallbacks (it flags the sample site's seven at `5da6e2a` now),
+  `url(/…)` in styles and stylesheets and media fallbacks (it flags the sample site's seven at `b50f841` now),
   **ZA-298** the obsolete `Url()` message pointed component links at `ContentUrl.SiteRelative`. Checked, not filed:
   the second parse of the Cookie header under a path base (measured: +0.6 µs on a 5.5 KB header, 1.8 ms against
   0.7 ms on a hostile 26 KB one, bounded by Kestrel's header limit). Raised, not numbered (no proposal range held by

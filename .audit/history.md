@@ -14,7 +14,7 @@ UI programme P7x (2026-12-02, lane p7x on `ui-p7x`, RV-430–RV-436; not an audi
 UI programme p5f (2026-12-02, lane p5f on `ui-p5f`, RV-450–RV-455; not an audit run): the P5 review's fixes, ZA-1280…ZA-1298 (the import's pages, access at the write, null shapes, parent kinds, the unpublished badge, the second copy, live reads, the folder flip, Used by reads, the empty alias, the type page's focus, Enter in the tags, one confirm, Change tab with one tab, a describedby, Change alias's tests), and ZA-1299, the after-P5 comparison with the approved mock-ups (`pairs-p5`), its (a)s in part (the rest open in `report.md`). Used: ZA-1280…ZA-1299, RV-450…RV-455 (RV-456…RV-459 unused, skipped, not to be filled).
 UI programme p6f (2026-12-02, lane p6f on `ui-p6f`, RV-440–RV-447; not an audit run): P6's fix lane. The fresh P6 review's 14 findings (ZA-1260…ZA-1273, among them a replaced media file left on disk and served, ZA-1260, and a Folder-only picker taking files, ZA-1261), ZA-1165 (one Tab leaves every view bar), ZA-1274 and ZA-1275 (axe on every P6 screen) and ZA-1276…ZA-1279 (the after-P6 comparison with the mock-ups, `pairs-p6`), each fixed with its regression test seen failing first. Used: ZA-1165, ZA-1260…ZA-1279, RV-440…RV-447 (RV-448, RV-449 unused, skipped, not to be filled).
 UI programme p7f (2026-12-02, lane p7f on `ui-p7f`, RV-410–RV-415; not an audit run): the P7 review's fixes, ZA-1210…ZA-1220 (the D68 check asked again at the write, the users list's stale role and Show more, Delete on a role you may delete, the users' paging test, the sitemaps' repeated root, Show more after an edit or a delete, the SEO Stop's focus, the confirm's alert, AdminUI.md) and ZA-1221 (a flaky axe run, the same as ZA-1207), each with its regression test. Used: ZA-1210…ZA-1221, RV-410…RV-415 (ZA-1222…ZA-1229 and RV-416…RV-419 unused, skipped, not to be filled).
-UI programme p6b (2026-12-02, lane p6b on `ui-p6b`, RV-380–RV-385; not an audit run): R6.3, the media item workspace, and R6.4's last part (the old Create folder addresses). ZA-1166 (a media use inside a block named the block) fixed with its test; ZA-1165 (a view bar keeps the first Tab) found and left open in `report.md` (its fix is shared by every workspace). A fresh review of the lane's diff found its own slips (Details removed while Info showed, Info given the unsaved item, the focus after Remove, a binned image with no file, the "first 100" line at exactly 100, a block no page holds dropped), fixed in `dc0cacb9` with tests. Used: ZA-1165, ZA-1166, RV-380…RV-385 (ZA-1167…ZA-1179 and RV-386…RV-389 unused, skipped, not to be filled).
+UI programme p6b (2026-12-02, lane p6b on `ui-p6b`, RV-380–RV-385; not an audit run): R6.3, the media item workspace, and R6.4's last part (the old Create folder addresses). ZA-1166 (a media use inside a block named the block) fixed with its test; ZA-1165 (a view bar keeps the first Tab) found and left open in `report.md` (its fix is shared by every workspace). A fresh review of the lane's diff found its own slips (Details removed while Info showed, Info given the unsaved item, the focus after Remove, a binned image with no file, the "first 100" line at exactly 100, a block no page holds dropped), fixed in `11798142` with tests. Used: ZA-1165, ZA-1166, RV-380…RV-385 (ZA-1167…ZA-1179 and RV-386…RV-389 unused, skipped, not to be filled).
 UI programme p5d (2026-12-02, lane p5d on `ui-p5d`, RV-400–RV-404; not an audit run): R5.6, R5.7, R5.12 and R5.16's last part, the type page's Structure and Settings views, a composition's Used by, create, copy and folders. ZA-1195 and ZA-1196 (lane p5a's two leftovers) recorded and fixed, each with a regression test seen failing first. Used: ZA-1195, ZA-1196, RV-400…RV-404 (ZA-1197…ZA-1204 unused, skipped, not to be filled).
 UI programme P4, lane p4c (2026-12-02, on `ui-p4c`, RV-360–RV-365; not an audit run): the block catalogue in its own panel and the block panel stack (R4.3, R4.4, R4.12, R4.14). ZA-1135 found checking lane p4b's note (the list reloading after a move) and fixed with its test. Used: ZA-1135, RV-360…RV-365 (ZA-1136…ZA-1149 and RV-366…RV-369 unused).
 UI programme p5c (2026-12-02, lane p5c on `ui-p5c`, RV-370–RV-375; not an audit run): R5.13, R5.16 (the Move panel and the delete refusals; its property and tab confirms left), R5.18, the type deletes, Move, Export and Import. ZA-1150 (a file that isn't JSON threw out of the type import, named in R5.18) and ZA-1151 (a merge left a 768px block of zauber-components.css open, met while taking the lane's shots) fixed, each with its regression test. Used: ZA-1150, ZA-1151, RV-370…RV-375 (ZA-1152…ZA-1164 and RV-376…RV-379 unused, skipped, not to be filled).
@@ -22,7 +22,7 @@ UI programme P4, merge lane p4m (2026-12-02, on `ui-p4m`, RV-405–RV-407; not a
 UI programme P5b (2026-12-02, lane p5b on `ui-p5b`, RV-320–RV-328; not an audit run): the editor picker and the property settings panels (R5.4, R5.5, R5.11, R5.14, R5.15). ZA-1075 found by the lane's axe test and fixed with it. Used: ZA-1075, RV-320…RV-328 (ZA-1076…ZA-1089 and RV-329 unused).
 UI programme p7b (2026-12-02, on `ui-p7b`, RV-390–RV-398; not an audit run): Roadmap R7.5, the SEO checker page, panel and property tab, the redirects and sitemaps lists and panels. ZA-1180 (the panel never ran), ZA-1181 (every SEO check given no page), ZA-1182 (the word count check vanished for a long page) and ZA-1183 (a sitemap offered element types, compositions and folders) found and fixed. Tests: see the section below. Used: ZA-1180…ZA-1183, RV-390…RV-398 (ZA-1184…ZA-1194 and RV-399 unused, skipped, not to be filled).
 UI programme p7c (2026-12-02, on `ui-p7c`, RV-350–RV-356; not an audit run): R7.6–R7.8, the users list, the user page and the role page. ZA-1120…ZA-1123 found on the way and fixed, each with its test. Tests: see the section below. Used: ZA-1120…ZA-1123, RV-350…RV-356 (ZA-1124…ZA-1134 and RV-357…RV-359 unused, skipped, not to be filled).
-UI programme P7a (2026-12-02, on `ui-p7a`, RV-340–RV-344; not an audit run): R7.1–R7.4, Global settings on the one editor surface and Languages, Dictionary and the audit log on the list pattern. ZA-1105 (a list editor's new value box kept the value added) found and fixed with its regression test. ZA-801 (named in the lane's brief) was already fixed in P3l (`fb0305ad`, below). Tests: see the section below. Used: ZA-1105, RV-340…RV-344 (ZA-1106…ZA-1119 and RV-345…RV-349 unused, skipped, not to be filled).
+UI programme P7a (2026-12-02, on `ui-p7a`, RV-340–RV-344; not an audit run): R7.1–R7.4, Global settings on the one editor surface and Languages, Dictionary and the audit log on the list pattern. ZA-1105 (a list editor's new value box kept the value added) found and fixed with its regression test. ZA-801 (named in the lane's brief) was already fixed in P3l (`5a9e84e0`, below). Tests: see the section below. Used: ZA-1105, RV-340…RV-344 (ZA-1106…ZA-1119 and RV-345…RV-349 unused, skipped, not to be filled).
 UI programme p5a (2026-12-02, on `ui-p5a`, RV-310–RV-313; not an audit run): the content type workspace (R5.1–R5.3, R5.17, R5.19). ZA-1060 found while building R5.1 and fixed; ZA-1061…ZA-1066 found by the lane's fresh review of its diff and fixed before merge. Tests: see the section below. Used: ZA-1060…ZA-1066, RV-310…RV-313 (ZA-1067…ZA-1074 and RV-314…RV-319 unused, skipped, not to be filled).
 UI programme P6a (2026-12-02, on `ui-p6a`, RV-330–RV-338; not an audit run): R6.1, R6.2, R6.4, R6.6, the Media section. A fresh review of the lane's diff found ZA-1090 (a defect from before the lane, recorded and fixed with its test) and the lane's own slips, fixed before it ended. Used: ZA-1090, RV-330…RV-338 (ZA-1091…ZA-1104 and RV-339 unused).
 UI programme P4, lane p4b (2026-12-02, on `ui-p4b`, RV-300–RV-307; not an audit run): the block list's rows (R4.1, R4.2, R4.5, R4.13, R4.15). ZA-1045, ZA-1046 recorded and fixed with their tests. Used: ZA-1045, ZA-1046, RV-300…RV-307 (ZA-1047…ZA-1059 and RV-308, RV-309 unused).
@@ -34,18 +34,18 @@ UI programme P3s (2026-12-02, on `ui-p3s`, RV-255–RV-259; not an audit run): R
 UI programme P3u (2026-12-02, on `ui-p3u`, RV-270–RV-272; not an audit run): the P3 review's ZA-964 (a reload's content kept while it waits), ZA-965 (the list view's failed move said), ZA-966 (Empty recycle bin busy once confirmed), ZA-967 and ZA-968 (Save and preview's keys), ZA-969 (a focused toast replaced), ZA-970 (the confirm's busy bar), ZA-971 (a failed content load inline), ZA-972 (JS teardown catches), ZA-973 (the history loads once a save), ZA-974 (discarded edits dropped only once the action worked) and ZA-991 (a bin row opened during a reload) recorded, then fixed. Tests: see the section below. Used: ZA-964…ZA-974, ZA-991, RV-270…RV-272 (ZA-980…ZA-984 and RV-273, RV-274 unused, skipped, not to be filled).
 UI programme P3r (2026-12-02, on `ui-p3r`, RV-250; not an audit run): ZA-921 (a new page, a move or a copy under a page in the recycle bin) fixed. Tests: see the section below. Used: RV-250 (ZA-930…ZA-934 and RV-251…RV-254 unused, skipped, not to be filled).
 UI programme P3q (2026-12-02, on `ui-p3q`, RV-245–RV-248; not an audit run): R3.22's rest (a binned page read-only in the content workspace, Back to the bin's page); ZA-915 (a new page where its type isn't allowed is refused), ZA-916 (Restore to another place greys out refusing places), ZA-917 (the preview test's waits) and ZA-920 (an unpublished page's restore writes a version) fixed; ZA-921 (a new page or a move under a binned page) found and left open. Used: ZA-920, ZA-921, RV-245…RV-248 (ZA-922…ZA-929 and RV-249 unused, skipped, not to be filled).
-UI programme P3o (2026-12-02, on `ui-p3o`, RV-235; not an audit run): ZA-902, Unpublish takes the stored page off the site with no validation and no save of the editor's edits. Tests at `2a81e068`: release build 0 warnings; the full Core suite on SQLite, PostgreSQL and SQL Server, 2550 passed, 0 skipped, 0 failed; Components 940 passed, 2 skipped (ZA-472); E2E `ContentWorkspaceTests`, `TreeActionsTests`, `PublishTests`, `ContentActionsMenuTests` 51 passed. ZA-902 fixed. Used: none of ZA-910…ZA-914 (unused, skipped, not to be filled); RV-235 (RV-236…RV-239 unused).
+UI programme P3o (2026-12-02, on `ui-p3o`, RV-235; not an audit run): ZA-902, Unpublish takes the stored page off the site with no validation and no save of the editor's edits. Tests at `6585867f`: release build 0 warnings; the full Core suite on SQLite, PostgreSQL and SQL Server, 2550 passed, 0 skipped, 0 failed; Components 940 passed, 2 skipped (ZA-472); E2E `ContentWorkspaceTests`, `TreeActionsTests`, `PublishTests`, `ContentActionsMenuTests` 51 passed. ZA-902 fixed. Used: none of ZA-910…ZA-914 (unused, skipped, not to be filled); RV-235 (RV-236…RV-239 unused).
 UI programme P3p (2026-12-02, on `ui-p3p`, RV-240; not an audit run): ZA-842 (the content service refuses a move or copy to a place that doesn't take the page's type) and ZA-845 (the Ctrl+[ under a side panel test's waits) fixed; ZA-915 (a new page isn't checked) and ZA-916 (Restore to another place doesn't grey out refusing places) found and left open; ZA-917 (a preview test failed once in a full E2E run) recorded. Tests: see the section below. Used: ZA-915…ZA-917, RV-240 (ZA-918, ZA-919 and RV-241…RV-244 unused, skipped, not to be filled).
-UI programme P3i (2026-12-01, on `ui-p3i`, RV-200–RV-207; not an audit run): R3.22, the recycle bin link and pages; R3.16's C14 (the recycled-item notice, Restore to a chosen place) and C15 (the Delete confirm). ZA-783 and ZA-870 fixed; ZA-871 open. Tests at `01540764`: release build 0 warnings; E2E 205 (172 passed, 33 skipped: the gated snapshot screens and the wave-2 test), 0 failed. Used: ZA-870, ZA-871.
-UI programme P3n (2026-12-01, on `ui-p3n`, RV-225–RV-229; not an audit run): R3.8 (the content page's validation summary), R3.6's last parts, R3.12's Save and preview, R3.13's Publish with descendants dialog. Tests at `0b8f618c`: release build 0 warnings; the full solution run: Core 2051 passed, 487 skipped (the SQL Server and PostgreSQL variants: no server here), Components 940 passed, 2 skipped (ZA-472), E2E 180 passed, 32 skipped (the gated `BaselineSnapshotTests`), 0 failed. ZA-900 and ZA-901 fixed; ZA-902 open. Used: ZA-900…ZA-902 (ZA-903…ZA-909 unused, skipped, not to be filled).
+UI programme P3i (2026-12-01, on `ui-p3i`, RV-200–RV-207; not an audit run): R3.22, the recycle bin link and pages; R3.16's C14 (the recycled-item notice, Restore to a chosen place) and C15 (the Delete confirm). ZA-783 and ZA-870 fixed; ZA-871 open. Tests at `8096e579`: release build 0 warnings; E2E 205 (172 passed, 33 skipped: the gated snapshot screens and the wave-2 test), 0 failed. Used: ZA-870, ZA-871.
+UI programme P3n (2026-12-01, on `ui-p3n`, RV-225–RV-229; not an audit run): R3.8 (the content page's validation summary), R3.6's last parts, R3.12's Save and preview, R3.13's Publish with descendants dialog. Tests at `f0b6db5e`: release build 0 warnings; the full solution run: Core 2051 passed, 487 skipped (the SQL Server and PostgreSQL variants: no server here), Components 940 passed, 2 skipped (ZA-472), E2E 180 passed, 32 skipped (the gated `BaselineSnapshotTests`), 0 failed. ZA-900 and ZA-901 fixed; ZA-902 open. Used: ZA-900…ZA-902 (ZA-903…ZA-909 unused, skipped, not to be filled).
 UI programme P3f (2026-12-01, on `ui-p3f`, RV-170–RV-177; not an audit run): R3.16, the content flows (Create, Copy, Move, Sort children, Public access, Culture and hostnames, the list view) apart from Restore and Delete permanently (`ui-p3i`). ZA-840, ZA-843 and ZA-844 fixed, ZA-841 fixed in part, ZA-842 and ZA-845 open. Used: ZA-840…ZA-845, RV-170…RV-177. Tests: see the section below
 UI programme P3m (2026-12-01, on `ui-p3m`, RV-215–RV-224; not an audit run): R3.10 (the content workspace's Info view and the version comparison), R3.11 (Created … by), R3.20 (Info's page fields) and RV-94 (Your account on the shared card and row). Tests: release build 0 warnings; Core 2538 (2051 passed, 487 skipped: the providers this machine was not given), Components 947 (945 passed, 2 skipped: ZA-472) and the E2E 212 (178 passed, 34 skipped: the gated snapshots and SQL Server), 0 failed. Fixed ZA-890 and ZA-891; ZA-892…ZA-899 unused, skipped, not to be filled.
 
-UI programme P3g (2026-12-01/02, on `ui-p3g`, RV-180–RV-186; not an audit run): R3.17 for E01–E06 (the property editors' states and the one picked-item card) and R3.19 (the content picker panel). Tests at `61bc593c`: release build 0 warnings; Components 1017 (1015 passed, 2 skipped: ZA-472), the E2E suite 201 (168 passed, 33 skipped: the gated snapshot screens and R3.4 wave 2's not-found test), Core 2514 on SQLite (2034 passed, 479 skipped: the providers this machine was not given, 1 failed: `ZauberTextResourceTests.D94_the_converted_folders_keep_no_hard_coded_text`, for `ContentEditor.razor` only, as on the base); screenshots of E01–E06 and the two panels at 1440 and 390, light and dark, compared with the mock-ups. ZA-850–ZA-856 found and fixed. Used: ZA-850…ZA-856. Next free in the P3g range: ZA-857.
-UI programme P3h (2026-12-01, on `ui-p3h`, RV-190–RV-199; not an audit run): R3.17 for E07–E14 and R3.18, the property editors E07–E14 and the rich text toolbar and its panels. Tests: release build 0 warnings; Components 1051 passed, 2 skipped; the admin E2E suite 210 tests, 177 passed, 33 skipped (the gated snapshot screens and the ZA-472 test), 0 failed (at `4fef79b3`). ZA-654 fixed; ZA-860…ZA-867 and ZA-869 found and fixed; ZA-868 open. Used: ZA-860…ZA-869, RV-190…RV-199
+UI programme P3g (2026-12-01/02, on `ui-p3g`, RV-180–RV-186; not an audit run): R3.17 for E01–E06 (the property editors' states and the one picked-item card) and R3.19 (the content picker panel). Tests at `cf7b3fa9`: release build 0 warnings; Components 1017 (1015 passed, 2 skipped: ZA-472), the E2E suite 201 (168 passed, 33 skipped: the gated snapshot screens and R3.4 wave 2's not-found test), Core 2514 on SQLite (2034 passed, 479 skipped: the providers this machine was not given, 1 failed: `ZauberTextResourceTests.D94_the_converted_folders_keep_no_hard_coded_text`, for `ContentEditor.razor` only, as on the base); screenshots of E01–E06 and the two panels at 1440 and 390, light and dark, compared with the mock-ups. ZA-850–ZA-856 found and fixed. Used: ZA-850…ZA-856. Next free in the P3g range: ZA-857.
+UI programme P3h (2026-12-01, on `ui-p3h`, RV-190–RV-199; not an audit run): R3.17 for E07–E14 and R3.18, the property editors E07–E14 and the rich text toolbar and its panels. Tests: release build 0 warnings; Components 1051 passed, 2 skipped; the admin E2E suite 210 tests, 177 passed, 33 skipped (the gated snapshot screens and the ZA-472 test), 0 failed (at `5aa00d75`). ZA-654 fixed; ZA-860…ZA-867 and ZA-869 found and fixed; ZA-868 open. Used: ZA-860…ZA-869, RV-190…RV-199
 UI programme P3j (2026-12-01, on `ui-p3j`, RV-140–RV-145; not an audit run): the backend of R3.6 (a publish needs every page above it published), R3.10 (Restore saves, never publishes; the redirects that point to a page) and R3.13 (publish with descendants, SB2). Tests: the full Core suite on SQLite, PostgreSQL and SQL Server, 2481 passed, 0 failed, 0 skipped; E2E `TreeActionsTests` 31 passed; release build 0 warnings; the template smoke test passed. ZA-800 fixed; ZA-801 open. Next free IDs in this range: ZA-802, RV-146
-UI programme P3k (2026-12-01, on `ui-p3k`, RV-150–RV-156; not an audit run): SB1, the preview of a page's saved draft at `/admin/content/preview/{id}` (R3.12's route and tab; the footer's button is R3.6's lane). Tests at `71802734`: release build 0 warnings; Core 2421 (1973 passed, 448 skipped: the providers this machine was not given), Components 904 (902 passed, 2 skipped: ZA-472) and the E2E suite 191 (159 passed, 32 skipped: the gated snapshot screens), 0 failed; the template smoke test passed (at `114d5ab3`). ZA-810 found and fixed. Used: ZA-810. Next free in the P3k range: ZA-811
-UI programme P3d (2026-12-01, on `ui-p3d`, RV-130–RV-133; not an audit run): RB.8, a type's alias change reaches its pages, blocks, drafts and versions; R3.11's backend, `Content.CreatedById` with the migration `AddContentCreatedById`. Tests: the full Core suite at `98346bb4` on SQLite, PostgreSQL and SQL Server, 2389 passed, 0 failed, 0 skipped; release build 0 warnings; the template smoke test passed. ZA-790 fixed. Next free IDs in this range: ZA-791, RV-134
+UI programme P3k (2026-12-01, on `ui-p3k`, RV-150–RV-156; not an audit run): SB1, the preview of a page's saved draft at `/admin/content/preview/{id}` (R3.12's route and tab; the footer's button is R3.6's lane). Tests at `efe9be3f`: release build 0 warnings; Core 2421 (1973 passed, 448 skipped: the providers this machine was not given), Components 904 (902 passed, 2 skipped: ZA-472) and the E2E suite 191 (159 passed, 32 skipped: the gated snapshot screens), 0 failed; the template smoke test passed (at `963119bb`). ZA-810 found and fixed. Used: ZA-810. Next free in the P3k range: ZA-811
+UI programme P3d (2026-12-01, on `ui-p3d`, RV-130–RV-133; not an audit run): RB.8, a type's alias change reaches its pages, blocks, drafts and versions; R3.11's backend, `Content.CreatedById` with the migration `AddContentCreatedById`. Tests: the full Core suite at `4054dc05` on SQLite, PostgreSQL and SQL Server, 2389 passed, 0 failed, 0 skipped; release build 0 warnings; the template smoke test passed. ZA-790 fixed. Next free IDs in this range: ZA-791, RV-134
 UI programme P3a (2026-12-01, on `ui-p3a`, beside the other P3 parts, RV-100–RV-106; not an audit run): R3.4 in part (the content workspace's header band) and R3.5 (a card per tab, `EditorRow` as the property row). Tests: release build 0 warnings; Components 908 passed, 2 skipped; E2E 156 passed, 33 skipped (the 32 gated snapshot screens and `Unknown_page_shows_not_found_in_place`, waiting for R3.4's wave 2), 0 failed, on SQLite. ZA-752 found and fixed. This part's range: ZA-752…ZA-769, RV-100…RV-109; used ZA-752, RV-100…RV-106.
 UI programme P3, part c (2026-12-01, on `ui-p3c`, RV-120–RV-124; not an audit run): R3.2, one toast helper. ZA-780 and ZA-782 found and fixed; ZA-781 and ZA-783 open. Used: ZA-780…ZA-783.
 UI programme P2 part 2 (2026-12-01, on `ui-int` / `rework-2026`, RV-82–RV-99; not an audit run): the trees (R2.5–R2.8, R2.14, R2.15), the account menu and Your account (R2.10), the integrated P2 review's fixes, the after-P2 pairs' fixes. Tests: the fix pass at `234cdb5a`, release build 0 warnings, Components 898, Core 1906 and E2E 115 passed, 0 failed; the full run after P2, on `ui-int` at `3c7fedd2` (SQLite, PostgreSQL and SQL Server), 3426 tests: 3392 passed, 34 skipped (the 32 gated snapshot screens and the two ZA-472 tests), 0 failed. ZA-651, ZA-702…ZA-705 and ZA-715…ZA-751 fixed; ZA-654, ZA-713 and ZA-472 open; ZP-340 proposed. Next free IDs: ZA-752, ZP-341, D508; RV-100
@@ -144,31 +144,31 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     `f10-k`); the colour theme's 52px swatches, 10px apart, framed in the divider, the cross on a dark disc (`f10-d`,
     light and dark); the editor note's six tools on the rich text frame, its 160px text, the colour box with Clear
     beside it (`f10-f`, RV-474); each crop on its own card (`f10-h`); the rich text settings' tight rows under their
-    own line (`f10-n`, RV-473); TinyMCE's API key drop-down 320px (`f10-q`). Commits `1bfb65c6`, `bf0cf55a`,
-    `04cba3eb`, `ca7d0eee`.
+    own line (`f10-n`, RV-473); TinyMCE's API key drop-down 320px (`f10-q`). Commits `ce97ec23`, `afa4d117`,
+    `99240a51`, `0dc6dd4b`.
   - **ZA-1340 (Medium)**: a focused text box, text area, number box, password box, date picker's box or list box
     filter drew its accent edge and a 1px shadow, no 2px ring at a 2px offset (guide §4.8, §6.2), in every section
     (4 P5 pairs; lane p6f's pairs): Radzen's focus rules draw `--rz-input-focus-outline`, none in the Standard
     theme. `zauber-theme.css` sets it (and its offset) on those inputs and rings a list box's filter. Test:
     `TextInputFocusRingTests.ZA1340_every_text_type_input_draws_the_2px_ring_at_a_2px_offset` (eleven boxes in
-    Structure, Content, Media, Settings, Users and Your account; all failed before). `0fe33751`.
+    Structure, Content, Media, Settings, Users and Your account; all failed before). `4678ac1d`.
   - **ZA-1341 (Low)**: the workspace footer's current crumb. Radzen's breadcrumb marked the last crumb's `li`, so
     its label (the mock-ups' `span.rz-label[aria-current="page"]`) was drawn at 400 in the text colour, not the
     theme's 500 in the title colour; the type page's tree caption, given as `Text`, was marked as a second current
     page; lane p6f's media crumb carried the mark twice. Each footer gives its last crumb as `Text` (Radzen marks
     its label), the caption as the item's content, the last label in the title colour. Test:
     `FooterBreadcrumbTests.ZA1341_every_workspace_footer_marks_its_last_crumb_the_current_page` (a page, a type, a
-    media item, Global settings, a role, a user; failed on all six before). `ef03f7b8`.
+    media item, Global settings, a role, a user; failed on all six before). `0328386e`.
   - **ZA-1342 (Low)**: found by the lane's keyboard pass of the panels it changed: a drop-down's, a multi-select's and
     a colour box's keyboard focus drew no ring (Radzen's focus rules for them draw `--rz-input-focus-outline` too, and
     the colour picker's outranks the colour editor's own ring). Set on them while the focus is the keyboard's
     (`:focus-visible`). Test: `TextInputFocusRingTests.ZA1342_a_drop_down_and_a_colour_box_draw_the_ring_on_keyboard_focus`
-    (both failed before). `a380ee75`.
+    (both failed before). `27e0b658`.
   - **The fresh re-measure** of the re-shot pairs (a new agent, `pairs-p5/detail-p5g/`) found four more, fixed in
-    `5e632fc0`, each test seen failing first: the 1px focus shadow sat in the ring's 2px gap (ZA-1340, ZA-1342; the
+    `db63d753`, each test seen failing first: the 1px focus shadow sat in the ring's 2px gap (ZA-1340, ZA-1342; the
     tests read the gap); the editor note's first line 30px under its area's top (`f10-f`, 10px drawn); the settings
     line bolded the type as well as the property (every `f10-*`; `EmphasisedText.FormatFirst`); Add crop outlined,
-    drawn a small text button (`f10-h`, `f10-k`). The text guard's follow-up: `320fc3f3`.
+    drawn a small text button (`f10-h`, `f10-k`). The text guard's follow-up: `b19304b6`.
 - **Lead, P4 merge (2026-12-02, after lane p4c: ZA-1330; after lanes p4e and p4g: ZA-1315).** Not an audit run.
   - **ZA-1330 (Low, tests)**: every axe run (`AxeReport.RunAsync`, page or part) measured the page at once, so a
     dialog or popup still fading in failed color-contrast. ZA-1207 had fixed it in one test (`LanguagesTests`);
@@ -189,57 +189,57 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
   16 of 16, `RolesTests` and `ConfirmTests` one each), the open calls decided as RV-430–RV-436
   (`Docs/ui-ux/ROADMAP.md`); the release notes in `Docs/Roadmap.md` ("UI redesign P7x"); the confirm's focus in
   `Docs/AdminUI.md`; the row in `Docs/ui-ux/UI-UX-GUIDE.md` §17. The findings were fixed in the lane, not left open. The fixed pairs (`pairs-p7/fixed/`) were measured again by a
-  fresh agent, whose two finds were fixed too (`dc5d5cf9`, `29885433`). Tests: release build 0 warnings; bUnit 1274 (1272 passed, 2 skipped: ZA-472); Core `ZauberTextResourceTests` and `PublicApiTests` 17 passed; the whole E2E project at `cfb235a7` 425 tests: 385 passed, 39 skipped, 1 failed (`ImageCropperTests.ZA854_…`, "the test's data was not all removed: the media folder", under the full run's load; passed 3 of 3 alone; not P7, for the lead); after `dc5d5cf9`, `29885433`, `8a1c0ec4` the users, settings, SEO, confirm, editor and pairs classes again: all passed; the gated snapshot suite 35 screens passed, axe 0; the capture class 286 axe runs, 0 violations; 84 keyboard journeys clean but the list box's ring the walk does not read (RV-435).
+  fresh agent, whose two finds were fixed too (`f34e45b6`, `20a4c3f3`). Tests: release build 0 warnings; bUnit 1274 (1272 passed, 2 skipped: ZA-472); Core `ZauberTextResourceTests` and `PublicApiTests` 17 passed; the whole E2E project at `e91b7a7e` 425 tests: 385 passed, 39 skipped, 1 failed (`ImageCropperTests.ZA854_…`, "the test's data was not all removed: the media folder", under the full run's load; passed 3 of 3 alone; not P7, for the lead); after `f34e45b6`, `20a4c3f3`, `064d9cab` the users, settings, SEO, confirm, editor and pairs classes again: all passed; the gated snapshot suite 35 screens passed, axe 0; the capture class 286 axe runs, 0 violations; 84 keyboard journeys clean but the list box's ring the walk does not read (RV-435).
   - **ZA-1240 (Low)**: the gated snapshot suite's I02 (a role's users) waited for the table's rows, which R7.6 hides
     at 768px and below: it timed out at 390 and 768 and shot nothing there. It waits for the table's visible rows or
-    the stacked list's. Test: the gated suite's I02 at 390 and 768. `46d05870`.
+    the stacked list's. Test: the gated suite's I02 at 390 and 768. `d847a1d2`.
   - **ZA-1241 (Low)**: a role property's Move to another tab panel was "Change tab" with the tabs only: no property
     name under the title, no lede naming the role, the property's own tab choosable. `RoleEditor.ChangeTab` passes what
     the type editor's does (title, sub line, icon, `CurrentTabAlias` by the property's tab, `PropertyName`,
     `TypeName`). **ZA-1242 (Low)**: its Settings panel named no owner; it passes `OwnerName` (the role's name).
     Test: `RolesTests.A_role_property_s_move_and_settings_panels_name_the_property_and_the_role` (failed before:
-    "Change tab"). `ac417693`.
+    "Change tab"). `5be1145d`.
   - **ZA-1243 (Low)**: Global settings' two numbers were bare `RadzenNumeric`, not the one stepper (`zauber-num`;
-    `p06-a`, guide §6.2). Test: `P7MockupPairsTests.ZA1243_…` (1440 and 390). `ad88e74d`.
-  - **ZA-1244 (Low)**: the dictionary key was 14px; `p03-d`, `p03-e` draw 13px. Test: `ZA1244_…`. `ad88e74d`.
+    `p06-a`, guide §6.2). Test: `P7MockupPairsTests.ZA1243_…` (1440 and 390). `7442c2c2`.
+  - **ZA-1244 (Low)**: the dictionary key was 14px; `p03-d`, `p03-e` draw 13px. Test: `ZA1244_…`. `7442c2c2`.
   - **ZA-1245 (Low)**: at 768px and below a card's first row started 4px high (`p06-c`, `p20-e`, `p04-h`), and a row's
-    two-line text area was 56px against 58 (`p03-e`). Test: `ZA1245_…`. `ad88e74d`.
+    two-line text area was 56px against 58 (`p03-e`). Test: `ZA1245_…`. `7442c2c2`.
   - **ZA-1246 (Low)**: at 768px and below the selected tab's 2px underline showed one pixel: the tab strip scrolls and
-    so clips it, and the tab overhangs it by 1px. Test: `ZA1246_…`. `ad88e74d`.
+    so clips it, and the tab overhangs it by 1px. Test: `ZA1246_…`. `7442c2c2`.
   - **ZA-1247 (Low)**: the list pager padded 8px with its pages 4px apart (drawn 10 and 2); a stacked row's "…" was
     space-2 from the card's edge (drawn space-4); the audit log's stacked rows overrode the shared 64px row. Test:
-    `ZA1247_…`. `ad88e74d`.
+    `ZA1247_…`. `7442c2c2`.
   - **ZA-1248 (Low)**: a settings list's row "…" menu was anchored on the row's inline wrapper (its foot 9px above
     the button's) at the button's start, and Radzen pushed it left past the card; it opens a step under the button,
     its end on the button's end (`p20-c`; `EntityActionsMenu.razor.js` `anchorEnd`, additive). Test: `ZA1248_…`.
-    `ad88e74d`; at 768px and below it answered for the table's hidden button too and opened the menu off the window:
-    a button with no box has no anchor (the test at 390 too), `dc5d5cf9`.
+    `7442c2c2`; at 768px and below it answered for the table's hidden button too and opened the menu off the window:
+    a button with no box has no anchor (the test at 390 too), `f34e45b6`.
   - **ZA-1249 (Low)**: the sidebar's first group caption sat 12px high and each later one 8px low (the mock-ups'
     `.zauber-group-title` is a space-3 step under what is above it). Every section with captions. Test: `ZA1249_…`.
-    `ad88e74d`.
+    `7442c2c2`.
   - **ZA-1250 (Low)**: a side panel's summary sat space-4 above its card (guide §6.6: space-5) and its footer's
     buttons were 8px apart (the panel shell's `.zp-foot`: 12, 8 at 768px). Every side panel. Test: `ZA1250_…`.
-    `ad88e74d`.
+    `7442c2c2`.
   - **ZA-1251 (Low)**: the redirect panel's regex note sat 8px under its switch (drawn 12) and the redirects table's
-    To URL 9px from its arrow (drawn 12). Test: `ZA1251_…`. `ad88e74d`.
+    To URL 9px from its arrow (drawn 12). Test: `ZA1251_…`. `7442c2c2`.
   - **ZA-1252 (Low)**: the sitemap's content types had Radzen's bare filter in a 38px head (`p25-b`), and the keyboard
     pass found the filter showing its focus by its border's colour alone; it is the checkbox list, whose filter takes
-    the text box's ring. Test: `ZA1252_…`. `ad88e74d`.
+    the text box's ring. Test: `ZA1252_…`. `7442c2c2`.
   - **ZA-1253 (Low)**: in the SEO property's checker tab the address row sat 16px low (the tab strip's step on top of
     the row's) and its label 8px high (the full-width row's `padding-top: 0` reached the rows inside it; `p26-b`).
-    Test: `ZA1253_…`. `ad88e74d`; the self-review found the fix outranking the stacking rules (8px over a stacked
-    label at 390): it goes there too, the test at 390 as well, `8a1c0ec4`.
+    Test: `ZA1253_…`. `7442c2c2`; the self-review found the fix outranking the stacking rules (8px over a stacked
+    label at 390): it goes there too, the test at 390 as well, `064d9cab`.
   - **ZA-1254 (Low)**: the user page's "Last updated" icon was 20px, its band 2px taller than drawn. Test:
-    `ZA1254_…`. `ad88e74d`.
+    `ZA1254_…`. `7442c2c2`.
   - **ZA-1255 (Low)**: the section and role checkboxes kept Radzen's inner stack's gap (16px between sections, a 36px
     pitch, boxes 8px above their names), a section the editor can't give was in the text colour, and the Update roles
-    and Change password cards were plain boxes (`p04-c`, `p04-d`, `p04-f`, `p12-d`). Test: `ZA1255_…`. `ad88e74d`;
+    and Change password cards were plain boxes (`p04-c`, `p04-d`, `p04-f`, `p12-d`). Test: `ZA1255_…`. `7442c2c2`;
     the 36px items then sat 8px under the "Sections" label (the list's space-2 top, for 20px boxes): no top, the
-    limit line a space-2 step under them, the test checking the row on the label's line, `29885433`.
+    limit line a space-2 step under them, the test checking the row on the label's line, `20a4c3f3`.
   - **ZA-1256 (Low)**: a role's tab tools were md buttons (36px; at 390 they wrapped), and "User not found" showed
-    `search_off` where `p11-c` draws `person_off` ("Role not found" copies it). Test: `ZA1256_…`. `ad88e74d`.
+    `search_off` where `p11-c` draws `person_off` ("Role not found" copies it). Test: `ZA1256_…`. `7442c2c2`.
   - **ZA-1257 (Low)**: on a role's tab the first property's Move up and the last's Move down were live and did nothing
-    (dead UI, guide §2.1); the type editor's bounds are passed. Test: `ZA1257_…`. `ad88e74d`.
+    (dead UI, guide §2.1); the type editor's bounds are passed. Test: `ZA1257_…`. `7442c2c2`.
   - **ZA-1258 (Medium)**: `AdminConfirm` focuses Cancel as it is drawn, then loads and starts its focus-holding
     script, which took the focus back to Cancel whenever it was elsewhere: a keyboard user who had already pressed Tab
     to the verb on a slow circuit was moved back, and their Enter cancelled. Under the full E2E run's load,
@@ -247,10 +247,10 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     The script leaves a focus already in the confirm where it is. Test:
     `ConfirmTests.ZA1258_a_focus_moved_on_before_the_confirm_s_script_comes_stays_where_it_is` (the script's request
     held until after the Tab; failed before); SeoTests run several times beside other E2E classes, passed.
-    `dc2ef827`.
+    `d7f260ad`.
 - **UI programme p5f (2026-12-02, the P5 review's fixes and the P5 pairs: ZA-1280…ZA-1299; on `ui-p5f`).** Not an
   audit run. The fresh review of P5 (`review-p5/structure-flows-findings.md`, `type-workspace-findings.md`, read at
-  `8c57ae11`): all nineteen findings confirmed in the code and recorded (`cfbec7fb`), then fixed, each with a regression
+  `8c57ae11`): all nineteen findings confirmed in the code and recorded (`cda927f2`), then fixed, each with a regression
   test seen failing without its fix (a temporary mutation, or the sources reverted), except where said. The decisions
   are RV-450–RV-455 in `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P5f"), the row in
   `Docs/ui-ux/UI-UX-GUIDE.md` §17 (tests run).
@@ -259,49 +259,49 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     is set (the panel never sets it) and says how many pages it left out (RV-450: Umbraco's import creates types, never
     content; no starter kit or installer imports a package, so the page import stays for code, opt-in). Tests:
     `ContentTypeImportExportTests.ZA1280_an_import_brings_in_the_type_alone_unless_asked_for_its_pages`, E2E
-    `TypeFlowsTests.ZA1280_import_brings_in_the_type_alone_and_says_the_pages_were_left_out`. `c282605f`.
+    `TypeFlowsTests.ZA1280_import_brings_in_the_type_alone_and_says_the_pages_were_left_out`. `00ac8707`.
   - **ZA-1281 (Medium)**: Move, Create folder and Import wrote with no Structure access check. Each panel asks right
     before its save, the Move and Create folder menus before they open (as Delete and Export). Tests:
     `StructureReviewFixesTests.ZA1281_*` (4: the menus refuse; each panel allowed as it opened, refused at the write,
-    nothing written). `0689e604`.
+    nothing written). `65684101`.
   - **ZA-1282 (Medium)**: a package with a `null` list or a nameless tab passed `ContentTypePackage.Read` and threw in
     the import. `Read` reads null lists as empty, drops nulls, refuses a tab with no name and a property with neither
     alias nor name. Tests: `Import_of_a_non_json_file_is_refused` (3 more shapes),
-    `ZA1282_a_package_with_null_lists_imports_without_throwing` (2). `c282605f`.
+    `ZA1282_a_package_with_null_lists_imports_without_throwing` (2). `00ac8707`.
   - **ZA-1283 (Medium)**: an import's parent alias matched any type, so a type could land in another tree's folder (or
     under a page type) and show in no tree; allowed children took any kind. The parent is a folder of the package's own
-    kind, allowed children page types only. Test: `ZA1283_an_import_goes_only_into_a_folder_of_its_own_kind`. `c282605f`.
+    kind, allowed children page types only. Test: `ZA1283_an_import_goes_only_into_a_folder_of_its_own_kind`. `00ac8707`.
   - **ZA-1284 (Low)**: the element type's delete refusal badged a page that is not published "Published".
     `ContentTypeUsageState.NotPublished`, badged "Not published" (RV-454). Test:
-    `ContentTypeUsageTests.Element_type_usage_names_its_pages_with_their_state` (an unpublished page added). `c282605f`.
+    `ContentTypeUsageTests.Element_type_usage_names_its_pages_with_their_state` (an unpublished page added). `00ac8707`.
   - **ZA-1285 (Low)**: a second copy of a type had the first's alias, so its save was refused. Numbered: "Copy of
-    Article (2)" (RV-451). Test: `TypeFlowsTests.ZA1285_a_second_copy_of_a_type_is_numbered_and_saves`. `bac29761`.
+    Article (2)" (RV-451). Test: `TypeFlowsTests.ZA1285_a_second_copy_of_a_type_is_numbered_and_saves`. `7a2d0a98`.
   - **ZA-1286 (Low)**: the type page's live reads (Used by, the compositions) landed on another type opened meanwhile,
     and a composition refresh remembered an edit made while it read as saved. A load stamp is checked after each await,
     and clean is read again right before it is remembered. Tests:
     `StructureReviewFixesTests.ZA1286_a_used_by_read_that_ends_after_another_composition_opened_is_not_shown_there`,
-    `ZA1286_an_edit_made_while_a_composition_is_read_again_is_not_remembered_as_saved`. `bac29761`.
+    `ZA1286_an_edit_made_while_a_composition_is_read_again_is_not_remembered_as_saved`. `7a2d0a98`.
   - **ZA-1287 (Low)**: an update over an existing alias could turn a type with pages into a folder. A save that changes
-    `IsFolder` is refused (RV-453). Test: `ZA1287_a_type_never_becomes_a_folder`. `c282605f`.
+    `IsFolder` is refused (RV-453). Test: `ZA1287_a_type_never_becomes_a_folder`. `00ac8707`.
   - **ZA-1288 (Low)**: every type save re-read an open composition's whole Used by. Only for a type that uses it now or
-    was listed. Test: `ZA1288_a_compositions_used_by_is_read_again_only_for_a_type_that_uses_it_or_was_listed`. `bac29761`.
+    was listed. Test: `ZA1288_a_compositions_used_by_is_read_again_only_for_a_type_that_uses_it_or_was_listed`. `7a2d0a98`.
   - **ZA-1289 (Medium)**: Change alias took an empty alias (or one that cleans to nothing); the property then had no
     alias and no button to give it one. Refused under the box; the validator refuses a named property with no alias;
     the row shows "Change alias" when it has none. Tests:
     `FieldValidationTests.ZA1289_a_property_with_a_name_and_no_alias_is_refused_under_its_name`, E2E
-    `TypeEditorTests.ZA1289_change_alias_keeps_cleans_and_refuses_an_empty_alias`. `c282605f`, `bac29761`.
+    `TypeEditorTests.ZA1289_change_alias_keeps_cleans_and_refuses_an_empty_alias`. `00ac8707`, `7a2d0a98`.
   - **ZA-1290 (Low)**: Reorder and Done reordering were two buttons, and the data source's and the note colour's Clear
     went as they cleared: the focus fell to the page. One Reorder button; Clear focuses the control it cleared. Tests:
     `TypeEditorTests.ZA1290_reorder_and_done_reordering_keep_the_focus`,
-    `ZA1290_clear_hands_the_focus_to_the_data_source_it_cleared` (`document.activeElement` after a key press). `bac29761`.
+    `ZA1290_clear_hands_the_focus_to_the_data_source_it_cleared` (`document.activeElement` after a key press). `7a2d0a98`.
   - **ZA-1291 (Low)**: after Move to another tab the focus fell to the page and the row was on a hidden tab. That tab is
     shown and Change tab has an id the panel's close finds. Test:
-    `ZA1291_move_to_another_tab_shows_it_and_the_focus_comes_back`. `bac29761`.
+    `ZA1291_move_to_another_tab_shows_it_and_the_focus_comes_back`. `7a2d0a98`.
   - **ZA-1292 (Low)**: a tab's delete dropped the focus. It goes to the tab now shown, else Add tab (from the Edit tab
     panel with tabs left, the panel gives it back to Edit tab). Test:
-    `ZA1292_deleting_a_tab_moves_the_focus_to_the_tab_shown_or_add_tab`. `bac29761`.
+    `ZA1292_deleting_a_tab_moves_the_focus_to_the_tab_shown_or_add_tab`. `7a2d0a98`.
   - **ZA-1293 (Low)**: Enter in the unlocked alias box saved and dropped the focus. The lock button takes it. Test:
-    `ZA1293_enter_in_the_unlocked_alias_box_leaves_the_focus_on_the_lock`. `bac29761`. **Added at the lead's request**
+    `ZA1293_enter_in_the_unlocked_alias_box_leaves_the_focus_on_the_lock`. `7a2d0a98`. **Added at the lead's request**
     (no ZA number was left in the lane's range, so it is recorded here): the whole E2E run on `rework-2026` at
     `4bc91588` failed `TypeEditorTests.ZA1195_enter_in_the_unlocked_alias_box_saves` once under load (stored "ast").
     Both causes were real. The test's race: the box still had the focus while that Enter's save ran (its render not
@@ -312,22 +312,22 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     `StructureReviewFixesTests.ZA1293_a_name_typed_while_the_save_runs_stays_unsaved` (the save held at the service;
     fails without the fix).
   - **ZA-1294 (Low)**: Enter in the Tags settings' new-tag box saved and closed the panel, the tag not added. Enter
-    adds it (`data-zauber-enter-adds`). Test: `ZA1294_enter_in_the_new_tag_box_adds_the_tag_and_keeps_the_panel`. `bac29761`.
+    adds it (`data-zauber-enter-adds`). Test: `ZA1294_enter_in_the_new_tag_box_adds_the_tag_and_keeps_the_panel`. `7a2d0a98`.
   - **ZA-1295 (Low)**: a double click on a property's or tab's Delete could open two confirms. One removal at a time (a
     guard in the row and in the page). **Test downgraded:** neither harness overlaps the second click with the dry run
     (a bUnit test with a held read, and the E2E `ZA1295_a_double_click_on_delete_opens_one_confirm`, both pass on the
-    base), so the E2E test stays as a check, not a regression test; the guard stays as defence. `bac29761`.
+    base), so the E2E test stays as a check, not a regression test; the guard stays as defence. `7a2d0a98`.
   - **ZA-1296 (Low)**: on a type with one tab, Change tab opened a panel with nowhere to go (dead UI). Left out, its slot
-    kept (RV-452, `PropertyEditor.CanChangeTab`). Test: in `ZA1291_…` (a one-tab type has no Change tab). `bac29761`.
+    kept (RV-452, `PropertyEditor.CanChangeTab`). Test: in `ZA1291_…` (a one-tab type has no Change tab). `7a2d0a98`.
   - **ZA-1297 (Low)**: the data source drop-down named a help id that is not drawn when a source has no description.
     One condition for both. Test:
-    `StructureReviewFixesTests.ZA1297_the_data_source_is_described_by_its_help_only_when_the_help_is_drawn`. `bac29761`.
+    `StructureReviewFixesTests.ZA1297_the_data_source_is_described_by_its_help_only_when_the_help_is_drawn`. `7a2d0a98`.
   - **ZA-1298 (Low)**: Change alias had no test (ZA-1061's property half), nor did "Change alias stops the following".
     Tests: `ZA1289_…` (kept as it is; `Meta Title` gives `MetaTitle`),
     `ZA1298_change_alias_on_a_new_property_stops_it_following_its_name`: tests of behaviour already there, so they pass
-    on the base and fail under the review's mutation. `bac29761`.
+    on the base and fail under the review's mutation. `7a2d0a98`.
   - **ZA-1299 (Medium, in part)**: the after-P5 pairs (`C:/Projects/ZauberCMS-artifacts/pairs-p5`, 141 pairs, four
-    reviewers). Fixed (`afbbbe94`; tests `TypeEditorTests.ZA1299_*`, 5, each failed on the base): the alias lock at 24px
+    reviewers). Fixed (`a351165d`; tests `TypeEditorTests.ZA1299_*`, 5, each failed on the base): the alias lock at 24px
     (the band as drawn) and the unlocked box 128px; the list boxes' filter with its edge; the Templates card's line; the
     block label in the code face; Is element type read only across its field; the tab panels' and a composition's row
     sort order as the short stepper; Move to another tab's lede; Change alias's notice tone; the reorder hint; the
@@ -342,39 +342,39 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
   - **ZA-1165 (Low)**: every view bar held the first Tab, and the first after an arrow key: Radzen's `RadzenSelectBar`
     (13.4) prevents the key's default by a flag (`preventKeyPress`) that starts true and is cleared only on the server.
     `admin-accessibility.js` section 6 moves a Tab prevented on `.rz-selectbar` to the next Tab stop, as it does for
-    the grid and the tree (RV-440). Fixed in `aa1208bb`; E2E `ViewBarKeyboardTests.ZA1165_one_tab_goes_into_a_view_bar_and_one_out_of_it`
+    the grid and the tree (RV-440). Fixed in `cda165e8`; E2E `ViewBarKeyboardTests.ZA1165_one_tab_goes_into_a_view_bar_and_one_out_of_it`
     (content page, content type, media item, media folder), seen failing first on all four.
   - **ZA-1260 (Medium, security)**: replacing a media item's file left the old file on disk, served at its old address
     outside the restricted list, never removed by a delete; a save that failed after the file was written left the new
     file with no row and the form showing it as stored. `SaveMediaAsync` removes the replaced file and its copies with
     the change, removes a file written for a failed save and gives the item handed in its file fields back (RV-441).
-    Fixed in `428f536a`, `18c6f826` and `e664dee4` (the lane's self-review: a file a stored row points at stays, the commit is not cancelled once files go); Core `MediaReplaceFileTests` (six, SQLite, PostgreSQL, SQL Server; four seen failing first),
+    Fixed in `420663da`, `67d067f9` and `eacc1fd2` (the lane's self-review: a file a stored row points at stays, the commit is not cancelled once files go); Core `MediaReplaceFileTests` (six, SQLite, PostgreSQL, SQL Server; four seen failing first),
     E2E `MediaItemTests.Remove_image_without_new_file_is_refused` (the old address is 404).
   - **ZA-1261 (Medium)**: a Media Picker whose Allowed media types is Folder alone let any file be chosen (Folder alone
-    left no file type, read as "any"). Fixed in `0465bd97`; bUnit `MediaTreeWithUploadVisualStateTests.ZA1261_a_property_that_takes_folders_only_greys_out_every_file`.
+    left no file type, read as "any"). Fixed in `55a12975`; bUnit `MediaTreeWithUploadVisualStateTests.ZA1261_a_property_that_takes_folders_only_greys_out_every_file`.
   - **ZA-1262 (Medium, a11y)**: in the media picker, opening a folder (its card, the path) or the last Show more lost
-    the focus to the page. The focus goes to the first card, else the place in the path (RV-442). Fixed in `d9c1453d` and `e664dee4` (a waiting focus dropped when a search is typed or the tab changes);
+    the focus to the page. The focus goes to the first card, else the place in the path (RV-442). Fixed in `75ee7987` and `eacc1fd2` (a waiting focus dropped when a search is typed or the tab changes);
     bUnit `MediaPickerFixesTests.ZA1262_show_more_hands_the_focus_to_the_first_card_it_added`, E2E
     `MediaAccessibilityTests.The_folder_and_the_picker_work_by_keyboard` (document.activeElement after Enter, no
     focus by hand).
   - **ZA-1263 (Low)**: the picker's Show more pressed while a folder or a search loaded mixed two lists. Fixed in
-    `d9c1453d`; bUnit `MediaPickerFixesTests.ZA1263_show_more_waits_while_a_folder_loads`.
+    `75ee7987`; bUnit `MediaPickerFixesTests.ZA1263_show_more_waits_while_a_folder_loads`.
   - **ZA-1264 (Low)**: Create folder ▾ on a folder page acted on the folder before while the next loaded, and a late
-    answer for a folder left behind won. Fixed in `5957142f`; bUnit `CreateMediaButtonsTests` (two).
+    answer for a folder left behind won. Fixed in `dd603314`; bUnit `CreateMediaButtonsTests` (two).
   - **ZA-1265 (Low)**: an upload's every file waited for the folder page's reload (every circuit's). The handler is no
-    longer awaited by the save (RV-445). Fixed in `5957142f`; E2E `MediaFolderFixesTests.ZA1265_an_upload_is_not_held_up_by_the_folder_s_reload`.
+    longer awaited by the save (RV-445). Fixed in `dd603314`; E2E `MediaFolderFixesTests.ZA1265_an_upload_is_not_held_up_by_the_folder_s_reload`.
   - **ZA-1266 (Low)**: after moving to another folder during an upload, the queue named the new folder. Fixed in
-    `5957142f`; E2E `MediaFolderFixesTests.ZA1266_the_queue_names_its_folder_after_the_page_moves_and_the_upload_buttons_wait`.
-  - **ZA-1267 (Low)**: a rename of a folder above left the meta line and Back stale. Fixed in `5957142f`; E2E
+    `dd603314`; E2E `MediaFolderFixesTests.ZA1266_the_queue_names_its_folder_after_the_page_moves_and_the_upload_buttons_wait`.
+  - **ZA-1267 (Low)**: a rename of a folder above left the meta line and Back stale. Fixed in `dd603314`; E2E
     `MediaFolderFixesTests.ZA1267_a_folder_renamed_above_updates_the_place_and_back`.
   - **ZA-1268 (Low, a11y)**: the Upload buttons stayed enabled and did nothing while a queue ran; now aria-disabled
-    with their reason (RV-443). Fixed in `5957142f`; E2E the ZA1266 test above.
+    with their reason (RV-443). Fixed in `dd603314`; E2E the ZA1266 test above.
   - **ZA-1269 (Medium, a11y)**: choosing a file in the item's drop zone hid the focused input, so the focus fell to the
-    page; it goes to the chosen file's Remove. Fixed in `ccbffdc8`; E2E `MediaItemTests.Remove_image_without_new_file_is_refused`.
+    page; it goes to the chosen file's Remove. Fixed in `50b899d5`; E2E `MediaItemTests.Remove_image_without_new_file_is_refused`.
   - **ZA-1270 (Low)**: a save refused for a Details field while Info showed left the field hidden; Details shows.
-    Fixed in `ccbffdc8`; bUnit `MediaItemWorkspaceTests.ZA1270_a_save_refused_for_a_details_field_while_info_shows_shows_details`.
+    Fixed in `50b899d5`; bUnit `MediaItemWorkspaceTests.ZA1270_a_save_refused_for_a_details_field_while_info_shows_shows_details`.
   - **ZA-1271 (Low)**: `/admin/media/createfolder/{id}` with a file's, a binned folder's or an unknown id opened the
-    item's page with no panel and no reason; it says why and goes to the Media start (RV-444). Fixed in `ccbffdc8`; bUnit
+    item's page with no panel and no reason; it says why and goes to the Media start (RV-444). Fixed in `50b899d5`; bUnit
     `MediaItemWorkspaceTests.ZA1271_an_old_create_folder_address_under_no_live_folder_says_why_and_goes_to_the_start` (three).
   - **ZA-1272 (Low, docs)**: Services.md, `IMediaService.GetMediaUsageAsync` and `MediaUsage` did not say a use inside
     a block is its page's. Fixed in the docs commit. The `ui-p6b` hashes cited in ROADMAP R6.3 and the guide's p6b row
@@ -383,36 +383,36 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     (bUnit `MediaItemWorkspaceTests.ZA1273_a_focal_point_moved_stays_through_info_and_is_saved`), Info asked for its
     uses once (`R63_info_shows_the_item_as_stored_and_details_stay_drawn_while_it_shows` now counts the calls), the
     switch's place in the Tab order (`MediaItemTests.The_keyboard_reaches_every_part_in_order_and_saves_with_Ctrl_S`).
-    In `ccbffdc8`.
+    In `50b899d5`.
   - **ZA-1274 (Low, a11y)**: while files uploaded, the panel's and the picker's drop zone was drawn at the disabled
     opacity, which `editors/e05-d` and `media/g06-c` do not draw, and its text failed the contrast (axe
-    color-contrast, found by axe on lane p6f's shots). It stays as drawn. Fixed in `1f242110`; E2E
+    color-contrast, found by axe on lane p6f's shots). It stays as drawn. Fixed in `69d36796`; E2E
     `MediaFolderFixesTests.ZA1274_the_upload_panel_s_drop_zone_keeps_its_contrast_while_files_upload` (seen failing first).
   - **ZA-1275 (Low, a11y)**: the picker's folder card was labelled "Open {name}", leaving its shown "Folder" out of its
-    name (WCAG 2.5.3, axe label-content-name-mismatch); it is named by its text (RV-446). Fixed in `1f242110`; E2E
+    name (WCAG 2.5.3, axe label-content-name-mismatch); it is named by its text (RV-446). Fixed in `69d36796`; E2E
     `MediaAccessibilityTests.The_folder_and_the_picker_work_by_keyboard` (axe in a folder with a folder in it, seen
     failing first), bUnit `MediaTreeWithUploadVisualStateTests`.
   - **ZA-1276 (Low)** (after-P6 pairs): a media card's picture grew past 4:3 for an image of another shape, so its row
-    stretched (`s07-a`, `e05-b`). Fixed in `d7e88e53`; E2E `MediaMockupPairsTests.ZA1276_a_card_s_picture_is_4_by_3_whatever_the_image_s_shape`.
+    stretched (`s07-a`, `e05-b`). Fixed in `906466e8`; E2E `MediaMockupPairsTests.ZA1276_a_card_s_picture_is_4_by_3_whatever_the_image_s_shape`.
   - **ZA-1277 (Low)** (after-P6 pairs): the folder's band and toolbar against `s07-a`, `s07-f`, `s07-h`: the order's
     menu cut at five and a half of its seven orders (Radzen's 200px popup), Create folder ▾ with Radzen's caret
     instead of `expand_more`, at 390 the band's actions running off the page with a 36px ▾, Filter by name 280px
-    where 320px is drawn. Fixed in `d7e88e53`; E2E `MediaMockupPairsTests.ZA1277_the_folder_band_and_toolbar_are_as_s07_draws_them`.
+    where 320px is drawn. Fixed in `906466e8`; E2E `MediaMockupPairsTests.ZA1277_the_folder_band_and_toolbar_are_as_s07_draws_them`.
   - **ZA-1278 (Low)** (after-P6 pairs): the media item against `g05-b`, `g05-f`, `k07-b`: Referenced by without its
     body's step above and below, the single-file drop zone's padding and icon smaller than drawn, a binned item's Info
     40px under the notice where 20px is drawn, and the footer's current crumb without `aria-current` (so not in the
-    title colour the theme gives it). Fixed in `d7e88e53`; E2E `MediaMockupPairsTests.ZA1278_the_media_item_is_as_g05_and_k07_draw_it`.
+    title colour the theme gives it). Fixed in `906466e8`; E2E `MediaMockupPairsTests.ZA1278_the_media_item_is_as_g05_and_k07_draw_it`.
     The same footer crumb in the content, type, role, user and Global settings pages is left to their lanes (reported).
   - **ZA-1279 (Low)** (after-P6 pairs): the panels against `g06-b`, `g06-c`, `g06-d`, `g07-b`, `e05-b`, `e05-d`,
     `e05-g`: the upload zone 210px where 160px is drawn, its notice spacing (16px, 36px in a panel, where 12px is
     drawn), a panel's error summary 16px over its card (guide §6.6: 20px), Move's chosen "The top level" without its
     accent bar, greyed files keeping their full-strength pictures, the picker's search 36px at 390 (44px), Select
     folder disabled with no reason while files upload (guide §2.1), the path's slash 4px from the names (8px), and
-    the browser's own focus ring round a panel opened from an address. Fixed in `d7e88e53`; E2E
+    the browser's own focus ring round a panel opened from an address. Fixed in `906466e8`; E2E
     `MediaMockupPairsTests.ZA1279_…` (two). Every pair and its verdict: `C:/Projects/ZauberCMS-artifacts/pairs-p6/README.md`.
 - **UI programme p7f (2026-12-02, the P7 review's fixes: ZA-1210…ZA-1221; on `ui-p7f`).** Not an audit run. The
   fresh review of P7 (`review-p7/users-findings.md`, `settings-seo-findings.md`): all eleven findings checked in the
-  code at `af009fbf` and found as written (ZA-1214's cause is more than the review saw, below), recorded (`db5845b0`),
+  code at `af009fbf` and found as written (ZA-1214's cause is more than the review saw, below), recorded (`73e96dd0`),
   then fixed, each with a regression test that fails without its fix; ZA-1221 is a flaky test the lanes met (the P4
   merge lane fixed the same as ZA-1207: the lead keeps one). The decisions are RV-410–RV-415 in
   `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign p7f"), the behaviour in
@@ -422,43 +422,43 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     lacks, or the editor's Users taken away) while it was open was changed or deleted anyway. The panel asks right
     before the reset and both delete items again once confirmed (RV-410). Tests:
     `UsersReviewFixesTests.ZA1210_a_role_delete_…`, `ZA1210_a_user_delete_…`, `ZA1210_a_password_whose_access_goes_…`
-    (allowed when opened, refused at the write: nothing written). `92f55aee`.
+    (allowed when opened, refused at the write: nothing written). `ac738b02`.
   - **ZA-1211 (Medium)**: the users list set the role after its awaits whoever was at the address then: two roles chosen
     quickly in the tree, the first one's read ending last, showed its name, users and Edit role at the second's address
     for good. A read for an address no longer shown is dropped, and a page of users is kept only for the role shown.
-    Test: `UsersReviewFixesTests.ZA1211_a_role_read_that_ends_after_another_role_was_opened_is_not_shown`. `afdbef4b`.
+    Test: `UsersReviewFixesTests.ZA1211_a_role_read_that_ends_after_another_role_was_opened_is_not_shown`. `23b293fd`.
   - **ZA-1212 (Low)**: Delete was offered on every role but Admin, so a non-administrator on a role they are not in had
     an item that always refused (dead UI, RV-350), in the Users tree and the users list's Actions. Shown only where the
     access service's rule for what is shown allows (`CanGiveRole`, RV-411). Tests:
     `UsersReviewFixesTests.ZA1212_delete_is_offered_on_a_role_the_signed_in_user_is_in_or_to_an_administrator_only`,
-    `RestoreAndDeleteActionsTests.ZP280_…` (an administrator's). `92f55aee`.
+    `RestoreAndDeleteActionsTests.ZP280_…` (an administrator's). `ac738b02`.
   - **ZA-1213 (Low)**: a change anywhere reloaded only the users list's first page shown, dropping the rows Show more
     added (and a focused link in them). A reload reads every page shown in one query (`ListPages.PagesQuery`, RV-412).
     Tests: `UsersReviewFixesTests.ZA1213_a_change_made_anywhere_keeps_the_users_show_more_added`, `…pages_shown_are_read_…`.
-    `afdbef4b`.
+    `23b293fd`.
   - **ZA-1214 (Low)**: the users' paging test passed with `MembershipService`'s `.ThenBy(p => p.Id)` removed. Two causes:
     it compared sets, and the default users query includes the roles in split-query mode, for which EF orders by the
     id after the date anyway. The users are saved in the reverse of the database's id order, the pages compared with
     that order exactly, and a site's own query (`QueryUsersParameters.Query`, nothing included) is paged too, where only
     the `ThenBy` orders the ties. Fails without it on SQLite and PostgreSQL (SQL Server's clustered key orders it
-    regardless). Test: itself (`ProviderQueryTests.R7_6_…`, three providers). `9d93f029`.
+    regardless). Test: itself (`ProviderQueryTests.R7_6_…`, three providers). `718ec709`.
   - **ZA-1215 (Low)**: a users test was named for an access-service call it did not check; renamed
-    `R7_7_RolesOf_is_the_user_signed_in_with_their_stored_roles_and_id`. `9d93f029`.
+    `R7_7_RolesOf_is_the_user_signed_in_with_their_stored_roles_and_id`. `718ec709`.
   - **ZA-1216 (Medium)**: a stored sitemap list with two sitemaps for one website root (ZA-427's leftover) could not be
     drawn on the Sitemaps page (rows keyed by the root: "More than one sibling … has the same key value") and the repeat
     could not be deleted. Every read keeps the first for each root (`SeoSitemapList.OnePerRoot`, RV-413). Tests:
-    `SitemapListTests.ZA1216_a_repeated_website_root_is_read_once_…`, `ZA1216_the_sitemaps_page_draws_…`. `808a45d0`.
+    `SitemapListTests.ZA1216_a_repeated_website_root_is_read_once_…`, `ZA1216_the_sitemaps_page_draws_…`. `87d390d0`.
   - **ZA-1217 (Medium)**: after "Show N more", an edit or a delete reloaded one page in the dictionary, the redirects and
     the list view (P3's), so the rows went and the focus went to the wrong row or to Create. A reload reads the whole
     pages shown (`ListPages.ReloadTake`, RV-412). Tests: `ListReloadTests.ZA1217_a_redirect_deleted_…` (the next row's
     "…" given to the focus), `ZA1217_a_dictionary_item_deleted_or_edited_…`,
-    `ContentListViewTests.ZA1217_a_change_after_show_more_keeps_the_rows_it_added`. `9e6dd4e3`.
+    `ContentListViewTests.ZA1217_a_change_after_show_more_keeps_the_rows_it_added`. `fa6b389c`.
   - **ZA-1218 (Low)**: pressing the SEO checker's Stop, or the run ending while it had the focus, dropped the focus.
     Run takes it (`AdminStateButton.FocusAsync`, RV-414). Tests: `SeoCheckerTests.ZA1218_…` (three ways), E2E
-    `SeoTests.Page_checker_stop_by_keyboard_gives_the_focus_to_run` (with `HeldSeoCheck`). `28e220ba`.
+    `SeoTests.Page_checker_stop_by_keyboard_gives_the_focus_to_run` (with `HeldSeoCheck`). `f7ed2d99`.
   - **ZA-1219 (Low)**: an `AdminConfirmOptions.Alert` with `Danger` or `RunAsync` had no focused button (red, or run as
     a confirm that stays open). An alert reads neither (RV-415; public API, a release note). Test:
-    `ConfirmDialogTests.ZA1219_…` (three cases). `b53f49fc`.
+    `ConfirmDialogTests.ZA1219_…` (three cases). `ef7d0f85`.
   - **ZA-1220 (Low)**: `Docs/AdminUI.md` still named Redirects and Sitemaps as lists not yet redrawn; they are with the
     list pattern now, and no list is left on the old shape. The docs commit.
   - **ZA-1221 (Low)**: `LanguagesTests` ran axe while the confirm was still fading in (Radzen's `rz-dialog-open-opacity`),
@@ -472,7 +472,7 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     Referenced by (R6.3) and the media bin's Delete and Empty recycle bin confirms named a block (its stored name, the
     label's fallback) and linked to it as a page. It follows the block's `RelatedContentId` to the page
     (`ContentService.ClimbToPagesAsync`) and lists the page once with its name and bin state; a block whose chain
-    reaches no page is named as itself, as before. Fixed in `a221fefa` and `dc0cacb9`; test `MediaRecycleBinTests.Usage_inside_a_block_names_the_page_that_holds_it_once`
+    reaches no page is named as itself, as before. Fixed in `e56b5d78` and `11798142`; test `MediaRecycleBinTests.Usage_inside_a_block_names_the_page_that_holds_it_once`
     (SQLite, PostgreSQL, SQL Server), and E2E `MediaItemTests.Usage_in_block_names_its_page`.
 - **UI programme p5d (2026-12-02, R5.6, R5.7, R5.12, R5.16: ZA-1195, ZA-1196; on `ui-p5d`).** Not an audit run. Lane
   p5a's two leftovers from R5.1 and R5.17; the decisions are RV-400–RV-404 in `Docs/ui-ux/ROADMAP.md`, the release
@@ -483,13 +483,13 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     The script is imported when the page is drawn, and the lock button ignores a press until the box it opened has the
     focus (`ContentTypeEditor.razor`, `_aliasFocusPending`). Test: E2E
     `TypeEditorTests.ZA1195_enter_in_the_unlocked_alias_box_saves` (Unlock by Enter with keys straight after it, then
-    Enter in the box saves), which failed before the fix. `486c2565`.
+    Enter in the box saves), which failed before the fix. `19a16744`.
   - **ZA-1196 (Medium)**: a property, tab or composition removal on the type page runs RB.5's dry run on the stored
     type without it; when the service refused that run (a stored type it can't save now, such as two properties with
     one alias left from before ZA-028), the page read no count and the confirm said "No page has a value for it yet",
     though the property had values. The confirm now says nothing could be counted and gives the service's reason
     (`structure_removalNotCounted`). Test: E2E `TypeEditorTests.ZA1196_a_removal_the_service_refuses_to_count_says_why`,
-    which failed before the fix. `486c2565`.
+    which failed before the fix. `19a16744`.
 - **UI programme P4, lane p4c (2026-12-02, R4.3, R4.4, R4.12, R4.14: ZA-1135; on `ui-p4c`).** Not an audit run. The
   decisions are RV-360–RV-365 in `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P4c"),
   the behaviour in `Docs/BlockListEditor.md` §3, §5, §10.
@@ -500,7 +500,7 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     took for a new one and loaded, then the row gave the new value and it loaded again. The list now loads only a
     value it has not been given before, or a new scope, decided before any wait (so parameters given again while
     its first read runs read nothing more), and a newer read wins over an older one. Test:
-    `BlockListReloadTests.ZA1135_a_move_given_back_by_the_host_reads_nothing_again` (3 reads before, 1 now). `1233681b`.
+    `BlockListReloadTests.ZA1135_a_move_given_back_by_the_host_reads_nothing_again` (3 reads before, 1 now). `3268b86c`.
 - **UI programme p5c (2026-12-02, R5.13, R5.16, R5.18: ZA-1150, ZA-1151; on `ui-p5c`).** Not an audit run. The
   decisions are RV-370–RV-375 in `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P5c"),
   the behaviour in `Docs/AdminUI.md` "Structure: delete, move, export and import" and `Docs/Services.md`.
@@ -509,12 +509,12 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     nameless type, as the package's `Type` defaults to an empty one. `ContentTypePackage.Read` (new) returns null for
     both and for a type with neither name nor alias; the import says `content_importInvalidJson`, and the import panel
     says it as the file is chosen. Tests: `ContentTypeImportExportTests.Import_of_a_non_json_file_is_refused` (four
-    cases, which threw or imported before), E2E `TypeFlowsTests.Import_with_existing_alias_is_refused`. `d05567e0`.
+    cases, which threw or imported before), E2E `TypeFlowsTests.Import_with_existing_alias_is_refused`. `06ef627f`.
   - **ZA-1151 (Medium)**: a merge onto `rework-2026` (P5b's settings form rules, then P7c's Users rules) left the
     settings form's `@media (max-width: 768px)` block in `zauber-components.css` without its closing brace, so every
     rule after it, the Users pages' and the type delete refusals', applied only at 768px and below. The block is closed
     after its last rule. Test: `TypographyGuardTests.ZA1151_every_stylesheet_closes_every_block_it_opens` (every
-    stylesheet in `wwwroot/css` and every `.razor.css`), which failed before the fix. `4437366a`.
+    stylesheet in `wwwroot/css` and every `.razor.css`), which failed before the fix. `1b122b61`.
 - **UI programme P4, merge lane p4m (2026-12-02, the P4 merge: ZA-1205…ZA-1207; on `ui-p4m`).** Not an audit run.
   Found while bringing lanes p4b and p4a together; release notes in `Docs/Roadmap.md` ("UI redesign P4m").
   - **ZA-1205 (Low)**: an open block's list of the blocks inside it (lane p4b's `ReadBlockIds`, `NestedIdsOf` in
@@ -545,47 +545,47 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
   - **ZA-1180 (Medium)**: the tree's "SEO checker" panel opened with the page's address and did nothing until Run was
     pressed: `SeoChecker.RunNow` was set by the menu and never read (its `OnInitializedAsync` was commented out). The
     checker runs once it is first drawn when `RunNow` is set. Tests: bUnit `SeoCheckerTests.Panel_passes_the_page_to_checks`,
-    E2E `SeoTests.SeoChecker_panel_runs_on_open`. `c9bf4ecc`.
+    E2E `SeoTests.SeoChecker_panel_runs_on_open`. `83f4490d`.
   - **ZA-1181 (Medium)**: every `ISeoCheck` was given `null` for its page (`Content!`): the panel and the page passed
     none, so a site's check that read the page threw (shown as a failed check). The panel passes the page as stored
     (`SeoCheckerContextMenu` reads it through `IContentService`), the SEO property's tab its page, and `ISeoCheck`
     documents that the SEO checker page gives none (RV-396). Tests: `SeoCheckerTests.Panel_passes_the_page_to_checks`,
-    `The_page_checker_gives_the_checks_no_page_and_runs_only_when_asked`. `c9bf4ecc`.
+    `The_page_checker_gives_the_checks_no_page_and_runs_only_when_asked`. `83f4490d`.
   - **ZA-1182 (Low)**: `WordCountCheck` added no item for a page of 500 words or more, so the check vanished from the
     results while every other check says it passed; it adds a success item, "Page contains {0} words."
-    (`seo_wordCountGood`). Test: Core `WordCountCheckTests.Long_page_reports_success` (no item before). `18a545b4`.
+    (`seo_wordCountGood`). Test: Core `WordCountCheckTests.Long_page_reports_success` (no item before). `f47514a1`.
   - **ZA-1183 (Low)**: the sitemap panel's Content types listed every type, element types (blocks), compositions and
     folders among them, none of which is a page with an address; it lists page types only (`NewSitemap.PageTypes`).
     Tests: bUnit `SeoListsTests.ZA1183_a_sitemap_lists_page_types_only`, E2E `SeoTests.New_sitemap_lists_page` (a
-    block type and the SEO composition not offered). `d012939b`, `b17f8b16`.
+    block type and the SEO composition not offered). `679ec139`, `7e7861fd`.
 
 - **UI programme p7c (2026-12-02, R7.6–R7.8: the Users section; on `ui-p7c`).** Not an audit run. Found while building
   the users list, the user page and the role page on the one editor surface, and fixed in the lane (L-10); the
   decisions RV-350–RV-356 in `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign p7c"), the
   pages in `Docs/AdminUI.md`. Tests: release build 0 warnings; Core 2685 on SQLite, PostgreSQL and SQL Server, all
   passed (7 SQL Server cases first hit `CREATE DATABASE` lock contention on the shared server and passed on a re-run of
-  their classes, 106 of 106); Components 1194 (1192 passed, 2 skipped: ZA-472); E2E, the whole project at `000084d5`: 294, 261 passed, 33 skipped (the gated snapshot suite), 0 failed.
+  their classes, 106 of 106); Components 1194 (1192 passed, 2 skipped: ZA-472); E2E, the whole project at `9e0ed42a`: 294, 261 passed, 33 skipped (the gated snapshot suite), 0 failed.
   - **ZA-1120 (Low)**: a user's role tabs were ordered by the tabs' own `SortOrder` alone (`UserEditor.razor:452` at
     `3aedef0e`), so two roles' tabs were mixed. By role name, then each role's tab order (RV-354). Tests:
     `UsersPagesTests.R7_7_a_user_s_role_tabs_are_by_role_name_then_each_role_s_tab_order`,
-    `UsersTests.Member_has_no_admin_language` (Account, Billing, Profile, Preferences). `0519f18d`.
+    `UsersTests.Member_has_no_admin_language` (Account, Billing, Profile, Preferences). `6d0f280a`.
   - **ZA-1121 (Low)**: Delete was offered in the Actions of your own user, which the service refuses: dead UI.
     `DeleteUserContextMenu.CanShowContextMenu` is false for the signed-in user. Tests:
     `RestoreAndDeleteActionsTests.ZP280_delete_is_offered_on_content_types_and_folders_on_every_role_but_admin_and_on_users`,
-    `UsersTests.Own_page_has_no_delete_and_change_password_opens_your_account`. `0519f18d`.
+    `UsersTests.Own_page_has_no_delete_and_change_password_opens_your_account`. `6d0f280a`.
   - **ZA-1122 (Low)**: a page's Actions menu (`EntityActionsMenu`) was Radzen's plain item list: no title row, no
     separator between parts, the destructive item not red, unlike every other entity menu (guide §6.13, RV-23). It is
     drawn with `ActionMenu.Content` as a tree's menu (RV-353). Tests: `UsersTests.Edit_user_roles_and_password` (the red
     Delete after Change password…), `ContentActionsMenuTests.ZA747_the_Actions_button_s_keys_work_before_its_script_came`
-    (the menu's box under the button). `0519f18d`.
+    (the menu's box under the button). `6d0f280a`.
   - **ZA-1123 (Low)**: the role page took every role to have tabs (`Role.Tabs.Count > 0`, `RoleEditor.razor:119` at
     `3aedef0e`): every role holds the hidden system tab. `RoleEditor.OwnTabs` leaves it out, so a role with no tab of its
     own shows "Add a tab first" in Add property's place. Tests:
     `UsersPagesTests.ZA1123_a_role_s_own_tabs_leave_out_the_hidden_system_tab`,
-    `RolesTests.Role_without_tabs_asks_for_a_tab_first`. `d5783c43`.
+    `RolesTests.Role_without_tabs_asks_for_a_tab_first`. `184b5480`.
 - **UI programme P7a (2026-12-02, R7.1–R7.4: ZA-1105; on `ui-p7a`).** Not an audit run. Release notes in
   `Docs/Roadmap.md` ("UI redesign P7a"), the behaviour in `Docs/AdminUI.md`, the calls RV-340–RV-344 in
-  `Docs/ui-ux/ROADMAP.md`, the row in `Docs/ui-ux/UI-UX-GUIDE.md` §17. Tests: release build 0 warnings; Components (bUnit) 1194: 1192 passed, 2 skipped (ZA-472); the whole Core suite on SQLite, PostgreSQL (Docker) and SQL Server (MORPHEUS), 2682 tests: 2675 passed, 7 SQL Server tests failed to create their database ("Could not obtain exclusive lock on database 'model'": the shared server busy with the other lanes), and their seven classes run again on SQL Server passed, 74 of 74; the whole E2E project at `5950358d`, 286 tests: 253 passed, 33 skipped (the gated snapshot screens and ZA-472), 0 failed; after `35feef56` the Settings E2E classes (`GlobalSettingsTests`, `LanguagesTests`, `DictionaryTests`, `AuditLogTests`) 7 of 7; the gated snapshot suite (`ZAUBER_E2E_SNAPSHOTS=1`, into `C:/Projects/ZauberCMS-artifacts/after-p4p7/p7a-snapshots`) 33 screens passed, axe 0 violations on every screen in both themes at 390 and 1440 (H02–H05 included), the keyboard walk with no stop without a focus indicator; axe 0 on every state the Settings E2E tests open (panels, menus, dialogs, 390).
+  `Docs/ui-ux/ROADMAP.md`, the row in `Docs/ui-ux/UI-UX-GUIDE.md` §17. Tests: release build 0 warnings; Components (bUnit) 1194: 1192 passed, 2 skipped (ZA-472); the whole Core suite on SQLite, PostgreSQL (Docker) and SQL Server (MORPHEUS), 2682 tests: 2675 passed, 7 SQL Server tests failed to create their database ("Could not obtain exclusive lock on database 'model'": the shared server busy with the other lanes), and their seven classes run again on SQL Server passed, 74 of 74; the whole E2E project at `05bbf31c`, 286 tests: 253 passed, 33 skipped (the gated snapshot screens and ZA-472), 0 failed; after `f69761d0` the Settings E2E classes (`GlobalSettingsTests`, `LanguagesTests`, `DictionaryTests`, `AuditLogTests`) 7 of 7; the gated snapshot suite (`ZAUBER_E2E_SNAPSHOTS=1`, into `C:/Projects/ZauberCMS-artifacts/after-p4p7/p7a-snapshots`) 33 screens passed, axe 0 violations on every screen in both themes at 390 and 1440 (H02–H05 included), the keyboard walk with no stop without a focus indicator; axe 0 on every state the Settings E2E tests open (panels, menus, dialogs, 390).
   - **ZA-1105 (Low)**: a `ListEditor`'s new value box (Global settings' lists, the List manager editor, the block
     list's Stylesheets) and Global settings' new API key boxes kept the value just added when they had been empty
     before it was typed: Radzen's text box draws the value it was last given, and typing in an `Immediate` box does not
@@ -594,7 +594,7 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     takes the focus when Enter added the value. Tests: `GlobalSettingsTests.Ip_list_without_own_address_warns` (the IP
     list) and `Change_setting_saves_and_reloads` (the API keys), each failing before the fix (the box kept
     "203.0.113.7", "secret-e2e"). `DictionaryEditor`'s new pair was checked the same way and empties as it should.
-    `d360ec4d`.
+    `267f8c86`.
 - **UI programme p5a (2026-12-02, the content type workspace: ZA-1060…ZA-1066; on `ui-p5a`).** Not an audit run.
   ZA-1060 was found building R5.1 (the mock-ups' aliases are camel case); ZA-1061…ZA-1066 by a fresh review of the
   lane's whole diff, in code the lane added, fixed before the merge. Decisions RV-310…RV-313 in `Docs/ui-ux/ROADMAP.md`;
@@ -628,11 +628,11 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     picker's Upload tab, re-drawn as its count changed): `MultipleMediaUpload` compared the `ParentId` given with the
     folder last chosen, so the same `ParentId` given again counted as a new folder and the files went to it, not to
     the one chosen (ZA-127's check). It keeps the `ParentId` given apart from the folder the files go to, and saves
-    to that id even while its folder loads. Fixed in `602316b6`; test
+    to that id even while its folder loads. Fixed in `328a391f`; test
     `MultipleMediaUploadFolderTests.ZA1090_select_folder_s_choice_stays_when_the_page_round_it_renders_again`, which
     fails with the old comparison (run).
 - **UI programme P4, lane p4b (2026-12-02, the block list's rows: ZA-1045, ZA-1046; on `ui-p4b`).** Not an audit
-  run. Two bugs ROADMAP R4.1 names, found and fixed with the row redesign (`2d55c163`).
+  run. Two bugs ROADMAP R4.1 names, found and fixed with the row redesign (`c60d1999`).
   - **ZA-1045 (Low)**: a new block's default name counted the list plus one, not the place it was added at
     (`BlockListEditorProperty.razor`, `OpenContentEditor`), so a block added before the others could be "Block three"
     at the top. It is named by its place ("Block two" between the first and the second). Test:
@@ -645,81 +645,81 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 - **UI programme P3x (2026-12-02, the after-P3 comparison with the mock-ups: ZA-1005…ZA-1018; on `ui-p3x`).** Not an
   audit run. The comparison of every P3 screen with its approved mock-up (`C:/Projects/ZauberCMS-artifacts/pairs-p3`,
-  defects a1–a14 and notes N1–N5) found them; they were recorded open in `report.md` (`13242edf`), then fixed, each in
+  defects a1–a14 and notes N1–N5) found them; they were recorded open in `report.md` (`b257041a`), then fixed, each in
   its own commit with its test. Its notes were decided the Umbraco way (RV-280–RV-284), and two fixes made a call
   (RV-285, RV-286), in `Docs/ui-ux/ROADMAP.md`; the release notes in `Docs/Roadmap.md` ("UI redesign P3x"); the
   behaviour in `Docs/Editors.md` and `Docs/AdminUI.md`; the row in `Docs/ui-ux/UI-UX-GUIDE.md` §17. Every E2E test
   below is in `MockupPairsTests` and was run against the code before its fix (the fixed files swapped for their
   committed copies, ZA-1005…ZA-1018 and RV-283, RV-284 together; RV-281 with the picker's icon mode taken out) and
-  failed, 18 of 18. The fixed pairs are in `pairs-p3/fixed/`. Tests: release build 0 warnings; Components 1188 (1186 passed, 2 skipped: ZA-472); Core `ZauberTextResourceTests` (the toast guard with them) and `PublicApiTests` 17 passed; the whole E2E project at `b39efbdc` 282 tests: 249 passed, 33 skipped (the gated snapshot screens and ZA-472), 0 failed; the gated snapshot suite (`ZAUBER_E2E_SNAPSHOTS=1`) 33 screens passed, axe 0 violations (132 runs) and the keyboard walk clean; the re-shot P3 states axe 0 violations (64 runs, E08 TinyMCE and the code editor included); `contrast.py --check` 116 pairs, 0 failures; `build_tokens.py --check` ok.
+  failed, 18 of 18. The fixed pairs are in `pairs-p3/fixed/`. Tests: release build 0 warnings; Components 1188 (1186 passed, 2 skipped: ZA-472); Core `ZauberTextResourceTests` (the toast guard with them) and `PublicApiTests` 17 passed; the whole E2E project at `97592acd` 282 tests: 249 passed, 33 skipped (the gated snapshot screens and ZA-472), 0 failed; the gated snapshot suite (`ZAUBER_E2E_SNAPSHOTS=1`) 33 screens passed, axe 0 violations (132 runs) and the keyboard walk clean; the re-shot P3 states axe 0 violations (64 runs, E08 TinyMCE and the code editor included); `contrast.py --check` 116 pairs, 0 failures; `build_tokens.py --check` ok.
   - **ZA-1005 (Low)**: a destructive item of every `ActionMenu` menu drew its icon in text-secondary: Radzen 13.4's
     context menu rule (0,6,0) outranked `.zauber-menu-item--danger … .rzi` (0,3,0). The item sets Radzen's menu item
     colour variables (`--rz-menu-item-icon-color` and the hover ones) to `color-danger-text`, so Radzen's own rule
     draws it red at rest and under the pointer. Test: `ZA1005_a_destructive_menu_item_s_icon_is_in_the_danger_colour`
-    (light and dark). `59716878`.
+    (light and dark). `b62b6fb6`.
   - **ZA-1006 (Low)**: at 768px and below a property's text box and drop-down were 36px and its text area 96px; the
     44px rule was the current-user card's only. The EditorRow block at 768px and below gives `.zauber-prop-editor`'s
     text box and drop-down `size-touch-target` and its text area 128px (a value to read keeps its height), as
     `zauber-surface.css` draws them; the card's own rule goes. Test:
-    `ZA1006_at_390_a_property_s_fields_are_44px_and_its_text_area_128px` (36px before). `e89284b8`; the review's
+    `ZA1006_at_390_a_property_s_fields_are_44px_and_its_text_area_128px` (36px before). `f95ff4f1`; the review's
     follow-up centres a drop-down's text in the taller box (Radzen lays it out as a column from the top; 4px high
-    before), `9d88e8bb`.
+    before), `94b96d8d`.
   - **ZA-1007 (Low)**: at 768px and below the workspace header's first line was 44px, everything under it 4px high:
-    Back takes its `space-1` top margin. Test: `ZA1007_at_390_Back_sits_4px_down` (8px before). `bfb31f21`.
+    Back takes its `space-1` top margin. Test: `ZA1007_at_390_Back_sits_4px_down` (8px before). `7bc01438`.
   - **ZA-1008 (Low)**: every closed RadzenDropDown drew Radzen's `arrow_drop_down` triangle in the value's colour.
     `.rz-dropdown-trigger` (and `.rz-multiselect-trigger`) draws `expand_more` in `color-text-secondary`, its end
     `space-3` in from the border, the chips' too; the rich text toolbar's in the tool's colour, `space-2` in (`e07-a`).
-    Test: `ZA1008_a_closed_drop_down_s_arrow_is_the_grey_chevron_13px_from_its_end`. `9194b7d7`.
+    Test: `ZA1008_a_closed_drop_down_s_arrow_is_the_grey_chevron_13px_from_its_end`. `23756fc5`.
   - **ZA-1009 (Low)**: the Save and publish menu's icon sat 8px before its text and the menu was 240px: the item's gap
     is `space-4`, and the menu's minimum is its items' width (`box-sizing: content-box`), 248px with its padding. Test:
-    `ZA1009_the_publish_menu_s_icons_sit_16px_before_their_text` (240px before). `ccf874df`.
+    `ZA1009_the_publish_menu_s_icons_sit_16px_before_their_text` (240px before). `a9503b32`.
   - **ZA-1010 (Low)**: inline notices padded 12px (the small one 8px) where the mock-ups draw 14px (10px), the bin
     notice's title had no 2px under it, and `TailwindAlert`'s icons were filled Heroicons paths. `.zauber-alert` and
     the validation summary pad `space-3` and half a `space-1`, the compact notice 10px with a 10px gap, the bin
     notice's title has 2px under it, and `TailwindAlert` draws the tone's Material Symbols glyph (`error`,
     `check_circle`, `warning`, `info`; a release note). Tests: bUnit
     `AdminTypographyComponentsTests.ZA1010_a_notice_s_icon_is_the_outlined_glyph_of_its_tone`; E2E
-    `ZA1010_a_notice_is_padded_as_drawn` (12px before). `bc9dbb7c`.
+    `ZA1010_a_notice_is_padded_as_drawn` (12px before). `dceac822`.
   - **ZA-1011 (Low)**: Sort children's "Sort by" bar was 57px: `.zauber-flow-head` pads as `.zauber-box-head`, so 61px,
     and Culture and hostnames' Domains head 52px, as `c10-c` and `c12-a` draw them. Test:
-    `ZA1011_the_sort_by_bar_is_61px` (57px before). `7f543a5e`.
+    `ZA1011_the_sort_by_bar_is_61px` (57px before). `d4819cdc`.
   - **ZA-1012 (Low)**: Publish with descendants' title sat at the top of its 36px lead, 5px above its centre, and the
     summary's banner 4px low. The run dialog's title is 5px down (c19-a; at 390 the body moves with the two-line title,
     c19-e) and the banner has no top margin (c19-c, c19-f). Test:
     `ZA1012_the_publish_dialog_s_title_is_centred_on_its_lead_and_the_summary_sits_at_the_top` (at 390 and 1440).
-    `7fbf8b3e`.
+    `3e5c573b`.
   - **ZA-1013 (Medium)**: Monaco's `vs` drew an HTML attribute's name #FF0000 on #FFFFFE, 4.0:1 (axe `color-contrast`),
     and `vs-dark` its HTML delimiters 4.22:1 on #1E1E1E. The editor's script defines `zauber-vs` and `zauber-vs-dark`,
     Monaco's themes with the tokens they drew under 4.5:1 in a design token's colour read from the page, and switches
     every Monaco when the admin's mode changes; `contrast.py` measures them on Monaco's backgrounds (116 pairs, 0
     failures; RV-286). Tests: bUnit `CodeEditorVisualStateTests.ZA1013_monaco_is_made_in_our_theme_once_the_script_has_defined_it`;
-    E2E `ZA1013_the_code_editor_s_text_is_at_least_4_5_to_1` (light 4.00:1 and dark 4.22:1 before). `74338603`;
-    the review's follow-up takes our theme only once the script follows the switch, `b39efbdc`.
+    E2E `ZA1013_the_code_editor_s_text_is_at_least_4_5_to_1` (light 4.00:1 and dark 4.22:1 before). `6471c96d`;
+    the review's follow-up takes our theme only once the script follows the switch, `97592acd`.
   - **ZA-1014 (Low)**: at 390 the numeric stepper's buttons were the up then the down chevron, 42px high. At 768px and
     below the decrease comes first with `remove`, then the increase with `add`, and the box is 46px so its buttons are
     44×44 inside its border (`e01-b`; RV-285). Test: `ZA1014_at_390_the_stepper_is_minus_then_plus_44px_each`.
-    `64b1ab0e`.
+    `f1161fd6`.
   - **ZA-1015 (Low)**: the navigation item panel's Sort order was a bare RadzenNumeric, 228px wide: it takes
     `zauber-num`, 120px (`e09-b`), the stepper's 200px and 44px buttons at 390. Test:
-    `ZA1015_the_navigation_item_s_sort_order_is_the_stepper`. `b0a3a371`.
+    `ZA1015_the_navigation_item_s_sort_order_is_the_stepper`. `37e7070b`.
   - **ZA-1016 (Low)**: the picker panels' cards had no edge (Radzen 13.4 draws `--rz-card-border` on an outlined card
     only; the kind of ZA-870): `.rz-card.zauber-picker-box` draws it. Test:
-    `ZA1016_the_picker_panels_boxes_have_their_edge`. `d7fb35bc`.
+    `ZA1016_the_picker_panels_boxes_have_their_edge`. `4eb97e4e`.
   - **ZA-1017 (Low)**: the content picker's search box showed Chromium's own clear button (#3D68AE, the same in dark):
     `.rz-textbox[type="search"]` draws none (Escape still clears it). Test:
     `ZA1017_the_search_box_draws_no_clear_button_of_the_browser_s` (74 pixels off the box's background before).
-    `716a3287`.
+    `a74af309`.
   - **ZA-1018 (Low)**: the media picker drew a 2px line under its tabs, the band's and the tab strip's: the strip draws
-    none there. Test: `ZA1018_the_media_picker_has_one_line_under_its_tabs`. `ab86aa28`.
+    none there. Test: `ZA1018_the_media_picker_has_one_line_under_its_tabs`. `f82e5c68`.
   - **The notes** (RV-280–RV-284): N1, the footer breadcrumb's empty last crumb, kept as Umbraco draws it (RV-280); N2,
-    the media picker's tree shows icons (`MediaTree.Thumbnails`, RV-281, `7298084c`; test
+    the media picker's tree shows icons (`MediaTree.Thumbnails`, RV-281, `81f8bc77`; test
     `RV281_the_media_picker_s_tree_shows_icons_not_thumbnails`); N3, the side panel's head tile neutral everywhere,
-    unchanged (RV-282); N4, a pressed tool of the ZauberCMS editor outlined (RV-283, `2bed143f`; test
+    unchanged (RV-282); N4, a pressed tool of the ZauberCMS editor outlined (RV-283, `032e780e`; test
     `RV283_a_pressed_tool_of_the_ZauberCMS_editor_is_outlined_not_filled`); N5, TinyMCE's fallback text area named by
-    its property, no could-not-load state (RV-284, `1fb3e586`, its id one per editor made in `b39efbdc`; test
+    its property, no could-not-load state (RV-284, `e03909a7`, its id one per editor made in `97592acd`; test
     `RV284_the_TinyMCE_fallback_text_area_is_named_by_its_property`).
 - **UI programme P3w (2026-12-02, P3's docs pass: ZA-987, ZA-988; on `ui-p3w`).** Not an audit run. Found by the
-  fresh review of P3 at `a78a6384`, recorded in `report.md` (`2bbb8bd4`) and fixed here: docs, two code summaries and
+  fresh review of P3 at `a78a6384`, recorded in `report.md` (`2c924c21`) and fixed here: docs, two code summaries and
   a test comment, no behaviour. The release notes in `Docs/Roadmap.md` ("UI redesign P3w"), `Docs/AdminUI.md`,
   `Docs/Services.md`, the UI guide's §6.7 rule and its §17 row. Tests: release build 0 warnings; Core
   `ZauberTextResourceTests` and `PublicApiTests` 17 passed; Components `ToastHelperTests` 21 passed.
@@ -736,7 +736,7 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     none, so "with nobody signed in no audit row is written" names it as the exception (the restore's part is older
     than P3). `ValidateService`'s summaries and a `ToastHelperTests` comment no longer say the content page uses the
     toasting overload. Verified: each claim against `git grep` of the callers at `aef188f3`; the release build.
-    `84ad5ab2`.
+    `350dcb7f`.
   - **ZA-988 (Low)**: P3's release notes left out `ContentListView`'s break (`IAsyncDisposable` in place of
     `IDisposable`, its `Dispose()` gone), the new parameters `AdminFooterActions.SaveText`/`SaveBusyText`,
     `MediaPickerItemCrops.PropertyName` and `MultipleMediaUpload.AdditionalAttributes`, and 87 of the 230 text keys
@@ -746,16 +746,16 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     moved out of "Open questions for the owner". Verified: the keys with git, every `<data name>` of the English
     files of Components and Core at `098d5b05` against `aef188f3` (230 added; 80 removed, each already named in a
     note); `PublicTypes.txt` at both commits (42 types added, each named in a note, none removed); the added and
-    removed `public` lines and `@implements` of the existing public types in the diff, read one by one. `011d48c2`.
+    removed `public` lines and `@implements` of the existing public types in the diff, read one by one. `a79e968e`.
   - The duplicates: P3's parallel lanes fixed two defects more than once, and each pair became one CSS rule whose
     comment names both; a note under ZA-900 and ZA-890 (the empty summary's step), and under ZA-840, ZA-870 and
     ZA-891 (the card's 1px edge), below. ZA-841 and ZA-871 stay closed as duplicates of ZA-822.
   - `Docs/ui-ux/ROADMAP.md`: every P3 row, R3.1–R3.22, is Done, but R3.14 and R3.15, struck (not in this programme).
 - **UI programme P3v (2026-12-02, the P3 review's editor fixes: ZA-985, ZA-986, ZA-989, ZA-990, ZA-992, ZA-993; on
-  `ui-p3v`).** Not an audit run. Found by the fresh review of P3 at `a78a6384`, recorded in `report.md` (`933d2a44`)
+  `ui-p3v`).** Not an audit run. Found by the fresh review of P3 at `a78a6384`, recorded in `report.md` (`d76fd9c4`)
   and fixed here. The decisions (RV-275, RV-276) in `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md`
   ("UI redesign P3v"), `Docs/Editors.md` (the pickers, the navigation item panel), `Docs/AdminUI.md` "Localisation" (a
-  count of a total), the row in `Docs/ui-ux/UI-UX-GUIDE.md` §17. Tests at `f1f2d455`: release build 0 warnings;
+  count of a total), the row in `Docs/ui-ux/UI-UX-GUIDE.md` §17. Tests at `908c7f41`: release build 0 warnings;
   Components 1151 (1149 passed, 2 skipped: ZA-472); Core `ZauberTextResourceTests` and `PublicApiTests` 16 passed;
   the full E2E suite 261 (228 passed, 33 skipped: the gated snapshot screens and the ZA-472 test), 0 failed.
   - **ZA-990 (Medium)**: in a content picker of one, `ContentPickerPanel.Toggle` set the choice but not the tree's
@@ -763,15 +763,15 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     again (a click on the selected node is no change, `BaseTree`), while Choose stored the search's. Every choice sets
     the tree's value (`ShowChoiceInTree`). Test: E2E
     `ContentPickerTests.ZA990_a_picker_of_one_s_tree_follows_a_choice_from_the_search`, failing before the fix (the
-    tree kept the old pick selected). `b37bbb17`.
+    tree kept the old pick selected). `d1330775`.
   - **ZA-992 (Low)**: a read-only navigation item drew "Open in new window" as a switch that couldn't be changed; it is
     "On" or "Off" in a `zauber-ro` box labelled by its row and described by its help, as `SwitchProperty`'s read-only
     state (guide §6.2, RV-199). Test: bUnit `EditorReviewFixesTests.ZA992_*` (3), failing before (the switch was drawn).
-    `faeb727e`.
+    `77c46704`.
   - **ZA-993 (Low)**: a folder clicked in the media panel (to open it, or to choose the Upload tab's folder, ZA-854)
     was picked by a Media Picker of any type, and refused with "type not allowed" by an images-only one. It is skipped
     unless Allowed media types ticks Folder, as the Image Cropper skips it (RV-276). Test: bUnit
-    `EditorReviewFixesTests.ZA993_*` (3), the two refusals failing before (a pick, a toast). `ef901dc2`.
+    `EditorReviewFixesTests.ZA993_*` (3), the two refusals failing before (a pick, a toast). `5658278a`.
   - **ZA-986 (Low)**: `content_publishDescendantsProgressValue`, `editors_characterCountLabel` and `editors_ratingValue`
     ("{0} of {1} pages", "characters", "stars") were read with the indexer, so "1 of 1 pages". Each is `_one`/`_other`
     forms read with `L.Plural`, the total the count (`{0}`) and the other number `{1}` (RV-275; the bare keys removed,
@@ -780,14 +780,14 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     shape is refused (the English files' other counted sentences were read: a size in px, a constant maximum, a length
     always above one). Tests: bUnit `EditorReviewFixesTests.ZA986_*` (4: "0 of 1 character", "1 of 1 character", "1 of
     1 star", "1 of 1 page" and "4 of 13 pages") and the guard, failing on the three keys, each failing before.
-    `a3b92ba9`.
+    `6ce107ad`.
   - **ZA-985 (Medium)**: the list view's `.zauber-avatar.is-small` rule and its dark copy, unscoped and after the
     history's tones, gave every history avatar the accent's tint. It is scoped to `.zauber-list-who >`. Fixing it showed
     that in dark the positive and warning tones were under the plain dark avatar's more specific rule (only the
     accent had a dark rule); they get dark selectors too, as the mock-up's `c2` and `c3` (`04-workspace-info`). Test:
     E2E `InfoViewTests.ZA985_history_avatars_keep_their_tones_in_both_themes` (the real history avatar given each tone,
     measured against the tokens; the list's avatar the accent's), failing before in light (every tone the accent's),
-    then in dark (positive and warning neutral). `38012c51`.
+    then in dark (positive and warning neutral). `ed27b511`.
   - **ZA-989 (Low)**: E11's "Enter adds the value and does not save the page" counted the toasts as the new row was
     drawn, before a save it started could show one; it now counts the page's versions after the reload (every save
     writes one, RV-248: one, the footer's Save), `EditorTestPage.VersionCountAsync`. ZA902's "one toast" slept 600 ms
@@ -795,14 +795,14 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     success once the ▾ is drawn open, a round trip after the reload's render. Checked against mutations, not kept: the
     content page's form saving on submit with Enter submitting it 400 ms later (the version count failed, 3 against
     2, where the old toast count passed), and the own reload's "changed elsewhere" warning with the test's first toast
-    checks taken out (the new check failed alone). `f1f2d455`.
+    checks taken out (the new check failed alone). `908c7f41`.
 - **UI programme P3t (2026-12-02, ZA-960–ZA-963, the P3 review's fixes; on `ui-p3t`).** Not an audit run. The
   decisions (RV-265–RV-267) in `Docs/ui-ux/ROADMAP.md`, the release note in `Docs/Roadmap.md` ("UI redesign P3t"),
   the rules in `Docs/FrontEnd.md` "Request flow" and "Preview of a saved draft", `Docs/Services.md` (the front-end hot
   path, "Unpublishing", versions, the type alias change, the sitemap job) and `Docs/AdminUI.md`, the row in
-  `Docs/ui-ux/UI-UX-GUIDE.md` §17. Tests: release build 0 warnings; the full Core suite at `de9ca58d` on SQLite, PostgreSQL (Docker) and SQL Server (local),
+  `Docs/ui-ux/UI-UX-GUIDE.md` §17. Tests: release build 0 warnings; the full Core suite at `10861948` on SQLite, PostgreSQL (Docker) and SQL Server (local),
   2659 passed, 0 skipped, 0 failed (PostgreSQL 524, SQL Server 524, SQLite and the provider-free rest 1611), and
-  `LivePathTests` again after `0dd687a9`, 27 passed; Components 1139 passed, 2 skipped (ZA-472); E2E `PreviewTests`,
+  `LivePathTests` again after `541426f6`, 27 passed; Components 1139 passed, 2 skipped (ZA-472); E2E `PreviewTests`,
   `SmokeTests`, `PublishTests`, `ContentWorkspaceTests`, `TreeActionsTests`, `ContentActionsMenuTests` and
   `InfoViewTests` 67 passed; `tests/template-smoke.ps1` passed.
   - **ZA-960 (Medium)**: `UnpublishContentAsync` takes one row off, and the live lookup checked only the page's own
@@ -818,24 +818,24 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     `QueryContentAsync`, `GetContentAsync`, `NavigationItems`, `ToSiteUrl` (RV-265 says why). Tests: `LivePathTests`
     (9 a provider: a child, a grandchild, back once republished, a cached entry cleared by the parent's unpublish, a
     parent in the bin, an internal redirect, a content finder, two pages with one URL, the preview unchanged, the
-    picker helpers) and `SitemapFilesTests.ZA960_*` (1 a provider), all failing before the fix on SQLite. `421e14c2`.
+    picker helpers) and `SitemapFilesTests.ZA960_*` (1 a provider), all failing before the fix on SQLite. `08ae39b3`.
   - **ZA-961 (Low)**: a restore of an unpublished page that made a block again recorded the version's author as its
     `CreatedById`; it is the user who restores now (the scope's `ICurrentUserAccessor`, as the published page's
     restore saves it). Its `LastUpdatedById` stays the version's author: its values are the version's. Test:
     `ContentCreatedByTests.ZA961_*` (published and not, each provider), the unpublished case failing before the fix.
-    `c57c7d7c`.
+    `a43d2d41`.
   - **ZA-962 (Low)**: a type alias change loaded every version naming the type whole (its property snapshots) and
     tracked, in one list, inside the type save's transaction. It now reads the ids, then a batch of 200 at a time as
     the id, page, number and the one snapshot column a pass rewrites, and writes that column alone (an attached row
     with only it modified, through `SaveChangesAndLog`, so the save hooks still see each version; RV-266). Test:
     `TypeAliasRenameTests.ZA962_*` (each provider: 206 versions, every one takes the new aliases and keeps its other
     columns, the hooks see rows with no property snapshots read; that last part failing before the fix), and RB.8's
-    tests green. `610dece5`.
+    tests green. `7f9c8f87`.
   - **ZA-963 (Low)**: the preview ran the page's member check (`EntryPage.MayView`), so an Editor not in a page's
     member role saw "access denied" in the frame; with `PreviewContentId` set it is not asked (the route already lets
     only Content's users in; RV-267, a difference from Umbraco, kept). Test:
     `RestrictedPageViewTests.ZA963_*` (an Editor sees the protected page's preview and is still sent to access denied
-    on the live page), failing before the fix. `de9ca58d`.
+    on the live page), failing before the fix. `10861948`.
   - Not a finding: while the work was under way, a `git stash` in this worktree and one in `ui-p3u`'s at the same
     moment swapped their entries (`refs/stash` is shared by every worktree). Restored from the stash commit and checked
     against the lead's saved patch; no `git stash` from then on.
@@ -847,7 +847,7 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
   warnings; Components 1152 (1150 passed, 2 skipped: ZA-472); Core on SQLite, the content classes
   (`ZauberCMS.Core.Tests.Content.*`, the provider variants left out: no query changed) 340 passed and
   `ZauberTextResourceTests`, `PublicApiTests`, `PropertyPatternTests`, `FieldValidationTests` and `PluralTests` 130
-  passed; the whole E2E project at `c1892e6b`, 259 tests: 226 passed, 33 skipped (the gated snapshot screens and
+  passed; the whole E2E project at `bf59fb72`, 259 tests: 226 passed, 33 skipped (the gated snapshot screens and
   ZA-472), 0 failed.
   - **ZA-940 (Low)**: a navigation row that opened its item stayed `aria-selected="true"` with Radzen's selected class
     after its panel closed, when the panel's result came back at once: the editor cleared the tree's value, but
@@ -855,7 +855,7 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     with none, so Radzen unselects the node however soon the panel closed (RV-258; Umbraco's link items are not
     selectable). Tests: bUnit `NavigationVisualStateTests.ZA940_*` (4: a click and Enter, a panel that closes at once
     and one that closes later, twice each), the click closing at once failing before the fix; the E2E
-    `PropertyEditorsE08E14Tests.Navigation_saves_and_reloads` checks no row is selected after each close. `aed77fd7`.
+    `PropertyEditorsE08E14Tests.Navigation_saves_and_reloads` checks no row is selected after each close. `c7c00a8b`.
   - **ZA-941 (Medium)**: a page chosen in the navigation editor was stored, and shown, as its stored URL (`home`), not
     its link (`/home`), and only the top level was re-synced from its page; a site writing `item.Url` into an `href`
     got a relative link. `ContentUrl.NavigationItemUrl(item, page)` (new, public) is the one rule: a linked page's
@@ -866,7 +866,7 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     (11: old and new stored values, a page gone, typed addresses, `NavigationItems()` at every level, which failed
     before), bUnit `NavigationVisualStateTests.ZA941_*` (the pick, the re-sync of old values at every level and the
     value sent next; both failed before), E2E `Navigation_saves_and_reloads` reads Home's stored URL `/home` (it read
-    `home` before). `ed1c3258`.
+    `home` before). `8164bbda`.
   - **ZA-868 (Medium)**: a required List, Dictionary or component picker passed the page's check while empty: each
     stores `[]` or `{}` once its last entry goes, and the required check read that as a value; the component picker's
     Clear stored `"null"`. `PropertyPatterns.IsMissing` counts an empty JSON list or object (white space ignored) as
@@ -875,14 +875,14 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     `PropertyPatternTests.ZA868_*` (the values, and a page with the three editors empty refused under each, passing
     with an entry each), bUnit `ListManagerVisualStateTests`, `DictionaryManagerVisualStateTests` and
     `CustomComponentPickerVisualStateTests` `.ZA868_*` (the last entry removed by Remove, a chip's remove and Clear is
-    missing to the check), each failing before the fix. `694fc44f`.
+    missing to the check), each failing before the fix. `da853d7b`.
   - **ZA-942 (Low)**: decided, not changed: a full-width SEO row shows the property's label above SEO's own tabs, as
     the guide's §6.14 rule says and `editors/e13-a` does not draw. Umbraco 17's property layout always draws the
     label, above the editor with label on top, and no property editor can hide it (its editor manifest has no such
     option; v13's `HideLabel` is gone), so the label stays and no `HideLabel` member is added to `IContentProperty`
     (RV-256; the guide's row says where the build differs from `e13-a`). Test: E2E
     `PropertyEditorsE08E14Tests.Seo_saves_and_reloads` pins the row (the label first, "SEO", then the editor with its
-    tabs across the card). `9873a3c2`.
+    tabs across the card). `5c8f57c0`.
   - **ZA-781 (Low)**: toasts whose words broke the toast rule (guide §6.7): a title that said nothing of what
     (`general_success`/`general_error` as a call's own title, "Saved", "Deleted", "Hmmmm"), a service's or Identity's
     message as the title, a title of two sentences or a question, texts of two sentences, and "{0} Saved". One copy
@@ -898,14 +898,14 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     `EmptyRecycleBinMenuTests.ZA781_emptying_the_content_bin_says_recycle_bin_emptied_and_how_many`; bUnit
     `EditorPanelFixesTests.ZA781_a_page_the_sort_could_not_save_is_named_in_the_toast_with_the_reason`; E2E
     `WorkspaceKeysTests` reads "'…' saved" for a user, role and content type and "Global settings saved";
-    `EditorAndMediaFixesTests` and `RestoreAndDeleteActionsTests` updated for the new words. `ff3092b8`, `28e359bc`.
+    `EditorAndMediaFixesTests` and `RestoreAndDeleteActionsTests` updated for the new words. `487a9078`, `14ff26c0`.
 - **UI programme P3u (2026-12-02, the P3 review's ZA-964…ZA-974 and ZA-991; on `ui-p3u`).** Not an audit run. The
-  findings were recorded open in `report.md` (`96de042e`), then fixed. The decisions (RV-270–RV-272) in
+  findings were recorded open in `report.md` (`b39680dd`), then fixed. The decisions (RV-270–RV-272) in
   `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P3u"), the behaviour in
   `Docs/AdminUI.md`, the row in `Docs/ui-ux/UI-UX-GUIDE.md` §17. Each regression test below was run against the code
   before its fix (the fixed files swapped for their committed copies) and failed, unless it says otherwise. Tests:
   release build 0 warnings; Components 1161 (1159 passed, 2 skipped: ZA-472); Core `ZauberTextResourceTests` and `PublicApiTests` 16 passed; the
-  whole E2E project 261 tests at `2e89d420`: 228 passed, 33 skipped (the gated snapshot screens and ZA-472), 0 failed; after the review fix (`5dcca6b9`) the content workspace, footer, preview, flows, bin and restore classes again, 42 passed.
+  whole E2E project 261 tests at `2369d432`: 228 passed, 33 skipped (the gated snapshot screens and ZA-472), 0 failed; after the review fix (`4f0e0670`) the content workspace, footer, preview, flows, bin and restore classes again, 42 passed.
   - **ZA-964 (Medium)**: `AdminLoadRegion` drew its hidden skeleton in place of content already shown for the first
     300 ms of every load that yields (SQL Server, PostgreSQL), so a list's sort header, its pager, the bin's pager and
     the rows went, and the focus fell to the page. A reload (the region drew its content when the load started) keeps
@@ -913,13 +913,13 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     it first (`AdminLoadRegion.razor.js`, `holdFocus`); a first load is unchanged (RV-270). New optional `Id`. Tests:
     bUnit `StatesKitTests.ZA964_a_reload_keeps_the_content_while_it_waits_then_the_region_takes_the_focus` (a host
     whose sort's load yields until released), `RecycleBinListTests.ZA964_the_bin_s_pager_stays_through_a_page_turn_that_yields`,
-    `ContentListViewTests.ZA964_a_sort_whose_load_yields_keeps_the_rows_and_the_header`. `c8b3cf36` (the bin's and the
-    list view's tests in `f34800ef`, `c908716b`).
+    `ContentListViewTests.ZA964_a_sort_whose_load_yields_keeps_the_rows_and_the_header`. `c3569d01` (the bin's and the
+    list view's tests in `07d9ad1e`, `ecaf95af`).
   - **ZA-965 (Medium)**: the list view's Move to recycle bin ran from the menu's callback, `_ = InvokeAsync(…)`, never
     observed: a service that threw was neither logged with the page nor said. It catches, logs and shows "Action
     failed", as `ContentInfoRowMenu.RunAsync` does (ZA-081). Test: bUnit
     `ContentListViewTests.ZA965_a_move_to_the_recycle_bin_that_throws_is_logged_and_said` (the menu, our confirm,
-    a service that throws). `c908716b`.
+    a service that throws). `ecaf95af`.
   - **ZA-966 (Low)**: Empty recycle bin, confirmed, ran with no busy state: a second press asked again and deleted the
     same items again; when the bin was empty the button went and the focus with it. The header button is an
     `AdminStateButton` (new `BusyOnClick="false"`: no busy face while the confirm asks), busy "Emptying…"
@@ -927,45 +927,45 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     deletes end, a press meanwhile ignored; the bin's region takes the lost focus (`RemovalFocus.KeepAsync`). The
     confirm stays `p08-n` (RV-271). Test: bUnit
     `RecycleBinListTests.ZA966_Empty_recycle_bin_is_busy_once_confirmed_ignores_a_second_press_and_gives_the_focus_to_the_region`.
-    `f34800ef`.
+    `07d9ad1e`.
   - **ZA-967 (Low)**: Save and preview in the list view's Edit panel said and showed Ctrl Shift P, which does nothing
     under a panel. `aria-keyshortcuts` and the tooltip's keys are the page's only (`IsPage`, as Save's). Test: E2E
-    `ContentFlowsTests.ZA967_Save_and_preview_in_the_list_view_s_Edit_panel_has_no_keys`. `ae6f0660`.
+    `ContentFlowsTests.ZA967_Save_and_preview_in_the_list_view_s_Edit_panel_has_no_keys`. `4c322a5c`.
   - **ZA-968 (Low)**: Ctrl Shift P in a property's field lost the focus when the save drew the fields again. It calls
     the footer script's `keepFocus` (now exported, imported by `ContentEditor.razor.js`), as Ctrl S does (ZA-821).
-    Test: E2E `PreviewTests.ZA968_Ctrl_Shift_P_keeps_the_focus_in_the_field_it_was_pressed_in`. `ae6f0660`.
+    Test: E2E `PreviewTests.ZA968_Ctrl_Shift_P_keeps_the_focus_in_the_field_it_was_pressed_in`. `4c322a5c`.
   - **ZA-969 (Low)**: a toast replaced by the same toast while the focus was on it went with no `focusout`, so the
     hold stuck and success and info toasts stopped closing while any toast stayed. The host knows which toast the focus
     is in; one taken away elsewhere with it lets go. Tests: bUnit
     `ToastHelperTests.ZA969_a_focused_toast_taken_away_by_the_same_toast_again_lets_go_of_the_hold` (a warning stays,
     so the stack never empties, which let go before) and `ZA969_a_toast_taken_away_elsewhere_without_the_focus_keeps_the_hold`
-    (passed before, kept as the other side). `c822b1a9`.
+    (passed before, kept as the other side). `82670238`.
   - **ZA-970 (Low)**: the running confirm's polite progress sat inside an `aria-busy="true"` body; only the progress bar
     is busy now. Test: bUnit `ConfirmDialogTests.ZA970_while_it_runs_only_the_progress_bar_is_busy_not_the_status_round_it`.
-    `98dcdbfb`.
+    `93dab7c8`.
   - **ZA-971 (Low)**: a content page or block whose load threw went to the page's error boundary. The load is caught and
     logged, nothing half loaded is kept, and the region shows "Content could not be loaded" with Retry (the band keeps
     Back, no footer; a block's panel the same), waiting for Retry even when a change elsewhere reads the page (RV-272).
     Test: bUnit `ContentEditorFailureTests.ZA971_a_page_whose_load_throws_shows_the_inline_error_and_Retry_loads_it`.
-    `ce2b2beb`, with the review's `5dcca6b9`.
+    `25be9993`, with the review's `4f0e0670`.
   - **ZA-972 (Low)**: the confirm's and the form summary's module disposes missed `TaskCanceledException` and
     `ObjectDisposedException`; caught now, and in the confirm's and the load region's focus calls too (those were safe
     already: Blazor ignores a canceled lifecycle task, and `ObjectDisposedException` is an `InvalidOperationException`,
     which they caught). Test: bUnit `TeardownJsTests` (6: the confirm's and the summary's failed before; the region's
-    passed before, kept as a guard). `449f4932`.
+    passed before, kept as a guard). `93baa1a1`.
   - **ZA-973 (Low)**: the version history handled `OnContentSaved` and `OnContentChanged`, both raised by every save,
     so it ran its queries twice. `OnContentChanged` only. Test: bUnit `ContentVersionsTests.ZA973_a_save_loads_the_history_once`.
-    `8be7d7ad`.
+    `216d8b9f`.
   - **ZA-974 (Low)**: `DiscardChangesFirstAsync` marked unsaved edits as saved before Clear changes or a version
     restore ran, so a refused one left them on screen unflagged for the next Save to write. It only asks now; the edits
     go once the action has worked (`DropDiscardedChangesAsync`, called after Clear changes succeeds and through the new
     `ContentVersions.RestoredAsync` / `ContentInfoView.RestoredAsync` before the editors reload). Tests: bUnit
     `ContentEditorFailureTests.ZA974_a_refused_Clear_changes_keeps_the_edits_marked_unsaved` and
-    `ZA974_a_refused_version_restore_keeps_the_edits_marked_unsaved`. `2e89d420`.
+    `ZA974_a_refused_version_restore_keeps_the_edits_marked_unsaved`. `2369d432`.
   - **ZA-991 (Low, from the lead's second reviewer)**: a bin row opened while a quiet reload ran closed by itself when
     its children came after the reload had passed it (the reload's `IntersectWith` dropped it). The reload keeps a row
     opened meanwhile with what its own load read (`KeepOpenedMeanwhile`), and the toggle no longer drops a load that a
-    reload overtook. Test: bUnit `RecycleBinListTests.ZA991_a_row_opened_while_the_bin_reloads_stays_open`. `f34800ef`.
+    reload overtook. Test: bUnit `RecycleBinListTests.ZA991_a_row_opened_while_the_bin_reloads_stays_open`. `07d9ad1e`.
 - **UI programme P3r (2026-12-02, ZA-921; on `ui-p3r`).** Not an audit run. The decision (RV-250) in
   `Docs/ui-ux/ROADMAP.md`, the release note in `Docs/Roadmap.md` ("UI redesign P3r"), the rule in `Docs/Services.md`
   "Deletes" (where a page may go), the row in `Docs/ui-ux/UI-UX-GUIDE.md` §17. Tests: release build 0 warnings; the
@@ -986,7 +986,7 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     and in place, each refused with nothing saved; the bin's restore in place, to another place, of the parent, and
     the permanent delete still work; a binned page's new block saved), the three refusals failing before the fix on
     SQLite, PostgreSQL and SQL Server (they saved; the published new page was refused by RV-140's rule instead).
-    `00fa6ed3`.
+    `ef6cfd02`.
 - **UI programme P3q (2026-12-02, R3.22, ZA-915, ZA-916, ZA-917, ZA-920; on `ui-p3q`).** Not an audit run. The
   account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-245–RV-248) in `Docs/ui-ux/ROADMAP.md`, the release
   notes in `Docs/Roadmap.md` ("UI redesign P3q"), the rules in `Docs/Services.md` ("Deletes", "Versions") and
@@ -994,8 +994,8 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
   `ContentLanguageTests`, `CurrentUserAccessorTests` and `SaveHookTests` on SQLite, PostgreSQL (Docker) and SQL Server
   (local), 776 passed, 0 skipped; of them `ContentPlaceTests` with `ContentVersionRestoreTests` 22 passed on each
   provider; `ZauberTextResourceTests`, `PublicApiTests` and `AsyncQueryGuardTests` 18 passed; Components 947 passed,
-  2 skipped (ZA-472); the full E2E suite on `8881c5f5`, 242 tests: 209 passed, 33 skipped (the gated snapshot screens),
-  0 failed; `PreviewTests` ten times in a row (below); after the review (`032e4a06`, Back after Restore)
+  2 skipped (ZA-472); the full E2E suite on `2784dbfb`, 242 tests: 209 passed, 33 skipped (the gated snapshot screens),
+  0 failed; `PreviewTests` ten times in a row (below); after the review (`d4f02dcd`, Back after Restore)
   `ContentRestoreFlowTests`, `RecycleBinPageTests` and `ContentFlowsTests` again, 20 passed.
   - **ZA-915 (Low)**: `SaveContentAsync` saved a new page under any parent and at the top level whatever its type, so
     a plugin or a site's code could put one where Create never offers it and Copy and Move are refused (ZA-842). A new
@@ -1007,13 +1007,13 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     as a site gets one (saved as a Content page, its type changed in the database), the cropper test's page goes under
     Features, and `ContentPlaceTests`' unmoved-save test makes its loose article while articles are allowed at the
     root. Tests: `ContentPlaceTests.ZA915_*` (4 a provider: the two refusals, the allowed places, a block not
-    checked), the two refusals failing before the fix on SQLite and PostgreSQL (they saved). `8a0afefb`.
+    checked), the two refusals failing before the fix on SQLite and PostgreSQL (they saved). `a6068a02`.
   - **ZA-916 (Low)**: Restore to another place listed every live page, so an editor could choose one whose type
     doesn't allow the page and meet the service's refusal. The panel is given the page (`RestoreToPlace.Page`) and
     greys out the places `ContentPlaces.CanTake` refuses (`ContentTree.Selectable`, `aria-disabled`, choosing one
     chooses nothing), with one line under where it was that says why (`shared_restorePlacesGreyedOut`; RV-245). Test:
     E2E `ContentRestoreFlowTests.Restore_to_a_place_greys_out_pages_whose_type_refuses_the_page` (News, an Article
-    list, greyed out and not chosen when clicked; Legal restores). `77133f85`.
+    list, greyed out and not chosen when clicked; Legal restores). `1e7a602a`.
   - **ZA-917 (Low)**: `PreviewTests.Preview_shows_saved_draft_not_published` measured the bar and the frame right
     after the tab's load, through no wait, so a layout still settling under a full run's load could fail it (its
     failure kept no message; the reads it made at once were the only steps that could fail in under a second). It
@@ -1021,17 +1021,17 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     frame ending on it (`WaitForFunctionAsync`), then reads the boxes. Test: `PreviewTests` ten times in a row,
     7 of 7 each time, and the full E2E run. `ContentFlowsTests.Move_picker_disables_places_that_refuse_the_page` read
     a greyed row's `aria-selected` at once after the click, before the tree was drawn again, and failed once in this
-    work's first targeted run: it waits for it (`8a0afefb`). `8881c5f5`.
+    work's first targeted run: it waits for it (`a6068a02`). `2784dbfb`.
   - **ZA-920 (Low)**: restoring a version of a page never published wrote the version's values on its row with an
     audit row but no version, so the history (versions only, RV-25) kept Current on a version the page no longer held
     and showed no restore (the Info view lane's report). Every save writes a version and a published page's restore
     writes its draft version (RV-141); the unpublished page's restore now writes a draft version "Restored from version
     N" by the user who restored it, once committed (RV-248; Umbraco's draft save rewrites the current version in
     place, so its current version is always the page). Test: `ContentVersionRestoreTests.ZA920_restoring_an_unpublished_page_adds_a_draft_version`
-    on the three providers, failing before the fix on SQLite and PostgreSQL. `ce30a66f`.
+    on the three providers, failing before the fix on SQLite and PostgreSQL. `32b07c1e`.
   - **R3.22's rest** (not a finding): a binned page's Back goes to the bin's page ("Back to Recycle bin") and its
     canvas has no footer's room (`.no-foot`; RV-247). E2E `RecycleBinPageTests.Binned_page_opens_read_only_with_Back_to_the_bin`.
-    `d542cec9`.
+    `003aa74e`.
   - ZA-921 (open, `report.md`): a new page or a move under a page in the recycle bin is not refused (Umbraco's
     `InTrash`), found with ZA-915 and left out of it.
 - **UI programme P3o (2026-12-02, ZA-902; on `ui-p3o`, for the lead's merge into `rework-2026`).** Not an audit run.
@@ -1047,7 +1047,7 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     row, the tree's helper) on SQLite, PostgreSQL and SQL Server, 12 passed; E2E
     `ContentWorkspaceTests.ZA902_an_edited_invalid_page_unpublishes_and_keeps_its_edits_unsaved` and
     `TreeActionsTests.ZA902_unpublish_from_tree_takes_a_stored_page_with_an_empty_required_field_off_the_site`; each
-    failed before (on the old path: refused by validation, the draft folded in, the audit "Updated"). `2a81e068`.
+    failed before (on the old path: refused by validation, the draft folded in, the audit "Updated"). `6585867f`.
 
 - **UI programme P3p (2026-12-02, ZA-842 and ZA-845; on `ui-p3p`).** Not an audit run. The decision (RV-240) in
   `Docs/ui-ux/ROADMAP.md`, the release note in `Docs/Roadmap.md` ("UI redesign P3 — the content flows"), the rule in
@@ -1071,13 +1071,13 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     "no allowed child types" rule, a save that doesn't move, an outdated copy, the restore, Copy the same way), the six
     refusals failing before the fix on SQLite (they saved); E2E
     `ContentFlowsTests.Move_to_a_place_that_refuses_the_page_since_the_panel_opened_says_why_in_the_error_toast` (the
-    error toast with the reason, `c10-e`). `febb8737`, `603d1744`.
+    error toast with the reason, `c10-e`). `28cfbd13`, `346c1245`.
   - **ZA-845 (Low)**: `MobileShellTests.ZA718_ctrl_bracket_leaves_the_navigation_alone_while_a_side_panel_is_open`
     chose "Your account" right after the avatar's click, so under a full run's load it could wait for an item the
     menu hadn't opened yet, and the panel never came (20 s). It waits for the avatar's `aria-expanded`, the menu shown
     and still, then chooses the item, and reads the panel, the focus (`:focus-within`) and the menu button's click
     count (on the page's root) through `Expect` waits. Test: the class run ten times in a row, 6 of 6 each time, and
-    both full E2E runs. `0a0a2544`.
+    both full E2E runs. `f01fd76c`.
   - ZA-915, ZA-916 and ZA-917 (open, `report.md`): a new page isn't checked by the rule; Restore to another place
     doesn't grey out the places that refuse the page, so the service's refusal is the editor's first sign; a preview
     test failed once in a full E2E run.
@@ -1089,7 +1089,7 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     canvas's top instead of space-6 (24px), and a shown summary was 36px above the card instead of space-5 (20px).
     The form's summary takes no room while empty and has no margin of its own. Test: E2E
     `ContentWorkspaceTests.Required_field_blocks_publish_and_summary_link_focuses_field` (failed before: 44, not 24).
-    `eafef8f0`.
+    `80e37089`.
     Duplicate, noted in P3w: ZA-890 (P3m) is this defect again, fixed by a parallel lane; one rule, whose comment
     names both (`251c51b6`).
   - **ZA-901 (Medium)** Publish with descendants showed no progress on SQLite: its calls complete at once, so the run
@@ -1097,7 +1097,7 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     yields once running, and the publish runs off the circuit's thread with its progress marshalled back; the bar is
     named through `RadzenProgressBar.AriaLabel` (an `aria-label` attribute was dropped). Test: E2E
     `PublishTests.Publish_with_descendants_shows_its_progress`, which records every state the dialog draws (failed
-    before: none while running). `0b8f618c`.
+    before: none while running). `f0b6db5e`.
   - ZA-902 (open, `report.md`): the content page's Unpublish saves the editor's unsaved edits and is refused by field
     validation.
 - **UI programme P3m (2026-12-01, R3.10, R3.11, R3.20, RV-94; on `ui-p3m`, for the lead's merge into `rework-2026`).**
@@ -1121,10 +1121,10 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 - **ZA-801 and the audit rows of the other services (2026-12-01, P3l; on `ui-p3l`).** Not an audit run. Release notes
   in `Docs/Roadmap.md` ("Audit rows in the change's own save"), the patterns in `Docs/Services.md` "Audit". Tests:
-  release build 0 warnings; the full Core suite at `fb41231a` on SQLite, PostgreSQL (Docker) and SQL Server (local),
+  release build 0 warnings; the full Core suite at `79bdf32e` on SQLite, PostgreSQL (Docker) and SQL Server (local),
   2538: 2537 passed, 0 skipped, 1 failed, `ZauberTextResourceTests.D94_the_converted_folders_keep_no_hard_coded_text`
   on `ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor` (from R3.4/R3.5, `d2276441`; failing at the base
-  `bfc4dff3`, not touched here); at `e15ec29c` `LanguageAuditTests`, `ChangeAuditTests`, `LanguageDeleteTests`,
+  `bfc4dff3`, not touched here); at `1e9e7688` `LanguageAuditTests`, `ChangeAuditTests`, `LanguageDeleteTests`,
   `LanguageDictionaryTests`, `ContentLanguageTests`, `RedirectAuditTests` and `SaveHookTests`, 49 passed on each of
   the three.
   - **ZA-801 (Medium)**: `LanguageService.SaveLanguageAsync`, the dictionary save and the dictionary delete wrote the
@@ -1133,40 +1133,40 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     the new internal `AuditExtensions.StageAudit` (the text `AddAudit` writes) and written by its one save. Tests:
     `LanguageAuditTests.ZA801_a_vetoed_language_save_writes_no_audit_row`, `ZA801_a_vetoed_dictionary_save_writes_no_audit_row`,
     `ZA801_a_vetoed_dictionary_delete_writes_no_audit_row` and `ZA801_a_hook_that_refuses_the_audit_row_stops_the_change_it_belongs_to`
-    (3 DBs), each failing before the fix. `fb0305ad`.
+    (3 DBs), each failing before the fix. `5a9e84e0`.
   - **ZA-880 (Medium)** found checking `MediaService` for ZA-801, whose note had it writing after the save:
     `SaveMediaAsync` (create and update) wrote its row the same way, before the change. Staged. Test:
-    `ChangeAuditTests.ZA880_a_vetoed_media_save_writes_no_audit_row` (3 DBs), failing before (3 rows for 1). `fb41231a`.
+    `ChangeAuditTests.ZA880_a_vetoed_media_save_writes_no_audit_row` (3 DBs), failing before (3 rows for 1). `79bdf32e`.
   - **ZA-881 (Medium)** found beside it: `TagService`'s tag save and delete and tag link delete (`DeleteTagItemAsync`)
     the same. Staged. Test: `ChangeAuditTests.ZA881_a_vetoed_tag_save_or_delete_writes_no_audit_row` (3 DBs), failing
-    before (7 rows for 4). `fb41231a`.
+    before (7 rows for 4). `79bdf32e`.
   - Moved with them, not a defect (ZA-801's note): the media bin, restore, permanent delete and emptied bin and
     `MembershipService.DeleteUserAsync` wrote theirs after the change, in a save of their own; now staged in the
     change (in the media transaction), so a hook that refuses the row stops the change. Tests:
     `ChangeAuditTests.A_hook_that_refuses_the_audit_row_stops_the_media_change_it_belongs_to` and
-    `A_hook_that_refuses_the_audit_row_stops_the_user_delete_it_belongs_to` (3 DBs), failing before. `fb41231a`. Left
+    `A_hook_that_refuses_the_audit_row_stops_the_user_delete_it_belongs_to` (3 DBs), failing before. `79bdf32e`. Left
     as they are: the account changes in `MembershipService.Profile.cs`, which Identity's `UserManager` saves, not
     `SaveChangesAndLog`, so their row follows the stored change in a save of its own.
 - **UI programme P3i (2026-12-01, R3.22 and R3.16's C14 and C15; on `ui-p3i`).** Not an audit run. The account in
   `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-200–RV-207) in `Docs/ui-ux/ROADMAP.md`, the release notes in
   `Docs/Roadmap.md` ("UI redesign P3 — the recycle bin's link and pages"), `Docs/AdminUI.md` "Recycle bins". Tests at
-  `01540764`: release build 0 warnings; E2E 205, 172 passed, 33 skipped (the gated snapshot screens, the wave-2
+  `8096e579`: release build 0 warnings; E2E 205, 172 passed, 33 skipped (the gated snapshot screens, the wave-2
   test), 0 failed, with `RecycleBinPageTests` (5), `ContentRestoreFlowTests` (2) and
   `TreeTests.Bin_count_updates_after_delete_and_restore` in it.
   - **ZA-783 (Low)**: `TreeTests.Each_section_has_its_actions_where_the_mock_ups_put_them` counted the sidebar head's
     and captions' buttons once, as soon as one of its parts was drawn. Each count is now an
     `Assertions.Expect(...).ToHaveCountAsync` (or `ToHaveTextAsync`), which waits. Test: the test itself, run ten
-    times in a row on its own and in the full E2E run. `dc3ce77e`.
+    times in a row on its own and in the full E2E run. `23fc92e4`.
   - **ZA-870 (Low)** found comparing the bin pages with `p08-h` and `p08-b`: an `AdminBox` (a filled `RadzenCard`) had
     no edge, since Radzen 13.4 draws `--rz-card-border` on an outlined card only, against guide §6.13 and the mock-ups'
     `.rz-card.zauber-box` (1px `color-divider`); every box in the admin (the content workspace's tab cards,
     dashboards, settings, side panels' boxes) was edgeless. `.rz-card.zauber-box` draws it. Test:
     `RecycleBinPageTests.Lists_nested_restores_and_empties` reads the empty bin card's border, 0px before the fix.
-    `c68a0d2c`.
+    `730c510c`.
     Duplicate, noted in P3w: the same defect as ZA-840 (P3f) and ZA-891 (P3m), fixed again by a parallel lane;
     one rule, whose comment names all three (`f8d7ece5`).
   - **ZA-871 (Low)** closed as a duplicate of ZA-822: the D94 guard's failure on `ContentEditor.razor`, which
-    P3i saw on its base (`bfc4dff3`), was fixed by P3e in `947f194f` (the field names in `NotText`; R3.6's footer
+    P3i saw on its base (`bfc4dff3`), was fixed by P3e in `ba149476` (the field names in `NotText`; R3.6's footer
     replaced the breadcrumb's `"..."`), merged before P3i. `ZauberTextResourceTests` passes on `rework-2026`.
   - **ZA-841 (Low)** closed as a duplicate of ZA-822: P3f's account of the D94 guard failing on the content
     workspace's render fragments, seen on its base (`bfc4dff3`) before P3e's fix merged. At the merge, P3f's and P3i's
@@ -1174,7 +1174,7 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     `ZauberTextResourceTests` passes on `rework-2026`.
 - **UI programme P3f (2026-12-01, R3.16 the content flows; on `ui-p3f`).** Not an audit run. The account in
   `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-170–RV-177) in `Docs/ui-ux/ROADMAP.md`, the release notes in
-  `Docs/Roadmap.md` ("UI redesign P3 — the content flows"), `Docs/AdminUI.md` "Content flows". Tests at `bc322e85`:
+  `Docs/Roadmap.md` ("UI redesign P3 — the content flows"), `Docs/AdminUI.md` "Content flows". Tests at `a479d81e`:
   release build 0 warnings; Components 938 passed (2 skipped, ZA-472); Core 2036 passed, 480 skipped (no SQL Server
   given), 1 failed (ZA-841's last line, `ui-p3e`'s); E2E 173 passed, 33 skipped (the gated snapshots), 1 failed
   (ZA-845, which passes alone); `ContentFlowsTests` 10 passed.
@@ -1202,7 +1202,7 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 - **UI programme P3g (2026-12-01/02, R3.17 E01–E06 and R3.19; on `ui-p3g`).** Not an audit run. The account in
   `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-180–RV-186) in `Docs/ui-ux/ROADMAP.md`, the release notes in
   `Docs/Roadmap.md` ("UI redesign P3g"), `Docs/Editors.md` (states, "Value required", the picked-item card, Content
-  Picker). Tests at `61bc593c`: release build 0 warnings; Components 1017 (1015 passed, 2 skipped: ZA-472), the E2E suite 201 (168 passed, 33 skipped: the gated snapshot screens and R3.4 wave 2's not-found test), Core 2514 on SQLite (2034 passed, 479 skipped: the providers this machine was not given, 1 failed: `ZauberTextResourceTests.D94_the_converted_folders_keep_no_hard_coded_text`, for `ContentEditor.razor` only, as on the base); screenshots of E01–E06 and the two panels at 1440 and 390, light and dark, compared with the mock-ups. Each test below failed before its fix.
+  Picker). Tests at `cf7b3fa9`: release build 0 warnings; Components 1017 (1015 passed, 2 skipped: ZA-472), the E2E suite 201 (168 passed, 33 skipped: the gated snapshot screens and R3.4 wave 2's not-found test), Core 2514 on SQLite (2034 passed, 479 skipped: the providers this machine was not given, 1 failed: `ZauberTextResourceTests.D94_the_converted_folders_keep_no_hard_coded_text`, for `ContentEditor.razor` only, as on the base); screenshots of E01–E06 and the two panels at 1440 and 390, light and dark, compared with the mock-ups. Each test below failed before its fix.
   - **ZA-850 (Low)** `NumericProperty` showed 0 for an empty value (`TValue="double"`, `?? 0`) while the save still
     found it empty, so a required number looked filled in and was refused. It is a `double?`: empty stays empty and
     shows the settings' placeholder; cleared it reports an empty value. Test:
@@ -1243,8 +1243,8 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
   `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P3h"). Tests: release build 0
   warnings; Components 1051 passed, 2 skipped (ZA-472); Core `PublicApiTests` and `ZauberTextResourceTests` 15 of 16
   (the one failure, `D94_the_converted_folders_keep_no_hard_coded_text` on `ContentEditor.razor`, was there before P3h
-  and is the workspace lane's); the admin E2E suite (Release) 210 tests, 177 passed, 33 skipped (the gated snapshot screens and the ZA-472 test), 0 failed (at `4fef79b3`). Each fix's test failed before it.
-  - **ZA-654 (Low)** fixed (`872a45d1`): the ZauberCMS editor's block format button showed the block the cursor is in
+  and is the workspace lane's); the admin E2E suite (Release) 210 tests, 177 passed, 33 skipped (the gated snapshot screens and the ZA-472 test), 0 failed (at `5aa00d75`). Each fix's test failed before it.
+  - **ZA-654 (Low)** fixed (`91487574`): the ZauberCMS editor's block format button showed the block the cursor is in
     ("Paragraph") but ZauberCMS.RTE named it "Headings" (axe `label-content-name-mismatch`, WCAG 2.5.3, on every
     screen with the editor). ZauberCMS's own `HeadingsToolbarItem` replaces the package's by its id and is named
     "Paragraph, headings" (RV-193). Tests: `HeadingsToolbarItemTests` (9), E2E
@@ -1281,16 +1281,16 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 - **UI programme P3j (2026-12-01, the backend of R3.6, R3.10 and R3.13; on `ui-p3j`).** Not an audit run. The
   account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-140–RV-145) in `Docs/ui-ux/ROADMAP.md`, the release
-  notes in `Docs/Roadmap.md` ("UI redesign P3 — publishing"). Tests: release build 0 warnings; the full Core suite at `dedc088f` (with `RedirectAuditTests` on the three providers) on SQLite, PostgreSQL (Docker) and SQL Server (local), 2481 passed, 0 failed, 0 skipped, with `ContentPublishTests` (7 a provider), `PublishDescendantsTests` (10), `ContentVersionRestoreTests` (5, now on all three), `RedirectsToContentTests` (4) and `RedirectAuditTests` (1) in it; after the doublecheck fix (`a76211c6`) those five and `PublicApiTests` again on the three, 90 passed; the admin E2E `TreeActionsTests` (Release), 31 passed, none changed (no test published under an unpublished page); the template smoke test passed. The restore tests that relied on a restore publishing (`ContentIntegrityTests.ZA075_…`, renamed `…_replaces_the_draft`, two in `ContentTreeSaveTests`, and the ones in `PropertyAliasRenameTests`, `TypeAliasRenameTests`, `ContentLanguageTests` and `ContentVersionRestoreTests`) publish the saved draft first, and the block, alias and language ones run on both paths (a published and an unpublished page).
+  notes in `Docs/Roadmap.md` ("UI redesign P3 — publishing"). Tests: release build 0 warnings; the full Core suite at `69d2224f` (with `RedirectAuditTests` on the three providers) on SQLite, PostgreSQL (Docker) and SQL Server (local), 2481 passed, 0 failed, 0 skipped, with `ContentPublishTests` (7 a provider), `PublishDescendantsTests` (10), `ContentVersionRestoreTests` (5, now on all three), `RedirectsToContentTests` (4) and `RedirectAuditTests` (1) in it; after the doublecheck fix (`92d02363`) those five and `PublicApiTests` again on the three, 90 passed; the admin E2E `TreeActionsTests` (Release), 31 passed, none changed (no test published under an unpublished page); the template smoke test passed. The restore tests that relied on a restore publishing (`ContentIntegrityTests.ZA075_…`, renamed `…_replaces_the_draft`, two in `ContentTreeSaveTests`, and the ones in `PropertyAliasRenameTests`, `TypeAliasRenameTests`, `ContentLanguageTests` and `ContentVersionRestoreTests`) publish the saved draft first, and the block, alias and language ones run on both paths (a published and an unpublished page).
   - **ZA-800 (Medium)** found building the Links query: `SeoService.SaveRedirectAsync` and `DeleteRedirectAsync` wrote
     the audit row through `IAuditService` in a save of its own before the change, so a redirect save or delete a save
     hook vetoed, or one that failed, still read as done in the audit (rule 5, as ZA-012). The row is staged on the
     change's context and written by its one save. Test: `RedirectAuditTests.ZA800_a_vetoed_redirect_save_or_delete_writes_no_audit_row`
-    (3 DBs), failing before the fix (3 rows for 1). `dedc088f`. The same pattern in `LanguageService` is ZA-801 (open).
+    (3 DBs), failing before the fix (3 rows for 1). `69d2224f`. The same pattern in `LanguageService` is ZA-801 (open).
 - **UI programme P3k (2026-12-01, SB1: the preview route and tab of R3.12; on `ui-p3k`).** Not an audit run. The
   account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-150–RV-156) in `Docs/ui-ux/ROADMAP.md`, the release
   notes in `Docs/Roadmap.md` ("UI redesign P3 — the preview of a saved draft"), `Docs/FrontEnd.md` "Preview of a saved
-  draft" and `Docs/AdminUI.md` "Access". Tests at `71802734`: release build 0 warnings; Core 2421 (448 skipped, no PostgreSQL or
+  draft" and `Docs/AdminUI.md` "Access". Tests at `efe9be3f`: release build 0 warnings; Core 2421 (448 skipped, no PostgreSQL or
   SQL Server given), Components 904 and E2E 191 (32 gated snapshot screens skipped), 0 failed, with
   `ContentPreviewTests` (Core) and `PreviewTests` (E2E, axe on the bar in both themes); the template smoke test passed.
   - **ZA-810 (Medium)** found building the preview's language (RV-152): `ContentService.LoadEntryAsync` walked a
@@ -1299,11 +1299,11 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     its nearest ancestor's") and Umbraco (`DomainUtilities.FindWildcardDomainInPath`). The path is read from the page
     up now (`ContentService.PageLanguage`, shared by the live lookup and the preview). Test:
     `ContentPreviewTests.ZA810_a_page_takes_the_language_of_its_nearest_ancestor_on_the_site_and_in_the_preview`,
-    failing before the fix (it gave the root's `en-GB`). `6adf9bb0`.
+    failing before the fix (it gave the root's `en-GB`). `8b109e75`.
 - **UI programme P3d (2026-12-01, RB.8 and R3.11's backend; on `ui-p3d`).** Not an audit run. The account in
   `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-130–RV-133) in `Docs/ui-ux/ROADMAP.md`, the release notes in
   `Docs/Roadmap.md` (the PB section's RB.8 line, and "UI redesign P3 — Created by on content"). Tests: release build 0
-  warnings; the full Core suite at `98346bb4` on SQLite, PostgreSQL (Docker) and SQL Server (local), 2389 passed, 0
+  warnings; the full Core suite at `4054dc05` on SQLite, PostgreSQL (Docker) and SQL Server (local), 2389 passed, 0
   failed, 0 skipped, with `TypeAliasRenameTests` (7 a provider), `ContentCreatedByTests` (6 a provider) and
   `PropertyAliasRenameTests` (now on all three) in it; the template smoke test passed (the new migration runs at a new
   site's start).
@@ -1313,7 +1313,7 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     refused with `content_contentTypeAliasExists` under the alias, as Umbraco's
     `ContentTypeRepositoryBase.PersistUpdatedBaseContentType` refuses it; an alias that stays is not checked again
     (RV-131). Test: `TypeAliasRenameTests.ZA790_changing_the_alias_to_one_another_type_has_is_refused` (3 DBs),
-    failing before the fix. `941b0aa4`.
+    failing before the fix. `0b482267`.
 - **UI programme P3a (2026-12-01, the content workspace's header band, R3.4 in part, and its cards and property
   rows, R3.5; on `ui-p3a`, beside the other P3 parts; L-10).** Not an audit run. The account in
   `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-100–RV-106) in `Docs/ui-ux/ROADMAP.md`, the release notes in
@@ -1324,7 +1324,7 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     the pointer of `SidePanelTests` over an insert point in the block's panel. The zone keeps its 24px when hovered or
     focused, and the add button is 24px. Test: Components
     `BlockListDropZoneTests.ZA752_the_hovered_insert_point_stays_between_the_rows` (failed before) and E2E
-    `SidePanelTests.Axe_finds_nothing_with_panels_open` (failed before at 1440 in both themes). `8ca7d81f`.
+    `SidePanelTests.Axe_finds_nothing_with_panels_open` (failed before at 1440 in both themes). `7287dfd9`.
 - **UI programme P3b (2026-12-01, R3.3, the states kit, and R3.9's confirm component; on `ui-p3b`, for the lead's
   merge into `rework-2026`; L-10).** Not an audit run. The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions
   (RV-110–RV-116) in `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P3 — the states
@@ -1337,8 +1337,8 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     the confirm, Cancel at first; a dialog, popup or menu over it keeps its own. The confirms still on Radzen's
     `DialogService.Confirm` keep the fault until they move onto `ConfirmAsync`. Test: E2E
     `ConfirmTests.ZA770_at_390_a_confirm_from_the_tree_menu_is_a_sheet_and_keeps_the_focus_on_cancel` (failed
-    before: the focus was on the row's "…"; with the focus given back to the tree after Escape, `03ae1b1d`).
-    `44a37153`, `03ae1b1d`.
+    before: the focus was on the row's "…"; with the focus given back to the tree after Escape, `3ded4db2`).
+    `586196a9`, `3ded4db2`.
 - **UI programme P3, part c (2026-12-01, R3.2, one toast helper; on `ui-p3c`, to be merged by the lead; L-10).** Not
   an audit run. The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-120–RV-124) in
   `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P3 — one toast helper").
@@ -1346,7 +1346,7 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     "There are no items to delete.", as if it had deleted something. It says "The recycle bin is empty", as the media
     bin's does; `contextMenus_recycleBinEmpty` and `contextMenus_noItemsToDelete` are no longer used and are removed.
     Test: Core `EmptyRecycleBinMenuTests.ZA780_emptying_an_empty_content_bin_says_it_is_empty` (failed before:
-    "Recycle bin emptied"). `1fe9ccb9`.
+    "Recycle bin emptied"). `2640380c`.
   - **ZA-782 (Low)** every admin circuit that ended with a context menu open (a tree row's "…") logged "Unhandled
     exception in circuit … JSDisconnectedException" at Error: Radzen's `RadzenContextMenu.DisposeAsync` closes its
     menus through JavaScript, and by then the browser is gone. In the E2E suite it failed
@@ -1355,7 +1355,7 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     renders `AdminContextMenu`, Radzen's menu whose disposal lets a closed browser go. Tests: Components
     `AdminContextMenuTests.ZA782_the_layout_s_context_menu_ends_with_a_closed_browser_without_an_error` and
     `Radzen_s_context_menu_throws_when_disposed_with_a_closed_browser` (the Radzen behaviour it works round); five
-    full E2E runs after it, all clean. `ebb7e146`. The R3.2 E2E test deletes its page while the page is open, so its editor leaves on a live
+    full E2E runs after it, all clean. `18887dd3`. The R3.2 E2E test deletes its page while the page is open, so its editor leaves on a live
     circuit.
 
 - **UI programme P3e (2026-12-01, R3.4's loading and not found, R3.6's footer, R3.7, R3.9's prompt, R3.21; on
@@ -1368,17 +1368,17 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     menu offered Unpublish for a page that was not on the site; a refused Unpublish the other way round. The save
     puts the published state back when it is refused (`ContentEditor.SaveAsync`). Test: E2E
     `ContentWorkspaceTests.Refused_publish_keeps_the_status_as_stored` (failed before: the status read "Published").
-    `947f194f`.
+    `ba149476`.
   - **ZA-821 (Low)** after a save the content editor draws its fields again from the stored page (ZA-039, ZA-127), so
     the field that had the focus was gone and the focus fell to the page: Ctrl S (R3.7) from a field lost the
     user's place (guide §9: after a save, focus stays where it was). Ctrl S gives the focus to the field in the same
     place once it is drawn again, unless the page has put it elsewhere (a refused save focuses the first field in
     error). Test: E2E `ContentWorkspaceTests.CtrlS_saves_draft` (failed before: the heading box was not focused).
-    `947f194f`.
+    `ba149476`.
   - **ZA-822 (Low)** `ZauberTextResourceTests.D94_the_converted_folders_keep_no_hard_coded_text` failed on
     `rework-2026`: the content workspace's markup moved into RenderFragments in its `@code` (P3a), where the scan
     reads Razor attributes as C# literals (inputs' names, values read from the page). `NotText` names them. Test: that
-    test (failed before on `4719aaac`). `947f194f`.
+    test (failed before on `4719aaac`). `ba149476`.
 - **UI programme P2 part 2 (2026-12-01, the trees, R2.5–R2.8, R2.14 and R2.15; the account menu and Your account,
   R2.10; the integrated P2 review and its fixes; on `ui-int`, to be fast-forwarded into `rework-2026`; L-10).** Not an
   audit run. The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-82–RV-99) in `Docs/ui-ux/ROADMAP.md`,
@@ -2983,7 +2983,7 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     it is the site's base address now. Browser: `http://127.0.0.1:5370/site` under `/site`.
   - **ZA-297 (Low, found by the audit) — fixed.** The source scan missed `Assets["/…"]`, `srcset`, `url(/…)` in
     styles and stylesheets, and `GetMediaItems` fallbacks from the host's root; it flags the sample site's seven at
-    `5da6e2a` now (two seen failing).
+    `b50f841` now (two seen failing).
   - **ZA-298 (Low, found by the audit) — fixed.** The obsolete `Url()` extension's message pointed component links at
     `ContentUrl.SiteRelative`; it names `NavigationManager.ToSiteUrl(content)`.
   - Checked, not filed: the second parse of the Cookie header under a path base (+0.6 µs typical, measured). Raised,

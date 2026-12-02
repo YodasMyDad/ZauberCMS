@@ -5,7 +5,7 @@ all seven mock-up batches (stage 1, block list, screens 5–12, types, admin, ed
 audit of compositions and element-type deletes. Each finding has an ID and points at the `ROADMAP.md` task that fixes
 it. Decisions taken in the review are `RV-n` rows in the ROADMAP decision register; Lee can overturn any of them.
 
-**Baseline:** `rework-2026` at `d58842eb` (30 Nov 2026). Code citations are `file:line` at that commit.
+**Baseline:** `rework-2026` at `1b605ba7` (30 Nov 2026). Code citations are `file:line` at that commit.
 
 ## 1. Verdict
 
