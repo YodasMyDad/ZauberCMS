@@ -6901,6 +6901,53 @@ notifications" and the content workspace's footer.
     `content_itemPublished`, `content_itemUnpublished`, `content_saveAndPreview`, `content_saveAndPreviewTooltip`,
     `content_saveAndPreviewKeys`, `content_publishWithDescendants`, `content_publishDescendants*` and
     `shared_problemItem`.
+### UI redesign P3 — the content flows (R3.16, `Docs/ui-ux/ROADMAP.md`)
+
+The plan's decisions for this part are RV-170–RV-177 in `Docs/ui-ux/ROADMAP.md`; its findings ZA-840, ZA-843 and
+ZA-841 (in part) are in `.audit/history.md`, ZA-841's rest and ZA-842 in `.audit/report.md`. Restore and Delete
+permanently (C14, C15) come with the recycle bin pages (R3.22).
+
+- **R3.16**: Create, Copy, Move, Sort children, Public access and Culture and hostnames as side panels, and the list
+  view, as `workspace/c08`–`c12` and `screens-05-12/s09-*`.
+- **Release notes (D18):**
+  - Create content is a side panel of the content types allowed where the page goes (its icon, name and
+    description), from the tree's Create and "+", the section's Create, the empty tree's action, the dashboard's
+    Create content and the list view's Create; with one type allowed the editor opens at once. A new page's editor
+    opens at `/admin/content/createcontent/{parentId}?contentType={typeId}` (`?contentType=` at the top level); the
+    address without a type still lists the types.
+  - Copy and Move choose a place in a tree where the places that can't take the page are greyed out: the page and the
+    pages below it, a page whose type doesn't allow the page's type, and the top level for a type not allowed there.
+    Move no longer moves when "Move to root" is pressed: the top level is chosen, then Move pressed. Copy's Include
+    descendants is a checkbox. The panel copies or moves and says "'…' copied" or "'…' moved" (it said "Content
+    copied", "Content moved").
+  - Create, Copy, Move and Public access are offered on every saved page, not only on published ones; Public access
+    no longer needs the page to have a view.
+  - Sort children opens its panel with any number of children: with none it says "There are no children" (a toast
+    said "Hmmmm"); the root's Sort content opens it with one root page too. The rows show the date each page was
+    created. Media's Sort children is unchanged.
+  - Public access lists the roles as checkboxes (a pick list before); on a page whose access is set on a page above
+    it, the panel says so and shows the roles, with nothing to save.
+  - Culture and hostnames has that title on every page (it said "Culture: …" or "Culture and domains: …"); a stored
+    domain's Delete asks with the admin's confirm and a red Delete.
+  - The list view: the page's name in the workspace's header with Actions, Edit and "Create <type>"; one "Filter by
+    name" over the list (the column filter pop-ups are gone); 20 pages a page with a pager, and at 768px and below a
+    stacked list with "Show N more"; a row's "…" holds Move to recycle bin, asked first as the tree asks. Its "Last
+    updated …" line under the name is gone.
+  - Every card (`.rz-card.zauber-box`) has its 1px hairline (ZA-840).
+  - New: `DataGridContentParameters.SearchTerm` (pages whose name contains it, matched as text); `ContentTree`'s
+    `Selectable` and `AriaDescribedBy` and `BaseTree`'s `AriaDescribedBy` parameters; `SortRows`' `RowColumns`;
+    `SortChilden`'s `ParentName` and `EmptyText`; `ContentEditor`'s `ContentTypeId`; `TreeExtensions.TreeItemOffAttribute`.
+    New public types (in the `PublicApiTests` snapshot): the components `ContentPlacePicker` and `CreateContentPanel`.
+  - **Breaking (v5):** `CopyContentContextMenu`, `MoveContentContextMenu`, `RestrictAccessContextMenu`,
+    `CreateContentContextMenu` and `CreateContentNavMenu` take other constructor arguments (discovery builds them);
+    the `MoveContent` and `CopyContent` panels move and copy themselves and close with the result (`MoveContent.ParentId`
+    is obsolete and not read); `ContentListView.RefreshPage` is obsolete and not read. Text keys removed:
+    `content_lastUpdatedWhen`, `content_moveNamedToRecycleBin`, `content_moveToRecycleBin`,
+    `content_moveWithChildrenToRecycleBinConfirm`, `content_publicationStatus`, `content_rolesLabel`,
+    `content_selectedRolesLabel`, `content_deleteDomainConfirm`, `contextMenus_contentCopied`,
+    `contextMenus_contentMoved`, `contextMenus_contentTypeNotAllowedAtRoot`, `contextMenus_copyContent`,
+    `contextMenus_onlyOneRootContent`, `contextMenus_sorry`, `contextMenus_sortRootItems`,
+    `contextMenus_cultureAndDomainsOf`, `contextMenus_cultureOf`.
 
 ## Open questions for the owner
 

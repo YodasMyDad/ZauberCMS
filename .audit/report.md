@@ -159,6 +159,17 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 - Fix: each pager named after its grid, in the dashboard's rebuild. Test: axe on C01 with the best-practice rules
   reports no `landmark-unique`, seen failing first.
 
+### ZA-842 [Medium/High] A move under a page whose type doesn't allow the page's type, or to the top level for a type not allowed there, is not refused
+- Where: `ZauberCMS.Core/Content/Services/ContentService.Save.cs` (`SaveContentAsync`: a changed `ParentId` is checked only against the page's own subtree, `:374-385` at `bfc4dff3`) · Category: C (data integrity) · Since: before the rework · Roadmap: UI programme, a Core task (or the next audit)
+- Issue / Trigger: the admin's Move panel greys those places out (R3.16, RV-171) and the old menu refused the top level
+  in the browser, but the service saves any parent and `IsRootContent` it is given, so another caller (a plugin, an API,
+  a page's own code) can put a page where its type isn't allowed, and Create then offers types that don't fit. Umbraco
+  refuses both in the move (`ContentEditingServiceBase.MoveAsync`: not allowed as a child, not allowed at root).
+- Fix: in a save that changes `ParentId` (or makes a page a root page), refuse when the new parent's type names allowed
+  child types without the page's, or when the page's type isn't allowed at the root, with a message under the parent.
+  Test (3 DBs): a move under a type that doesn't allow it and one to the top level for a type not allowed there are
+  refused; one under a type with no allowed child types is saved (as Create offers every type there).
+
 ### ZA-781 [Low/Medium] Toasts whose words break the toast rule: a title that does not say what happened, or more than one sentence
 - Where: the toasts routed through `AdminToast` in R3.2 (file:line at `1fe9ccb9`, under `ZauberCMS.Components/`) · Category: E (UI guide §6.7) · Since: 2026-12-01 (UI programme P3c, R3.2) · Roadmap: UI programme, a copy task after R3.2 (new keys, then the English `.resx`)
 - Issue / Trigger: guide §6.7 wants a title that says what happened and to what ("'Home' saved") and at most one

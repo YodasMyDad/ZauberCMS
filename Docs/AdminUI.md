@@ -679,6 +679,48 @@ action, the "Action failed" toast.
   `h1`, "Content not found"), `Text`, and a link back to the section's start (`ActionText`, `ActionUrl`, a site
   address), drawn as the primary button; shown only with both.
 
+## Content flows (UI redesign R3.16)
+
+The content section's panels for making and arranging pages (guide §7.5; mock-ups `workspace/c08`–`c12`,
+`screens-05-12/s09-*`; RV-170–RV-177). Every one is the one side-panel shell, titled by its action with the page under
+it, and run from the tree's "…" or "+", the page's Actions, the section's header or the list view.
+
+- **Create content** (`ContentCreate`, `Dialogs/CreateContentPanel.razor`): the content types a page can be where it
+  goes (`ContentPlaces.CreatableTypesAsync`: the types allowed at the root, or those the parent's type allows, every
+  type when it names none), one row each with its icon, name and description, Cancel only. A row opens the new page's
+  editor at `Urls.AdminCreateContent/{parentId}?contentType={typeId}` (`ContentCreate.Url`; `EditContent` hands the type
+  to `ContentEditor.ContentTypeId`). With one type allowed the panel is skipped; with none it says so, with Go to
+  Structure for a user who may open Structure. The address without a type still lists the types.
+- **Copy and Move** (`Dialogs/CopyContent.razor`, `MoveContent.razor` on `ContentPlacePicker`): the instruction, one
+  line on why places are greyed out, the content tree in a card, and a status line (`role="status"`) on where the page
+  goes or what to choose first; the verb waits for a place. A place that can't take the page is greyed out, not hidden
+  (`ContentPlaces.CanTake`: the page and the pages below it, a page whose type doesn't allow its type); Move's "The
+  top level" comes first, greyed out with a tooltip when the type isn't allowed at the root. `ContentTree.Selectable`
+  is the rule: the template marks a refused node (`TreeExtensions.TreeItemOffAttribute`), the tree's script sets its
+  row's `aria-disabled`, and choosing it chooses nothing. The panel copies or moves (busy "Copying…"/"Moving…",
+  `AdminFooterActions.SaveText` and `SaveBusyText`), raises `AppState.NotifyContentChanged` and closes with
+  "'…' copied" or "'…' moved"; a refusal closes it with the error toast. Copy's Include descendants is a checkbox.
+- **Sort children** (`Admin/Shared/SortChilden.razor`, `SortRows.RowColumns`): one card, the four Sort by buttons in
+  its head, then a row per child with its drag handle, name, date created and Move up and down; Sort saves the sort
+  orders that changed. With no children (and for the root with no pages) it says "There are no children", Cancel
+  only. Media's Sort children still says so in a toast (P6).
+- **Public access** (`Dialogs/RestrictAccess.razor`): the roles as checkboxes, ticked for the roles that may open the
+  page and the pages below it, none for everyone; Save sets them (`SetContentRolesAsync`). When a page above already
+  sets access (the top-most page above with roles), the panel says so on opening and shows its roles as text, Cancel
+  only: access is changed on that page.
+- **Culture and hostnames** (`Dialogs/CultureDomains.razor`): the page's language, and on a root page its domains,
+  one row each (address, language, when it was added, Delete) on the columns of a header row, then Add domain. A
+  refused domain shows the summary and the message under its row, no toast.
+- **The list view** (`ContentListView.razor`): a page whose type has list view on. The workspace's header band (Back,
+  the type's icon, the name as the h1, Actions, Edit, "Create <type>" or Create), one "Filter by name" over the list
+  (`DataGridContentParameters.SearchTerm`, 500 ms after the last key), the children's name (a link), status, last
+  updated (`Humanize()`) and by whom, sortable by Name and Last updated, 20 a page with a pager; at 768px and below a
+  stacked list with "Show N more". Each row's "…" holds Move to recycle bin, asked first with the tree's question. The
+  list loads again when one of its pages or the page itself changes (`AppState.OnContentChanged`).
+
+Create, Copy, Move and Public access are offered on every saved page (not in the recycle bin), as Umbraco offers
+them; a plugin's own `ITreeContextMenu` sits beside them as before.
+
 ## Dialogs, confirms, notifications
 
 ```csharp
@@ -808,7 +850,7 @@ failure's `PropertyName` (Services.md "Validation" has the keys). The keys Zaube
 | Language, dictionary item | `CultureInfo`; `Key`, `ValidationFields.DictionaryText(languageId)` |
 | Global Settings | `DefaultLanguage`, `ApiKeys`, `NewApiKey` |
 | SEO redirect, sitemap | `FromUrl`, `ToUrl` (the panel's checks and the service's, D274); `Name`, `ContentTypeIds` |
-| Culture and domains | the page's `LanguageId` (a language deleted since the panel opened, D453); `Domains[{id}].Url`, `Domains[{id}].LanguageId` for each row (`id` the domain's; the service's `Url`, `LanguageId` keyed to its row, D274) |
+| Culture and hostnames | the page's `LanguageId` (a language deleted since the panel opened, D453); `Domains[{id}].Url`, `Domains[{id}].LanguageId` for each row (`id` the domain's; the service's `Url`, `LanguageId` keyed to its row, D274) |
 | Image Cropper settings | `Crops[i].Alias`, `Crops[i].Width`, `Crops[i].Height` (`i` the crop's place in the list) |
 | Navigation item (the navigation editor's panel) | `Name`, `Url` (its `[ZauberRequired]` checks, read with the panel's services so they are in the admin's language; ZA-537) |
 
@@ -917,7 +959,7 @@ Every editor that saves with a button has one (D260): `ContentEditor` (a page an
 block edits in its scope), the media form and Create media (files chosen), the content type, element type and
 composition page, the role and user pages, Global Settings and "Your account" (its admin language too), and the
 panels that edit something (a tab, an alias, a property's settings, a navigation item, the dictionary item, a
-language, a redirect, a sitemap, Culture and domains, Public access, Sort, a user's roles, a password). The pages and most panels remember what they loaded or
+language, a redirect, a sitemap, Culture and hostnames, Public access, Sort, a user's roles, a password). The pages and most panels remember what they loaded or
 saved with `EditedValues` (`Shared`, internal: the values they edit as JSON, so a value set back is no change and no
 text and an empty one are the same) and compare it in `HasChanges`; a plugin's editor compares its own way. A panel
 that edits an object of the page below it edits a copy kept in a field (the tab and alias panels: a panel's
@@ -1193,9 +1235,9 @@ A site retheming the admin sets the `--zauber-*` tokens (or Radzen's `--rz-*` on
   button in it is `ButtonType.Submit` (it would save the panel), and a panel that saves through a service saves once
   at a time (a `_saving` flag). Enter in a Radzen list box's filter box filters and sends no form
   (`wwwroot/js/admin-accessibility.js`, for every admin form: an editor page's `EditForm` too). Something a panel
-  deletes at once, not on Save (Culture and domains' stored domain), asks first, by its name (ZA-596). Every editing panel of Structure, Users, Settings, SEO, Content's dialogs and the
+  deletes at once, not on Save (Culture and hostnames' stored domain), asks first, by its name, with the admin's confirm and a red Delete (ZA-596, R3.16). Every editing panel of Structure, Users, Settings, SEO, Content's dialogs and the
   shared ones is (Sort, Change alias, Validation, Create language, Dictionary item, Add tab, Move, Change password,
-  Update roles, Copy, Culture and domains, Public access, Add redirect, New sitemap), and those of Editors and Media
+  Update roles, Copy, Culture and hostnames, Public access, Add redirect, New sitemap), and those of Editors and Media
   (D465): every property editor's settings panel, the link panel (`ContentLinkDialog`, its two tabs), the navigation
   editor's item and Sort panels, Move media, the media form in a panel (Create folder; on the page it is a form
   without Cancel) and Upload media (`MultipleMediaUpload.ShowCancel`, set by the Upload menu: on a page or inside a
@@ -1628,7 +1670,7 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   the page's own title while it loads or creates one; an image says what it shows (`alt`), and one next to the same
   text (a thumbnail beside its name) has `alt=""`.
 - **Side panel titles** name what they edit (ZP-022, D207): "Edit block: {name}", "Add block", "Settings: {property}",
-  "Validation: {property}", "Add tab", "Edit tab: {name}", "Culture and domains: {page}", "Edit sitemap: {name}",
+  "Validation: {property}", "Add tab", "Edit tab: {name}", "Culture and hostnames" with the page under it (R3.16), "Edit sitemap: {name}",
   "Edit redirect: {from}"; give `OpenSidePanel` a title of the same kind. The title is the panel's `<h2>` (D362), so a
   heading inside the panel is an `AdminHeading` at level 3.
 - **Side panels keep the focus (D154).** `OpenSidePanel` (the vendored modal) moves the focus into the panel when it
