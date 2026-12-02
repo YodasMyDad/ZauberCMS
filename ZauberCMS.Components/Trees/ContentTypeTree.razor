@@ -96,9 +96,6 @@ else
 
     private IEnumerable<ContentType> Roots => Data.Any() ? Data : _byParent[null];
 
-    private BaseTree<ContentType>? _tree;
-    private object? _lastValue;
-
     protected override void OnInitialized()
     {
         AppState.OnContentTypeChanged += HandleContentTypeChanged;
