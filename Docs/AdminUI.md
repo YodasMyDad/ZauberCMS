@@ -72,7 +72,11 @@ registered by `Startup/AdminUiStartup.cs`. A plugin with admin UI references `Za
   its first to its last (the dialog pattern, ZA-727). Until a page has set its section (`SetSection`), the drawer holds the
   sections only and there is no sidebar beside the page.
 - Access: per section and role, see "Access" below. The admin IP allow-list (`GlobalSettings.AllowedAdminIpAddress`)
-  is enforced by `AdminAccessMiddleware` for every `/admin` request: 403.
+  is enforced by `AdminAccessMiddleware` for every `/admin` request: 403. Global settings warns while the list as edited
+  leaves out the address the admin is using (R7.1, `admin/p22-a`), by the middleware's own check
+  (`AdminAccess.IsAllowedAddress`): the admin is not prerendered, so `App` gives `Routes` the request's address
+  (`RemoteAddress`, after the forwarded headers) and `Routes` cascades it as `"ZauberRemoteAddress"` to the pages; a
+  page of a site's own reads it with `[CascadingParameter(Name = "ZauberRemoteAddress")] string?`.
   The layout is cascaded with `IsFixed="true"`: use it to call `SetSection`, don't read changing state from it.
 - An editor page loads its model when its route values change, not on every `OnParametersSetAsync` — parameters
   are set again whenever a parent re-renders, and reloading there drops unsaved edits (see `ContentTypeEditor`).
@@ -878,6 +882,10 @@ ModalService.OpenSidePanel<MoveContent>("Move", subtitle: content.Name, icon: "d
   what opened it (`AdminConfirm.razor.js`, ZA-770);
   at 768px and below it is a sheet at the bottom with the verb on top. The tree's Move to recycle bin uses it; the
   other confirms move onto it screen by screen (R3.16, R3.22 and the rest).
+- **A short alert** (guide §6.6 "confirms and short alerts"; R7.2, `admin/p20-a`): `Alert = true` on
+  `AdminConfirmOptions` shows only the verb (`ConfirmText`, "Close"), primary and focused, no Cancel; the title says
+  what is so ("Welsh (United Kingdom) can't be deleted"), `Text` why (the service's reason). For a refusal that is a
+  sentence to read and changed nothing (a language in use; `types/t11-a`), in place of a toast.
 - **A confirm that stays open for what it starts** (R3.13, guide §6.6, `workspace/c19-*`, RV-227): `Body` adds to the
   question (a name in bold, an option such as a check box: a component of its own, so it draws its own clicks);
   `RunAsync` (`Func<IProgress<AdminConfirmProgress>, Task<AdminConfirmResult>>`) is what the verb starts. The confirm
@@ -905,7 +913,9 @@ ModalService.OpenSidePanel<MoveContent>("Move", subtitle: content.Name, icon: "d
   the whole list. What the panel can check itself it checks before it closes, under the field (the New sitemap panel:
   a root page or a file name another sitemap has, a name that makes no file name), so its input is not lost. The Languages list shows, Umbraco's way, which language is the default (a tick, "The default
   language" for a screen reader) and what uses each (Used by: pages, the recycle bin's among them, domains, dictionary
-  texts; D450).
+  texts; D450). The default language has no "…": it can't be deleted; one in use gets the alert with the service's
+  reason (R7.2). The dictionary has a column per language, a check or an alert icon with its words for a screen
+  reader (R7.3).
 - Toasts (UI redesign R3.2, UI guide §6.7): the one helper, `AdminToast`
   (`ZauberCMS.Components/Core/Extensions/AdminToast.cs`), extension methods on Radzen's `NotificationService`:
   `ToastSuccess(title, text)`, `ToastInfo`, `ToastWarning`, `ToastError` and `Toast(kind, title, text)`; a service's
@@ -1287,9 +1297,17 @@ A site retheming the admin sets the `--zauber-*` tokens (or Radzen's `--rz-*` on
 - **A page** starts with `<AdminPageHeader Title="…" Icon="…" Description="…">` and its `Actions` (Create, Add, the
   item's `EntityActionsMenu`) at the end of the same row: the title is the page's `<h1>` (Umbraco's workspace
   header). An editor gives its name box as `TitleContent`; its `Title` is then the h1 for screen readers only.
-  The shapes in use (Phase 10ui-2c, D390, D391): a **list or settings page** (Languages, Audit Log, Redirects) has
+  The shapes in use (Phase 10ui-2c, D390, D391): a **list or settings page** not yet redrawn (Redirects, Sitemaps) has
   its title and its nav item's icon, Create in `Actions` and the grid in an `AdminBox`, named with the title and each
-  row's name a `GridRowName` ("Accessibility", Grids, D432); a **section's start page** has
+  row's name a `GridRowName` ("Accessibility", Grids, D432). The redrawn lists (the content list view, R3.16;
+  Languages, Dictionary and the audit log, R7.2–R7.4) are the **list pattern** (guide §6.5): the workspace header band
+  (`.zauber-ws-head`: the icon tile, the title as the h1, Create in `.zauber-ws-actions`), one toolbar filter
+  (`.zauber-list-search`, filtered on the server after 500 ms; Settings builds the grid filter string with
+  `SettingsFilters.Contains`, the typed text a literal), then `.zauber-list-table` (named with the title, sortable
+  headers as `.zauber-list-sort` buttons with `aria-sort`) and at 768px and below `.zauber-list-stack`, a row's actions
+  in its "…" (`SettingsRowMenu` in Settings: "Actions for {0}", Delete in red after the title row, the focus to the
+  next row's "…" after a delete), the empty and no-match states (`AdminEmptyState`, Clear filter) and the
+  `.zauber-list-pager`; a date in a list that is read as a time is `AdminDateText` ("Today, 09:12"); a **section's start page** has
   the section's name, Create in `Actions` and its dashboards as tabs in one `AdminBox` (`SectionDashboards`), each
   dashboard's parts headed `AdminHeading` (h2); an **editor** (the content type, role and user pages) puts the header
   inside its `EditForm` (Enter in the name box saves, the name's message shows under it; the summary stays first).

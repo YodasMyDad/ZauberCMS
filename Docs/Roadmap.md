@@ -7493,6 +7493,46 @@ The decisions are RV-350–RV-356 in `Docs/ui-ux/ROADMAP.md`, the findings in `.
     `users_noMatchesHelp`, `users_roleEmpty`, `users_roleEmptyHelp`, `users_roleNotFoundText`, `users_goToUsers`,
     `users_accountTab`, `users_userNotFoundText`, `users_changePasswordAction`, `users_tabsOn`. A site's or language
     pack's translation of a changed key keeps its old wording until it is translated again.
+### UI redesign P7a — Global settings, languages, dictionary and the audit log (R7.1–R7.4, ZA-1105, RV-340–RV-344, `Docs/ui-ux/ROADMAP.md`)
+
+Global settings is the one editor surface (its tabs in the header band, a card per tab, the footer's Save); Languages,
+Dictionary and the audit log are the admin's list pattern (one toolbar filter on the server, the list's table and
+stacked rows, a row "…", the empty and no-match states, the pager). How they behave: [AdminUI.md](AdminUI.md) "The
+parts", "Dialogs, confirms, notifications" and "Access".
+
+- **Release notes (D18):**
+  - New parameters and members (additive): `ListEditor.Placeholder` (an example in the new value's box; none by
+    default); `AdminConfirmOptions.Alert` (a short alert: no Cancel, the verb its one primary, focused button; false by
+    default, RV-341); `Routes.RemoteAddress` (the admin request's address, given by `App` and cascaded to the pages as
+    `"ZauberRemoteAddress"`, RV-340); `GlobalSettings.RemoteAddress` (that cascading parameter).
+  - `LanguageDictionaries.AmountPerPage` defaults to 50 (was 20; RV-343). `Languages.AmountPerPage`,
+    `Languages.RefreshPage` and `LanguageDictionaries.RefreshPage` are `[Obsolete]` and not read: every language is
+    listed (RV-342).
+  - The Languages, Dictionary and audit log pages are no longer Radzen grids: a site's CSS or test that looked for
+    `.rz-data-grid` there finds `.zauber-list-table` (and `.zauber-list-stack` at 768px and below). Their rows' Delete
+    is in each row's "…" ("Actions for {0}"); the default language has none. A language in use is refused in a dialog
+    with the service's reason (it was a toast); the delete confirms are "Delete '{0}'?" with a red Delete.
+  - The languages list is in name order (was newest first) with no Created column; the dictionary in key order with
+    a column per language; the audit log shows each entry's date and time ("Today, 09:12"), not `Humanize()`.
+  - Core text: `languages_deleteRefusedInUse` and `languages_deleteRefusedInUseRecycleBin` name "Culture and
+    hostnames" (was "Culture and domains"; a site's translation keeps its own until it changes it).
+  - A list editor's new value box (and Global settings' new API key boxes) is empty again once its value is added
+    (ZA-1105: it kept the value).
+  - Text keys added: General `general_todayAt`, `general_yesterdayAt`; Shared `shared_deleteNamedTitle`; Settings
+    `settings_globalSettingsTabs`, `settings_allowedFileTypesPlaceholder`, `settings_allowedAdminIpAddressesPlaceholder`,
+    `settings_adminEmailAddressesPlaceholder`, `settings_allowedAdminIpAddressesMissesYou`,
+    `settings_allowedAdminIpAddressesMissesYouHelp`, `settings_bytesUnit`, `settings_bytesUnitWithSize`,
+    `settings_pixelsUnit`, `settings_languageCultureHelp`, `settings_editLanguageHelp`,
+    `settings_deleteLanguageRefusedTitle`, `settings_dictionaryNoTextPlaceholder`, `settings_dictionaryHasText`,
+    `settings_dictionaryNoText`, `settings_dictionaryAllLanguages`, `settings_dictionaryFilter`,
+    `settings_dictionaryFilterLabel`, `settings_dictionaryEmpty`, `settings_dictionaryEmptyHelp`,
+    `settings_dictionaryNoMatch`, `settings_dictionaryNoMatchHelp`, `settings_auditLogFilter`,
+    `settings_auditLogFilterLabel`, `settings_auditLogEmpty`, `settings_auditLogEmptyHelp`, `settings_auditLogNoMatch`,
+    `settings_auditLogNoMatchHelp`. Changed: `settings_maxUploadFileSizeDescription`,
+    `settings_maxImageSizeDescription`, `settings_adminEmailAddressesDescription` (C6), `settings_dictionaryValuesCaption`
+    ("Set the value for each language"). Removed: `settings_dictionaryValueFor` (each text box is labelled by its
+    language's row now).
+  - No public type, schema or setting changed.
 
 ## Open questions for the owner
 
