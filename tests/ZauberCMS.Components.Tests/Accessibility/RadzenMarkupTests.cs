@@ -52,9 +52,10 @@ public partial class RadzenMarkupTests
         var buttons = Button().Matches(toolbar).Select(m => m.Value)
             .Where(button => button.Contains("rz-button-icon-only", StringComparison.Ordinal)).ToList();
 
-        Assert.NotEmpty(buttons);
+        Assert.Equal(6, buttons.Count);
         Assert.All(buttons, button => Assert.Matches("(title|aria-label)=\"[^\"]+\"", button));
-        Assert.Contains(buttons, button => button.Contains("title=\"Insert row above\"", StringComparison.Ordinal));
+        // f10-f's six tools since ZA-1299 (no table tools): the link is ZauberCMS's own panel, named too
+        Assert.Contains(buttons, button => Regex.IsMatch(button, "(?i)(title|aria-label)=\"[^\"]*insert ?link"));
     }
 
     [Fact]

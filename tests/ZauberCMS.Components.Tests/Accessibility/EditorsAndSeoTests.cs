@@ -192,7 +192,7 @@ public class EditorsAndSeoTests
     {
         var html = await AdminRenderer.RenderAsync<MediaPickerPropertySettings>(AddScreenServices);
 
-        Assert.Contains("<div role=\"group\" aria-labelledby=\"mediaPickerSettingsMediaTypesLabel\">", html);
+        Assert.Contains("<div role=\"group\" aria-labelledby=\"mediaPickerSettingsMediaTypesLabel\" class=\"zauber-choices-vertical\">", html);
         Assert.Contains("id=\"mediaPickerSettingsMediaTypesLabel\">Media types<", html);
     }
 

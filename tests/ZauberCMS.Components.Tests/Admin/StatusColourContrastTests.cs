@@ -112,7 +112,8 @@ public class StatusColourContrastTests
         var settings = Path.Combine(tokens.Root, "ZauberCMS.Components", "Editors", "Settings", "EditorNotePropertySettings.razor");
         var button = Regex.Match(File.ReadAllText(settings), "<button [^>]*@onclick=\"@\\(SelectIcon\\)\"[^>]*>").Value;
         Assert.Contains("zauber-type-icon zauber-icon-chooser", button, StringComparison.Ordinal);
-        Assert.DoesNotContain("border", File.ReadAllText(settings + ".css"), StringComparison.Ordinal);
+        // Its own scoped CSS (removed in ZA-1299, its one rule was dead) never draws an edge of its own
+        Assert.False(File.Exists(settings + ".css") && File.ReadAllText(settings + ".css").Contains("border", StringComparison.Ordinal));
 
         var css = File.ReadAllText(Path.Combine(tokens.Root, "ZauberCMS.Components", "wwwroot", "css", "zauber-components.css"));
         var rule = Regex.Match(css, @"(?m)^\.zauber-icon-chooser\s*\{(?<body>[^}]*)\}");

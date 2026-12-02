@@ -128,6 +128,10 @@
     color: var(--zauber-color-text-secondary);
 }
 
+.zauber-type-prop-sort-label {
+    white-space: nowrap;
+}
+
 .zauber-prop-editor ::deep .zauber-type-prop-sort {
     /* The tab panels' short number box, not the column's width (t08-a; ZA-1299 a7) */
     width: calc(var(--zauber-space-10) + var(--zauber-space-6));
