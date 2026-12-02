@@ -1107,10 +1107,10 @@
             added.ContentTypeAlias = type.Alias;
         }
 
-        _listValue = new BlockListValue(_listValue.Entries.Append(new BlockListEntry(added.Id, pasted.Entity.Settings?.Id)));
+        // Into the list's value as a pair with its settings row, when it has one (R4.10d's BlockListEntry)
         State = State.AddItem(added, Math.Clamp(place, 0, State.Items.Count));
         _pendingFocus = (added.Id, BlockListItem.FocusTarget.Edit);
-        await NotifyChanges();
+        await NotifyChanges((added.Id, pasted.Entity.Settings?.Id));
         await RefreshLabelsAsync(x => x.Id == added.Id || LabelShowsPlace(x));
         var position = State.Items.FindIndex(x => x.Id == added.Id);
         Announce(L["editors_blockPasted", LabelOf(position), position + 1, State.Items.Count]);

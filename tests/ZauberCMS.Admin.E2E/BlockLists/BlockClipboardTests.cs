@@ -152,8 +152,8 @@ public class BlockClipboardTests(AdminSite site)
             await Assertions.Expect(menu.Locator(".rz-navigation-item-text"))
                 .ToHaveTextAsync(["Edit", "Copy to clipboard", "Delete…"]);
             await WaitForMenuAsync(page);
-            // The menu has the focus; the arrows point it at an item (Radzen's aria-activedescendant)
-            await page.WaitForFunctionAsync("() => document.activeElement?.closest('.zauber-action-menu') != null");
+            // The menu has the focus, on its first item; the arrows move it (Radzen's aria-activedescendant)
+            await page.WaitForFunctionAsync(ActiveItem + " != null");
             for (var i = 0; i < 3 && !await page.EvaluateAsync<bool>(ActiveItemIs, "Copy to clipboard"); i++)
             {
                 var before = await page.EvaluateAsync<string?>(ActiveItem);
@@ -253,14 +253,16 @@ public class BlockClipboardTests(AdminSite site)
         await Assertions.Expect(page.Locator(".zauber-toasts > .zauber-toast.ok")).ToContainTextAsync($"'{label}' copied");
     }
 
-    // The menu has the focus and points at its active item (Radzen's aria-activedescendant), as AccountMenuTests reads it
+    // The menu (Radzen's ul in the context menu) has the focus and points at its active item (aria-activedescendant),
+    // as AccountMenuTests reads it
     private const string ActiveItemIs =
-        "text => { const menu = document.activeElement?.closest('.zauber-action-menu'); " +
-        "const id = menu?.getAttribute('aria-activedescendant'); const item = id ? document.getElementById(id) : null; " +
+        "text => { const menu = document.activeElement; if (!menu?.closest('.rz-context-menu')) return false; " +
+        "const id = menu.getAttribute('aria-activedescendant'); const item = id ? document.getElementById(id) : null; " +
         "return !!item && item.textContent.includes(text); }";
 
     private const string ActiveItem =
-        "(() => document.activeElement?.closest('.zauber-action-menu')?.getAttribute('aria-activedescendant') ?? null)()";
+        "(() => { const menu = document.activeElement; " +
+        "return menu?.closest('.rz-context-menu') ? menu.getAttribute('aria-activedescendant') : null; })()";
 
     // Once Radzen's popup has finished showing (it fades in)
     private static async Task WaitForMenuAsync(IPage page)

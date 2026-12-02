@@ -190,7 +190,7 @@ public class BlockClipboardTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Paste_refused_when_the_settings_are_of_another_type()
+    public async Task Paste_leaves_out_settings_the_list_does_not_give()
     {
         var hero = await _build.NewAsync(_hero, "Hero", ("title", "Welcome"));
         var settings = await _build.NewAsync(_heroSettings, "Hero settings", ("background", "dark"));
@@ -201,10 +201,21 @@ public class BlockClipboardTests : IAsyncLifetime
             Block = await _build.LoadAsync(hero.Id), SettingsId = settings.Id
         });
 
-        // A list that allows heroes without settings
+        // A list that allows heroes without settings: the hero alone, as its panel leaves out a stale row (RV-420)
         var noSettings = JsonSerializer.Serialize(new { AllowedElementTypeIds = new[] { _hero.Id } });
-        AssertRefused(await PasteAsync(copy, noSettings, listName: "Sections"),
-            "The settings of a hero block aren't of the settings type Sections gives it.");
+        var pasted = await PasteAsync(copy, noSettings, listName: "Sections");
+        Assert.True(pasted.Success, TestSite.Describe(pasted.Messages));
+        Assert.Null(pasted.Entity!.Settings);
+        Assert.Equal(_hero.Id, Assert.Single(pasted.Entity.Blocks).ContentTypeId);
+
+        // A list that gives heroes another settings type: the same
+        var otherSettings = JsonSerializer.Serialize(new
+        {
+            Blocks = new object[] { new { ElementTypeId = _hero.Id, SettingsElementTypeId = _text.Id } }
+        });
+        var other = await PasteAsync(copy, otherSettings);
+        Assert.True(other.Success, TestSite.Describe(other.Messages));
+        Assert.Null(other.Entity!.Settings);
     }
 
     [Fact]

@@ -118,9 +118,11 @@ internal sealed class BlockClipboardService(
             rowsById.TryGetValue(settingsId, out settingsRow);
         }
 
+        // A settings row of another type than the list gives the block's type (or none) is left out, as the block's
+        // panel leaves out a stale one (RV-420): the block's panel makes one of the list's type when it is opened
         if (settingsRow != null && settingsRow.ContentTypeId != config.SettingsTypeOf(rootType.Id))
         {
-            return Refused(result, text["content_wrongBlockSettingsType", typeName, parameters.ListName]);
+            settingsRow = null;
         }
 
         if (config.MaxBlocks is { } max && parameters.ListCount + 1 > max)
@@ -157,6 +159,7 @@ internal sealed class BlockClipboardService(
         for (var i = 0; i < reached.Count; i++)
         {
             var (owner, _, depth) = reached[i];
+            await LeaveOutStaleSettingsAsync(tree, owner, contents, cancellationToken);
             foreach (var (_, _, ids) in await tree.GetReferencesAsync(owner, cancellationToken))
             {
                 foreach (var id in ids.Where(id => rowsById.ContainsKey(id) && !reachedIds.Contains(id)))
@@ -265,6 +268,43 @@ internal sealed class BlockClipboardService(
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Takes out of <paramref name="owner"/>'s Block Lists each settings row that is not of the settings type the list
+    /// gives its block's type now (none included), as a block's panel leaves out a stale row (RV-420): the row is then
+    /// not pasted, and the block's panel makes one of the list's type when it is opened.
+    /// </summary>
+    private static async Task LeaveOutStaleSettingsAsync(NestedContentTree tree, Models.Content owner,
+        Dictionary<Guid, Models.Content> contents, CancellationToken cancellationToken)
+    {
+        foreach (var (value, property, _) in await tree.GetReferencesAsync(owner, cancellationToken))
+        {
+            if (!ContentService.IsBlockListEditor(property.Property) || !BlockListValue.TryParse(value.Value, out var list) ||
+                list == null)
+            {
+                continue;
+            }
+
+            var config = BlockListConfiguration.Read(property.Property.Settings);
+            var stale = false;
+            var entries = list.Entries.Select(entry =>
+            {
+                if (entry.SettingsId is not { } settingsId || !contents.TryGetValue(entry.ContentId, out var block) ||
+                    contents.TryGetValue(settingsId, out var settings) &&
+                    settings.ContentTypeId == config.SettingsTypeOf(block.ContentTypeId))
+                {
+                    return entry;
+                }
+
+                stale = true;
+                return new BlockListEntry(entry.ContentId, null);
+            }).ToList();
+            if (stale)
+            {
+                value.Value = new BlockListValue(entries).ToJson();
+            }
+        }
     }
 
     /// <summary>
