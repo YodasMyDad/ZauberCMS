@@ -631,8 +631,9 @@ textarea[aria-invalid="true"]:focus { outline: var(--zauber-focus-width) solid v
 .rz-dropdown:focus-visible, .rz-multiselect:focus-visible, .rz-colorpicker:focus-visible {
   --rz-input-focus-outline: var(--rz-outline-focus);
   --rz-input-focus-outline-offset: var(--rz-outline-offset);
-  --rz-input-focus-shadow: none;
 }
+/* ...its shadow giving way to the ring, but in error, where the danger edge stays (above) */
+:is(.rz-dropdown, .rz-multiselect, .rz-colorpicker):not([aria-invalid="true"]):focus-visible { --rz-input-focus-shadow: none; }
 
 /* ---- RadzenBadge: a small pill, sentence case ---- */
 .rz-badge { border-radius: var(--zauber-radius-full); }
