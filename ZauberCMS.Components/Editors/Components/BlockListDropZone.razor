@@ -18,11 +18,13 @@
 }
 else
 {
+    @* Named by its hidden text, not aria-label: the pill's "Add here" is a picture of it, so the name needs not hold
+       it (axe label-content-name-mismatch) *@
     <button type="button"
             class="block-drop-zone insert-mode"
-            aria-label="@Name"
             title="@Name"
             @onclick="HandleClick">
+        <span class="zauber-visually-hidden">@Name</span>
         <span class="block-drop-zone-line" aria-hidden="true"></span>
         <span class="block-drop-zone-pill" aria-hidden="true">
             <RadzenIcon Icon="add"/>

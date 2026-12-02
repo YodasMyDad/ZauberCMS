@@ -150,6 +150,31 @@ public static class Screens
             await ContentEditor(page);
             await page.Locator(".block-list-editor").First.ScrollIntoViewIfNeededAsync();
         }),
+        // R4.1, R4.5 (bl-01, bl-00b): every row open (Expand all; hidden at 768 and below, where rows stay closed): the
+        // previews, and the blocks inside a block that holds blocks
+        new("D02", "block-rows-open", site => $"/admin/content/updatecontent/{site.HomeId}", async (page, _) =>
+        {
+            await ContentEditor(page);
+            var list = page.Locator(".block-list-editor").First;
+            await list.ScrollIntoViewIfNeededAsync();
+            if (await list.Locator(".block-list-bulk").IsVisibleAsync())
+            {
+                await list.Locator(".block-list-bulk").ClickAsync();
+                await Visible(page, ".block-list-children");
+                await Visible(page, ".block-list-item-preview .block-preview");
+            }
+
+            await AdminPage.WaitForLoadedAsync(page);
+        }),
+        // R4.15 (bl-00b "Row menu", bl-12): the first row's ⋮ menu open
+        new("D04", "block-row-menu", site => $"/admin/content/updatecontent/{site.HomeId}", async (page, _) =>
+        {
+            await ContentEditor(page);
+            var more = page.Locator(".block-list-editor").First.Locator("button[aria-haspopup=menu]").First;
+            await more.ScrollIntoViewIfNeededAsync();
+            await more.ClickAsync();
+            await Visible(page, ".is-row-menu");
+        }),
         new("D06", "block-panel", site => $"/admin/content/updatecontent/{site.HomeId}", async (page, _) =>
         {
             await ContentEditor(page);

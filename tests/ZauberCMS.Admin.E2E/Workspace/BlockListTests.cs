@@ -189,6 +189,10 @@ public class BlockListTests(AdminSite site)
             await Assertions.Expect(menu.Locator("[role=separator]")).ToHaveCountAsync(2);
             Assert.Contains("zauber-menu-item--danger",
                 await menu.Locator(".rz-navigation-item", new() { HasText = "Delete…" }).GetAttributeAsync("class") ?? "");
+            // Once Radzen's popup has finished showing (it fades in), as the recycle bin's tests wait
+            await page.WaitForFunctionAsync(
+                "() => !document.querySelector('.rz-context-menu')?.closest('.rz-tooltip, [id]')?.getAnimations({ subtree: true }).some(a => a.playState === 'running')");
+            await page.WaitForTimeoutAsync(300);
             await RecycleBinPageTests.AssertNoAxeViolationsAsync(page);
             await menu.Locator(".rz-navigation-item", new() { HasText = "Move down" }).ClickAsync();
             await Assertions.Expect(Labels(list)).ToHaveTextAsync(["Bravo", "Alpha", "Charlie"]);
@@ -206,6 +210,27 @@ public class BlockListTests(AdminSite site)
             await confirm.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
             await Assertions.Expect(Labels(list)).ToHaveTextAsync(["Bravo", "Charlie"]);
             await Assertions.Expect(Row(list, "Charlie").GetByRole(AriaRole.Button, new() { Name = "Edit Charlie" })).ToBeFocusedAsync();
+
+            // The handle in the browser: Space lifts, ↓ moves (the page does not scroll), Space drops and does not lift
+            // again, the focus stays on the handle
+            var handle = Row(list, "Bravo").Locator(".block-list-item-handle");
+            await handle.FocusAsync();
+            await page.Keyboard.PressAsync("Space");
+            await Assertions.Expect(handle).ToHaveAttributeAsync("aria-pressed", "true");
+            var scrolled = await page.EvaluateAsync<double>("() => document.getElementById('main')?.scrollTop ?? 0");
+            await page.Keyboard.PressAsync("ArrowDown");
+            await Assertions.Expect(Labels(list)).ToHaveTextAsync(["Charlie", "Bravo"]);
+            Assert.Equal(scrolled, await page.EvaluateAsync<double>("() => document.getElementById('main')?.scrollTop ?? 0"));
+            await page.Keyboard.PressAsync("Space");
+            await Assertions.Expect(Row(list, "Bravo").Locator(".block-list-item-handle")).ToHaveAttributeAsync("aria-pressed", "false");
+            await Assertions.Expect(Row(list, "Bravo").Locator(".block-list-item-handle")).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Space");
+            await page.Keyboard.PressAsync("ArrowUp");
+            await page.Keyboard.PressAsync("Escape");
+            await Assertions.Expect(Labels(list)).ToHaveTextAsync(["Charlie", "Bravo"]);
+            await Assertions.Expect(Row(list, "Bravo").Locator(".block-list-item-handle")).ToHaveAttributeAsync("aria-pressed", "false");
+            await page.Keyboard.PressAsync("Alt+ArrowUp");
+            await Assertions.Expect(Labels(list)).ToHaveTextAsync(["Bravo", "Charlie"]);
 
             // The Delete key on a row's button asks too; Cancel keeps it
             await Row(list, "Bravo").GetByRole(AriaRole.Button, new() { Name = "Edit Bravo" }).FocusAsync();

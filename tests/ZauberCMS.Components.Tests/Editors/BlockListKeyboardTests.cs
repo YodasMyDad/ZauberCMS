@@ -145,8 +145,14 @@ public class BlockListKeyboardTests
         var html = await RenderListAsync(Block(FaqTypeId, "Block one", "Opening hours?"),
             Block(FaqTypeId, "Block two", "Parking?"));
 
-        Assert.Contains("block-drop-zone", ButtonNamed(html, "Add a block before Q: Opening hours?"));
-        Assert.Contains("block-drop-zone", ButtonNamed(html, "Add a block before Q: Parking?"));
+        // Named by its text, hidden but read (the pill's "Add here" is aria-hidden), not by aria-label: the name need
+        // not hold the pill's words (axe label-content-name-mismatch)
+        foreach (var name in new[] { "Add a block before Q: Opening hours?", "Add a block before Q: Parking?" })
+        {
+            Assert.Matches($"<button type=\"button\" class=\"block-drop-zone insert-mode\" title=\"{Regex.Escape(name)}\"[^>]*><span class=\"zauber-visually-hidden\"[^>]*>{Regex.Escape(name)}</span>", html);
+        }
+
+        Assert.DoesNotContain("aria-label=\"Add a block before", html);
         Assert.Contains(">Add here</span>", html);
         // None after the last block: Add block is there (guide §8.3), secondary, with its text
         Assert.Equal(2, Regex.Count(html, "<button [^>]*class=\"block-drop-zone"));

@@ -88,7 +88,8 @@
     background-color: var(--zauber-color-accent-tint);
 }
 
-/* A touch target at 768px and below (guide §9, §10), and the pill always there on touch */
+/* A touch target at 768px and below (guide §9, §10), and the pill always there: at this width the list is laid out
+   for touch, where nothing shows on hover (RV-303) */
 @media (max-width: 768px) {
     .block-drop-zone,
     .block-drop-zone.drop-mode {
@@ -98,6 +99,10 @@
 
     .block-drop-zone-pill {
         top: calc((var(--zauber-size-touch-target) - var(--zauber-space-6)) / 2);
+    }
+
+    .block-drop-zone.insert-mode .block-drop-zone-pill {
+        opacity: 1;
     }
 }
 
