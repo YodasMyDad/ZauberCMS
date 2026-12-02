@@ -316,9 +316,16 @@ public class MediaService(
     /// <summary>Removes the file a stored item no longer has; false, with the reason, rolls the change back.</summary>
     private async Task<bool> RemoveReplacedFileAsync(string url, HandlerResult<Models.Media> result)
     {
+        // The provider that wrote the new file (a site whose storage setting is blank wrote none, ZA-196)
+        if (providerService.StorageProvider is not { } storage)
+        {
+            result.AddMessage(text["media_noStorageProvider"], ResultMessageType.Error);
+            return false;
+        }
+
         try
         {
-            await providerService.StorageProvider!.DeleteFile(url);
+            await storage.DeleteFile(url);
             return true;
         }
         catch (Exception ex)
@@ -350,9 +357,10 @@ public class MediaService(
 
         try
         {
-            if (!await FileUsedByAnotherAsync(dbContext, written, item?.Id, CancellationToken.None))
+            if (providerService.StorageProvider is { } storage &&
+                !await FileUsedByAnotherAsync(dbContext, written, item?.Id, CancellationToken.None))
             {
-                await providerService.StorageProvider!.DeleteFile(written);
+                await storage.DeleteFile(written);
             }
         }
         catch (Exception ex)
