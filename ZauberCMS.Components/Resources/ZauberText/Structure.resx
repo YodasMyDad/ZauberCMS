@@ -36,7 +36,7 @@
     <comment>Content type editor, System tab: setting name</comment>
   </data>
   <data name="structure_allowedChildContentTypesDescription" xml:space="preserve">
-    <value>Optionally limit what child content types can be created</value>
+    <value>Optionally limit what can be created under it. Empty: any content type.</value>
   </data>
   <data name="structure_allowedViews" xml:space="preserve">
     <value>Allowed views</value>
@@ -58,7 +58,7 @@
     <comment>Content type editor, System tab: setting name</comment>
   </data>
   <data name="structure_compositionsDescription" xml:space="preserve">
-    <value>Choose compositions to add to this content type</value>
+    <value>Choose compositions to add to this content type. Their properties show on the Design view, locked.</value>
   </data>
   <data name="structure_contentPropertyNotFound" xml:space="preserve">
     <value>Can't find content property?</value>
@@ -112,14 +112,14 @@
     <comment>Content type editor, System tab: setting name</comment>
   </data>
   <data name="structure_enableListViewDescription" xml:space="preserve">
-    <value>Show list view of child content instead of them showing as child items in the tree</value>
+    <value>Show its children as a list instead of in the tree.</value>
   </data>
   <data name="structure_isElementType" xml:space="preserve">
     <value>Is element type</value>
     <comment>Content type editor, System tab: setting name and its switch's screen-reader label</comment>
   </data>
   <data name="structure_isElementTypeDescription" xml:space="preserve">
-    <value>Allows this type to be used in the block list editor.</value>
+    <value>Allows this content type to be used in the block list editor. Element types have no Structure or Templates.</value>
   </data>
   <data name="structure_missingEditor" xml:space="preserve">
     <value>Missing editor</value>
@@ -157,17 +157,9 @@
     <value>This property is from a composition, unable to delete here</value>
     <comment>Content type editor: warning</comment>
   </data>
-  <data name="structure_selectChildTypes" xml:space="preserve">
-    <value>select child types</value>
-    <comment>Content type editor: screen-reader label of the Allowed Child Content Types list</comment>
-  </data>
   <data name="structure_selectCompositions" xml:space="preserve">
     <value>Select compositions</value>
     <comment>Content type editor: placeholder and screen-reader label of the Compositions list</comment>
-  </data>
-  <data name="structure_selectContentTypes" xml:space="preserve">
-    <value>Select content types</value>
-    <comment>Content type editor: placeholder of the Allowed Child Content Types list</comment>
   </data>
   <data name="structure_selectContentViews" xml:space="preserve">
     <value>Select content views</value>
@@ -704,5 +696,17 @@
   <data name="structure_typeInUseAllRecycled_other" xml:space="preserve">
     <value>All of them are in the recycle bin.</value>
     <comment>Plural form, after structure_typeInUsePages when every one of the type's pages is in the recycle bin. {0} = how many pages (not shown in English)</comment>
+  </data>
+  <data name="structure_structureCardHelp" xml:space="preserve">
+    <value>Where this type can be created, and what can go under it</value>
+    <comment>Type page, Structure view: the line under the card's heading (R5.6, mock-up types/t05)</comment>
+  </data>
+  <data name="structure_addAContentType" xml:space="preserve">
+    <value>Add a content type</value>
+    <comment>Type page, Structure view: the empty Allowed child content types drop-down (R5.6, mock-up types/t05)</comment>
+  </data>
+  <data name="structure_compositionClash" xml:space="preserve">
+    <value>Can't be added: {0} already has a property with the alias {1}.</value>
+    <comment>Type page, Settings view: under a composition that can't be ticked in Compositions (R5.6, RV-403). {0} = the type or the chosen composition that has the alias; {1} = the alias</comment>
   </data>
 </root>

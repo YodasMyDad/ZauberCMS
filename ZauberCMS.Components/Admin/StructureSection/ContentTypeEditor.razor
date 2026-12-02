@@ -167,7 +167,10 @@
             }
             else if (CurrentView == WorkspaceView.Structure)
             {
-                <AdminBox Body="AdminBoxBody.Rows" Headline="@L["structure_viewStructure"]" class="zauber-tabcard">
+                @* Where the type can be made and what can go under it (R5.6, t05): each switch with its On or Off beside
+                   it (T7), the allowed children a drop-down of chips (T1, guide §6.2 .zauber-chips; empty: any type) *@
+                <AdminBox Body="AdminBoxBody.Rows" Headline="@L["structure_viewStructure"]" Text="@L["structure_structureCardHelp"]"
+                          class="zauber-tabcard">
                     <EditorRow>
                         <LeftColumn>
                             <PropertyInfo Name="@L["structure_allowedAtRoot"]"
@@ -175,8 +178,11 @@
                                           For="contentTypeAllowAtRoot" DescriptionId="contentTypeAllowAtRootDescription"/>
                         </LeftColumn>
                         <CentreColumn>
-                            <RadzenSwitch Name="contentTypeAllowAtRoot" @bind-Value="@ContentType.AllowAtRoot"
-                                          InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "contentTypeAllowAtRootDescription" })"/>
+                            <div class="zauber-type-switch">
+                                <RadzenSwitch Name="contentTypeAllowAtRoot" @bind-Value="@ContentType.AllowAtRoot"
+                                              InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "contentTypeAllowAtRootDescription" })"/>
+                                <span aria-hidden="true">@OnOff(ContentType.AllowAtRoot)</span>
+                            </div>
                         </CentreColumn>
                     </EditorRow>
                     <EditorRow>
@@ -186,21 +192,15 @@
                                           LabelId="contentTypeAllowedChildTypesLabel" DescriptionId="contentTypeAllowedChildTypesDescription"/>
                         </LeftColumn>
                         <CentreColumn>
-                            <RadzenListBox @bind-Value="@ContentType.AllowedChildContentTypes"
-                                           aria-labelledby="contentTypeAllowedChildTypesLabel"
-                                           aria-describedby="contentTypeAllowedChildTypesDescription"
-                                           Data="@ContentTypes"
-                                           FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                                           FilterOperator="StringFilterOperator.StartsWith"
-                                           AllowFiltering="true"
-                                           TextProperty="Name"
-                                           ValueProperty="Id"
-                                           Multiple="true"
-                                           SelectAllText="@L["shared_selectAll"]"
-                                           AllowClear="true"
-                                           Placeholder="@L["structure_selectContentTypes"]"
-                                           class="zauber-listbox"
-                                           InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["structure_selectChildTypes"].Value } })"/>
+                            <RadzenDropDown @bind-Value="@ContentType.AllowedChildContentTypes"
+                                            Data="@ContentTypes"
+                                            TextProperty="Name"
+                                            ValueProperty="Id"
+                                            Multiple="true" Chips="true" AllowClear="false" MaxSelectedLabels="@int.MaxValue"
+                                            Placeholder="@L["structure_addAContentType"]"
+                                            class="zauber-full-width zauber-chips"
+                                            aria-label="@L["structure_allowedChildContentTypes"]"
+                                            aria-describedby="contentTypeAllowedChildTypesDescription"/>
                         </CentreColumn>
                     </EditorRow>
                     <EditorRow>
@@ -210,8 +210,11 @@
                                           For="contentTypeEnableListView" DescriptionId="contentTypeEnableListViewDescription"/>
                         </LeftColumn>
                         <CentreColumn>
-                            <RadzenSwitch Name="contentTypeEnableListView" @bind-Value="@ContentType.EnableListView"
-                                          InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "contentTypeEnableListViewDescription" })"/>
+                            <div class="zauber-type-switch">
+                                <RadzenSwitch Name="contentTypeEnableListView" @bind-Value="@ContentType.EnableListView"
+                                              InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "contentTypeEnableListViewDescription" })"/>
+                                <span aria-hidden="true">@OnOff(ContentType.EnableListView)</span>
+                            </div>
                         </CentreColumn>
                     </EditorRow>
                 </AdminBox>
@@ -263,14 +266,17 @@
                                                   LabelId="contentTypeCompositionsLabel" DescriptionId="contentTypeCompositionsDescription"/>
                                 </LeftColumn>
                                 <CentreColumn>
+                                    @* A composition whose property alias the type or a chosen composition already has
+                                       can't be ticked, and says why under its name (R5.6, RB.3; RV-403) *@
                                     <RadzenListBox aria-labelledby="contentTypeCompositionsLabel"
                                                    aria-describedby="contentTypeCompositionsDescription"
-                                                   Data="@Compositions"
+                                                   Data="@CompositionChoices"
                                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                                                    FilterOperator="StringFilterOperator.StartsWith"
                                                    AllowFiltering="true"
-                                                   TextProperty="Name"
-                                                   ValueProperty="Id"
+                                                   TextProperty="@nameof(CompositionChoice.Label)"
+                                                   ValueProperty="@nameof(CompositionChoice.Id)"
+                                                   DisabledProperty="@nameof(CompositionChoice.Disabled)"
                                                    Multiple="true"
                                                    SelectAllText="@L["shared_selectAll"]"
                                                    Value="@ContentType.CompositionIds"
@@ -278,7 +284,22 @@
                                                    AllowClear="true"
                                                    Placeholder="@L["structure_selectCompositions"]"
                                                    class="zauber-listbox"
-                                                   InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["structure_selectCompositions"].Value } })"/>
+                                                   InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["structure_selectCompositions"].Value } })">
+                                        <Template Context="item">
+                                            @if (item is CompositionChoice choice)
+                                            {
+                                                <span class="zauber-type-choice">
+                                                    <span>@choice.Name</span>
+                                                    @if (choice.Why is { } why)
+                                                    {
+                                                        @* The space keeps the words apart in the text the option's name
+                                                           is checked against (its label, Radzen's aria-label) *@
+                                                        @(" ")<span class="zauber-type-choice-why">@why</span>
+                                                    }
+                                                </span>
+                                            }
+                                        </Template>
+                                    </RadzenListBox>
                                 </CentreColumn>
                             </EditorRow>
                         }
@@ -303,8 +324,11 @@
                                     }
                                     else
                                     {
-                                        <RadzenSwitch Name="contentTypeIsElementType" @bind-Value="@ContentType.IsElementType"
-                                                      InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "contentTypeIsElementTypeDescription" })"/>
+                                        <div class="zauber-type-switch">
+                                            <RadzenSwitch Name="contentTypeIsElementType" @bind-Value="@ContentType.IsElementType"
+                                                          InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "contentTypeIsElementTypeDescription" })"/>
+                                            <span aria-hidden="true">@OnOff(ContentType.IsElementType)</span>
+                                        </div>
                                     }
                                 </CentreColumn>
                             </EditorRow>
@@ -840,6 +864,70 @@
 
     // The Settings view's first card has rows: a composition's page has none of them (only Details, t08-b)
     private bool HasSettingsRows => ContentType is { IsComposition: false, IsFolder: false };
+
+    // A switch's state as the word beside it (T7; t05, t07-a): the switch itself says it to a screen reader
+    private string OnOff(bool on) => on ? L["editors_switchOn"] : L["editors_switchOff"];
+
+    /// <summary>
+    /// A composition in the Settings view's list: off, with why, when it would clash (RV-403). Its label (the option's
+    /// name, which Radzen gives as its aria-label) has why after the name, so a screen reader says it too.
+    /// </summary>
+    private sealed record CompositionChoice(Guid Id, string Name, bool Disabled, string? Why)
+    {
+        public string Label => Why == null ? Name : $"{Name} {Why}";
+    }
+
+    private List<CompositionChoice> _compositionChoices = [];
+    private string? _compositionChoicesKey;
+
+    // The compositions to choose from (R5.6, RB.3; Umbraco's GetAvailableCompositeContentTypes): one not chosen whose
+    // property alias the type's own properties or a chosen composition's already have can't be ticked, as the save would
+    // refuse it; a chosen one can always be unticked. Made again only when an alias or the choice changed, so the list
+    // keeps its filter between renders
+    private List<CompositionChoice> CompositionChoices
+    {
+        get
+        {
+            var own = AllProperties.Where(IsOwnProperty).ToList();
+            var key = string.Join('|', Compositions.Select(c => c.Id)) + '#' + string.Join('|', ContentType.CompositionIds) + '#' +
+                      string.Join('|', own.Select(p => p.Alias)) + '#' + HeaderTitle;
+            if (key == _compositionChoicesKey)
+            {
+                return _compositionChoices;
+            }
+
+            // Each alias on the page now, with who has it: the type, then each chosen composition
+            var taken = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var property in own.Where(p => !string.IsNullOrWhiteSpace(p.Alias)))
+            {
+                taken.TryAdd(property.Alias!, HeaderTitle);
+            }
+
+            foreach (var composition in Compositions.Where(c => ContentType.CompositionIds.Contains(c.Id)))
+            {
+                foreach (var property in composition.ContentProperties.Where(p => !string.IsNullOrWhiteSpace(p.Alias)))
+                {
+                    taken.TryAdd(property.Alias!, composition.Name ?? string.Empty);
+                }
+            }
+
+            _compositionChoices = Compositions.Select(c =>
+            {
+                var name = c.Name ?? string.Empty;
+                if (ContentType.CompositionIds.Contains(c.Id))
+                {
+                    return new CompositionChoice(c.Id, name, false, null);
+                }
+
+                var clash = c.ContentProperties.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.Alias) && taken.ContainsKey(p.Alias!));
+                return clash == null
+                    ? new CompositionChoice(c.Id, name, false, null)
+                    : new CompositionChoice(c.Id, name, true, L["structure_compositionClash", taken[clash.Alias!], clash.Alias!].Value);
+            }).ToList();
+            _compositionChoicesKey = key;
+            return _compositionChoices;
+        }
+    }
 
     // Created: the date only, a type has no "created by" (t07-a); Last updated: when, and by whom (R5.1)
     private string CreatedText => ContentType.DateCreated is { } created ? ContentInfoView.AdminDay(created) : string.Empty;
