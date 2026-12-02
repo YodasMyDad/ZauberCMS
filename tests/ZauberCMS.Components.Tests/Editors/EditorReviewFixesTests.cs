@@ -1,10 +1,18 @@
+using System.Text.Json;
+using Blazored.Modal.Services;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Radzen;
+using ZauberCMS.Components.Editors;
 using ZauberCMS.Components.Editors.Dialogs;
+using ZauberCMS.Components.Editors.Models;
 using ZauberCMS.Components.Tests.Shared;
+using ZauberCMS.Components.Trees;
 using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Shared.Models;
+using MediaType = ZauberCMS.Core.Media.Models.MediaType;
 
 namespace ZauberCMS.Components.Tests.Editors;
 
@@ -53,4 +61,67 @@ public class EditorReviewFixesTests
         Assert.Single(cut.FindAll(".rz-switch"));
         Assert.Empty(cut.FindAll("div#navigationItemOpenInNewWindow.zauber-ro"));
     }
+
+    // ZA-993 ---------------------------------------------------------------------------------------------------------
+
+    // A folder is clicked to open it, or to choose where the Upload tab uploads (ZA-854): a picker of any type, or of
+    // images only, picks nothing, says nothing and stays open, as the Image Cropper on the same panel; the image after
+    // it is picked as before
+    [Theory]
+    [InlineData(null)]
+    [InlineData(MediaType.Image)]
+    public async Task ZA993_a_folder_clicked_in_the_panel_picks_nothing_and_says_nothing(MediaType? allowed)
+    {
+        using var context = MediaFixture.Context();
+        var panel = new MediaPickerPropertyVisualStateTests.RecordingPanels();
+        var values = new List<string>();
+        var cut = RenderMediaPicker(context, panel, values,
+            new MediaPickerSettings { MaxAllowed = 3, AllowedMediaTypes = allowed is { } type ? [type] : null });
+
+        cut.Find("button.zauber-picker-add").Click();
+        var picked = Assert.Single(panel.Opened).Parameters.Get<EventCallback<object>>(nameof(MediaTreeWithUpload.ValueChanged));
+        await cut.InvokeAsync(() => picked.InvokeAsync(MediaFixture.Folder));
+
+        Assert.Empty(cut.FindAll(".zauber-picked"));
+        Assert.Empty(values);
+        Assert.Equal(0, panel.Closed);
+        Assert.Empty(context.Services.GetRequiredService<NotificationService>().Messages);
+
+        await cut.InvokeAsync(() => picked.InvokeAsync(MediaFixture.Kitchen));
+        Assert.Single(cut.FindAll(".zauber-picked"));
+        Assert.Equal(MediaFixture.Ids(MediaFixture.Kitchen), Assert.Single(values));
+        Assert.Equal(1, panel.Closed);
+    }
+
+    // A picker whose settings tick Folder takes a folder, as before
+    [Fact]
+    public async Task ZA993_a_picker_that_allows_folders_picks_one()
+    {
+        using var context = MediaFixture.Context();
+        var panel = new MediaPickerPropertyVisualStateTests.RecordingPanels();
+        var values = new List<string>();
+        var cut = RenderMediaPicker(context, panel, values,
+            new MediaPickerSettings { MaxAllowed = 3, AllowedMediaTypes = [MediaType.Folder, MediaType.Image] });
+
+        cut.Find("button.zauber-picker-add").Click();
+        var picked = Assert.Single(panel.Opened).Parameters.Get<EventCallback<object>>(nameof(MediaTreeWithUpload.ValueChanged));
+        await cut.InvokeAsync(() => picked.InvokeAsync(MediaFixture.Folder));
+
+        Assert.Equal(MediaFixture.Ids(MediaFixture.Folder), Assert.Single(values));
+        Assert.Equal(1, panel.Closed);
+    }
+
+    private static IRenderedComponent<CascadingValue<IModalService>> RenderMediaPicker(BunitContext context,
+        MediaPickerPropertyVisualStateTests.RecordingPanels panel, List<string> values, MediaPickerSettings settings) =>
+        context.Render<CascadingValue<IModalService>>(p => p
+            .Add(c => c.Value, panel.Service)
+            .Add(c => c.ChildContent, (RenderFragment)(builder =>
+            {
+                builder.OpenComponent<MediaPickerProperty>(0);
+                builder.AddComponentParameter(1, nameof(MediaPickerProperty.Value), string.Empty);
+                builder.AddComponentParameter(2, nameof(MediaPickerProperty.Settings), JsonSerializer.Serialize(settings));
+                builder.AddComponentParameter(3, nameof(MediaPickerProperty.ValueChanged),
+                    EventCallback.Factory.Create<string>(values, values.Add));
+                builder.CloseComponent();
+            })));
 }

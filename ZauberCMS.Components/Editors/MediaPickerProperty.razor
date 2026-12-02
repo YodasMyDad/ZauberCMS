@@ -11,8 +11,9 @@
    (through the site's writer of image addresses) or the file type's icon, the name, the meta line "1536 × 1024 · JPG ·
    412 KB" (MediaMeta), then the pick's focal point and crops (where the settings give picks either), Move up, Move
    down, Open (the media item's page, in a new tab) and Remove; dragged by the handle. Add (Replace for a picker of one)
-   is the dashed placeholder under them and opens the media tree panel (e05-i), where one click picks; at the maximum it
-   is disabled and says why. Read-only (Roadmap D460), the cards to read only. *@
+   is the dashed placeholder under them and opens the media tree panel (e05-i), where one click picks a file (a folder
+   opens, unless the settings tick Folder: ZA-993); at the maximum it is disabled and says why. Read-only (Roadmap
+   D460), the cards to read only. *@
 <div class="zauber-editor-states">
     <PickedItemList Items="@MediaItems" ReadOnly="@ReadOnly" Name="@(item => item.Name ?? string.Empty)"
                     Meta="@(item => MediaMeta.Describe(item, L))" Icon="@(item => item.MediaType.GetIcon())"
@@ -144,6 +145,14 @@
 
     private async Task OnValueChangedHandler(object value)
     {
+        // A folder is clicked to open it, or to choose where the Upload tab uploads (MediaTreeWithUpload): it is picked
+        // only by a picker whose settings tick Folder, else nothing happens, as in the Image Cropper's panel (ZA-993;
+        // no types ticked means any file)
+        if (value is Media { MediaType: MediaType.Folder } && SettingsModel.AllowedMediaTypes?.Contains(MediaType.Folder) != true)
+        {
+            return;
+        }
+
         if (!PickerLimit.CanAdd(SettingsModel.MaxAllowed, MediaItems.Count))
         {
             Modal?.Close();
