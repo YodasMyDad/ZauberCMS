@@ -81,7 +81,7 @@ public class UsersPagesTests
         Assert.Contains("Text=\"@L[\"users_updateRoles\"]\"", source, StringComparison.Ordinal);
         Assert.DoesNotContain("L[\"users_changePassword\"]", source, StringComparison.Ordinal);
         // Not found and no access in place with Go to Users (p11-b, p11-c): no toast, no redirect, no warning box
-        Assert.Matches(@"User = await MembershipService\.GetUserAsync[^;]*;\s*if \(User == null\)\s*\{[^}]*_notFound = true;", source);
+        Assert.Matches(@"var user = await MembershipService\.GetUserAsync[^;]*;\s*if \(UserId != id\)\s*\{[^}]*\}\s*User = user;\s*if \(User == null\)\s*\{[^}]*_notFound = true;", source);
         Assert.Contains("<AdminPageState Icon=\"search_off\" Title=\"@L[\"membership_userNotFound\"]\"", source, StringComparison.Ordinal);
         Assert.Contains("Title=\"@L[\"users_cannotChangeUserTitle\"]\" Text=\"@Access.Reason\"", source, StringComparison.Ordinal);
         Assert.DoesNotContain("OnAfterRender", source, StringComparison.Ordinal);
@@ -188,7 +188,7 @@ public class UsersPagesTests
     {
         var source = EditorPanelFixesTests.Source("Admin/UsersSection/RoleEditor.razor");
 
-        Assert.Matches(@"Role = await MembershipService\.GetRoleAsync[^;]*;\s*if \(Role == null\)\s*\{[^}]*_notFound = true;", source);
+        Assert.Matches(@"var role = await MembershipService\.GetRoleAsync[^;]*;\s*if \(RoleId != id\)\s*\{[^}]*\}\s*Role = role;\s*if \(Role == null\)\s*\{[^}]*_notFound = true;", source);
         Assert.Contains("<AdminPageState Icon=\"search_off\" Title=\"@L[\"membership_roleNotFound\"]\"", source, StringComparison.Ordinal);
         Assert.Contains("Title=\"@L[\"users_cannotChangeRole\"]\" Text=\"@Access.Reason\"", source, StringComparison.Ordinal);
         Assert.DoesNotContain("OnAfterRender(bool", source, StringComparison.Ordinal);

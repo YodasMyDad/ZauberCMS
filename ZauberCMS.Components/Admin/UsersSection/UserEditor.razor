@@ -234,21 +234,36 @@ else if (Access != null && User != null)
             return;
         }
 
-        // The page is the check (D27): someone who may open Users still may not change an administrator (D68)
-        Access = await BackOfficeAccess.CanEditUserAsync(AuthState.User, UserId.Value);
+        // The page is the check (D27): someone who may open Users still may not change an administrator (D68). A
+        // later address opened meanwhile (another user from the tree) wins: this one's answer is dropped
+        var id = UserId.Value;
+        var access = await BackOfficeAccess.CanEditUserAsync(AuthState.User, id);
+        if (UserId != id)
+        {
+            return;
+        }
+
+        Access = access;
         if (!Access.Allowed)
         {
             User = null;
             return;
         }
 
-        await LoadUserAsync(UserId.Value);
+        await LoadUserAsync(id);
     }
 
     // The stored user and what the page shows of them: their roles' tabs and properties, and whether they open the admin
     private async Task LoadUserAsync(Guid id)
     {
-        User = await MembershipService.GetUserAsync(new GetUserParameters { Id = id });
+        var user = await MembershipService.GetUserAsync(new GetUserParameters { Id = id });
+        if (UserId != id)
+        {
+            // Another user's address opened while this one loaded: that one is shown
+            return;
+        }
+
+        User = user;
         if (User == null)
         {
             // Gone (deleted, or a stale address): said in place at its address, with the way to Users; no toast and

@@ -284,7 +284,15 @@ else if (Access != null && Role != null)
         _notFound = false;
 
         AuthState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        Access = await BackOfficeAccess.CanEditRoleAsync(AuthState.User, RoleId ?? Guid.Empty);
+        // A later address opened meanwhile (another role from the tree) wins: this one's answers are dropped
+        var id = RoleId;
+        var access = await BackOfficeAccess.CanEditRoleAsync(AuthState.User, id ?? Guid.Empty);
+        if (RoleId != id)
+        {
+            return;
+        }
+
+        Access = access;
         if (!Access.Allowed)
         {
             Role = null;
@@ -293,7 +301,13 @@ else if (Access != null && Role != null)
 
         if (RoleId != null)
         {
-            Role = await MembershipService.GetRoleAsync(new GetRoleParameters { Id = RoleId.Value });
+            var role = await MembershipService.GetRoleAsync(new GetRoleParameters { Id = RoleId.Value });
+            if (RoleId != id)
+            {
+                return;
+            }
+
+            Role = role;
             if (Role == null)
             {
                 // Gone (deleted, or a stale address): said in place at its address, with the way to Users; no toast
@@ -697,6 +711,8 @@ else if (Access != null && Role != null)
             if (index != -1)
             {
                 Role.Tabs[index] = newTab;
+                // Its order may have changed: the edited tab stays the one shown
+                SelectedTabIndex = RoleTabs.IndexOf(newTab) + 1;
             }
         }
         else

@@ -138,7 +138,7 @@ else
                                                         @onclick="@(() => GoToPageAsync(pageNumber))">@pageNumber</button>
                                             }
                                             <IconButton Icon="chevron_right" Size="ButtonSize.Small" Label="@L["shared_nextPage"]"
-                                                        Disabled="@(FirstShown + _rows.Count - 1 >= _total)" Click="@(() => GoToPageAsync(_page + 1))"/>
+                                                        Disabled="@(_page * PageSize >= _total)" Click="@(() => GoToPageAsync(_page + 1))"/>
                                         </span>
                                     </nav>
                                 }
@@ -158,7 +158,7 @@ else
                                         </li>
                                     }
                                 </ul>
-                                @if (_total > FirstShown + _rows.Count - 1)
+                                @if (HasMorePages)
                                 {
                                     <div class="zauber-list-more">
                                         <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Icon="expand_more"
@@ -183,6 +183,7 @@ else
     [Inject] private IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
     [Inject] private AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [Inject] private ILogger<UsersList> Logger { get; set; } = null!;
+    [Inject] private NotificationService NotificationService { get; set; } = null!;
 
     /// <summary>How many users a page shows: 50, as Umbraco's collections (RV-42).</summary>
     internal const int PageSize = 50;
@@ -193,8 +194,9 @@ else
     private int? _roleTotal;
     private List<User> _rows = [];
     private int _total;
-    // The first page the rows hold (1-based); "Show more" adds the pages after it
+    // The first page the rows hold (1-based), and the last: "Show more" adds the page after it
     private int _page = 1;
+    private int _lastPage = 1;
     private bool _loading = true;
     private bool _failed;
     private string _filter = string.Empty;
@@ -203,6 +205,9 @@ else
     private Guid? _loadedFor;
 
     private int FirstShown => (_page - 1) * PageSize + 1;
+
+    // A page after the last one loaded: by pages, not by rows, as an append drops a row already shown (the list moved)
+    private bool HasMorePages => _lastPage * PageSize < _total;
 
     // A role made without an icon shows Umbraco's user group icon (RV-42)
     private string RoleIcon => string.IsNullOrWhiteSpace(_role?.Icon) ? "shield_person" : _role.Icon;
@@ -225,7 +230,7 @@ else
     {
         get
         {
-            var notShown = _total - (FirstShown + _rows.Count - 1);
+            var notShown = Math.Max(0, _total - _lastPage * PageSize);
             return L.Plural("shared_treeShowMore", Math.Min(PageSize, notShown), L.Plural("shared_treeNotShown", notShown).Value).Value;
         }
     }
@@ -244,12 +249,18 @@ else
             return;
         }
 
+        // Another role: from its first page, its skeleton while it loads (never the last role's page or an empty state)
         _loadedFor = RoleId;
         _filterDelay?.Cancel();
         _filter = string.Empty;
         _appliedFilter = string.Empty;
         _rows = [];
         _roleTotal = null;
+        _total = 0;
+        _page = 1;
+        _lastPage = 1;
+        _failed = false;
+        _loading = true;
         await LoadRoleAsync();
         if (_role != null)
         {
@@ -324,6 +335,7 @@ else
                 // Rows are keyed by id: one already shown (the list changed since) is not drawn twice
                 var shown = _rows.Select(r => r.Id).ToHashSet();
                 _rows.AddRange(result.Items.Where(item => shown.Add(item.Id)));
+                _lastPage = page;
             }
             else if (!result.Items.Any() && page > 1 && result.TotalItems > 0)
             {
@@ -335,6 +347,7 @@ else
             {
                 _rows = result.Items.DistinctBy(item => item.Id).ToList();
                 _page = page;
+                _lastPage = page;
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -366,7 +379,8 @@ else
 
     private async Task ShowMoreAsync()
     {
-        if (_showingMore)
+        // Not over a load that replaces the rows (a filter, a page): its rows are the ones to show
+        if (_showingMore || _loading)
         {
             return;
         }
@@ -374,7 +388,7 @@ else
         _showingMore = true;
         try
         {
-            await LoadAsync(_page + _rows.Count / PageSize, append: true);
+            await LoadAsync(_lastPage + 1, append: true);
         }
         finally
         {
@@ -387,8 +401,10 @@ else
     private async Task OnFilterInput(ChangeEventArgs e)
     {
         _filter = e.Value?.ToString() ?? string.Empty;
-        _filterDelay?.Cancel();
+        var previous = _filterDelay;
         _filterDelay = new CancellationTokenSource();
+        previous?.Cancel();
+        previous?.Dispose();
         var token = _filterDelay.Token;
         try
         {
@@ -437,27 +453,45 @@ else
             ? Navigation.UsersSectionTree.RoleNode(stored)
             : null;
 
-    // A user saved, deleted or given roles anywhere, or this role renamed or deleted: the list and its count load again
-    private Task HandleUsersChanged(User? changed, string username) => InvokeAsync(async () =>
+    // A user saved, deleted or given roles anywhere, or this role renamed or deleted: the list and its count load again;
+    // the role gone, the page leaves for the Users section as the role's page does (D223). Raised on the thread of whoever
+    // changed it, in every circuit: not awaited there, so a save never waits for every open list to load again
+    private Task HandleUsersChanged(User? changed, string username)
     {
-        if (RoleId == null)
+        _ = InvokeAsync(async () =>
         {
-            return;
-        }
+            try
+            {
+                if (RoleId == null || _role == null)
+                {
+                    return;
+                }
 
-        await LoadRoleAsync();
-        if (_role == null)
-        {
-            _rows = [];
-        }
-        else
-        {
-            _roleTotal = await CountRoleAsync(_role.Name!);
-            await ReloadAsync();
-        }
+                var name = _role.Name ?? string.Empty;
+                await LoadRoleAsync();
+                if (_role == null)
+                {
+                    var me = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User.Identity?.Name;
+                    if (ZauberCMS.Components.Admin.Shared.EntityPages.ByAnotherUser(username, me))
+                    {
+                        NotificationService.ToastWarning(L["users_roleDeletedBy", name, username]);
+                    }
 
-        StateHasChanged();
-    });
+                    NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl));
+                    return;
+                }
+
+                _roleTotal = await CountRoleAsync(_role.Name!);
+                await ReloadAsync();
+                StateHasChanged();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "The users of role {RoleId} could not be loaded again after a change", RoleId);
+            }
+        });
+        return Task.CompletedTask;
+    }
 
     public void Dispose()
     {
