@@ -32,6 +32,8 @@ ZauberCMS.Components: ZauberCMS.Components.Account.Shared.StatusMessage
 ZauberCMS.Components: ZauberCMS.Components.Admin.AdminIndex
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.ContentEditor
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.ContentIndex
+ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.ContentInfoRowMenu
+ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.ContentInfoView
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.ContentListView
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.ContentRecycleBin
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.ContentVersions
@@ -291,6 +293,7 @@ ZauberCMS.Components: ZauberCMS.Components.Seo.SeoChecker
 ZauberCMS.Components: ZauberCMS.Components.Seo.SeoRedirects
 ZauberCMS.Components: ZauberCMS.Components.Seo.SeoSitemaps
 ZauberCMS.Components: ZauberCMS.Components.Shared.AdminBox
+ZauberCMS.Components: ZauberCMS.Components.Shared.AdminBoxBody
 ZauberCMS.Components: ZauberCMS.Components.Shared.AdminConfirm
 ZauberCMS.Components: ZauberCMS.Components.Shared.AdminConfirmExtensions
 ZauberCMS.Components: ZauberCMS.Components.Shared.AdminConfirmOptions

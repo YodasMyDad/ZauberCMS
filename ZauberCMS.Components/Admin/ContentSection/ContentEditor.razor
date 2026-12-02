@@ -304,9 +304,7 @@ else if (!Loading)
                                     <EditForm @ref="@ContentForm" Model="@WorkingCopy" class="zauber-ws-form">
                                         @Notices
                                         <div hidden="@_showInfo">@TabCards</div>
-                                        <div hidden="@(!_showInfo)">
-                                            <AdminBox>@InfoView</AdminBox>
-                                        </div>
+                                        <div hidden="@(!_showInfo)">@InfoView</div>
                                     </EditForm>
                                 }
                             </ChildContent>
@@ -489,129 +487,11 @@ else if (!Loading)
         <RecycledItemNotice Binned="@WorkingCopy!.Deleted" Restore="@RestoreCallback"/>
     </text>;
 
-    // Info (R3.10 rebuilds it): the page's own fields (Template, URL, Hide from navigation, Internal redirect), its
-    // details and its versions
-    private RenderFragment InfoView => @<text>
-        <ReadOnlyFields ReadOnly="@IsReadOnly" DisableNativeControls="false">
-            <RadzenStack Gap="var(--zauber-space-4)">
-                <div>
-                    <AdminHeading Role="AdminHeadingRole.Group" Level="3">@L["content_groupPage"]</AdminHeading>
-                    <EditorRow>
-                        <LeftColumn>
-                            @* Named by their rows (D152); one page editor is open at a time *@
-                            <PropertyInfo Name="@L["content_contentView"]"
-                                          Description="@L["content_contentViewDescription"]"
-                                          For="contentEditorView"/>
-                        </LeftColumn>
-                        <CentreColumn>
-                            <RadzenDropDown @bind-Value="@WorkingCopy!.ViewComponent"
-                                            Disabled="@IsReadOnly"
-                                            Data="@ContentViews"
-                                            TextProperty="Name"
-                                            ValueProperty="FullName"
-                                            Name="contentEditorView"
-                                            aria-label="@L["content_contentView"]"
-                                            class="zauber-full-width zauber-field-narrow"/>
-                        </CentreColumn>
-                    </EditorRow>
-
-                    <EditorRow>
-                        <LeftColumn>
-                            <PropertyInfo Name="@L["general_url"]"
-                                          Description="@L["content_urlDescription"]" For="Url"/>
-                        </LeftColumn>
-                        <CentreColumn>
-                            <RadzenTextBox class="zauber-full-width" Name="Url" @bind-Value="@WorkingCopyUrl" ReadOnly="@IsReadOnly"
-                                           @bind-Value:after="@(() => _validation.ClearField(nameof(Content.Url)))"
-                                           @attributes="@_validation.InputAttributes(_urlMessageFor, nameof(Content.Url))"/>
-                            <FieldMessage For="@_urlMessageFor" Field="@nameof(Content.Url)"/>
-                        </CentreColumn>
-                    </EditorRow>
-
-                    <EditorRow>
-                        <LeftColumn>
-                            <PropertyInfo Name="@L["content_hideFromNavigation"]"
-                                          Description="@L["content_hideFromNavigationDescription"]"
-                                          For="HideFromNavigation"/>
-                        </LeftColumn>
-                        <CentreColumn>
-                            <RadzenSwitch Name="HideFromNavigation" @bind-Value="@WorkingCopy!.HideFromNavigation"
-                                          Disabled="@IsReadOnly"/>
-                        </CentreColumn>
-                    </EditorRow>
-
-                    <EditorRow>
-                        <LeftColumn>
-                            <PropertyInfo Name="@L["content_internalRedirect"]"
-                                          Description="@L["content_internalRedirectDescription"]"
-                                          LabelId="contentEditorInternalRedirectLabel"/>
-                        </LeftColumn>
-                        <CentreColumn>
-                            @* A picker has several controls: they are one group, named by the row *@
-                            <div role="group" aria-labelledby="contentEditorInternalRedirectLabel">
-                                <ContentPickerProperty
-                                    Value="@WorkingCopy!.InternalRedirectIdAsString"
-                                    Settings="@(JsonSerializer.Serialize(new ContentPickerSettings { MaxAllowed = 1 }))"
-                                    ValueChanged="@(e => WorkingCopy!.InternalRedirectIdAsString = e)"
-                                    ReadOnly="@IsReadOnly"/>
-                            </div>
-                        </CentreColumn>
-                    </EditorRow>
-                </div>
-
-                <div>
-                    <AdminHeading Role="AdminHeadingRole.Group" Level="3">@L["content_groupDetails"]</AdminHeading>
-                    <EditorRow>
-                        <LeftColumn>
-                            <PropertyInfo Name="@L["content_id"]"/>
-                        </LeftColumn>
-                        <CentreColumn>
-                            @WorkingCopy!.Id
-                        </CentreColumn>
-                    </EditorRow>
-
-                    <EditorRow>
-                        <LeftColumn>
-                            <PropertyInfo Name="@L["content_dateCreated"]" For="ContentDateCreated"/>
-                        </LeftColumn>
-                        <CentreColumn>
-                            <RadzenDatePicker @bind-Value="@WorkingCopy!.DateCreated" Name="ContentDateCreated"
-                                              DateFormat="@(CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern)"
-                                              ReadOnly="@IsReadOnly"/>
-                        </CentreColumn>
-                    </EditorRow>
-
-                    <EditorRow>
-                        <LeftColumn>
-                            <PropertyInfo Name="@L["general_lastUpdated"]"/>
-                        </LeftColumn>
-                        <CentreColumn>
-                            @WorkingCopy!.DateUpdated.Humanize()
-                        </CentreColumn>
-                    </EditorRow>
-
-                    @if (LastUpdatedBy != null)
-                    {
-                        <EditorRow>
-                            <LeftColumn>
-                                <PropertyInfo Name="@L["general_updatedBy"]"/>
-                            </LeftColumn>
-                            <CentreColumn>
-                                <div class="zauber-row">
-                                    @* The name is next to it *@
-                                    <RadzenGravatar Email="@LastUpdatedBy?.Email" AlternateText=""/>
-                                    <span>@(LastUpdatedBy?.Name)</span>
-                                </div>
-                            </CentreColumn>
-                        </EditorRow>
-                    }
-                </div>
-            </RadzenStack>
-        </ReadOnlyFields>
-        @* Read and compared on a binned page, not restored (D421) *@
-        <ContentVersions ContentId="@WorkingCopy!.Id" ConfirmRestoreAsync="@DiscardChangesFirstAsync"
-                         ReadOnly="@WorkingCopy!.Deleted"/>
-    </text>;
+    // Info (R3.10, R3.11, R3.20; ContentInfoView): Links and the versions, General and the page's own fields
+    // (Template, URL, Hide from navigation, Internal redirect), which edit the working copy this editor saves
+    private RenderFragment InfoView => @<ContentInfoView Content="@(WorkingCopy!)" ContentType="@(ContentType!)"
+        Templates="@ContentViews" ReadOnly="@IsReadOnly" UrlMessageFor="@_urlMessageFor" LastUpdatedBy="@LastUpdatedBy"
+        ConfirmRestoreAsync="@DiscardChangesFirstAsync" Changed="@StateHasChanged"/>;
 
     // The footer: a read-only block's Close; a block's Published, Cancel and Save; a page's breadcrumb and its save
     // buttons (R3.6). A page in the recycle bin has none (D421)

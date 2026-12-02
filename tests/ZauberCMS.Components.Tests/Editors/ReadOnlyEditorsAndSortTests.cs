@@ -188,7 +188,9 @@ public class ReadOnlyEditorsAndSortTests
         Assert.Contains("if (ReadOnly || result is not { Confirmed: true", list, StringComparison.Ordinal);
         // The editor: its tabs' fields read-only, Close in place of Save for a block, nothing saved, nothing asked
         Assert.Contains("private bool IsReadOnly => ReadOnly || WorkingCopy?.Deleted == true;", editor, StringComparison.Ordinal);
-        Assert.Equal(2, Regex.Count(editor, "<ReadOnlyFields ReadOnly=\"@IsReadOnly\" DisableNativeControls=\"false\">"));
+        Assert.Equal(1, Regex.Count(editor, "<ReadOnlyFields ReadOnly=\"@IsReadOnly\" DisableNativeControls=\"false\">"));
+        // Info's own fields (R3.10, R3.20) are given the editor's read-only state by ContentInfoView
+        Assert.Contains("Templates=\"@ContentViews\" ReadOnly=\"@IsReadOnly\"", editor, StringComparison.Ordinal);
         Assert.Contains("@if (IsReadOnly && IsBlockList == true)", editor, StringComparison.Ordinal);
         Assert.Contains("Text=\"@L[\"general_close\"]\" Click=\"@Cancel\"", editor, StringComparison.Ordinal);
         Assert.Contains("!Loading && !IsReadOnly && (_savedValues", editor, StringComparison.Ordinal);

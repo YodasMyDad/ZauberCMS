@@ -56,36 +56,81 @@ public class ContentMediaLayoutTests
     };
 
     [Fact]
-    public async Task D371_the_version_comparison_s_parts_are_group_headings_under_the_panel_s_title()
+    public async Task C07_the_version_comparison_is_two_version_cards_then_the_change_cards_under_the_panel_s_title()
     {
-        var html = await AdminRenderer.RenderAsync<VersionComparison>(services => services.AddRadzenComponents(),
-            new Dictionary<string, object?> { [nameof(VersionComparison.Comparison)] = Comparison() });
+        var html = await AdminRenderer.RenderAsync<VersionComparison>(services =>
+        {
+            services.AddRadzenComponents();
+            services.AddSingleton(Fake<IContentVersioningService>.Create((method, _) =>
+                throw new InvalidOperationException($"{method.Name} was not expected: the comparison is given")));
+        }, new Dictionary<string, object?> { [nameof(VersionComparison.Comparison)] = Comparison() });
 
-        // The panel's title is its h2 (D362): the versions and the parts are h3s, a changed field an h4, all in the
-        // group role; no Radzen display style (an h6 before)
-        Assert.Contains("<h3 class=\"zauber-group-title\">Version 1</h3>", html, StringComparison.Ordinal);
-        Assert.Contains("<h3 class=\"zauber-group-title\">Version 2</h3>", html, StringComparison.Ordinal);
-        Assert.Contains("<h3 class=\"zauber-group-title\">Content field changes</h3>", html, StringComparison.Ordinal);
-        Assert.Contains("<h3 class=\"zauber-group-title\">Property changes</h3>", html, StringComparison.Ordinal);
-        Assert.Contains("<h4 class=\"zauber-group-title\">subHeading</h4>", html, StringComparison.Ordinal);
-        Assert.Contains("<h4 class=\"zauber-group-title\">Blocks</h4>", html, StringComparison.Ordinal);
+        // The panel's title is its h2 (D362, guide §6.14): the two versions' cards and the change cards are h3s in the
+        // card head (c07-a), a changed field an h4 in the property label's role; no Radzen display style
+        Assert.Matches("<h3 [^>]*class=\"zauber-box-title\"[^>]*>Version 1</h3>", html);
+        Assert.Matches("<h3 [^>]*class=\"zauber-box-title\"[^>]*>Version 2<span[^>]*class=\"[^\"]*zauber-badge-neutral", html);
+        Assert.Matches("<h3 [^>]*class=\"zauber-box-title\"[^>]*>Content field changes</h3>", html);
+        Assert.Matches("<h3 [^>]*class=\"zauber-box-title\"[^>]*>Property changes</h3>", html);
+        Assert.Contains("<h4 class=\"zauber-group-title zauber-cmp-field\">subHeading</h4>", html, StringComparison.Ordinal);
+        Assert.Contains("<h4 class=\"zauber-group-title zauber-cmp-field\">Blocks</h4>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("rz-text-subtitle", html, StringComparison.Ordinal);
         Assert.DoesNotMatch("<h[1256]", html);
 
-        // The old and new values in the theme's danger and success colours; the names that did nothing are gone
-        Assert.Contains("zauber-version-value zauber-version-old", html, StringComparison.Ordinal);
-        Assert.Contains("zauber-version-value zauber-version-new", html, StringComparison.Ordinal);
-        foreach (var dead in new[] { "rz-text-success", "rz-text-danger", "rz-text-secondary", "rz-text-primary", "rz-bg-light", "rz-border-3", "rz-rounded", "rz-border-gray", "d-flex" })
-        {
-            Assert.DoesNotContain(dead, html, StringComparison.Ordinal);
-        }
+        // The older value in the danger tint, the newer in the positive one; a block's change as its own item
+        Assert.Contains("class=\"zauber-cmp-value\"", html, StringComparison.Ordinal);
+        Assert.Contains("class=\"zauber-cmp-value is-new\"", html, StringComparison.Ordinal);
+        Assert.Contains("class=\"zauber-cmp-change\"", html, StringComparison.Ordinal);
+        Assert.Contains("Modified", html, StringComparison.Ordinal);
 
-        // A badge's size was a parameter Radzen does not have: it was written into the page as an attribute
-        Assert.DoesNotContain("BadgeSize", html, StringComparison.Ordinal);
-
-        // Close is in the footer, a secondary button (guide §6.1, R1.4): it changes nothing
+        // Close is in the footer, a secondary button (guide §6.1); without CanRestore there is no Restore
         Assert.Contains("zauber-footer-actions", html, StringComparison.Ordinal);
         Assert.Matches("rz-base[^\"]*rz-variant-outlined|rz-variant-outlined[^\"]*rz-base", html);
+        Assert.DoesNotContain("data-zauber-restore", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task C07_restore_version_n_is_the_primary_button_and_nothing_differing_is_the_empty_state()
+    {
+        var same = new ContentVersionComparison
+        {
+            Version1 = Version(10), Version2 = Version(11), Differences = [], PropertyDifferences = [], BlockListDifferences = []
+        };
+        var html = await AdminRenderer.RenderAsync<VersionComparison>(services =>
+        {
+            services.AddRadzenComponents();
+            services.AddSingleton(Fake<IContentVersioningService>.Create((method, _) =>
+                throw new InvalidOperationException($"{method.Name} was not expected: the comparison is given")));
+        }, new Dictionary<string, object?>
+        {
+            [nameof(VersionComparison.Comparison)] = same,
+            [nameof(VersionComparison.CanRestore)] = true
+        });
+
+        // c07-d: the empty state in a card, Restore stays (as Umbraco's rollback keeps its button)
+        Assert.Contains("No changes found between versions", html, StringComparison.Ordinal);
+        Assert.Contains("The two versions have the same fields, properties and blocks.", html, StringComparison.Ordinal);
+        Assert.Matches("<button[^>]*rz-primary[^>]*data-zauber-restore=\"\"[^>]*>|<button[^>]*data-zauber-restore=\"\"[^>]*rz-primary", html);
+        Assert.Contains("Restore version 10", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void C07_a_block_list_s_raw_list_of_ids_is_not_a_property_row()
+    {
+        var block = Guid.NewGuid();
+        var picked = Guid.NewGuid();
+        var comparison = Comparison();
+        comparison.Version2.BlockListSnapshots = [new BlockListContentSnapshot { ContentId = block }];
+        comparison.PropertyDifferences =
+        [
+            new PropertyDifference { Alias = "blocks", OldValue = "[]", NewValue = $"[\"{block}\"]" },
+            new PropertyDifference { Alias = "sections", OldValue = $"[\"{block}\"]", NewValue = "[]" },
+            new PropertyDifference { Alias = "related", OldValue = "[]", NewValue = $"[\"{picked}\"]" },
+            new PropertyDifference { Alias = "subHeading", OldValue = "Before", NewValue = "After" }
+        ];
+
+        // A block list (one with block changes, or one whose ids are the versions' blocks) is shown by its blocks; a
+        // picker's ids and a text are rows
+        Assert.Equal(["related", "subHeading"], VersionComparison.PropertyRows(comparison).Select(r => r.Alias));
     }
 
     [Fact]

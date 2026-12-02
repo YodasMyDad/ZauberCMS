@@ -1,221 +1,374 @@
+@using System.Text.Json
+@using Microsoft.Extensions.Logging
 @using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Core.Content.Models
-@using static ZauberCMS.Core.Content.Parameters.BlockListContentChangeType
 
-@* The two versions side by side, then what changed (Docs/AdminUI.md "Typography and page layout", Roadmap D371): the
-   panel's title is its h2, its parts h3 and a changed field h4, in the group role; the boxes and colours are the
-   theme's (VersionComparison.razor.css), so the dark theme shows them *@
-<div class="zauber-version-comparison">
-    @if (Loading)
-    {
-        <RadzenStack JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Center" class="zauber-comparison-loading">
-            <RadzenProgressBarCircular ShowValue="true" Mode="ProgressBarMode.Indeterminate"
-                                       Size="ProgressBarCircularSize.Medium">
-                <Template>@L["content_loadingComparison"]</Template>
-            </RadzenProgressBarCircular>
-        </RadzenStack>
-    }
-    else if (Comparison != null)
-    {
-        <!-- Version Overview -->
-        <RadzenRow Gap="var(--zauber-space-4)" class="zauber-comparison-versions">
-            <RadzenColumn Size="6">
-                <RadzenCard Variant="Variant.Outlined">
-                    <AdminHeading Role="AdminHeadingRole.Group">@(L["content_versionNumber", Comparison.Version1.VersionNumber])</AdminHeading>
-                    <p class="zauber-meta zauber-comparison-date">@Comparison.Version1.DateCreated.ToString("g")</p>
-                    <RadzenStack Gap="var(--zauber-space-2)">
-                        <div><span class="zauber-label">@L["content_statusLabel"]</span> <RadzenBadge BadgeStyle="BadgeStyle.Info" Shade="Shade.Lighter" Text="@StatusText(Comparison.Version1.Status)"/></div>
-                        <div><span class="zauber-label">@L["content_createdByLabel"]</span> @Comparison.Version1.CreatedBy?.Name</div>
-                        @if (!string.IsNullOrWhiteSpace(Comparison.Version1.VersionName))
-                        {
-                            <div><span class="zauber-label">@L["content_nameLabel"]</span> @Comparison.Version1.VersionName</div>
-                        }
-                        @if (!string.IsNullOrWhiteSpace(Comparison.Version1.Comments))
-                        {
-                            <div><span class="zauber-label">@L["content_commentsLabel"]</span> @Comparison.Version1.Comments</div>
-                        }
-                    </RadzenStack>
-                </RadzenCard>
-            </RadzenColumn>
-            <RadzenColumn Size="6">
-                <RadzenCard Variant="Variant.Outlined">
-                    <AdminHeading Role="AdminHeadingRole.Group">@(L["content_versionNumber", Comparison.Version2.VersionNumber])</AdminHeading>
-                    <p class="zauber-meta zauber-comparison-date">@Comparison.Version2.DateCreated.ToString("g")</p>
-                    <RadzenStack Gap="var(--zauber-space-2)">
-                        <div><span class="zauber-label">@L["content_statusLabel"]</span> <RadzenBadge BadgeStyle="BadgeStyle.Info" Shade="Shade.Lighter" Text="@StatusText(Comparison.Version2.Status)"/></div>
-                        <div><span class="zauber-label">@L["content_createdByLabel"]</span> @Comparison.Version2.CreatedBy?.Name</div>
-                        @if (!string.IsNullOrWhiteSpace(Comparison.Version2.VersionName))
-                        {
-                            <div><span class="zauber-label">@L["content_nameLabel"]</span> @Comparison.Version2.VersionName</div>
-                        }
-                        @if (!string.IsNullOrWhiteSpace(Comparison.Version2.Comments))
-                        {
-                            <div><span class="zauber-label">@L["content_commentsLabel"]</span> @Comparison.Version2.Comments</div>
-                        }
-                    </RadzenStack>
-                </RadzenCard>
-            </RadzenColumn>
-        </RadzenRow>
-
-        <!-- Content Differences -->
-        @if (Comparison.Differences.Any())
+@* The version comparison (C07; R3.10; guide §7.4; RV-26; mock-ups workspace/c07-a…d), in the side panel: the two
+   versions side by side (status, author, comment), then a card of the page's field changes and one of its property
+   changes, each a row whose label is an h4 and whose values are the two versions' side by side; a block list's
+   changes as one item per block (Modified, Added, Removed) and never its raw list of ids. Loading is the cards'
+   skeleton (c07-c), no differences the empty state in a card (c07-d). The footer: Close, and "Restore version N"
+   (primary), which closes the panel with the version to restore; the caller restores it, as the history's Restore. *@
+@* The panel body's own children, so the footer is the panel's (a direct child of its body, R3.1) *@
+@if (_skeletonShown)
+{
+    <span class="zauber-visually-hidden" role="status">@L["content_loadingComparison"]</span>
+}
+<AdminLoadRegion Name="@L["content_versionComparison"]" Loading="@IsLoading" Failed="@_failed"
+                 OnRetry="@LoadAsync" SkeletonChanged="@(shown => _skeletonShown = shown)">
+    <Skeleton>@CardsSkeleton</Skeleton>
+    <ChildContent>
+        @if (Shown is { } comparison)
         {
-            <AdminHeading Role="AdminHeadingRole.Group">@L["content_contentFieldChanges"]</AdminHeading>
-            <RadzenDataList Data="Comparison.Differences" TItem="ContentDifference">
-                <Template Context="diff">
-                    <RadzenCard Variant="Variant.Outlined" class="zauber-comparison-card">
-                        <AdminHeading Role="AdminHeadingRole.Group" Level="4">@diff.Field</AdminHeading>
-                        <RadzenRow class="zauber-comparison-values">
-                            <RadzenColumn Size="6">
-                                <div class="zauber-version-value zauber-version-old">
-                                    <span class="zauber-meta">@(L["content_versionNumber", Comparison.Version1.VersionNumber])</span>
-                                    <div>@(diff.OldValue ?? L["content_emptyValue"].Value)</div>
-                                </div>
-                            </RadzenColumn>
-                            <RadzenColumn Size="6">
-                                <div class="zauber-version-value zauber-version-new">
-                                    <span class="zauber-meta">@(L["content_versionNumber", Comparison.Version2.VersionNumber])</span>
-                                    <div>@(diff.NewValue ?? L["content_emptyValue"].Value)</div>
-                                </div>
-                            </RadzenColumn>
-                        </RadzenRow>
-                    </RadzenCard>
-                </Template>
-            </RadzenDataList>
-        }
-
-        <!-- Property and Block List Differences -->
-        @if (Comparison.PropertyDifferences.Any() || Comparison.BlockListDifferences.Any())
-        {
-            <AdminHeading Role="AdminHeadingRole.Group">@L["content_propertyChanges"]</AdminHeading>
-
-            <!-- Regular Property Differences -->
-            @foreach (var diff in Comparison.PropertyDifferences)
-            {
-                <RadzenCard Variant="Variant.Outlined" class="zauber-comparison-card">
-                    <AdminHeading Role="AdminHeadingRole.Group" Level="4">@diff.Alias</AdminHeading>
-                    <RadzenRow class="zauber-comparison-values">
-                        <RadzenColumn Size="6">
-                            <div class="zauber-version-value zauber-version-old">
-                                <span class="zauber-meta">@(L["content_versionNumber", Comparison.Version1.VersionNumber])</span>
-                                <div>@diff.OldValue</div>
-                            </div>
-                        </RadzenColumn>
-                        <RadzenColumn Size="6">
-                            <div class="zauber-version-value zauber-version-new">
-                                <span class="zauber-meta">@(L["content_versionNumber", Comparison.Version2.VersionNumber])</span>
-                                <div>@diff.NewValue</div>
-                            </div>
-                        </RadzenColumn>
-                    </RadzenRow>
-                </RadzenCard>
-            }
-
-            <!-- Block List Differences -->
-            @foreach (var blockListDiff in Comparison.BlockListDifferences)
-            {
-                <RadzenCard Variant="Variant.Outlined" class="zauber-comparison-block">
-                    <AdminHeading Role="AdminHeadingRole.Group" Level="4">@blockListDiff.PropertyName</AdminHeading>
-
-                    @foreach (var contentChange in blockListDiff.ContentChanges)
+            var propertyRows = PropertyRows(comparison);
+            <div class="zauber-cmp">
+                @* Each version's card: "Version N" (Current on the newest) and its date in the head; its status,
+                   author and comment as terms *@
+                <div class="zauber-cmp-versions">
+                    @foreach (var (version, current) in new[] { (comparison.Version1, false), (comparison.Version2, true) })
                     {
-                        <RadzenCard Variant="Variant.Outlined" class="zauber-comparison-change">
-                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Start" Gap="var(--zauber-space-2)">
-                                @switch (contentChange.ChangeType)
+                        var headline = current ? Id("current") : Id("version");
+                        <AdminBox Headline="@L["content_versionNumber", version.VersionNumber]" HeadlineLevel="3"
+                                  HeadlineId="@headline" Text="@ContentInfoView.AdminDate(version.DateCreated)"
+                                  Body="AdminBoxBody.Padded" role="region" aria-labelledby="@headline">
+                            <HeadlineAfter>
+                                @if (current)
                                 {
-                                    case BlockListContentChangeType.Added:
-                                        <RadzenIcon Icon="add_circle" class="rz-color-success" Size="IconSize.Medium"/>
-                                        break;
-                                    case BlockListContentChangeType.Removed:
-                                        <RadzenIcon Icon="remove_circle" class="rz-color-danger" Size="IconSize.Medium"/>
-                                        break;
-                                    case BlockListContentChangeType.Modified:
-                                        <RadzenIcon Icon="edit" class="rz-color-warning" Size="IconSize.Medium"/>
-                                        break;
+                                    <RadzenBadge BadgeStyle="BadgeStyle.Base" Shade="Shade.Lighter" class="zauber-status-badge zauber-badge-neutral">@L["content_currentVersion"]</RadzenBadge>
                                 }
-
-                                <div class="zauber-version-change">
-                                    <div class="zauber-comparison-change-head">
-                                        <RadzenBadge
-                                            BadgeStyle="@(contentChange.ChangeType switch {
-                                                BlockListContentChangeType.Added => BadgeStyle.Success,
-                                                BlockListContentChangeType.Removed => BadgeStyle.Danger,
-                                                BlockListContentChangeType.Modified => BadgeStyle.Warning,
-                                                _ => BadgeStyle.Info
-                                            })"
-                                            Shade="Shade.Lighter" Text="@ChangeTypeText(contentChange.ChangeType)"/>
-                                        <span class="zauber-label">@contentChange.ContentName</span>
-                                        <span class="zauber-meta">(@contentChange.ContentTypeAlias)</span>
-                                    </div>
-
-                                    @if (contentChange.PropertyChanges?.Any() == true)
+                            </HeadlineAfter>
+                            <ChildContent>
+                                <dl class="zauber-dl">
+                                    <dt>@L["content_statusLabel"]</dt>
+                                    <dd>@VersionStatusBadge(version.Status)</dd>
+                                    <dt>@L["content_createdByLabel"]</dt>
+                                    <dd>@(version.CreatedBy?.Name is { Length: > 0 } name ? name : L["content_systemUser"].Value)</dd>
+                                    @if (!string.IsNullOrWhiteSpace(version.Comments))
                                     {
-                                        <div class="zauber-comparison-props">
-                                            <p class="zauber-meta">@L["content_propertyChangesLabel"]</p>
-                                            @foreach (var propChange in contentChange.PropertyChanges)
-                                            {
-                                                <div class="zauber-comparison-prop">
-                                                    <span class="zauber-label">@propChange.Alias:</span>
-                                                    <div class="zauber-version-value zauber-version-old">
-                                                        <span class="zauber-help">@(L["content_beforeValue", propChange.OldValue])</span>
-                                                    </div>
-                                                    <div class="zauber-version-value zauber-version-new">
-                                                        <span class="zauber-help">@(L["content_afterValue", propChange.NewValue])</span>
-                                                    </div>
-                                                </div>
-                                            }
-                                        </div>
+                                        <dt>@L["content_commentsLabel"]</dt>
+                                        <dd>@version.Comments</dd>
                                     }
-                                </div>
-                            </RadzenStack>
-                        </RadzenCard>
+                                </dl>
+                            </ChildContent>
+                        </AdminBox>
                     }
-                </RadzenCard>
-            }
-        }
+                </div>
 
-        @if (!Comparison.Differences.Any() && !Comparison.PropertyDifferences.Any() && !Comparison.BlockListDifferences.Any())
-        {
-            <div class="zauber-comparison-same">
-                <RadzenIcon Icon="check_circle" Size="IconSize.XLarge" class="rz-color-success"/>
-                <AdminHeading Role="AdminHeadingRole.Group" class="zauber-comparison-same-title">@L["content_noChangesBetweenVersions"]</AdminHeading>
+                @if (comparison.Differences.Count == 0 && propertyRows.Count == 0 && comparison.BlockListDifferences.Count == 0)
+                {
+                    <AdminBox Body="AdminBoxBody.Rows" aria-label="@L["content_changes"]" role="region">
+                        <AdminEmptyState Icon="check_circle" Title="@L["content_noChangesBetweenVersions"]"
+                                         Text="@L["content_noChangesBetweenVersionsHelp"]" HeadingLevel="3"/>
+                    </AdminBox>
+                }
+
+                @if (comparison.Differences.Count > 0)
+                {
+                    <AdminBox Headline="@L["content_contentFieldChanges"]" HeadlineLevel="3" HeadlineId="@Id("fields")"
+                              Body="AdminBoxBody.Rows" class="zauber-tabcard" role="region" aria-labelledby="@Id("fields")">
+                        @foreach (var diff in comparison.Differences)
+                        {
+                            var mono = diff.Field == L["content_versionFieldUrl"].Value;
+                            <EditorRow>
+                                <LeftColumn>
+                                    <AdminHeading Role="AdminHeadingRole.Group" Level="4" class="zauber-cmp-field">@diff.Field</AdminHeading>
+                                </LeftColumn>
+                                <CentreColumn>
+                                    @Diff(comparison, mono ? UrlValue(diff.OldValue) : diff.OldValue, mono ? UrlValue(diff.NewValue) : diff.NewValue, mono)
+                                </CentreColumn>
+                            </EditorRow>
+                        }
+                    </AdminBox>
+                }
+
+                @if (propertyRows.Count > 0 || comparison.BlockListDifferences.Count > 0)
+                {
+                    <AdminBox Headline="@L["content_propertyChanges"]" HeadlineLevel="3" HeadlineId="@Id("properties")"
+                              Body="AdminBoxBody.Rows" class="zauber-tabcard" role="region" aria-labelledby="@Id("properties")">
+                        @foreach (var diff in propertyRows)
+                        {
+                            <EditorRow>
+                                <LeftColumn>
+                                    <AdminHeading Role="AdminHeadingRole.Group" Level="4" class="zauber-cmp-field">@diff.Alias</AdminHeading>
+                                </LeftColumn>
+                                <CentreColumn>@Diff(comparison, diff.OldValue, diff.NewValue, mono: false)</CentreColumn>
+                            </EditorRow>
+                        }
+                        @foreach (var blocks in comparison.BlockListDifferences)
+                        {
+                            <EditorRow>
+                                <LeftColumn>
+                                    <AdminHeading Role="AdminHeadingRole.Group" Level="4" class="zauber-cmp-field">@blocks.PropertyName</AdminHeading>
+                                </LeftColumn>
+                                <CentreColumn>
+                                    <ul class="zauber-cmp-changes">
+                                        @foreach (var change in blocks.ContentChanges)
+                                        {
+                                            <li class="zauber-cmp-change">
+                                                <div class="zauber-cmp-change-head">
+                                                    @ChangeBadge(change.ChangeType)
+                                                    <span class="zauber-cmp-change-name">@change.ContentName</span>
+                                                    <span class="zauber-cmp-change-alias">(@change.ContentTypeAlias)</span>
+                                                </div>
+                                                @if (change.PropertyChanges?.Count > 0)
+                                                {
+                                                    <div class="zauber-cmp-change-props">
+                                                        @foreach (var property in change.PropertyChanges)
+                                                        {
+                                                            <p class="zauber-cmp-prop">@property.Alias</p>
+                                                            @Diff(comparison, property.OldValue, property.NewValue, mono: false)
+                                                        }
+                                                    </div>
+                                                }
+                                            </li>
+                                        }
+                                    </ul>
+                                </CentreColumn>
+                            </EditorRow>
+                        }
+                    </AdminBox>
+                }
             </div>
         }
-    }
+    </ChildContent>
+</AdminLoadRegion>
 
-    @* Close, a secondary button (guide §6.1): it changes nothing *@
-    <AdminFooterActions>
-        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_close"]" Click="Close" />
-    </AdminFooterActions>
-</div>
+@* Close (secondary) and, once it has loaded, Restore version N (primary; guide §6.1). Close only while it loads
+   (c07-c, as c02-b's footer) and on a page that can't be restored (in the recycle bin) *@
+<AdminFooterActions>
+    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_close"]" Click="@Close"/>
+    @if (CanRestore && Shown is { } loaded)
+    {
+        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="restore"
+                      Text="@L["content_restoreVersion", loaded.Version1.VersionNumber]" Click="@Restore"
+                      data-zauber-restore=""/>
+    }
+</AdminFooterActions>
 
 @code {
-    [Parameter, EditorRequired] public ContentVersionComparison? Comparison { get; set; }
+    /// <summary>
+    /// The comparison to show, when the caller has it already; null to load the one of <see cref="VersionId"/> and
+    /// <see cref="CompareToVersionId"/>.
+    /// </summary>
+    [Parameter] public ContentVersionComparison? Comparison { get; set; }
+
+    /// <summary>True to show the loading state (the cards' skeleton) for a <see cref="Comparison"/> still to come.</summary>
     [Parameter] public bool Loading { get; set; }
+
+    /// <summary>The version compared (the older one, on the left): the one "Restore version N" restores.</summary>
+    [Parameter] public Guid? VersionId { get; set; }
+
+    /// <summary>The version it is compared with (on the right): the page's newest, Current.</summary>
+    [Parameter] public Guid? CompareToVersionId { get; set; }
+
+    /// <summary>
+    /// The footer offers "Restore version N": pressed, the panel closes with the version's id (<c>ModalResult.Ok</c>)
+    /// and the caller restores it. False on a page in the recycle bin (Roadmap D421).
+    /// </summary>
+    [Parameter] public bool CanRestore { get; set; }
 
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
 
-    private async Task Close()
+    [Inject] public IContentVersioningService ContentVersioningService { get; set; } = null!;
+    [Inject] public ILogger<VersionComparison> Logger { get; set; } = null!;
+
+    private readonly string _id = $"zauberCmp{Guid.NewGuid():N}";
+    private ContentVersionComparison? _loaded;
+    private bool _loading;
+    private bool _failed;
+    private bool _skeletonShown;
+    private (Guid?, Guid?) _loadedFor;
+
+    private ContentVersionComparison? Shown => Comparison ?? _loaded;
+
+    private bool IsLoading => Loading || _loading;
+
+    private string Id(string part) => $"{_id}-{part}";
+
+    protected override async Task OnParametersSetAsync()
     {
-        await BlazoredModal.CloseAsync(ModalResult.Cancel());
+        if (Comparison == null && VersionId != null && CompareToVersionId != null &&
+            _loadedFor != (VersionId, CompareToVersionId))
+        {
+            _loadedFor = (VersionId, CompareToVersionId);
+            await LoadAsync();
+        }
     }
 
-    // A version's status and a block's change, in the admin's language
-    private string StatusText(ContentVersionStatus status) => status switch
+    private async Task LoadAsync()
     {
-        ContentVersionStatus.Draft => L["content_versionStatusDraft"].Value,
-        ContentVersionStatus.Published => L["content_versionStatusPublished"].Value,
-        ContentVersionStatus.Archived => L["content_versionStatusArchived"].Value,
-        ContentVersionStatus.Scheduled => L["content_versionStatusScheduled"].Value,
-        ContentVersionStatus.Rejected => L["content_versionStatusRejected"].Value,
+        if (VersionId is not { } version || CompareToVersionId is not { } current)
+        {
+            return;
+        }
+
+        _loading = true;
+        _failed = false;
+        try
+        {
+            _loaded = await ContentVersioningService.CompareVersionsAsync(new CompareContentVersionsParameters
+            {
+                VersionId1 = version,
+                VersionId2 = current
+            });
+        }
+        catch (Exception ex)
+        {
+            // Shown in the panel, with Retry (guide §7.9: a load that fails is the inline error)
+            Logger.LogError(ex, "Versions {VersionId} and {CurrentVersionId} could not be compared", version, current);
+            _failed = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private Task Close() => BlazoredModal.CloseAsync(ModalResult.Cancel());
+
+    private Task Restore() => BlazoredModal.CloseAsync(ModalResult.Ok(Shown!.Version1.Id));
+
+    /// <summary>
+    /// The property rows: every property whose value changed but a block list's, whose stored value is the list of its
+    /// blocks' ids: its changes are the block items (R3.10, the raw JSON row is left out). A block list is a property
+    /// whose block changes are listed, or whose value is a list of ids of blocks the versions hold.
+    /// </summary>
+    internal static List<PropertyDifference> PropertyRows(ContentVersionComparison comparison)
+    {
+        var blockLists = comparison.BlockListDifferences.Select(b => b.PropertyAlias).ToHashSet(StringComparer.Ordinal);
+        var blockIds = comparison.Version1.BlockListSnapshots.Concat(comparison.Version2.BlockListSnapshots)
+            .Select(s => s.ContentId).ToHashSet();
+        return comparison.PropertyDifferences
+            .Where(d => !blockLists.Contains(d.Alias) && !IsBlockIds(d.OldValue, blockIds) && !IsBlockIds(d.NewValue, blockIds))
+            .ToList();
+    }
+
+    private static bool IsBlockIds(string? value, HashSet<Guid> blockIds)
+    {
+        if (blockIds.Count == 0 || string.IsNullOrWhiteSpace(value) || !value.TrimStart().StartsWith('['))
+        {
+            return false;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<List<Guid>>(value)?.Any(blockIds.Contains) == true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    // A stored URL as the site links it: with its leading slash (c07-a's "/the-studio")
+    private static string? UrlValue(string? url) => url == null ? null : ZauberCMS.Core.Content.ContentUrl.SiteRelative(url) ?? url;
+
+    /// <summary>A version's status in the admin's language.</summary>
+    internal static string StatusText(ContentVersionStatus status, IStringLocalizer text) => status switch
+    {
+        ContentVersionStatus.Draft => text["content_versionStatusDraft"].Value,
+        ContentVersionStatus.Published => text["content_versionStatusPublished"].Value,
+        ContentVersionStatus.Archived => text["content_versionStatusArchived"].Value,
+        ContentVersionStatus.Scheduled => text["content_versionStatusScheduled"].Value,
+        ContentVersionStatus.Rejected => text["content_versionStatusRejected"].Value,
         _ => status.ToString()
     };
 
-    private string ChangeTypeText(BlockListContentChangeType changeType) => changeType switch
+    private RenderFragment VersionStatusBadge(ContentVersionStatus status) => status switch
     {
-        BlockListContentChangeType.Added => L["content_blockAdded"].Value,
-        BlockListContentChangeType.Removed => L["content_blockRemoved"].Value,
-        BlockListContentChangeType.Modified => L["content_blockModified"].Value,
-        _ => changeType.ToString()
+        ContentVersionStatus.Published => @<RadzenBadge BadgeStyle="BadgeStyle.Success" Shade="Shade.Lighter" class="zauber-status-badge"><span class="zauber-dot" aria-hidden="true"></span>@StatusText(status, L)</RadzenBadge>,
+        ContentVersionStatus.Draft => @<RadzenBadge BadgeStyle="BadgeStyle.Warning" Shade="Shade.Lighter" class="zauber-status-badge"><span class="zauber-dot" aria-hidden="true"></span>@StatusText(status, L)</RadzenBadge>,
+        _ => @<RadzenBadge BadgeStyle="BadgeStyle.Base" Shade="Shade.Lighter" class="zauber-status-badge zauber-badge-neutral">@StatusText(status, L)</RadzenBadge>
     };
+
+    // A block's change: Modified in the warning tint, Added in the positive, Removed in the danger, each with its dot
+    private RenderFragment ChangeBadge(BlockListContentChangeType change) => change switch
+    {
+        BlockListContentChangeType.Added => @<RadzenBadge BadgeStyle="BadgeStyle.Success" Shade="Shade.Lighter" class="zauber-status-badge"><span class="zauber-dot" aria-hidden="true"></span>@L["content_blockAdded"]</RadzenBadge>,
+        BlockListContentChangeType.Removed => @<RadzenBadge BadgeStyle="BadgeStyle.Danger" Shade="Shade.Lighter" class="zauber-status-badge"><span class="zauber-dot" aria-hidden="true"></span>@L["content_blockRemoved"]</RadzenBadge>,
+        _ => @<RadzenBadge BadgeStyle="BadgeStyle.Warning" Shade="Shade.Lighter" class="zauber-status-badge"><span class="zauber-dot" aria-hidden="true"></span>@L["content_blockModified"]</RadzenBadge>
+    };
+
+    // The two versions' values side by side: the older in the danger tint, the newer in the positive one
+    private RenderFragment Diff(ContentVersionComparison comparison, string? oldValue, string? newValue, bool mono) => __builder =>
+    {
+        <div class="zauber-cmp-diff">
+            <div class="zauber-cmp-value">
+                <span class="zauber-cmp-value-of">@L["content_versionNumber", comparison.Version1.VersionNumber]</span>
+                @Value(oldValue, mono)
+            </div>
+            <div class="zauber-cmp-value is-new">
+                <span class="zauber-cmp-value-of">@L["content_versionNumber", comparison.Version2.VersionNumber]</span>
+                @Value(newValue, mono)
+            </div>
+        </div>
+    };
+
+    private RenderFragment Value(string? value, bool mono) => __builder =>
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            <span class="zauber-help">@L["content_emptyValue"]</span>
+        }
+        else if (mono)
+        {
+            <span class="zauber-mono">@value</span>
+        }
+        else
+        {
+            @value
+        }
+    };
+
+    // c07-c: the two versions' cards and a changes card, in bars at their final heights
+    private static RenderFragment CardsSkeleton => @<div class="zauber-cmp">
+        <div class="zauber-cmp-versions">
+            @for (var card = 0; card < 2; card++)
+            {
+                <RadzenCard class="zauber-box has-body">
+                    <div class="zauber-box-head">
+                        <div class="zauber-box-head-text zauber-cmp-skel-head">
+                            <RadzenSkeleton class="zauber-skel is-heading"/>
+                            <RadzenSkeleton class="zauber-skel is-date"/>
+                        </div>
+                    </div>
+                    <div class="zauber-box-body is-padded">
+                        <div class="zauber-cmp-skel-dl">
+                            <RadzenSkeleton class="zauber-skel is-term"/>
+                            <RadzenSkeleton class="zauber-skel is-value"/>
+                            <RadzenSkeleton class="zauber-skel is-term"/>
+                            <RadzenSkeleton class="zauber-skel is-value is-short"/>
+                            <RadzenSkeleton class="zauber-skel is-term"/>
+                            <RadzenSkeleton class="zauber-skel is-value"/>
+                        </div>
+                    </div>
+                </RadzenCard>
+            }
+        </div>
+        <RadzenCard class="zauber-box has-body zauber-tabcard">
+            <div class="zauber-box-head">
+                <div class="zauber-box-head-text">
+                    <RadzenSkeleton class="zauber-skel is-heading is-wide"/>
+                </div>
+            </div>
+            <div class="zauber-box-body">
+                @for (var row = 0; row < 2; row++)
+                {
+                    <div class="zauber-prop-row">
+                        <div class="zauber-prop">
+                            <div class="zauber-prop-label">
+                                <RadzenSkeleton class="zauber-skel is-label"/>
+                            </div>
+                            <div class="zauber-prop-editor">
+                                <div class="zauber-cmp-diff">
+                                    <RadzenSkeleton class="zauber-skel is-diff"/>
+                                    <RadzenSkeleton class="zauber-skel is-diff"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </RadzenCard>
+    </div>;
 }

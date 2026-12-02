@@ -26,8 +26,10 @@ else
 
 <div class="zauber-picker-actions">
     @* A single picker replaces its item; a full one says why it adds nothing more (ZP-026) *@
-    <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Click="@(() => AddContent())" Disabled="@IsFull"
-                  aria-describedby="@(IsFull ? _fullId : null)">@(Replaces ? L["editors_replaceContent"] : L["editors_addContent"])</RadzenButton>
+    @* Add and Replace as the dashed placeholder (guide §7.3, RV-33; mock-up 04's Internal redirect) *@
+    <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="add" class="zauber-add"
+                  Text="@(Replaces ? L["editors_replaceContent"] : L["editors_addContent"])"
+                  Click="@(() => AddContent())" Disabled="@IsFull" aria-describedby="@(IsFull ? _fullId : null)"/>
     @if (IsFull)
     {
         <p class="zauber-help" id="@_fullId">@L.Plural("editors_pickerFull", SettingsModel.MaxAllowed ?? 0)</p>

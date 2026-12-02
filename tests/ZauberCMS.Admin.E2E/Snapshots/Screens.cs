@@ -130,7 +130,17 @@ public static class Screens
         {
             await ContentEditor(page);
             await page.Locator(".zauber-viewbar").GetByRole(AriaRole.Radio, new() { Name = "Info" }).ClickAsync();
-            await Visible(page, ".zauber-group-title");
+            await Visible(page, "[data-zauber-info-card=history] .zauber-history");
+            await AdminPage.WaitForLoadedAsync(page);
+        }),
+        // The Info view's redirect "…" open (R3.10, c06-a): About us has the sample's /old-about redirect
+        new("C06", "info-redirect-menu", site => $"/admin/content/updatecontent/{site.AboutId}", async (page, _) =>
+        {
+            await ContentEditor(page);
+            await page.Locator(".zauber-viewbar").GetByRole(AriaRole.Radio, new() { Name = "Info" }).ClickAsync();
+            await Visible(page, "[data-zauber-info-card=history] .zauber-history");
+            await page.Locator("[data-zauber-redirect] button[aria-haspopup=menu]").First.ClickAsync();
+            await Visible(page, ".is-row-menu");
             await AdminPage.WaitForLoadedAsync(page);
         }),
 

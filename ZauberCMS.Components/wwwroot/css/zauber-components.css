@@ -1266,7 +1266,7 @@ button:not(:disabled):hover > .zauber-swatch {
 
 /* The summary with nothing to say is a live region that takes no room, so it adds no step (FormErrorSummary); said,
    it is a step (space-5) above the first card (03-workspace-content-validation). In the page's form since the cards
-   are its fields (ZA-900: there the empty one added a step above the cards) */
+   are its fields (ZA-900, ZA-890 the same: there the empty one added a step above the cards) */
 .zauber-ws-inner > .zauber-form-errors-empty,
 .zauber-ws-form > .zauber-form-errors-empty {
   position: absolute;
@@ -1770,6 +1770,654 @@ button:not(:disabled):hover > .zauber-swatch {
   .zauber-ws-row > .rz-skeleton.zauber-skel.is-tile,
   .zauber-crumbs-skeleton {
     display: none;
+  }
+}
+
+/* ---- The card with a head and a body (AdminBox with Body; guide §6.14 "Group card"; mock-ups 04-workspace-info,
+   workspace/c06, c07, shell/a08-b): no padding on the card; the head (the headline and its line, then the card's own
+   actions) over a hairline; the body in rows (space-2 space-6, a tab card's), padded (space-5 space-6) or flush.
+   Cards in a column of their own keep the column's step, not the box's margin. ---- */
+.rz-card.zauber-box.has-body {
+  padding: 0;
+}
+
+.zauber-box-head {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-3);
+  box-sizing: border-box;
+  min-height: calc(var(--zauber-space-9) + var(--zauber-space-1));
+  padding: calc(var(--zauber-space-3) + var(--zauber-space-1) / 2) var(--zauber-space-6);
+  border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-box-head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.zauber-box-head-text .zauber-box-title {
+  overflow-wrap: anywhere;
+}
+
+.zauber-box.has-body > .zauber-box-body {
+  padding: var(--zauber-space-2) var(--zauber-space-6);
+}
+
+.zauber-box.has-body > .zauber-box-body.is-padded {
+  padding: var(--zauber-space-5) var(--zauber-space-6);
+}
+
+.zauber-box.has-body > .zauber-box-body.is-flush {
+  padding: 0;
+}
+
+.zauber-info-col > .zauber-box + .zauber-box,
+.zauber-cmp > .zauber-box + .zauber-box,
+.zauber-cmp-versions .zauber-box + .zauber-box {
+  margin-top: 0;
+}
+
+@media (max-width: 768px) {
+  .zauber-box-head,
+  .zauber-box.has-body > .zauber-box-body,
+  .zauber-box.has-body > .zauber-box-body.is-padded {
+    padding-inline: var(--zauber-space-4);
+  }
+}
+
+/* A dashed placeholder that adds (the pickers' Add and Replace, guide §7.6; RV-33; mock-up 04's Internal redirect,
+   .zauber-add): the width of its field, space-1 taller than a control, the outlined button's border dashed */
+.rz-button.zauber-add {
+  justify-content: center;
+  width: 100%;
+  min-height: calc(var(--zauber-size-control-md) + var(--zauber-space-1));
+  border: var(--rz-border-width) dashed var(--zauber-color-border-control);
+  box-shadow: none;
+  background: transparent;
+  color: var(--zauber-color-text);
+}
+
+.rz-button.zauber-add .rzi {
+  font-size: var(--zauber-size-icon-sm);
+  color: var(--zauber-color-text-secondary);
+}
+
+/* ---- The Info view (R3.10, R3.11, R3.20; guide §7.4; RV-25, RV-215–RV-224; mock-ups 04-workspace-info,
+   workspace/c06-a, c06-b): Links and History on the left, General and Page on the right (Umbraco's 1fr 350px; the
+   mock-up's 360px), in steps of space-5. The view is the container: narrower than 700px (RV-19's row width), the
+   columns stack in their reading order. ---- */
+.zauber-info {
+  container-type: inline-size;
+}
+
+.zauber-info-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--zauber-space-10) * 5 + var(--zauber-space-8));
+  gap: var(--zauber-space-5);
+  align-items: start;
+}
+
+.zauber-info-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-5);
+  min-width: 0;
+}
+
+@container (max-width: 699px) {
+  .zauber-info-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Links: a row per address (its icon, the address, its language, Copy link) and per redirect that points here */
+.zauber-link-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zauber-link-row {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-3);
+  padding-block: var(--zauber-space-3);
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  color: var(--zauber-color-text);
+}
+
+.zauber-link-row + .zauber-link-row {
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-link-row > .rzi {
+  flex: none;
+  font-size: var(--zauber-size-icon-sm);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-link-row .rz-link {
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.zauber-link-path {
+  min-width: 0;
+}
+
+.zauber-link-muted {
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-link-culture {
+  flex: none;
+  margin-inline-start: auto;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+  white-space: nowrap;
+}
+
+.zauber-link-row > .rz-button {
+  flex: none;
+}
+
+/* A row's "…" while its menu is open stays pressed (guide §6.3, the open "…" of RV-47) */
+.rz-button.rz-variant-text.is-open,
+.rz-button.rz-variant-text.is-open:hover {
+  background: var(--zauber-color-surface-hover);
+  box-shadow: inset 0 0 0 var(--rz-border-width) var(--zauber-color-border-control);
+}
+
+/* General (and a version's card in the comparison): its terms in a column of their own, the values beside them */
+.zauber-dl {
+  display: grid;
+  grid-template-columns: calc(var(--zauber-space-10) + var(--zauber-space-8) + var(--zauber-space-3)) minmax(0, 1fr);
+  gap: calc(var(--zauber-space-3) + var(--zauber-space-1) / 2) var(--zauber-space-3);
+  margin: 0;
+  padding-block: var(--zauber-space-1);
+}
+
+.zauber-dl dt {
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-dl dt.is-field {
+  padding-top: var(--zauber-space-2);
+}
+
+.zauber-dl dd {
+  min-width: 0;
+  margin: 0;
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  color: var(--zauber-color-text-title);
+}
+
+.zauber-dl-sub {
+  display: block;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-dl .rz-dropdown {
+  width: 100%;
+}
+
+.zauber-type-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zauber-space-icon-gap);
+  font-weight: 500;
+}
+
+.zauber-type-link .rzi {
+  font-size: var(--zauber-size-icon-sm);
+}
+
+.zauber-info-id {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--zauber-space-1);
+}
+
+/* An ID, a path or a code in the system monospace, at the small size, wrapping anywhere */
+.zauber-mono {
+  font: var(--zauber-type-small) var(--zauber-font-mono);
+  color: var(--zauber-color-text);
+  overflow-wrap: anywhere;
+}
+
+.zauber-info-id .zauber-mono {
+  min-width: 0;
+  padding-top: var(--zauber-space-1);
+}
+
+/* Version history: a row per version (avatar, who and the badges, "Version N · comment", the date and its "…"), a
+   line from each avatar down to the next; the pager under the rows */
+.zauber-history {
+  margin: 0;
+  padding: var(--zauber-space-1) 0;
+  list-style: none;
+}
+
+.zauber-history > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(var(--zauber-space-7) - var(--zauber-space-1)) minmax(0, 1fr) auto;
+  column-gap: var(--zauber-space-3);
+  padding-block: var(--zauber-space-3);
+}
+
+.zauber-history > li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc((var(--zauber-space-7) - var(--zauber-space-1) - var(--rz-border-width)) / 2);
+  top: calc(var(--zauber-space-9) - var(--zauber-space-1));
+  bottom: calc(var(--zauber-space-2) * -1);
+  width: var(--rz-border-width);
+  background: var(--zauber-color-divider);
+}
+
+.zauber-history > li:last-child::before {
+  display: none;
+}
+
+.zauber-history-what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+}
+
+.zauber-history-who {
+  font-weight: 500;
+  color: var(--zauber-color-text-title);
+}
+
+.zauber-history-note {
+  margin-top: calc(var(--zauber-space-1) / 2);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-history-version {
+  font-weight: 500;
+  color: var(--zauber-color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.zauber-history-sep {
+  margin-inline: var(--zauber-space-icon-gap);
+  color: var(--zauber-color-text-tertiary);
+}
+
+.zauber-history-end {
+  display: grid;
+  grid-template-columns: auto var(--zauber-size-control-sm);
+  align-items: center;
+  column-gap: var(--zauber-space-1);
+}
+
+.zauber-history-end time {
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.zauber-history-end .rz-button {
+  justify-self: end;
+}
+
+/* The rows sit in the card's rows padding; the pager under them reaches its edges */
+.zauber-history-body {
+  padding: var(--zauber-space-2) var(--zauber-space-6);
+}
+
+.zauber-history-skel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-2);
+}
+
+.rz-skeleton.zauber-skel.is-avatar {
+  width: calc(var(--zauber-space-7) - var(--zauber-space-1));
+  height: calc(var(--zauber-space-7) - var(--zauber-space-1));
+  border-radius: var(--zauber-radius-full);
+}
+
+/* A person's initials in a version's row: 28px, over the line, in one of four tones chosen by the person */
+.zauber-avatar.is-small {
+  position: relative;
+  z-index: var(--zauber-z-raised);
+  width: calc(var(--zauber-space-7) - var(--zauber-space-1));
+  height: calc(var(--zauber-space-7) - var(--zauber-space-1));
+  box-shadow: 0 0 0 var(--zauber-space-1) var(--zauber-color-surface);
+}
+
+.zauber-avatar.is-accent {
+  background: var(--zauber-color-accent-tint);
+  color: var(--zauber-color-on-accent-tint);
+}
+
+.zauber-avatar.is-positive {
+  background: var(--zauber-color-positive-tint);
+  color: var(--zauber-color-on-positive-tint);
+}
+
+.zauber-avatar.is-warning {
+  background: var(--zauber-color-warning-tint);
+  color: var(--zauber-color-on-warning-tint);
+}
+
+:root[data-zauber-theme="dark"] .zauber-avatar.is-accent {
+  background: color-mix(in srgb, var(--zauber-color-accent) 22%, var(--zauber-color-surface));
+  color: var(--zauber-color-accent-text);
+}
+
+/* The pager: "1–10 of 12" at the start, the pages at the end, over a hairline */
+.zauber-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--zauber-space-3);
+  padding: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2) var(--zauber-space-6);
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.zauber-pager-pages {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--zauber-space-1) / 2);
+}
+
+.zauber-pager-page {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--zauber-size-control-sm);
+  height: var(--zauber-size-control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--zauber-radius-md);
+  background: none;
+  font: inherit;
+  color: var(--zauber-color-text);
+  cursor: pointer;
+}
+
+.zauber-pager-page:hover {
+  background: var(--zauber-color-surface-hover);
+}
+
+.zauber-pager-page:focus-visible {
+  outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+  outline-offset: var(--zauber-focus-offset);
+}
+
+.zauber-pager-page[aria-current="page"] {
+  background: var(--zauber-color-accent-tint);
+  color: var(--zauber-color-on-accent-tint);
+  font-weight: 600;
+}
+
+/* Narrower than 700px (the view's own width): a row's language, code and date go under its address, a version's date
+   under its note; the buttons stay at the end (RV-221) */
+@container (max-width: 699px) {
+  .zauber-link-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "icon text button" "icon meta button";
+    column-gap: var(--zauber-space-3);
+    align-items: center;
+  }
+
+  .zauber-link-row > .rzi {
+    grid-area: icon;
+  }
+
+  .zauber-link-row > .rz-link,
+  .zauber-link-row > .zauber-link-path {
+    grid-area: text;
+  }
+
+  .zauber-link-row > .zauber-link-culture {
+    grid-area: meta;
+    margin-inline-start: 0;
+    white-space: normal;
+  }
+
+  .zauber-link-row > .rz-button {
+    grid-area: button;
+  }
+
+  .zauber-history > li {
+    grid-template-areas: "avatar main menu" "avatar time menu";
+    grid-template-columns: calc(var(--zauber-space-7) - var(--zauber-space-1)) minmax(0, 1fr) auto;
+  }
+
+  .zauber-history > li > .zauber-avatar {
+    grid-area: avatar;
+  }
+
+  .zauber-history > li > div:not(.zauber-history-end) {
+    grid-area: main;
+  }
+
+  .zauber-history-end {
+    display: contents;
+  }
+
+  .zauber-history-end time {
+    grid-area: time;
+    margin-top: calc(var(--zauber-space-1) / 2);
+  }
+
+  .zauber-history-end .rz-button {
+    grid-area: menu;
+    align-self: start;
+  }
+}
+
+/* The version's "…" menu and the redirect's are at least the mock-ups' 200px */
+.zauber-action-menu.is-row-menu {
+  min-width: calc(var(--zauber-space-10) * 3 + var(--zauber-space-2));
+}
+
+@media (max-width: 768px) {
+  .zauber-history-body {
+    padding-inline: var(--zauber-space-4);
+  }
+
+  .zauber-link-row > .rz-button,
+  .zauber-history-end .rz-button,
+  .zauber-info-id .rz-button {
+    min-width: var(--zauber-size-touch-target);
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-pager {
+    padding-inline: var(--zauber-space-4);
+  }
+
+  .zauber-pager-page {
+    min-width: var(--zauber-size-touch-target);
+    height: var(--zauber-size-touch-target);
+  }
+}
+
+/* ---- The version comparison (C07; R3.10; guide §7.4; mock-ups workspace/c07-a…d): the two versions side by side,
+   then a card of field changes and one of property changes; each change a row whose label is an h4, the values of
+   the two versions side by side, the older in the danger tint, the newer in the positive one; a block list's changes
+   as one item per block. The skeleton (c07-c) and no differences (c07-d) in the same cards. ---- */
+.zauber-cmp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-5);
+}
+
+.zauber-cmp-versions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--zauber-space-5);
+}
+
+.zauber-cmp-versions .zauber-dl {
+  grid-template-columns: calc(var(--zauber-space-10) + var(--zauber-space-8)) minmax(0, 1fr);
+}
+
+.zauber-cmp-versions .zauber-box-title .rz-badge {
+  margin-inline-start: var(--zauber-space-1);
+  vertical-align: top;
+}
+
+/* A changed field's name: an h4 in the property label's role (type-label) */
+.zauber-group-title.zauber-cmp-field {
+  margin: 0;
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+  overflow-wrap: anywhere;
+}
+
+.zauber-cmp-diff {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--zauber-space-3);
+}
+
+.zauber-cmp-value {
+  padding: var(--zauber-space-2) var(--zauber-space-3);
+  border-inline-start: var(--zauber-space-1) solid var(--zauber-color-danger);
+  border-radius: var(--zauber-radius-sm);
+  background: var(--zauber-color-danger-tint);
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  color: var(--zauber-color-text);
+  overflow-wrap: anywhere;
+}
+
+.zauber-cmp-value.is-new {
+  border-inline-start-color: var(--zauber-color-positive);
+  background: var(--zauber-color-positive-tint);
+}
+
+.zauber-cmp-value-of {
+  display: block;
+  margin-bottom: calc(var(--zauber-space-1) / 2);
+  font: var(--zauber-type-caption) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-cmp-changes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zauber-cmp-change {
+  padding: var(--zauber-space-3);
+  border: var(--rz-border-width) solid var(--zauber-color-divider);
+  border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-surface);
+}
+
+.zauber-cmp-change-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--zauber-space-2);
+}
+
+.zauber-cmp-change-name {
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+  color: var(--zauber-color-text-title);
+}
+
+.zauber-cmp-change-alias {
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-cmp-change-props {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-2);
+  margin-top: var(--zauber-space-3);
+}
+
+.zauber-cmp-change-props .zauber-cmp-prop {
+  margin: 0;
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+  color: var(--zauber-color-text);
+}
+
+.rz-badge-danger .zauber-dot {
+  background: var(--zauber-color-danger);
+}
+
+/* c07-c: the cards' bars at their final heights */
+.zauber-cmp-skel-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-2);
+}
+
+.zauber-cmp-skel-dl {
+  display: grid;
+  grid-template-columns: calc(var(--zauber-space-10) + var(--zauber-space-8)) minmax(0, 1fr);
+  gap: var(--zauber-space-4);
+  align-items: center;
+}
+
+.rz-skeleton.zauber-skel.is-heading {
+  width: calc(var(--zauber-space-10) + var(--zauber-space-7));
+  height: var(--zauber-space-4);
+}
+
+.rz-skeleton.zauber-skel.is-heading.is-wide {
+  width: calc(var(--zauber-space-10) * 2 + var(--zauber-space-7));
+}
+
+.rz-skeleton.zauber-skel.is-date {
+  width: calc(var(--zauber-space-10) * 2);
+  height: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2);
+}
+
+.rz-skeleton.zauber-skel.is-term {
+  width: var(--zauber-space-10);
+}
+
+.rz-skeleton.zauber-skel.is-value {
+  width: 50%;
+}
+
+.rz-skeleton.zauber-skel.is-value.is-short {
+  width: 30%;
+}
+
+.rz-skeleton.zauber-skel.is-diff {
+  height: calc(var(--zauber-space-9) + var(--zauber-space-2));
+  border-radius: var(--zauber-radius-sm);
+}
+
+@container (max-width: 699px) {
+  .zauber-cmp-versions,
+  .zauber-cmp-diff {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .zauber-cmp-versions,
+  .zauber-cmp-diff {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

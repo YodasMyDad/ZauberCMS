@@ -1,0 +1,483 @@
+@using System.Globalization
+@using System.Text.Json
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.Extensions.Logging
+@using Microsoft.Extensions.Options
+@using ZauberCMS.Components.Editors.Models
+@using ZauberCMS.Components.Seo.Dialogs
+@using ZauberCMS.Core
+@using ZauberCMS.Core.Content.Parameters
+@using ZauberCMS.Core.Languages.Parameters
+@using ZauberCMS.Core.Membership.Models
+@using ZauberCMS.Core.Sections.Interfaces
+@using ZauberCMS.Core.Settings
+@using ZauberCMS.Core.Seo.Models
+@using ZauberCMS.Core.Seo.Parameters
+@using ZauberCMS.Core.Shared.Models
+@implements IAsyncDisposable
+
+@* The content workspace's Info view (R3.10, R3.11, R3.20; guide §7.4; RV-25, RV-215–RV-224; mock-ups
+   04-workspace-info, workspace/c06-a, c06-b). Two columns, as Umbraco's (document-workspace-view-info): Links and the
+   version history on the left, General and the page's own fields on the right; one column when the view is narrower
+   than 700px. Read-only but for Template and the Page card, which edit the page the workspace saves. *@
+<div class="zauber-info" data-zauber-info="">
+    <div class="zauber-info-grid">
+        <div class="zauber-info-col">
+            <AdminBox Headline="@L["content_links"]" HeadlineLevel="@HeadingLevel" Body="AdminBoxBody.Rows" data-zauber-info-card="links">
+                <ul class="zauber-link-rows">
+                    @if (!IsLive)
+                    {
+                        @* No live address: as Umbraco's links say "This item is not published" *@
+                        <li class="zauber-link-row">
+                            <RadzenIcon Icon="link_off" aria-hidden="true"/>
+                            <span class="zauber-link-path zauber-link-muted">@L["content_notPublishedLink"]</span>
+                        </li>
+                    }
+                    else
+                    {
+                        @foreach (var link in _links)
+                        {
+                            <li class="zauber-link-row" data-zauber-link="">
+                                <RadzenIcon Icon="link" aria-hidden="true"/>
+                                <a class="rz-link" href="@link.Href" target="_blank" rel="noopener">
+                                    <span class="rz-link-text">@link.Text</span>
+                                </a>
+                                @if (!string.IsNullOrEmpty(link.Culture))
+                                {
+                                    <span class="zauber-link-culture">@link.Culture</span>
+                                }
+                                <IconButton Icon="@(_copied == link.Href ? "check" : "content_copy")" Size="ButtonSize.Small"
+                                            Label="@(_copied == link.Href ? L["content_linkCopied"] : L["content_copyLink"])"
+                                            Click="@(() => CopyAsync(link.Href))"/>
+                            </li>
+                        }
+                    }
+                    @foreach (var redirect in _redirects)
+                    {
+                        var from = redirect.FromUrl ?? string.Empty;
+                        <li class="zauber-link-row" data-zauber-redirect="@redirect.Id">
+                            <RadzenIcon Icon="alt_route" aria-hidden="true"/>
+                            <span class="zauber-link-path">@from <span class="zauber-link-muted">@L["content_redirectsHere"]</span></span>
+                            <span class="zauber-link-culture zauber-tabular-nums">@L["content_redirectSince", redirect.IsPermanent ? 301 : 302, AdminDay(redirect.DateCreated)]</span>
+                            @if (_mayEditRedirects)
+                            {
+                                <ContentInfoRowMenu Title="@from" Label="@L["content_redirectActions", from]"
+                                                    Items="@RedirectActions(redirect)"/>
+                            }
+                        </li>
+                    }
+                </ul>
+            </AdminBox>
+
+            <ContentVersions ContentId="@Content.Id" PageName="@Content.Name" ConfirmRestoreAsync="@ConfirmRestoreAsync"
+                             ReadOnly="@Content.Deleted"/>
+        </div>
+
+        <div class="zauber-info-col">
+            <AdminBox Headline="@L["content_general"]" HeadlineLevel="@HeadingLevel" Body="AdminBoxBody.Padded" data-zauber-info-card="general">
+                <dl class="zauber-dl">
+                    <dt>@L["content_statusLabel"]</dt>
+                    <dd>@StatusBadge</dd>
+
+                    <dt>@L["general_created"]</dt>
+                    <dd class="zauber-tabular-nums" data-zauber-info="created">
+                        <time datetime="@IsoDate(Content.DateCreated)">@AdminDate(Content.DateCreated)</time>
+                        @if (_createdBy != null)
+                        {
+                            <span class="zauber-dl-sub">@L["content_byUser", _createdBy.Name ?? string.Empty]</span>
+                        }
+                    </dd>
+
+                    <dt>@L["general_lastUpdated"]</dt>
+                    <dd class="zauber-tabular-nums" data-zauber-info="updated">
+                        <time datetime="@IsoDate(Content.DateUpdated)">@AdminDate(Content.DateUpdated)</time>
+                        @if (LastUpdatedBy != null)
+                        {
+                            <span class="zauber-dl-sub">@L["content_byUser", LastUpdatedBy.Name ?? string.Empty]</span>
+                        }
+                    </dd>
+
+                    <dt>@L["content_contentType"]</dt>
+                    <dd>
+                        @if (_mayOpenStructure)
+                        {
+                            <a class="rz-link zauber-type-link" href="@NavigationManager.ToSiteUrl($"{Urls.AdminStructureUpdateContentType}/{ContentType.Id}")">
+                                <RadzenIcon Icon="@TypeIcon" aria-hidden="true"/><span class="rz-link-text">@ContentType.Name</span>
+                            </a>
+                        }
+                        else
+                        {
+                            <span class="zauber-type-link"><RadzenIcon Icon="@TypeIcon" aria-hidden="true"/>@ContentType.Name</span>
+                        }
+                    </dd>
+
+                    @if (Templates.Count > 0)
+                    {
+                        <dt class="is-field" id="@_templateLabelId">@L["content_contentView"]</dt>
+                        <dd>
+                            @if (ReadOnly)
+                            {
+                                @TemplateName
+                            }
+                            else
+                            {
+                                <RadzenDropDown TValue="string" Value="@Content.ViewComponent" ValueChanged="@TemplateChanged"
+                                                Data="@Templates" TextProperty="Name" ValueProperty="FullName"
+                                                Name="contentEditorView" aria-labelledby="@_templateLabelId"/>
+                            }
+                        </dd>
+                    }
+
+                    <dt>@L["content_id"]</dt>
+                    <dd class="zauber-info-id">
+                        <span class="zauber-mono">@Content.Id</span>
+                        <IconButton Icon="@(_copied == IdText ? "check" : "content_copy")" Size="ButtonSize.Small"
+                                    Label="@(_copied == IdText ? L["content_idCopied"] : L["content_copyId"])"
+                                    Click="@(() => CopyAsync(IdText))"/>
+                    </dd>
+                </dl>
+            </AdminBox>
+
+            @* The page's own fields (R3.20): edited here and saved with the page *@
+            <AdminBox Headline="@L["content_groupPage"]" HeadlineLevel="@HeadingLevel" Body="AdminBoxBody.Rows"
+                      class="zauber-tabcard" data-zauber-info-card="page">
+                <EditorRow>
+                    <LeftColumn>
+                        <PropertyInfo Name="@L["general_url"]" Description="@L["content_urlDescription"]" For="Url"/>
+                    </LeftColumn>
+                    <CentreColumn>
+                        <RadzenTextBox class="zauber-full-width" Name="Url" Value="@Content.Url" ValueChanged="@UrlChanged"
+                                       ReadOnly="@ReadOnly" @attributes="@UrlAttributes"/>
+                        <FieldMessage For="@UrlMessageFor" Field="@nameof(Content.Url)"/>
+                    </CentreColumn>
+                </EditorRow>
+
+                <EditorRow>
+                    <LeftColumn>
+                        <PropertyInfo Name="@L["content_hideFromNavigation"]"
+                                      Description="@L["content_hideFromNavigationDescription"]" For="HideFromNavigation"/>
+                    </LeftColumn>
+                    <CentreColumn>
+                        <RadzenSwitch Name="HideFromNavigation" Value="@Content.HideFromNavigation"
+                                      ValueChanged="@HideFromNavigationChanged" Disabled="@ReadOnly"/>
+                    </CentreColumn>
+                </EditorRow>
+
+                <EditorRow>
+                    <LeftColumn>
+                        <PropertyInfo Name="@L["content_internalRedirect"]"
+                                      Description="@L["content_internalRedirectDescription"]"
+                                      LabelId="contentEditorInternalRedirectLabel"/>
+                    </LeftColumn>
+                    <CentreColumn>
+                        @* A picker has several controls: they are one group, named by the row *@
+                        <div role="group" aria-labelledby="contentEditorInternalRedirectLabel">
+                            <ContentPickerProperty Value="@Content.InternalRedirectIdAsString"
+                                                   Settings="@(JsonSerializer.Serialize(new ContentPickerSettings { MaxAllowed = 1 }))"
+                                                   ValueChanged="@InternalRedirectChanged" ReadOnly="@ReadOnly"/>
+                        </div>
+                    </CentreColumn>
+                </EditorRow>
+            </AdminBox>
+        </div>
+    </div>
+</div>
+
+@code {
+    /// <summary>
+    /// The page the workspace edits (its working copy): Template, URL, Hide from navigation and Internal redirect
+    /// change it, and the workspace saves it.
+    /// </summary>
+    [Parameter, EditorRequired] public Content Content { get; set; } = null!;
+
+    /// <summary>The page's content type: its name and icon, a link to its page.</summary>
+    [Parameter, EditorRequired] public ContentType ContentType { get; set; } = null!;
+
+    /// <summary>The views the page's type allows (the Template drop-down); none hides it, as Umbraco does.</summary>
+    [Parameter] public IReadOnlyList<ContentViewName> Templates { get; set; } = [];
+
+    /// <summary>The page can't be changed here (in the recycle bin): its fields are shown, not edited.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>The id the URL's field message is given (the workspace's validation shows the URL's message there).</summary>
+    [Parameter, EditorRequired] public string UrlMessageFor { get; set; } = string.Empty;
+
+    /// <summary>Who saved the page last, as the workspace read it (Last updated … by).</summary>
+    [Parameter] public User? LastUpdatedBy { get; set; }
+
+    /// <summary>Asked before a version is restored: false keeps the editor as it is (its unsaved changes, ZA-372).</summary>
+    [Parameter] public Func<Task<bool>>? ConfirmRestoreAsync { get; set; }
+
+    /// <summary>A field of the page changed here, so the workspace shows its unsaved changes.</summary>
+    [Parameter] public EventCallback Changed { get; set; }
+
+    [CascadingParameter] private FormValidation? Validation { get; set; }
+    [CascadingParameter] private BlazoredModalInstance? Panel { get; set; }
+    [CascadingParameter] private IModalService ModalService { get; set; } = null!;
+
+    [Inject] public DialogService DialogService { get; set; } = null!;
+    [Inject] public NotificationService NotificationService { get; set; } = null!;
+    [Inject] public IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
+    [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+    [Inject] public IJSRuntime JsRuntime { get; set; } = null!;
+    [Inject] public ILogger<ContentInfoView> Logger { get; set; } = null!;
+    [Inject] public IOptions<ZauberSettings> Settings { get; set; } = null!;
+
+    private const string ScriptPath = "./_content/ZauberCMS.Components/Admin/ContentSection/ContentInfoView.razor.js";
+
+    // On a page the cards are h2s under the page's h1; in a side panel, h3s under the panel's h2 (guide §6.14)
+    private int HeadingLevel => Panel == null ? 2 : 3;
+
+    private readonly string _templateLabelId = $"contentInfoTemplate{Guid.NewGuid():N}";
+    private List<ContentInfoLink> _links = [];
+    private List<SeoRedirect> _redirects = [];
+    private User? _createdBy;
+    private Guid? _createdByLoaded;
+    private Guid? _linksFor;
+    private DateTime _linksStamp;
+    private bool _mayEditRedirects;
+    private bool _mayOpenStructure;
+    private string? _copied;
+    private CancellationTokenSource? _copiedReset;
+    private IJSObjectReference? _script;
+    private bool _disposed;
+
+    // The page is on the site: published and not in the recycle bin
+    private bool IsLive => Content is { Published: true, Deleted: false };
+
+    private string IdText => Content.Id.ToString();
+
+    private string TypeIcon => string.IsNullOrWhiteSpace(ContentType.Icon) ? "description" : ContentType.Icon;
+
+    private string? TemplateName => Templates.FirstOrDefault(t => t.FullName == Content.ViewComponent)?.Name;
+
+    private IReadOnlyDictionary<string, object> UrlAttributes =>
+        Validation?.InputAttributes(UrlMessageFor, nameof(Content.Url)) ?? new Dictionary<string, object>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Redirects are the Settings section's: their Edit and Delete only for its users; the type's page is
+        // Structure's, a link only for its users, as Umbraco links the document type for settings access
+        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        _mayEditRedirects = await BackOfficeAccess.CanOpenSectionAsync(user, Constants.Sections.SettingsSection);
+        _mayOpenStructure = await BackOfficeAccess.CanOpenSectionAsync(user, Constants.Sections.StructureSection);
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Content.CreatedById != _createdByLoaded)
+        {
+            _createdByLoaded = Content.CreatedById;
+            _createdBy = Content.CreatedById == null ? null : await MembershipService.GetUser(Content.CreatedById);
+        }
+
+        // The addresses and redirects again for another page, or once the page was saved (the workspace reloads it):
+        // the URL box holds the page's URL as it is typed, so the links follow only what is stored
+        if (Content.Id != _linksFor || Content.DateUpdated != _linksStamp)
+        {
+            _linksFor = Content.Id;
+            _linksStamp = Content.DateUpdated;
+            await LoadLinksAsync();
+        }
+    }
+
+    private async Task LoadLinksAsync()
+    {
+        try
+        {
+            if (IsLive)
+            {
+                var domains = await ContentService.GetCachedDomainsAsync(new CachedDomainsParameters());
+                var contentLanguages = await ContentService.GetContentLanguagesAsync(new GetContentLanguagesParameters());
+                var languages = await LanguageService.QueryLanguageAsync(new QueryLanguageParameters { AmountPerPage = 1000 });
+                var names = languages.Items
+                    .Where(l => !string.IsNullOrWhiteSpace(l.LanguageIsoCode))
+                    .GroupBy(l => l.LanguageIsoCode!, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(g => g.Key, g => g.First().LanguageCultureName ?? g.Key, StringComparer.OrdinalIgnoreCase);
+                var defaultLanguage = (await DataService.GetGlobalSettings()).DefaultLanguage;
+                if (string.IsNullOrWhiteSpace(defaultLanguage))
+                {
+                    // A site with no default keeps the front end's old fallback, the admin's language
+                    defaultLanguage = Settings.Value.AdminDefaultLanguage;
+                }
+
+                _links = ContentInfoLinks.For(Content, domains, contentLanguages, names, defaultLanguage,
+                    new Uri(NavigationManager.BaseUri)).ToList();
+            }
+            else
+            {
+                _links = [];
+            }
+
+            _redirects = await SeoService.QueryRedirectsAsync(new QueryRedirectsParameters
+            {
+                ContentId = Content.Id,
+                OrderBy = GetSeoRedirectOrderBy.DateCreatedDescending,
+                Cached = false
+            });
+        }
+        catch (Exception ex)
+        {
+            // The page's other cards stay usable; the links are what could not be read
+            Logger.LogError(ex, "The links of {ContentId} could not be read", Content.Id);
+            _links = [];
+            _redirects = [];
+        }
+    }
+
+    // Published, not published, or published with a saved draft over it (as the band's, c02-a), the tint with its dot
+    private RenderFragment StatusBadge => Content switch
+    {
+        { Published: false } => @<RadzenBadge BadgeStyle="BadgeStyle.Base" Shade="Shade.Lighter" class="zauber-status-badge zauber-badge-neutral">@L["content_statusNotPublished"]</RadzenBadge>,
+        _ when Content.UnpublishedContent != null || Content.UnpublishedContentId != null =>
+            @<RadzenBadge BadgeStyle="BadgeStyle.Warning" Shade="Shade.Lighter" class="zauber-status-badge"><span class="zauber-dot" aria-hidden="true"></span>@L["content_containsUnpublishedChanges"]</RadzenBadge>,
+        _ => @<RadzenBadge BadgeStyle="BadgeStyle.Success" Shade="Shade.Lighter" class="zauber-status-badge"><span class="zauber-dot" aria-hidden="true"></span>@L["content_statusPublished"]</RadzenBadge>
+    };
+
+    /// <summary>A stored (UTC) date as the Info view shows it: "28 Nov 2026, 16:05" in the server's time.</summary>
+    internal static string AdminDate(DateTime utc) =>
+        DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime().ToString("d MMM yyyy, HH:mm", CultureInfo.CurrentCulture);
+
+    /// <summary>A stored (UTC) date without its time: "14 Nov 2026" (a redirect's, c06-a).</summary>
+    internal static string AdminDay(DateTime utc) =>
+        DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime().ToString("d MMM yyyy", CultureInfo.CurrentCulture);
+
+    internal static string IsoDate(DateTime utc) =>
+        DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+
+    private async Task TemplateChanged(string? view)
+    {
+        Content.ViewComponent = view ?? string.Empty;
+        await Changed.InvokeAsync();
+    }
+
+    private async Task UrlChanged(string? url)
+    {
+        Content.Url = url;
+        Validation?.ClearField(nameof(Content.Url));
+        await Changed.InvokeAsync();
+    }
+
+    private async Task HideFromNavigationChanged(bool hide)
+    {
+        Content.HideFromNavigation = hide;
+        await Changed.InvokeAsync();
+    }
+
+    private async Task InternalRedirectChanged(string? value)
+    {
+        Content.InternalRedirectIdAsString = value;
+        await Changed.InvokeAsync();
+    }
+
+    // Copy link and Copy ID: the button shows a check and says "copied" for 2 s (guide §6.1's success, RV-219)
+    private async Task CopyAsync(string text)
+    {
+        var copied = false;
+        try
+        {
+            _script ??= await JsRuntime.InvokeAsync<IJSObjectReference>("import", ScriptPath);
+            copied = await _script.InvokeAsync<bool>("copy", text);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            Logger.LogDebug(ex, "The text was not copied");
+        }
+
+        if (!copied)
+        {
+            NotificationService.ToastError(L["content_copyFailed"]);
+            return;
+        }
+
+        _copiedReset?.Cancel();
+        _copiedReset = new CancellationTokenSource();
+        var reset = _copiedReset.Token;
+        _copied = text;
+        StateHasChanged();
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(2), reset);
+            _copied = null;
+            if (!_disposed)
+            {
+                StateHasChanged();
+            }
+        }
+        catch (TaskCanceledException)
+        {
+            // Copied again meanwhile, or gone
+        }
+    }
+
+    private IReadOnlyList<(string Text, string Icon, bool Destructive, Func<Task> Run)> RedirectActions(SeoRedirect redirect) =>
+    [
+        (L["general_edit"].Value, "edit", false, () => EditRedirectAsync(redirect)),
+        (L["general_delete"].Value, "delete", true, () => DeleteRedirectAsync(redirect))
+    ];
+
+    // Edit opens the Settings section's own panel (AddEditRedirect), as the redirects page does; a saved redirect that
+    // no longer points here leaves the list
+    private async Task EditRedirectAsync(SeoRedirect redirect)
+    {
+        var parameters = new Dictionary<string, object>
+        {
+            // A copy: the panel edits what it is given (ZA-427)
+            { nameof(AddEditRedirect.Redirect), ZauberCMS.Core.Seo.Mapping.SeoRedirectMappingExtensions.MapToNew(redirect) }
+        };
+        var modal = ModalService.OpenSidePanel<AddEditRedirect>(L["seo_editRedirectOf", redirect.FromUrl ?? string.Empty], parameters);
+        var result = await modal.Result;
+        if (result is { Confirmed: true, Data: SeoRedirect })
+        {
+            NotificationService.ToastSuccess(L["seo_redirectSaved"]);
+            await LoadLinksAsync();
+            StateHasChanged();
+        }
+    }
+
+    // Delete asks first with the one confirm (guide §6.6): what goes, in red, Cancel first
+    private async Task DeleteRedirectAsync(SeoRedirect redirect)
+    {
+        var from = redirect.FromUrl ?? string.Empty;
+        var confirmed = await DialogService.ConfirmAsync(new AdminConfirmOptions
+        {
+            Title = L["content_deleteRedirectTitle", from],
+            Text = L["content_deleteRedirectText", from],
+            ConfirmText = L["general_delete"],
+            CancelText = L["general_cancel"],
+            Danger = true,
+            Icon = "delete",
+            IconTone = AdminConfirmTone.Danger
+        });
+        if (!confirmed)
+        {
+            return;
+        }
+
+        var result = await SeoService.DeleteRedirectAsync(new DeleteRedirectParameters { Id = redirect.Id });
+        NotificationService.ToastResult(result, L["seo_redirectDeleted"], L);
+        if (result.Success)
+        {
+            await LoadLinksAsync();
+            StateHasChanged();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        _copiedReset?.Cancel();
+        _copiedReset?.Dispose();
+        if (_script != null)
+        {
+            try
+            {
+                await _script.DisposeAsync();
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+            {
+                // The browser is gone with the page
+            }
+        }
+    }
+}

@@ -24,13 +24,14 @@ internal static class ActionMenu
     /// <summary>
     /// The menu's content for <see cref="ContextMenuService.Open(Microsoft.AspNetCore.Components.Web.MouseEventArgs, RenderFragment{ContextMenuService})"/>:
     /// <paramref name="title"/> over the items (none when empty), the menu named <paramref name="label"/> for screen
-    /// readers ("Actions for Home"), <paramref name="click"/> called with the chosen item's value.
+    /// readers ("Actions for Home"), <paramref name="click"/> called with the chosen item's value;
+    /// <paramref name="cssClass"/> added to the menu's box (a row's "…" menu, found by it to line its end up).
     /// </summary>
     public static RenderFragment<ContextMenuService> Content(string? title, string label,
-        IReadOnlyList<ActionMenuItem> items, Action<MenuItemEventArgs> click) => service => builder =>
+        IReadOnlyList<ActionMenuItem> items, Action<MenuItemEventArgs> click, string? cssClass = null) => service => builder =>
     {
         builder.OpenElement(0, "div");
-        builder.AddAttribute(1, "class", "zauber-action-menu");
+        builder.AddAttribute(1, "class", cssClass == null ? "zauber-action-menu" : "zauber-action-menu " + cssClass);
         if (!string.IsNullOrWhiteSpace(title))
         {
             // Seen only: the menu's own name says it to a screen reader

@@ -23,21 +23,9 @@
   <data name="content_addDomain" xml:space="preserve">
     <value>Add domain</value>
   </data>
-  <data name="content_afterValue" xml:space="preserve">
-    <value>After: {0}</value>
-    <comment>{0} = the property value in the second version; a block property change in a version comparison</comment>
-  </data>
-  <data name="content_author" xml:space="preserve">
-    <value>Author</value>
-    <comment>Version history column: who made the version</comment>
-  </data>
   <data name="content_backTo" xml:space="preserve">
     <value>Back to {0}</value>
     <comment>Content workspace header: the Back button's name and tooltip; {0} = the parent page's name, or the Content section's name for a page at the top level</comment>
-  </data>
-  <data name="content_beforeValue" xml:space="preserve">
-    <value>Before: {0}</value>
-    <comment>{0} = the property value in the first version; a block property change in a version comparison</comment>
   </data>
   <data name="content_blockAdded" xml:space="preserve">
     <value>Added</value>
@@ -53,9 +41,6 @@
   <data name="content_blockRemoved" xml:space="preserve">
     <value>Removed</value>
     <comment>A block that the first version has and the second does not (version comparison badge)</comment>
-  </data>
-  <data name="content_cannotRestore" xml:space="preserve">
-    <value>Cannot restore</value>
   </data>
   <data name="content_changedElsewhere" xml:space="preserve">
     <value>'{0}' was changed elsewhere</value>
@@ -90,26 +75,12 @@
     <comment>Button: drops the unpublished changes of a page</comment>
   </data>
   <data name="content_commentsLabel" xml:space="preserve">
-    <value>Comments</value>
+    <value>Comment</value>
     <comment>Version comparison: the version's comments follow</comment>
   </data>
   <data name="content_compare" xml:space="preserve">
     <value>Compare</value>
     <comment>Button in the version history</comment>
-  </data>
-  <data name="content_compareVersion" xml:space="preserve">
-    <value>Compare version {0} with the current version</value>
-    <comment>{0} = the version number; the name screen readers say for the Compare button in the version history</comment>
-  </data>
-  <data name="content_compareWithCurrent" xml:space="preserve">
-    <value>Compare this version with current</value>
-    <comment>Tooltip of the Compare button</comment>
-  </data>
-  <data name="content_comparisonFailed" xml:space="preserve">
-    <value>Comparison failed</value>
-  </data>
-  <data name="content_comparisonFailedDetail" xml:space="preserve">
-    <value>Failed to compare versions. Please try again.</value>
   </data>
   <data name="content_containsUnpublishedChanges" xml:space="preserve">
     <value>Published, with changes</value>
@@ -129,9 +100,6 @@
   <data name="content_contentView" xml:space="preserve">
     <value>Template</value>
     <comment>Content editor, Info view</comment>
-  </data>
-  <data name="content_contentViewDescription" xml:space="preserve">
-    <value>The views available to render this content in the front end</value>
   </data>
   <data name="content_copiedNamed" xml:space="preserve">
     <value>'{0}' copied</value>
@@ -216,19 +184,9 @@
     <value>(empty)</value>
     <comment>Version comparison: the field has no value</comment>
   </data>
-  <data name="content_errorLoadingVersions" xml:space="preserve">
-    <value>Error loading versions</value>
-  </data>
-  <data name="content_errorLoadingVersionsDetail" xml:space="preserve">
-    <value>Failed to load version history. Please try refreshing.</value>
-  </data>
   <data name="content_goToStructure" xml:space="preserve">
     <value>Go to Structure</value>
     <comment>Create panel with no type allowed (c08-c): the action to the Structure section</comment>
-  </data>
-  <data name="content_groupDetails" xml:space="preserve">
-    <value>Details</value>
-    <comment>Content editor, Info view: the group with the id and the dates</comment>
   </data>
   <data name="content_groupPage" xml:space="preserve">
     <value>Page</value>
@@ -299,9 +257,6 @@
   <data name="content_loadingComparison" xml:space="preserve">
     <value>Loading comparison…</value>
   </data>
-  <data name="content_loadingVersions" xml:space="preserve">
-    <value>Loading versions…</value>
-  </data>
   <data name="content_moveDestination" xml:space="preserve">
     <value>{0} will be moved into {1}.</value>
     <comment>Move panel (c10-b): the status line. {0} = the page's name; {1} = the place chosen</comment>
@@ -334,18 +289,8 @@
     <value>Choose where to move {0}</value>
     <comment>Move panel: the tree's name for screen readers. {0} = the page's name</comment>
   </data>
-  <data name="content_nameLabel" xml:space="preserve">
-    <value>Name:</value>
-    <comment>Version comparison: the version's name follows</comment>
-  </data>
   <data name="content_noChangesBetweenVersions" xml:space="preserve">
     <value>No changes found between versions</value>
-  </data>
-  <data name="content_noCurrentVersion" xml:space="preserve">
-    <value>No current version</value>
-  </data>
-  <data name="content_noCurrentVersionDetail" xml:space="preserve">
-    <value>Cannot compare - no current published version found.</value>
   </data>
   <data name="content_notAllowedAtTopLevel" xml:space="preserve">
     <value>{0}'s content type isn't allowed at the top level</value>
@@ -368,9 +313,6 @@
   </data>
   <data name="content_noVersionHistoryDetail" xml:space="preserve">
     <value>Versions are automatically created when you save or publish content changes.</value>
-  </data>
-  <data name="content_noVersionHistoryHint" xml:space="preserve">
-    <value>Make some changes and save to see your version history here.</value>
   </data>
   <data name="content_pickRolesWithAccess" xml:space="preserve">
     <value>Pick the roles who have access to this page</value>
@@ -400,10 +342,6 @@
     <value>Property changes</value>
     <comment>Version comparison heading</comment>
   </data>
-  <data name="content_propertyChangesLabel" xml:space="preserve">
-    <value>Property changes:</value>
-    <comment>Version comparison: a block's changed properties follow</comment>
-  </data>
   <data name="content_publicAccessScope" xml:space="preserve">
     <value>Visitors must sign in with a ticked role to open {0} and the pages below it. Tick none to open them to everyone.</value>
     <comment>Public access panel (c11-a): the line under the roles. {0} = the page's name</comment>
@@ -418,13 +356,6 @@
   </data>
   <data name="content_restoreFailed" xml:space="preserve">
     <value>Restore failed</value>
-  </data>
-  <data name="content_restoreFailedDetail" xml:space="preserve">
-    <value>Failed to restore to the selected version. Please try again.</value>
-  </data>
-  <data name="content_restoreToVersion" xml:space="preserve">
-    <value>Restore content to this version</value>
-    <comment>Tooltip of the Restore button in the version history</comment>
   </data>
   <data name="content_restoreVersion" xml:space="preserve">
     <value>Restore version {0}</value>
@@ -491,10 +422,6 @@
     <value>The URL in the browser bar to show this page</value>
     <comment>Content editor, Info view</comment>
   </data>
-  <data name="content_version" xml:space="preserve">
-    <value>Version</value>
-    <comment>Version history column</comment>
-  </data>
   <data name="content_versionComparison" xml:space="preserve">
     <value>Version comparison</value>
     <comment>Side panel title</comment>
@@ -510,11 +437,104 @@
     <value>Version {0}</value>
     <comment>{0} = the version number</comment>
   </data>
-  <data name="content_versionRestored" xml:space="preserve">
-    <value>Version restored</value>
+  <data name="content_links" xml:space="preserve">
+    <value>Links</value>
+    <comment>The Info view's card of the page's addresses and the redirects to it (R3.10, 04)</comment>
   </data>
-  <data name="content_versionRestoredDetail" xml:space="preserve">
-    <value>Content has been restored to the selected version.</value>
+  <data name="content_copyLink" xml:space="preserve">
+    <value>Copy link</value>
+    <comment>A page address's copy button in Info's Links (04)</comment>
+  </data>
+  <data name="content_linkCopied" xml:space="preserve">
+    <value>Link copied</value>
+    <comment>The copy button's name for 2 s after it copied the address</comment>
+  </data>
+  <data name="content_copyId" xml:space="preserve">
+    <value>Copy ID</value>
+    <comment>The page ID's copy button in Info's General (04)</comment>
+  </data>
+  <data name="content_idCopied" xml:space="preserve">
+    <value>ID copied</value>
+    <comment>The ID's copy button's name for 2 s after it copied</comment>
+  </data>
+  <data name="content_copyFailed" xml:space="preserve">
+    <value>Could not copy to the clipboard</value>
+    <comment>The error toast when the browser refused the copy</comment>
+  </data>
+  <data name="content_notPublishedLink" xml:space="preserve">
+    <value>This page is not published</value>
+    <comment>Info's Links for a page with no live address, as Umbraco's</comment>
+  </data>
+  <data name="content_redirectsHere" xml:space="preserve">
+    <value>redirects here</value>
+    <comment>After a redirect's From address in Info's Links (04)</comment>
+  </data>
+  <data name="content_redirectSince" xml:space="preserve">
+    <value>{0} · since {1}</value>
+    <comment>A redirect's code (301 or 302) and the date it was made, in Info's Links</comment>
+  </data>
+  <data name="content_redirectActions" xml:space="preserve">
+    <value>Actions for redirect {0}</value>
+    <comment>A redirect's "…" in Info's Links (c06-a)</comment>
+  </data>
+  <data name="content_deleteRedirectTitle" xml:space="preserve">
+    <value>Delete the redirect from {0}?</value>
+    <comment>The confirm before Info's Delete removes a redirect</comment>
+  </data>
+  <data name="content_deleteRedirectText" xml:space="preserve">
+    <value>Visitors to {0} will no longer be sent to this page. This can't be undone.</value>
+    <comment>The confirm's text before a redirect is deleted</comment>
+  </data>
+  <data name="content_general" xml:space="preserve">
+    <value>General</value>
+    <comment>The Info view's card of the page's status, dates, type, template and ID (04)</comment>
+  </data>
+  <data name="content_byUser" xml:space="preserve">
+    <value>by {0}</value>
+    <comment>Who created or last updated the page, under the date in Info's General</comment>
+  </data>
+  <data name="content_contentType" xml:space="preserve">
+    <value>Content type</value>
+    <comment>The page's content type in Info's General, a link to its page</comment>
+  </data>
+  <data name="content_versions" xml:space="preserve">
+    <value>Versions</value>
+    <comment>The version history's list, for screen readers</comment>
+  </data>
+  <data name="content_versionActions" xml:space="preserve">
+    <value>Actions for version {0}</value>
+    <comment>A version's "…" in the version history (04)</comment>
+  </data>
+  <data name="content_versionsRange" xml:space="preserve">
+    <value>{0}–{1} of {2}</value>
+    <comment>The version history's pager: the versions shown and how many there are</comment>
+  </data>
+  <data name="content_versionPagesLabel" xml:space="preserve">
+    <value>Version pages</value>
+    <comment>The version history's pages, for screen readers</comment>
+  </data>
+  <data name="content_previousPage" xml:space="preserve">
+    <value>Previous page</value>
+    <comment>The version history's pager</comment>
+  </data>
+  <data name="content_nextPage" xml:space="preserve">
+    <value>Next page</value>
+    <comment>The version history's pager</comment>
+  </data>
+  <data name="content_pageNumber" xml:space="preserve">
+    <value>Page {0}</value>
+    <comment>A page of the version history, for screen readers</comment>
+  </data>
+  <data name="content_changes" xml:space="preserve">
+    <value>Changes</value>
+    <comment>The version comparison's card when nothing differs, for screen readers (c07-d)</comment>
+  </data>
+  <data name="content_noChangesBetweenVersionsHelp" xml:space="preserve">
+    <value>The two versions have the same fields, properties and blocks.</value>
+    <comment>Under "No changes found between versions" (c07-d)</comment>
+  </data>
+  <data name="content_versionRestored" xml:space="preserve">
+    <value>Version {0} restored</value>
   </data>
   <data name="content_versionStatusArchived" xml:space="preserve">
     <value>Archived</value>

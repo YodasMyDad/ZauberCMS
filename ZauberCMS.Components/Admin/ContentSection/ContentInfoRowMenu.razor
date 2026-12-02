@@ -1,0 +1,198 @@
+@using Microsoft.Extensions.Logging
+@using ZauberCMS.Components.ContextMenus
+@implements IAsyncDisposable
+
+@* A row's "…" in the content workspace's Info view (R3.10; guide §6.5, §6.13; mock-ups 04-workspace-info, workspace/c06-a):
+   a version's Compare and Restore, a redirect's Edit and Delete. A real button in the Tab order, pressed while its
+   menu shows (.is-open); the menu (ActionMenu: a title row, then the items, a destructive one last in the danger
+   colour after a separator) opens 4px below it with its end under the button's end, as drawn. Radzen's menu keeps
+   its keys: the arrows move, Enter runs, Escape closes. *@
+<RadzenButton @ref="_button" Icon="more_horiz" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
+              Size="ButtonSize.Small" class="@(_open ? "is-open" : null)" aria-label="@Label" title="@Label"
+              aria-haspopup="menu" aria-expanded="@(_open ? "true" : "false")" Click="@OpenAsync"
+              @attributes="AdditionalAttributes"/>
+
+@code {
+    /// <summary>The menu's title row: what the items act on ("Version 11", "/journal/hackney-retrofit").</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    /// <summary>The button's and the menu's name, and the button's tooltip ("Actions for version 11").</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The items in their order: the text, the Material icon, whether it is destructive (last, in the danger colour,
+    /// after a separator) and what it does.
+    /// </summary>
+    [Parameter, EditorRequired] public IReadOnlyList<(string Text, string Icon, bool Destructive, Func<Task> Run)> Items { get; set; } = [];
+
+    /// <summary>Other attributes, given to the button.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    [Inject] public ContextMenuService ContextMenuService { get; set; } = null!;
+    [Inject] public NotificationService NotificationService { get; set; } = null!;
+    [Inject] public IJSRuntime JsRuntime { get; set; } = null!;
+    [Inject] public ILogger<ContentInfoRowMenu> Logger { get; set; } = null!;
+
+    // The account menu's script: under a button, 4px down, and the menu's end lined up with the button's
+    private const string ScriptPath = "./_content/ZauberCMS.Components/Admin/Layout/UserProfile.razor.js";
+    private const string MenuSelector = ".zauber-action-menu.is-row-menu";
+
+    private RadzenButton? _button;
+    private IJSObjectReference? _script;
+    private MouseEventArgs? _openedWith;
+    private bool _open;
+    private bool _disposed;
+
+    protected override void OnInitialized()
+    {
+        // One context menu host serves every menu of the circuit: the button is pressed while it shows this one
+        ContextMenuService.OnOpen += HandleMenuOpened;
+        ContextMenuService.OnClose += HandleMenuClosed;
+        // Radzen closes the menu on a navigation without raising OnClose (ZA-439)
+        ContextMenuService.OnNavigate += HandleMenuClosed;
+    }
+
+    private async Task OpenAsync(MouseEventArgs click)
+    {
+        if (Items.Count == 0 || _disposed)
+        {
+            return;
+        }
+
+        var items = Items.Select((item, index) => new ActionMenuItem(item.Text, item.Icon, null,
+            item.Destructive ? ContextMenuGroup.Destructive : ContextMenuGroup.General, index)).ToList();
+
+        // Below the button, whether it was clicked or pressed with a key (a key's click has no position)
+        var args = new MouseEventArgs { ClientX = click.ClientX, ClientY = click.ClientY };
+        var script = await ScriptAsync();
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (script != null && _button != null)
+        {
+            try
+            {
+                var at = await script.InvokeAsync<Anchor?>("anchor", _button.Element);
+                if (at != null)
+                {
+                    (args.ClientX, args.ClientY) = (at.X, at.Y);
+                }
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+            {
+                // The menu opens at the click
+            }
+        }
+
+        _open = true;
+        _openedWith = args;
+        ContextMenuService.Open(args, ActionMenu.Content(Title, Label, items, e =>
+        {
+            ContextMenuService.Close();
+            if (e.Value is int index && index >= 0 && index < Items.Count)
+            {
+                _ = InvokeAsync(() => RunAsync(Items[index]));
+            }
+        }, "is-row-menu"));
+
+        if (script != null && _button != null)
+        {
+            try
+            {
+                await script.InvokeVoidAsync("alignEnd", _button.Element, MenuSelector);
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+            {
+                // It stays where Radzen put it
+            }
+        }
+    }
+
+    // The menu is opened with a callback that cannot be awaited, so a failure is logged and shown here (ZA-081)
+    private async Task RunAsync((string Text, string Icon, bool Destructive, Func<Task> Run) item)
+    {
+        try
+        {
+            await item.Run();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "The Info view's action {Action} failed", item.Text);
+            NotificationService.ToastError(L["general_actionFailed"], L["trees_actionFailedDetail"]);
+        }
+    }
+
+    private async Task<IJSObjectReference?> ScriptAsync()
+    {
+        if (_script != null)
+        {
+            return _script;
+        }
+
+        try
+        {
+            var script = await JsRuntime.InvokeAsync<IJSObjectReference>("import", ScriptPath);
+            if (_disposed)
+            {
+                await DisposeScriptAsync(script);
+                return null;
+            }
+
+            _script = script;
+            return script;
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            return null;
+        }
+    }
+
+    private void HandleMenuOpened(MouseEventArgs args, ContextMenuOptions options)
+    {
+        if (!ReferenceEquals(args, _openedWith))
+        {
+            HandleMenuClosed();
+        }
+    }
+
+    private void HandleMenuClosed()
+    {
+        if (!_open || _disposed)
+        {
+            return;
+        }
+
+        _open = false;
+        _openedWith = null;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private sealed record Anchor(int X, int Y);
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        ContextMenuService.OnOpen -= HandleMenuOpened;
+        ContextMenuService.OnClose -= HandleMenuClosed;
+        ContextMenuService.OnNavigate -= HandleMenuClosed;
+        if (_script != null)
+        {
+            await DisposeScriptAsync(_script);
+            _script = null;
+        }
+    }
+
+    private static async Task DisposeScriptAsync(IJSObjectReference script)
+    {
+        try
+        {
+            await script.DisposeAsync();
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            // The browser is gone with the page
+        }
+    }
+}

@@ -1,20 +1,50 @@
 @* A box on an admin page (Docs/AdminUI.md "Typography and page layout", Roadmap D361; Umbraco's uui-box): a Radzen
    card whose headline is an AdminHeading in the box role, with the box's own actions at the end of the headline's
    row. Use it for each section of a page, a dashboard's parts, a group a fieldset's legend headed. Attributes it does
-   not declare (class, style, id, …) go to the card. *@
-<RadzenCard @attributes="AdditionalAttributes" class="@CardClass">
-    @if (!string.IsNullOrEmpty(Headline) || HeaderActions != null)
-    {
-        <div class="zauber-box-header">
-            @if (!string.IsNullOrEmpty(Headline))
-            {
-                <AdminHeading Role="AdminHeadingRole.Box" Level="@HeadlineLevel">@Headline</AdminHeading>
-            }
-            @HeaderActions
+   not declare (class, style, id, …) go to the card.
+   With Body it is the one editor surface's card (UI-UX guide §6.14 "Group card"; mock-ups 04-workspace-info,
+   workspace/c07, shell/a08-b): its head (the headline and what follows it in the heading, Text under it, the
+   actions at its end) over a hairline, then the body as Body says: rows, padded or flush. *@
+@if (Body is { } body)
+{
+    <RadzenCard @attributes="AdditionalAttributes" class="@CardClass">
+        @if (!string.IsNullOrEmpty(Headline) || !string.IsNullOrEmpty(Text) || HeaderActions != null)
+        {
+            <div class="zauber-box-head">
+                <div class="zauber-box-head-text">
+                    @if (!string.IsNullOrEmpty(Headline))
+                    {
+                        <AdminHeading Role="AdminHeadingRole.Box" Level="@HeadlineLevel" id="@HeadlineId">@Headline@HeadlineAfter</AdminHeading>
+                    }
+                    @if (!string.IsNullOrEmpty(Text))
+                    {
+                        <p class="zauber-help">@Text</p>
+                    }
+                </div>
+                @HeaderActions
+            </div>
+        }
+        <div class="@BodyClass(body)">
+            @ChildContent
         </div>
-    }
-    @ChildContent
-</RadzenCard>
+    </RadzenCard>
+}
+else
+{
+    <RadzenCard @attributes="AdditionalAttributes" class="@CardClass">
+        @if (!string.IsNullOrEmpty(Headline) || HeaderActions != null)
+        {
+            <div class="zauber-box-header">
+                @if (!string.IsNullOrEmpty(Headline))
+                {
+                    <AdminHeading Role="AdminHeadingRole.Box" Level="@HeadlineLevel" id="@HeadlineId">@Headline</AdminHeading>
+                }
+                @HeaderActions
+            </div>
+        }
+        @ChildContent
+    </RadzenCard>
+}
 
 @code {
     /// <summary>The box's headline, in the box role.</summary>
@@ -22,6 +52,27 @@
 
     /// <summary>The headline's level, 1 to 6, from the headings above it; null for 2, under the page's title.</summary>
     [Parameter] public int? HeadlineLevel { get; set; }
+
+    /// <summary>The headline's id, for a box named by its headline (<c>aria-labelledby</c>); none when null.</summary>
+    [Parameter] public string? HeadlineId { get; set; }
+
+    /// <summary>
+    /// With <see cref="Body"/>: one line under the headline saying what the box holds ("Restore to any previous
+    /// version"), in the help text's role.
+    /// </summary>
+    [Parameter] public string? Text { get; set; }
+
+    /// <summary>
+    /// The one editor surface's card (UI-UX guide §6.14): the head over a hairline and the body laid out as this says.
+    /// Null (the default) is the box as it was: the card's padding round the headline and the content.
+    /// </summary>
+    [Parameter] public AdminBoxBody? Body { get; set; }
+
+    /// <summary>
+    /// With <see cref="Body"/>: what follows the headline's text inside the heading, as a status badge ("Version 11"
+    /// then "Current", mock-up workspace/c07-a).
+    /// </summary>
+    [Parameter] public RenderFragment? HeadlineAfter { get; set; }
 
     /// <summary>The box's own actions, at the end of the headline's row.</summary>
     [Parameter] public RenderFragment? HeaderActions { get; set; }
@@ -32,8 +83,22 @@
     /// <summary>Other attributes, given to the card; a <c>class</c> is added to the box's.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
-    private string CardClass => AdditionalAttributes != null && AdditionalAttributes.TryGetValue("class", out var extra) &&
-                                extra?.ToString() is { Length: > 0 } extraClass
-        ? "zauber-box " + extraClass
-        : "zauber-box";
+    private string CardClass
+    {
+        get
+        {
+            var own = Body == null ? "zauber-box" : "zauber-box has-body";
+            return AdditionalAttributes != null && AdditionalAttributes.TryGetValue("class", out var extra) &&
+                   extra?.ToString() is { Length: > 0 } extraClass
+                ? own + " " + extraClass
+                : own;
+        }
+    }
+
+    private static string BodyClass(AdminBoxBody body) => body switch
+    {
+        AdminBoxBody.Padded => "zauber-box-body is-padded",
+        AdminBoxBody.Flush => "zauber-box-body is-flush",
+        _ => "zauber-box-body"
+    };
 }

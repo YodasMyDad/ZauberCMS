@@ -1,131 +1,118 @@
 @using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.Extensions.Logging
+@using ZauberCMS.Components.Admin.ContentSection.Dialogs
 @using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Core.Content.Models
-@using ZauberCMS.Core.Shared
-@using ZauberCMS.Components.Admin.ContentSection.Dialogs
-@using Microsoft.AspNetCore.Identity
 @using ZauberCMS.Core.Membership.Models
+@using ZauberCMS.Core.Shared
+@using ZauberCMS.Core.Shared.Models
 @implements IDisposable
 
-@if (Loading)
-{
-    <div class="zauber-center zauber-loading">
-        <RadzenProgressBarCircular ShowValue="true" Mode="ProgressBarMode.Indeterminate"
-                                   Size="ProgressBarCircularSize.Medium">
-            <Template>@L["content_loadingVersions"]</Template>
-        </RadzenProgressBarCircular>
-    </div>
-}
-else
-{
-    @* The tab's title (Docs/AdminUI.md "Typography and page layout", Roadmap D371): a box's under the page's h1, a
-       group's in a side panel, whose title is the h2 *@
-    <div class="zauber-row zauber-row-between zauber-row-wrap zauber-versions-head">
-        <div>
-            <AdminHeading Role="@HeadingRole" Level="@HeadingLevel">@L["content_versionHistory"]</AdminHeading>
-            <p class="zauber-help">@L["content_versionHistoryIntro"]</p>
-        </div>
-        <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base"
-                      Icon="refresh" Text="@L["general_refresh"]" Click="RefreshVersions"/>
-    </div>
-
-    @if (Versions.Any())
-    {
-        <RadzenDataGrid AriaLabel="@L["content_versionHistory"]" AllowSorting="true"
-                        AllowPaging="true"
-                        PageSize="10"
-                        Data="Versions"
-                        TItem="ContentVersion">
-            <Columns>
-                <RadzenDataGridColumn Property="VersionNumber" Title="@L["content_version"]" Width="calc(var(--zauber-space-10) + var(--zauber-space-6))" Sortable="true">
-                    <Template Context="version">
-                        @* The published version in the success colour, the others in the base *@
-                        <RadzenBadge BadgeStyle="@(version.IsCurrentPublished ? BadgeStyle.Success : BadgeStyle.Base)"
-                                     Text="@version.VersionNumber.ToString()"/>
-                    </Template>
-                </RadzenDataGridColumn>
-
-                <RadzenDataGridColumn Property="DateCreated" Title="@L["general_date"]" Sortable="true" Width="calc(var(--zauber-space-10) * 2 + var(--zauber-space-5))">
-                    <Template Context="version">
-                        @version.DateCreated.Humanize()
-                    </Template>
-                </RadzenDataGridColumn>
-
-                <RadzenDataGridColumn Property="CreatedBy.Name" Title="@L["content_author"]" Sortable="true">
-                    <Template Context="version">
-                        @if (version.CreatedBy != null)
+@* The page's version history, a card of the Info view (R3.10; guide §7.4; RV-25, RV-26; mock-ups 04-workspace-info,
+   workspace/c06-b): one row per version, newest first, as Umbraco's history (document-history-workspace-info-app):
+   the avatar, who saved it, a Draft or Published badge, "Version N · comment" (the comment as stored), the date and a
+   "…" with Compare and Restore; the newest is Current and has no "…". Ten a page, the pager under the rows when there
+   are more. It reloads when the page is saved or changed elsewhere, so it has no Refresh. *@
+<AdminBox Headline="@L["content_versionHistory"]" HeadlineLevel="@HeadingLevel" Text="@L["content_versionHistoryIntro"]"
+          Body="AdminBoxBody.Flush" data-zauber-info-card="history">
+    <div class="zauber-history-body">
+        <AdminLoadRegion Name="@L["content_versionHistory"]" Loading="@_loading" Failed="@_failed"
+                         OnRetry="@(() => LoadAsync(_page))">
+            <Skeleton>
+                <ul class="zauber-history">
+                    @for (var row = 0; row < 3; row++)
+                    {
+                        <li>
+                            <RadzenSkeleton class="zauber-skel is-avatar"/>
+                            <div class="zauber-history-skel">
+                                <RadzenSkeleton class="zauber-skel is-label"/>
+                                <RadzenSkeleton class="zauber-skel is-help"/>
+                            </div>
+                            <RadzenSkeleton class="zauber-skel is-date"/>
+                        </li>
+                    }
+                </ul>
+            </Skeleton>
+            <ChildContent>
+                @if (_versions.Count == 0)
+                {
+                    <AdminEmptyState Icon="history" Title="@L["content_noVersionHistory"]"
+                                     Text="@L["content_noVersionHistoryDetail"]" HeadingLevel="@(HeadingLevel + 1)"/>
+                }
+                else
+                {
+                    <ul class="zauber-history" aria-label="@L["content_versions"]">
+                        @foreach (var version in _versions)
                         {
-                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="var(--zauber-space-2)">
-                                @* The name is next to it *@
-                                <RadzenGravatar Email="@version.CreatedBy.Email" AlternateText="" class="zauber-gravatar"/>
-                                <span>@version.CreatedBy.Name</span>
-                            </RadzenStack>
+                            var who = Who(version);
+                            var current = version.Id == _newest?.Id;
+                            <li data-zauber-version="@version.VersionNumber">
+                                <span class="@AvatarClass(version)" aria-hidden="true">@UserProfile.Initials(who)</span>
+                                <div>
+                                    <div class="zauber-history-what">
+                                        <span class="zauber-history-who">@who</span>
+                                        @StatusBadge(version.Status)
+                                        @if (current)
+                                        {
+                                            <RadzenBadge BadgeStyle="BadgeStyle.Info" Shade="Shade.Lighter" class="zauber-status-badge">@L["content_currentVersion"]</RadzenBadge>
+                                        }
+                                    </div>
+                                    <div class="zauber-history-note">
+                                        <span class="zauber-history-version">@L["content_versionNumber", version.VersionNumber]</span>
+                                        @if (!string.IsNullOrWhiteSpace(version.Comments))
+                                        {
+                                            <span class="zauber-history-sep" aria-hidden="true">·</span>
+                                            <span class="zauber-visually-hidden">, </span>
+                                            @version.Comments
+                                        }
+                                    </div>
+                                </div>
+                                <div class="zauber-history-end">
+                                    <time datetime="@ContentInfoView.IsoDate(version.DateCreated)">@ContentInfoView.AdminDate(version.DateCreated)</time>
+                                    @if (!current && _newest != null)
+                                    {
+                                        <ContentInfoRowMenu Title="@L["content_versionNumber", version.VersionNumber]"
+                                                            Label="@L["content_versionActions", version.VersionNumber]"
+                                                            Items="@VersionActions(version)"/>
+                                    }
+                                </div>
+                            </li>
                         }
-                        else
-                        {
-                            <span class="zauber-help">@L["content_systemUser"]</span>
-                        }
-                    </Template>
-                </RadzenDataGridColumn>
-
-                <RadzenDataGridColumn Title="@L["general_actions"]" Width="calc(var(--zauber-space-10) * 4 + var(--zauber-space-6))">
-                    <Template Context="version">
-                        @* A row's actions as the list view's are: text buttons (Roadmap D372) *@
-                        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="var(--zauber-space-1)">
-                            @if (!version.IsCurrentPublished)
-                            {
-                                <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
-                                              Size="ButtonSize.Small"
-                                              Icon="compare"
-                                              Text="@L["content_compare"]"
-                                              Click="() => CompareWithCurrent(version)"
-                                              Title="@L["content_compareWithCurrent"]"
-                                              aria-label="@L["content_compareVersion", version.VersionNumber]"/>
-                            }
-
-                            @if (CanRollback(version) && !ReadOnly)
-                            {
-                                <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
-                                              Size="ButtonSize.Small"
-                                              Icon="restore"
-                                              Text="@L["general_restore"]"
-                                              Click="() => RestoreToVersion(version.Id)"
-                                              Title="@L["content_restoreToVersion"]"
-                                              aria-label="@L["content_restoreVersion", version.VersionNumber]"/>
-                            }
-                            else if (version.IsCurrentPublished)
-                            {
-                                <RadzenBadge BadgeStyle="BadgeStyle.Success" Shade="Shade.Lighter" Text="@L["content_currentVersion"]"/>
-                            }
-                            else
-                            {
-                                <span class="zauber-meta">@L["content_cannotRestore"]</span>
-                            }
-                        </RadzenStack>
-                    </Template>
-                </RadzenDataGridColumn>
-            </Columns>
-        </RadzenDataGrid>
-    }
-    else
+                    </ul>
+                }
+            </ChildContent>
+        </AdminLoadRegion>
+    </div>
+    @if (!_loading && !_failed && PageCount > 1)
     {
-        <div class="zauber-versions-empty">
-            <RadzenIcon Icon="history" Size="IconSize.XLarge" class="zauber-icon-muted"/>
-            <AdminHeading Role="AdminHeadingRole.Group" Level="@(HeadingLevel + 1)">@L["content_noVersionHistory"]</AdminHeading>
-            <p class="zauber-help">
-                @L["content_noVersionHistoryDetail"]<br/>
-                @L["content_noVersionHistoryHint"]
-            </p>
+        <div class="zauber-pager">
+            <span>@L["content_versionsRange", (_page - 1) * PageSize + 1, Math.Min(_page * PageSize, _total), _total]</span>
+            <nav class="zauber-pager-pages" aria-label="@L["content_versionPagesLabel"]">
+                <IconButton Icon="chevron_left" Label="@L["content_previousPage"]" Size="ButtonSize.Small"
+                            Disabled="@(_page == 1)" Click="@(() => LoadAsync(_page - 1))"/>
+                @foreach (var number in PageNumbers)
+                {
+                    var shown = number;
+                    <button type="button" class="zauber-pager-page" aria-current="@(shown == _page ? "page" : null)"
+                            aria-label="@L["content_pageNumber", shown]" @onclick="@(() => LoadAsync(shown))">@(shown)</button>
+                }
+                <IconButton Icon="chevron_right" Label="@L["content_nextPage"]" Size="ButtonSize.Small"
+                            Disabled="@(_page == PageCount)" Click="@(() => LoadAsync(_page + 1))"/>
+            </nav>
         </div>
     }
-}
+</AdminBox>
 
 @code {
     [Parameter] public Guid ContentId { get; set; }
 
+    /// <summary>The page's name: the version comparison's sub line.</summary>
+    [Parameter] public string? PageName { get; set; }
+
     /// <summary>
     /// Asked before a version is restored: false keeps the editor as it is (its unsaved changes, ZA-372). The content
-    /// editor passes its "Discard changes?" question.
+    /// editor passes its "Discard unsaved changes?" question.
     /// </summary>
     [Parameter] public Func<Task<bool>>? ConfirmRestoreAsync { get; set; }
 
@@ -139,197 +126,209 @@ else
     [Inject] public AppState AppState { get; set; } = null!;
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [Inject] public UserManager<User> UserManager { get; set; } = null!;
+    [Inject] public ILogger<ContentVersions> Logger { get; set; } = null!;
     [CascadingParameter] public IModalService ModalService { get; set; } = null!;
 
-    // In a side panel (the list view's Edit) the panel's title is the h2: the tab's title is a group's h3 there
+    // In a side panel (the list view's Edit) the panel's title is the h2: the card's is an h3 there
     [CascadingParameter] private BlazoredModalInstance? Panel { get; set; }
-    private AdminHeadingRole HeadingRole => Panel == null ? AdminHeadingRole.Box : AdminHeadingRole.Group;
     private int HeadingLevel => Panel == null ? 2 : 3;
 
-    private bool Loading { get; set; } = true;
-    private List<ContentVersion> Versions { get; set; } = [];
+    /// <summary>The versions a page of the history shows (RV-25: Umbraco's history pages by 10).</summary>
+    internal const int PageSize = 10;
 
-    protected override async Task OnInitializedAsync()
+    private List<ContentVersion> _versions = [];
+    private ContentVersion? _newest;
+    private int _page = 1;
+    private int _total;
+    private bool _loading = true;
+    private bool _failed;
+    private Guid _loadedFor;
+
+    private int PageCount => (int)Math.Ceiling(_total / (double)PageSize);
+
+    // At most five page numbers, round the one shown
+    private IEnumerable<int> PageNumbers
     {
-        // Subscribe to content change events to refresh versions when content is saved
+        get
+        {
+            var first = Math.Max(1, Math.Min(_page - 2, PageCount - 4));
+            return Enumerable.Range(first, Math.Min(5, PageCount - first + 1));
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        // The list reloads when the page is saved, restored or changed elsewhere (no Refresh, RV-25)
         AppState.OnContentSaved += HandleContentSaved;
         AppState.OnContentChanged += HandleContentChanged;
+    }
 
-        await LoadVersionsAsync();
+    protected override async Task OnParametersSetAsync()
+    {
+        if (ContentId != _loadedFor)
+        {
+            _loadedFor = ContentId;
+            await LoadAsync(1);
+        }
     }
 
     public void Dispose()
     {
-        // Unsubscribe from events
         AppState.OnContentSaved -= HandleContentSaved;
         AppState.OnContentChanged -= HandleContentChanged;
     }
 
     // Events come from every admin circuit, on the publisher's thread: only this item's, on this circuit (ZA-080)
-    private Task HandleContentSaved(ZauberCMS.Core.Content.Models.Content? content, string username)
-        => ReloadIfOwnAsync(content);
+    private Task HandleContentSaved(Content? content, string username) => ReloadIfOwnAsync(content);
 
-    private Task HandleContentChanged(ZauberCMS.Core.Content.Models.Content? content, string username)
-        => ReloadIfOwnAsync(content);
+    private Task HandleContentChanged(Content? content, string username) => ReloadIfOwnAsync(content);
 
-    private Task ReloadIfOwnAsync(ZauberCMS.Core.Content.Models.Content? content)
+    private Task ReloadIfOwnAsync(Content? content)
     {
         if (content?.Id != ContentId)
         {
             return Task.CompletedTask;
         }
 
+        // A new version is the newest, at the top of the first page
         return InvokeAsync(async () =>
         {
-            await LoadVersionsAsync();
+            await LoadAsync(1);
             StateHasChanged();
         });
     }
 
-    private async Task LoadVersionsAsync()
+    private async Task LoadAsync(int page)
     {
-        Loading = true;
+        _loading = true;
+        _failed = false;
         try
         {
-            var parameters = new QueryContentVersionsParameters
+            var result = await QueryAsync(Math.Max(1, page), PageSize);
+            if (!result.Items.Any() && page > 1 && result.TotalItems > 0)
             {
-                ContentId = ContentId,
-                AmountPerPage = 100,
-                OrderBy = ContentVersionOrderBy.DateCreated,
-                // The list shows names and dates; compare and restore load the versions they need (ZA-069)
-                IncludeSnapshots = false
-            };
-            var result = await ContentVersioningService.GetContentVersionsAsync(parameters);
-            Versions = result.Items.ToList();
+                // Versions were pruned meanwhile: the last page there is
+                page = (int)Math.Ceiling(result.TotalItems / (double)PageSize);
+                result = await QueryAsync(page, PageSize);
+            }
+
+            _versions = result.Items.ToList();
+            _total = result.TotalItems;
+            _page = Math.Max(1, page);
+            _newest = _page == 1 ? _versions.FirstOrDefault() : (await QueryAsync(1, 1)).Items.FirstOrDefault();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            NotificationService.Notify(new NotificationMessage
-            {
-                Severity = NotificationSeverity.Error,
-                Summary = L["content_errorLoadingVersions"],
-                Detail = L["content_errorLoadingVersionsDetail"]
-            });
+            // Shown in place, with Retry (guide §7.9: a load that fails is the inline error)
+            Logger.LogError(ex, "The versions of {ContentId} could not be loaded", ContentId);
+            _failed = true;
         }
         finally
         {
-            Loading = false;
+            _loading = false;
         }
     }
 
+    // Newest first, by number; the list shows names and dates, so no snapshots (ZA-069)
+    private Task<PaginatedList<ContentVersion>> QueryAsync(int page, int amount) =>
+        ContentVersioningService.GetContentVersionsAsync(new QueryContentVersionsParameters
+        {
+            ContentId = ContentId,
+            PageIndex = page,
+            AmountPerPage = amount,
+            OrderBy = ContentVersionOrderBy.VersionNumber,
+            IncludeSnapshots = false
+        });
 
-    private bool CanRollback(ContentVersion version)
+    private string Who(ContentVersion version) =>
+        version.CreatedBy?.Name is { Length: > 0 } name ? name : L["content_systemUser"].Value;
+
+    // A person keeps one of four tones (the mock-up's c1-c3 and the default), chosen by who they are
+    private static string AvatarClass(ContentVersion version)
     {
-        // Can only rollback to versions that aren't currently published
-        return !version.IsCurrentPublished;
+        var tone = version.CreatedById is { } id ? (id.GetHashCode() & int.MaxValue) % 4 : 0;
+        return tone switch
+        {
+            1 => "zauber-avatar is-small is-accent",
+            2 => "zauber-avatar is-small is-positive",
+            3 => "zauber-avatar is-small is-warning",
+            _ => "zauber-avatar is-small"
+        };
     }
 
-    private async Task RestoreToVersion(Guid versionId)
+    // Draft or Published, the tint with no dot as drawn; another status (none is stored today) in the neutral tint
+    private RenderFragment StatusBadge(ContentVersionStatus status) => status switch
     {
-        if (ConfirmRestoreAsync != null && !await ConfirmRestoreAsync())
+        ContentVersionStatus.Published => @<RadzenBadge BadgeStyle="BadgeStyle.Success" Shade="Shade.Lighter" class="zauber-status-badge">@L["content_versionStatusPublished"]</RadzenBadge>,
+        ContentVersionStatus.Draft => @<RadzenBadge BadgeStyle="BadgeStyle.Warning" Shade="Shade.Lighter" class="zauber-status-badge">@L["content_versionStatusDraft"]</RadzenBadge>,
+        _ => @<RadzenBadge BadgeStyle="BadgeStyle.Base" Shade="Shade.Lighter" class="zauber-status-badge zauber-badge-neutral">@VersionComparison.StatusText(status, L)</RadzenBadge>
+    };
+
+    private IReadOnlyList<(string Text, string Icon, bool Destructive, Func<Task> Run)> VersionActions(ContentVersion version) =>
+        ReadOnly
+            ? [(L["content_compare"].Value, "compare", false, () => CompareAsync(version))]
+            :
+            [
+                (L["content_compare"].Value, "compare", false, () => CompareAsync(version)),
+                (L["general_restore"].Value, "restore", false, () => RestoreAsync(version))
+            ];
+
+    // The version against the newest (Current), in the side panel (C07); its "Restore version N" restores it here
+    private async Task CompareAsync(ContentVersion version)
+    {
+        if (_newest == null)
         {
             return;
         }
 
+        var parameters = new Dictionary<string, object>
+        {
+            { nameof(VersionComparison.VersionId), version.Id },
+            { nameof(VersionComparison.CompareToVersionId), _newest.Id },
+            { nameof(VersionComparison.CanRestore), !ReadOnly }
+        };
+        var modal = ModalService.OpenSidePanel<VersionComparison>(L["content_versionComparison"], PageName, "compare",
+            parameters);
+        var result = await modal.Result;
+        if (result is { Confirmed: true } && !ReadOnly)
+        {
+            await RestoreAsync(version);
+        }
+    }
+
+    // Restore saves the version, never publishes it (RV-26): a published page then has it as its draft, "Published,
+    // with changes". Unsaved changes in the editor are asked about first
+    private async Task RestoreAsync(ContentVersion version)
+    {
+        if (ReadOnly || (ConfirmRestoreAsync != null && !await ConfirmRestoreAsync()))
+        {
+            return;
+        }
+
+        HandlerResult<ContentVersion> result;
         try
         {
             var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
             var user = await UserManager.GetUserAsync(authState.User);
-            
-            var parameters = new PublishContentVersionParameters 
-            { 
-                VersionId = versionId,
+            result = await ContentVersioningService.PublishVersionAsync(new PublishContentVersionParameters
+            {
+                VersionId = version.Id,
                 PublishedByUserId = user?.Id
-            };
-            var result = await ContentVersioningService.PublishVersionAsync(parameters);
-
-            if (result.Success)
-            {
-                await LoadVersionsAsync();
-
-                // Name the restored item, so only its editors reload (a null would reload every open editor)
-                await AppState.NotifyContentChanged(new Content { Id = ContentId }, "system");
-
-                NotificationService.Notify(new NotificationMessage
-                {
-                    Severity = NotificationSeverity.Success,
-                    Summary = L["content_versionRestored"],
-                    Detail = L["content_versionRestoredDetail"],
-                    Duration = 4000
-                });
-            }
-            else
-            {
-                NotificationService.Notify(new NotificationMessage
-                {
-                    Severity = NotificationSeverity.Error,
-                    Summary = L["content_restoreFailed"],
-                    Detail = L["content_restoreFailedDetail"],
-                    Duration = 4000
-                });
-            }
-        }
-        catch (Exception)
-        {
-            NotificationService.Notify(new NotificationMessage
-            {
-                Severity = NotificationSeverity.Error,
-                Summary = L["general_error"],
-                Detail = L["content_restoreVersionError"],
-                Duration = 4000
             });
         }
-    }
-
-    private async Task RefreshVersions()
-    {
-        await LoadVersionsAsync();
-    }
-
-    private async Task CompareWithCurrent(ContentVersion version)
-    {
-        try
+        catch (Exception ex)
         {
-            // Find the current published version
-            var currentVersion = Versions.FirstOrDefault(v => v.IsCurrentPublished);
-            if (currentVersion == null)
-            {
-                NotificationService.Notify(new NotificationMessage
-                {
-                    Severity = NotificationSeverity.Warning,
-                    Summary = L["content_noCurrentVersion"],
-                    Detail = L["content_noCurrentVersionDetail"],
-                    Duration = 4000
-                });
-                return;
-            }
-
-            // Compare the selected version with the current version
-            var comparison = await ContentVersioningService.CompareVersionsAsync(new CompareContentVersionsParameters
-            {
-                VersionId1 = version.Id,
-                VersionId2 = currentVersion.Id
-            });
-
-            var parameters = new Dictionary<string, object>
-            {
-                { nameof(VersionComparison.Comparison), comparison },
-                { nameof(VersionComparison.Loading), false }
-            };
-
-            var modal = ModalService.OpenSidePanel<VersionComparison>(L["content_versionComparison"], parameters);
-            var result = await modal.Result;
+            Logger.LogError(ex, "Version {VersionId} could not be restored", version.Id);
+            NotificationService.ToastError(L["content_restoreFailed"], L["content_restoreVersionError"]);
+            return;
         }
-        catch (Exception)
+
+        NotificationService.ToastResult(result, L["content_versionRestored", version.VersionNumber], L);
+        if (result.Success)
         {
-            NotificationService.Notify(new NotificationMessage
-            {
-                Severity = NotificationSeverity.Error,
-                Summary = L["content_comparisonFailed"],
-                Detail = L["content_comparisonFailedDetail"],
-                Duration = 4000
-            });
+            // Name the restored item, so only its editors reload (a null would reload every open editor); this list
+            // reloads with them
+            await AppState.NotifyContentChanged(new Content { Id = ContentId }, "system");
         }
     }
-
 }

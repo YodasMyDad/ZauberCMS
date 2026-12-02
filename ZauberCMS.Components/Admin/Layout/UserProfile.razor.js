@@ -25,8 +25,9 @@ let following = null;
 // its popup as it opens, a round trip after this is called, and may place it again later (it measures it again, or a
 // slow circuit's round trip comes late): every change to the popup, its size or the window's puts it back (ZA-734: a
 // two-second loop left a late move where Radzen put it). A popup closing (Escape, then the menu opened again at once)
-// is not the one to move.
-export function alignEnd(button) {
+// is not the one to move. The menu is found by its class: the account menu's, or another menu's (a row's "…" in the
+// content workspace's Info view, R3.10).
+export function alignEnd(button, menuSelector = '.zauber-account-menu') {
     following?.stop();
     if (!button || !button.isConnected) {
         return;
@@ -36,7 +37,7 @@ export function alignEnd(button) {
     let seenOpen = false;
     const isOpen = p => !!p && p.isConnected && p.classList.contains('rz-open') && !p.classList.contains('rz-close')
         && p.style.display !== 'none' && p.offsetWidth > 0;
-    const find = () => Array.from(document.querySelectorAll('.zauber-account-menu'))
+    const find = () => Array.from(document.querySelectorAll(menuSelector))
         .map(menu => menu.closest('.rz-popup'))
         .find(p => p && !p.classList.contains('rz-close') && p.style.display !== 'none') ?? null;
 
