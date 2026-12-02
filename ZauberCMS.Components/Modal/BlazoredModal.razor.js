@@ -43,7 +43,7 @@ const focusableSelector = 'a[href], area[href], button:not([disabled]), input:no
     'select:not([disabled]), textarea:not([disabled]), iframe, [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
 
 function allPanels() {
-    return Array.from(document.querySelectorAll('[data-zauber-panel]'));
+    return Array.from(document.querySelectorAll('[data-zauber-panel]:not([data-zauber-panel-closing])'));
 }
 
 function isTopPanel(dialog) {
@@ -355,4 +355,44 @@ export function panelClosed(id) {
     if (remaining.length > 0) {
         remaining[remaining.length - 1].focus({ preventScroll: true });
     }
+}
+
+// Waits for a closing panel's CSS animations to finish, returning immediately under prefers-reduced-motion: reduce
+// (0ms) instead of a fixed 400ms delay (ZA-1362).
+export function waitForCloseAnimation(id) {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return Promise.resolve(true);
+    }
+
+    const dialog = dialogOf(id);
+    const container = dialog?.closest('.bm-container');
+    if (!container) {
+        return Promise.resolve(true);
+    }
+
+    return new Promise(resolve => {
+        let done = false;
+        const finish = () => {
+            if (!done) {
+                done = true;
+                resolve(true);
+            }
+        };
+
+        requestAnimationFrame(() => {
+            const animations = container.getAnimations
+                ? container.getAnimations({ subtree: true }).filter(a => a.playState === 'running')
+                : [];
+            if (animations.length === 0) {
+                finish();
+                return;
+            }
+
+            const cap = setTimeout(finish, 350);
+            Promise.allSettled(animations.map(a => a.finished)).then(() => {
+                clearTimeout(cap);
+                finish();
+            });
+        });
+    });
 }

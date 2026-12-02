@@ -28,4 +28,10 @@ internal interface ISidePanelLevel
 
     /// <summary>The close button: a block's closes every block panel, asking first when one has unsaved changes.</summary>
     Task CloseAllAsync();
+
+    /// <summary>
+    /// Waits for this level's opener to take in its result (commit or roll back its edit scope) once the panel's
+    /// result is resolved, before the panel below becomes interactive (ZA-1362).
+    /// </summary>
+    Task WaitUntilSettledAsync() => Task.CompletedTask;
 }

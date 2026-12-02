@@ -36,6 +36,7 @@ else if (IsSidePanel)
                     @* A dialog named by its title; it takes the focus when it opens (tabindex -1: not a Tab stop) (D154).
                        Its id and keys are on it: its script takes it as soon as it is drawn (ZA-740) *@
                     <div class="@ModalClass" role="dialog" aria-modal="true" tabindex="-1" data-zauber-panel="@Id"
+                         data-zauber-panel-closing="@(_closing ? "" : null)"
                          data-zauber-panel-escape="@CloseOnEscape" data-zauber-panel-trap="@ActivateFocusTrap"
                          aria-labelledby="@(HasTitle && !HideHeader ? TitleId : null)"
                          aria-describedby="@(Subtitle != null && !HideHeader ? SubtitleId : null)"

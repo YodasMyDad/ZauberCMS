@@ -113,6 +113,9 @@
         }
     }
 
+    internal void ResolveInstance(Guid id, ModalResult result)
+        => GetModalReference(id)?.Dismiss(result);
+
     internal Task DismissInstance(Guid id, ModalResult result)
     {
         var reference = GetModalReference(id);
@@ -232,6 +235,37 @@
         if (_closing.Add(id))
         {
             await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    // The child scope settlement(s) of side panels currently closing: lower panels wait for them before acting (ZA-1362)
+    private Task _settling = Task.CompletedTask;
+
+    internal void TrackSettling(Task settle)
+    {
+        if (!settle.IsCompleted)
+        {
+            _settling = _settling.IsCompleted ? settle : Task.WhenAll(_settling, settle);
+        }
+    }
+
+    internal Task WaitForSettlingAsync() => _settling.IsCompleted ? Task.CompletedTask : _settling;
+
+    internal async Task<bool> WaitForCloseAnimationAsync(Guid id)
+    {
+        var module = await _module.Task;
+        if (module is null || _disposed)
+        {
+            return false;
+        }
+
+        try
+        {
+            return await module.InvokeAsync<bool>("waitForCloseAnimation", id.ToString());
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException or ObjectDisposedException)
+        {
+            return false;
         }
     }
 

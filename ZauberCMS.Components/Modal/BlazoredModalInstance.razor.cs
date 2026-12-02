@@ -198,7 +198,16 @@ public partial class BlazoredModalInstance : IDisposable
     private string SubtitleId => $"bm-subtitle-{Id:N}";
 
     /// <summary>A click beside the panels reached this panel: it closes as a click beside it does, unless told not to.</summary>
-    internal Task CloseFromBackgroundAsync() => DisableBackgroundCancel ? Task.CompletedTask : RequestCloseAsync();
+    internal async Task CloseFromBackgroundAsync()
+    {
+        if (DisableBackgroundCancel)
+        {
+            return;
+        }
+
+        await Parent.WaitForSettlingAsync();
+        await RequestCloseAsync();
+    }
 
 
     [SuppressMessage("Style", "IDE0044:Add readonly modifier", Justification = "This is assigned in Razor code and isn't currently picked up by the tooling.")]
@@ -244,7 +253,11 @@ public partial class BlazoredModalInstance : IDisposable
     /// <summary>Escape in the top panel: closes it as its close button does (Roadmap D154), asking first when it has
     /// unsaved changes (ZA-317).</summary>
     [JSInvokable]
-    public Task CloseFromEscapeAsync() => RequestCloseAsync();
+    public async Task CloseFromEscapeAsync()
+    {
+        await Parent.WaitForSettlingAsync();
+        await RequestCloseAsync();
+    }
 
     // The editors in this panel that can tell whether they hold unsaved changes (ZA-317)
     private readonly List<UnsavedChangesGuard> _unsavedChangesGuards = [];
@@ -361,8 +374,14 @@ public partial class BlazoredModalInstance : IDisposable
                 return;
             }
 
-            // Out of the stack at once, whatever its animation: the panel below takes its place (guide §6.6)
+            // Out of the stack at once, whatever its animation: resolve the result and let its scope settle before
+            // the panel below becomes interactive (ZA-1362), so no click or key during the slide-out can race ahead
+            // of the child commit or drop child edits.
             _closing = true;
+            Parent.ResolveInstance(Id, modalResult);
+            var settle = Level?.WaitUntilSettledAsync() ?? Task.CompletedTask;
+            Parent.TrackSettling(settle);
+            await settle;
             await Parent.SidePanelClosingAsync(Id);
         }
 
@@ -371,15 +390,21 @@ public partial class BlazoredModalInstance : IDisposable
         {
             OverlayAnimationClass += " fade-out";
             StateHasChanged();
-            
-            await Task.Delay(400); // Needs to be a bit more than the animation time because of delays in the animation being applied between server and client (at least when using blazor server side), I think.
+
+            if (!await Parent.WaitForCloseAnimationAsync(Id))
+            {
+                await Task.Delay(300);
+            }
         }
         else if (AnimationType is ModalAnimationType.PopInOut)
         {
             OverlayAnimationClass += " pop-out";
             StateHasChanged();
 
-            await Task.Delay(400);
+            if (!await Parent.WaitForCloseAnimationAsync(Id))
+            {
+                await Task.Delay(300);
+            }
         }
 
         await Parent.DismissInstance(Id, modalResult);

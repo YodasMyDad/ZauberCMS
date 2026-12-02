@@ -224,6 +224,7 @@
 .side-panel.fade-out {
     opacity: 1;
     background-color: transparent;
+    pointer-events: none;
     animation: var(--zauber-motion-panel) zauber-scrim-out;
 }
 
@@ -271,6 +272,7 @@
 
 .side-panel.fade-out .zauber-panel-sheet {
     transform: translateX(100%);
+    pointer-events: none;
     animation: var(--zauber-motion-panel) zauber-panel-out;
 }
 

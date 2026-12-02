@@ -1235,8 +1235,12 @@ else if (!Loading)
     private async Task Cancel()
     {
         // A block editor's edits are in its scope, which the editor that opened it rolls back; asks first when
-        // there are changes (ZA-317)
-        await ContentEditorModal.RequestCloseAsync();
+        // there are changes (ZA-317). Wait for any closing child panel to settle first (ZA-1362).
+        if (ContentEditorModal != null)
+        {
+            await ContentEditorModal.Host.WaitForSettlingAsync();
+            await ContentEditorModal.RequestCloseAsync();
+        }
     }
 
     // Raised on the thread of whoever saved, in every circuit
@@ -1300,6 +1304,12 @@ else if (!Loading)
             return;
         }
 
+        // Wait for any closing child panel to settle its scope before committing this level (ZA-1362)
+        if (ContentEditorModal?.Host is { } host)
+        {
+            await host.WaitForSettlingAsync();
+        }
+
         // Its own fields, its own lists' counts with them (a nested list is the block's value, R4.6, bl-29)
         var valid = await ValidateService.CanSave(WorkingCopy!, _validation, notify: false);
         if (AddListCountProblems() | !valid)
@@ -1331,7 +1341,10 @@ else if (!Loading)
         }
 
         KeepIn(EditScope, []);
-        await ContentEditorModal.CloseAsync(ModalResult.Ok(BlockResult));
+        if (ContentEditorModal != null)
+        {
+            await ContentEditorModal.CloseAsync(ModalResult.Ok(BlockResult));
+        }
     }
 
     // The block and its settings row as the panel leaves them, in its scope with the problems it is left with
@@ -1649,6 +1662,7 @@ else if (!Loading)
         public string? CloseLabel => editor.L["editors_closeAllPanels"];
         public Task<bool> GoBackAsync() => editor.KeepAsync();
         public Task CloseAllAsync() => editor.CloseAllAsync();
+        public Task WaitUntilSettledAsync() => editor.EditScope is { } scope ? editor.SettledAsync(scope) : Task.CompletedTask;
     }
 
     // A page's save (R3.6): true when it saved, so the pressed button shows "Saved" or "Published" for 2 s (RV-112);

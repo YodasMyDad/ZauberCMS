@@ -99,6 +99,49 @@ public class ContentEditorBlockBackTests
         Assert.Equal([level2.Id], root.Problems.Keys);
     }
 
+    [Fact]
+    public async Task ZA1362_Done_on_level_2_immediately_followed_by_Done_on_level_1_commits_level_2_draft()
+    {
+        using var site = new BlockPanels();
+        var root = ContentEditScope.CreateRoot();
+        var level1 = site.Block("Before you visit", "Before you visit");
+        var level2 = site.Block("Getting here", "Getting here");
+        var scope1 = root.BeginChild();
+        var first = await site.OpenAsync(level1, scope1);
+        var scope2 = scope1.BeginChild();
+        var second = await site.OpenAsync(level2, scope2);
+        await site.TypeTitleAsync("Updated child");
+
+        var panels = site.Host.FindAll("[data-zauber-panel]");
+        var done1Button = panels[0].QuerySelectorAll(".zauber-footer-actions button")
+            .Last(b => b.TextContent.Trim().StartsWith("Done", StringComparison.Ordinal));
+        var done2Button = panels[1].QuerySelectorAll(".zauber-footer-actions button")
+            .Last(b => b.TextContent.Trim().StartsWith("Done", StringComparison.Ordinal));
+
+        // Click Done on level 2: before the close animation finishes, level 1 must not become interactive (non-inert)
+        // while level 2's scope is still uncommitted (ZA-1362).
+        var done2 = done2Button.ClickAsync(new MouseEventArgs());
+        site.Host.WaitForAssertion(() =>
+        {
+            var level1Frame = site.Host.FindAll(".zauber-panel-frame")[0];
+            Assert.False(level1Frame.HasAttribute("inert"), "Level 1 should have moved back to depth 0");
+        });
+
+        // Level 1 is now interactive (not inert): level 2's draft MUST already have committed into level 1's scope,
+        // even while level 2's slide-out animation is still in progress.
+        Assert.True(scope2.IsClosed, "Level 2 scope was still uncommitted after level 1 became interactive (ZA-1362 race)");
+        Assert.NotNull(scope1.GetDraft(level2.Id));
+
+        // Immediately clicking Done on level 1 while level 2's close animation is still running commits both into root.
+        var done1 = done1Button.ClickAsync(new MouseEventArgs());
+        await Task.WhenAll(done2, done1, second, first).WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken);
+
+        Assert.True(scope1.IsClosed);
+        var savedChild = root.GetDraft(level2.Id);
+        Assert.NotNull(savedChild);
+        Assert.Equal("Updated child", savedChild.PropertyData.Single(p => p.ContentTypePropertyId == site.TitleId).Value);
+    }
+
     /// <summary>
     /// Block panels on the side-panel shell, each a <see cref="ContentEditor"/> in block mode as the list opens it, with
     /// an element type whose Title is required.
