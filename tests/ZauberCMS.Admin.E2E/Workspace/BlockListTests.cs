@@ -293,7 +293,7 @@ public class BlockListTests(AdminSite site)
         await panel.Locator("textarea").First.WaitForAsync();
         await AdminPage.WaitForLoadedAsync(page);
         await panel.Locator("textarea").First.FillAsync(text);
-        await panel.Locator(".zauber-footer-actions").GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await panel.Locator(".zauber-footer-actions").GetByRole(AriaRole.Button, new() { Name = "Done", Exact = true }).ClickAsync();
         await Assertions.Expect(page.Locator(Panels)).ToHaveCountAsync(0);
     }
 

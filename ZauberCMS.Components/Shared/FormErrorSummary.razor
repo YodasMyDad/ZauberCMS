@@ -64,7 +64,8 @@
 
     // A problem the summary links to its field: the field's key, its label, its messages and the id of the message
     // that describes the field's input
-    private sealed record ProblemLinkItem(string Field, string Label, string Message, string MessageId);
+    // (none for a field the form opens elsewhere, FormErrorSummaryField.Opens)
+    private sealed record ProblemLinkItem(string Field, string Label, string Message, string? MessageId);
 
     private FormValidation? _validation;
     private ElementReference _element;
@@ -121,11 +122,14 @@
         }
 
         // Each listed field with a message, in the form's order, linked to its field; then the messages of the shown
-        // fields the form did not list, with those the summary always shows
+        // fields the form did not list, with those the summary always shows. A field the form opens elsewhere (a
+        // block's, R4.12) is linked without a message on the page, and its message is not said again
         var listed = new HashSet<string>(StringComparer.Ordinal);
+        var opened = new HashSet<string>(StringComparer.Ordinal);
         foreach (var field in Fields())
         {
-            if (!listed.Add(field.Field) || _validation.MessageIdOf(field.Field) is not { } messageId)
+            var messageId = _validation.MessageIdOf(field.Field);
+            if (!listed.Add(field.Field) || (messageId == null && !field.Opens))
             {
                 continue;
             }
@@ -134,7 +138,16 @@
             if (messages.Count > 0)
             {
                 _links.Add(new ProblemLinkItem(field.Field, field.Label, string.Join(" ", messages), messageId));
+                if (messageId == null)
+                {
+                    opened.Add(field.Field);
+                }
             }
+        }
+
+        if (opened.Count > 0)
+        {
+            _messages = _validation.SummaryMessagesExcept(opened).ToList();
         }
 
         var unlisted = _validation.InvalidFields
@@ -159,7 +172,7 @@
         var format = L["shared_problemItem", LabelMarker, MessageMarker].Value;
         var labelAt = format.IndexOf(LabelMarker, StringComparison.Ordinal);
         var messageAt = format.IndexOf(MessageMarker, StringComparison.Ordinal);
-        RenderFragment label = @<a href="#@link.MessageId" @onclick="@(() => ChooseAsync(link))" @onclick:preventDefault="true">@link.Label</a>;
+        RenderFragment label = @<a href="#@(link.MessageId ?? link.Field)" @onclick="@(() => ChooseAsync(link))" @onclick:preventDefault="true">@link.Label</a>;
         if (labelAt < 0 || messageAt < 0)
         {
             return @<text>@label @link.Message</text>;
@@ -175,6 +188,12 @@
     private async Task ChooseAsync(ProblemLinkItem link)
     {
         await FieldChosen.InvokeAsync(link.Field);
+        // A field the form opens elsewhere: the form moves the focus there
+        if (link.MessageId == null)
+        {
+            return;
+        }
+
         _focusMessageId = link.MessageId;
         StateHasChanged();
     }

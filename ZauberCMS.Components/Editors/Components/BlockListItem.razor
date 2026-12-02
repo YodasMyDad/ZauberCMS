@@ -64,6 +64,14 @@
             }
         </div>
 
+        @if (Problems > 0)
+        {
+            @* Left with problems (Back, a peek, Close all's Keep; R4.12, bl-28): how many, said to its Edit; the page's save
+               is refused until they are fixed *@
+            <span class="block-list-item-error" id="@ProblemsId">
+                <RadzenIcon Icon="error" aria-hidden="true"/><span>@L.Plural("editors_blockProblems", Problems)</span>
+            </span>
+        }
         @if (NotAllowed)
         {
             @* A type the list no longer allows (R4.7, bl-00b "Type not allowed"): the list says why under it *@
@@ -177,6 +185,12 @@
     /// </summary>
     [Parameter] public bool NotAllowed { get; set; }
 
+    /// <summary>
+    /// How many problems the block was left with (UI redesign R4.12: Back, a peek, a crumb or Close all's Keep leave a
+    /// block with its errors): with any, the row has a danger edge and says how many (bl-28).
+    /// </summary>
+    [Parameter] public int Problems { get; set; }
+
     /// <summary>True while the block is lifted from the keyboard (its handle pressed, R4.15).</summary>
     [Parameter] public bool Lifted { get; set; }
 
@@ -237,7 +251,7 @@
         "block-list-item",
         Expanded ? "is-open" : null,
         Content.Published ? null : "is-unpublished",
-        NotAllowed ? "is-error" : null,
+        NotAllowed || Problems > 0 ? "is-error" : null,
         IsDragging ? "is-dragsource" : null,
         Lifted ? "is-lifted" : null,
         ReadOnly ? "is-readonly" : null
@@ -248,10 +262,14 @@
     // A block appears once on the page (a panel's lists hold the blocks below it), so its id makes the ids unique
     private string UnpublishedId => $"blockUnpublished{Content.Id:N}";
     private string NotAllowedId => $"blockNotAllowed{Content.Id:N}";
+    private string ProblemsId => $"blockProblems{Content.Id:N}";
 
-    // What the row's status badges say, for its Edit (or Open): "Not allowed", "Unpublished"
+    // What the row's status badges say, for its Edit (or Open): "1 problem", "Not allowed", "Unpublished"
     private string? StatusIds =>
-        string.Join(' ', new[] { NotAllowed ? NotAllowedId : null, Content.Published ? null : UnpublishedId }
+        string.Join(' ', new[]
+            {
+                Problems > 0 ? ProblemsId : null, NotAllowed ? NotAllowedId : null, Content.Published ? null : UnpublishedId
+            }
             .Where(id => id != null)) is { Length: > 0 } ids ? ids : null;
     private string BodyId => $"blockBody{Content.Id:N}";
 

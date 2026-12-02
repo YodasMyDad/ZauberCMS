@@ -25,10 +25,12 @@ internal static class ActionMenu
     /// The menu's content for <see cref="ContextMenuService.Open(Microsoft.AspNetCore.Components.Web.MouseEventArgs, RenderFragment{ContextMenuService})"/>:
     /// <paramref name="title"/> over the items (none when empty), the menu named <paramref name="label"/> for screen
     /// readers ("Actions for Home"), <paramref name="click"/> called with the chosen item's value;
-    /// <paramref name="cssClass"/> added to the menu's box (a row's "…" menu, found by it to line its end up).
+    /// <paramref name="cssClass"/> added to the menu's box (a row's "…" menu, found by it to line its end up);
+    /// <paramref name="info"/> a line under the title (a block panel's levels menu, UI redesign R4.4, bl-25).
     /// </summary>
     public static RenderFragment<ContextMenuService> Content(string? title, string label,
-        IReadOnlyList<ActionMenuItem> items, Action<MenuItemEventArgs> click, string? cssClass = null) => service => builder =>
+        IReadOnlyList<ActionMenuItem> items, Action<MenuItemEventArgs> click, string? cssClass = null,
+        string? info = null) => service => builder =>
     {
         builder.OpenElement(0, "div");
         builder.AddAttribute(1, "class", cssClass == null ? "zauber-action-menu" : "zauber-action-menu " + cssClass);
@@ -39,6 +41,16 @@ internal static class ActionMenu
             builder.AddAttribute(3, "class", "zauber-menu-title");
             builder.AddAttribute(4, "aria-hidden", "true");
             builder.AddContent(5, title);
+            builder.CloseElement();
+        }
+
+        if (!string.IsNullOrWhiteSpace(info))
+        {
+            // Seen only, as the title
+            builder.OpenElement(6, "div");
+            builder.AddAttribute(7, "class", "zauber-menu-info");
+            builder.AddAttribute(8, "aria-hidden", "true");
+            builder.AddContent(9, info);
             builder.CloseElement();
         }
 

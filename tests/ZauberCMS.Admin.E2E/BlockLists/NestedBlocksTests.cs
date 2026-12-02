@@ -5,12 +5,12 @@ using ZauberCMS.Admin.E2E.Trees;
 namespace ZauberCMS.Admin.E2E.BlockLists;
 
 /// <summary>
-/// A list inside a block that breaks its minimum, on the page's save (UI redesign R4.7, bl-27, bl-29): the save is
-/// refused, and the list's problem joins the page's summary, headed by its block and list, not the "Not saved" toast.
-/// The test makes its own types and page under Legal.
+/// Nested blocks (UI redesign R4.4, R4.7, R4.12, R4.14). A list inside a block that breaks its minimum, on the page's
+/// save (bl-27, bl-29): the save is refused, and the list's problem joins the page's summary, headed by its block and
+/// list, not the "Not saved" toast. The tests make their own types and pages under Legal.
 /// </summary>
 [Collection(TreeDataChangesCollection.Name)]
-public class NestedBlocksTests(AdminSite site)
+public partial class NestedBlocksTests(AdminSite site)
 {
     private const string AddButton = ".block-list-add .rz-button";
 

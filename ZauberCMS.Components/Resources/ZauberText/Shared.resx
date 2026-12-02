@@ -623,4 +623,12 @@
     <value>Done</value>
     <comment>The validation panel's main button: the values go to the property, saved with its type</comment>
   </data>
+  <data name="shared_stay" xml:space="preserve">
+    <value>Stay</value>
+    <comment>The button of a question that leaves everything as it is (UI redesign R4.4, bl-16: 'Close all block panels?'); first, and focused</comment>
+  </data>
+  <data name="shared_discardChanges" xml:space="preserve">
+    <value>Discard changes</value>
+    <comment>The red button of a question that drops unsaved changes (UI redesign R4.4, bl-16: 'Close all block panels?')</comment>
+  </data>
 </root>

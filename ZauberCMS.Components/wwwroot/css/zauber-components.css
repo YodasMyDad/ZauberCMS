@@ -7490,3 +7490,54 @@ button.zauber-ws-icon:focus-visible {
     width: 100%;
   }
 }
+
+/* ---- The block panel stack (UI redesign R4.4, R4.12; guide §8.6; mock-ups blocklist/bl-03, bl-04, bl-13, bl-16, bl-25,
+   bl-28; the mock-ups' .zp-* and .zbl-* classes) ---- */
+
+/* A menu's line under its title (ActionMenu's info: the levels a block panel's breadcrumb folds, bl-25) */
+.zauber-menu-info {
+  padding: 0 var(--zauber-space-3) var(--zauber-space-2);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+/* A block panel's tabs (bl-03, guide §6.14: .zp-head .zauber-ws-tabs): in the panel's white header band, under its
+   title, the hairline under them; the band's own hairline gives way to theirs, as the media picker's and a property's
+   settings' tabs do */
+.zauber-panel-body > form > .zauber-block-tabs {
+  margin: calc(var(--zauber-space-5) * -1) calc(var(--zauber-space-6) * -1) var(--zauber-space-5);
+  padding-inline: var(--zauber-space-6);
+  background: var(--zauber-color-surface);
+  border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-panel-frame:has(.zauber-panel-body > form > .zauber-block-tabs) .zauber-panel-head {
+  border-bottom-color: transparent;
+}
+
+/* "Kept until you save the page" (bl-03): before Cancel and Done; not at 768px and below, where the footer is its
+   buttons */
+.zauber-block-kept {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zauber-space-icon-gap);
+  margin-inline-end: var(--zauber-space-2);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+  white-space: nowrap;
+}
+
+.zauber-block-kept .rzi {
+  font-size: var(--zauber-size-icon-sm);
+}
+
+@media (max-width: 768px) {
+  .zauber-panel-body > form > .zauber-block-tabs {
+    margin: calc(var(--zauber-space-3) * -1) calc(var(--zauber-space-3) * -1) var(--zauber-space-3);
+    padding-inline: var(--zauber-space-3);
+  }
+
+  .zauber-block-kept {
+    display: none;
+  }
+}

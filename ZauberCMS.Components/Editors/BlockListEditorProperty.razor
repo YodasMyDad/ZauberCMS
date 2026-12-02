@@ -9,6 +9,7 @@
 @using ZauberCMS.Core.Plugins
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 @implements IAsyncDisposable
+@implements IBlockListOpener
 
 @* The Block List (UI redesign P4; guide §8; mock-ups blocklist/bl-00b, bl-01, bl-08): a bar with the count of blocks
    (R4.7) and the one Expand all / Collapse all toggle, the blocks as compact rows (BlockListItem) with the place to add
@@ -73,6 +74,7 @@
                                    NestedBlocks="@NestedBlocksOf(item)"
                                    Lifted="@(_lifted?.Id == item.Id)"
                                    NotAllowed="@IsNotAllowed(item)"
+                                   Problems="@(Scope?.ProblemsOf(item.Id).Count ?? 0)"
                                    HelpId="@_helpId"
                                    OnEdit="OpenBlockAtAsync"
                                    OnDelete="HandleDelete"
@@ -219,7 +221,6 @@
     /// <summary>Where the dragged block is in the list now; null when none is dragged or it is gone.</summary>
     private int? DragSourceIndex =>
         _dragSourceId is { } id && State.Items.FindIndex(x => x.Id == id) is var index and >= 0 ? index : null;
-    private bool _typesLoaded;
 
     // Where a dragged block would land: the place before the block at this index (the list's length: after the last).
     // Null shows no slot: not over a block or a place yet, or over the block's own place (R4.2, bl-08). The slot stays
@@ -323,28 +324,57 @@
     private (Guid? BlockId, BlockListItem.FocusTarget Target)? _pendingFocus;
     private string _announcement = string.Empty;
 
+    // The value the host gave last: it gives it again whenever it draws (ZA-1135)
+    private string? _givenValue;
+    private Task? _typesLoad;
+    private int _loadGeneration;
+
     protected override async Task OnParametersSetAsync()
     {
-        if (!_typesLoaded)
+        RegisterOpener();
+
+        // What to show, decided before any wait, so parameters given again meanwhile load nothing more. The host gives
+        // its value whenever it draws; the scope's cascade gives again the value it gave last, from before a change the
+        // list made itself reached it (a move, an add, a delete): only a value it had not given, or another scope (the
+        // page reloaded), loads the blocks again (ZA-1135: every move read them twice and drew the old order between)
+        var given = Value;
+        var load = !ReferenceEquals(_loadedScope, Scope) || (given != _givenValue && given != _loadedValue);
+        _givenValue = given;
+        if (load)
         {
-            SettingsModel = Settings.FromJson<BlockListEditorSettingsModel>();
-            var contentTypes = await ContentService.QueryContentTypesAsync(new QueryContentTypesParameters
-            {
-                AmountPerPage = 300,
-                OnlyElementTypes = true
-            });
-            State = State with { ContentTypes = contentTypes.Items.ToDictionary(x => x.Id, x => x) };
-            _typesLoaded = true;
+            _loadedValue = given;
+            _loadedScope = Scope;
+        }
+        else
+        {
+            Value = _loadedValue;
         }
 
-        if (_loadedValue == Value && ReferenceEquals(_loadedScope, Scope)) return;
-        _loadedValue = Value;
-        _loadedScope = Scope;
-        await LoadContentItems();
+        _typesLoad ??= LoadTypesAsync();
+        await _typesLoad;
+        if (load)
+        {
+            await LoadContentItems();
+        }
+    }
+
+    // The list's settings and the element types its blocks can be, once
+    private async Task LoadTypesAsync()
+    {
+        SettingsModel = Settings.FromJson<BlockListEditorSettingsModel>();
+        var contentTypes = await ContentService.QueryContentTypesAsync(new QueryContentTypesParameters
+        {
+            AmountPerPage = 300,
+            OnlyElementTypes = true
+        });
+        State = State with { ContentTypes = contentTypes.Items.ToDictionary(x => x.Id, x => x) };
     }
 
     private async Task LoadContentItems()
     {
+        // A newer value given while this one is read wins
+        var generation = ++_loadGeneration;
+
         // The blocks in either format the list is stored in, ids or pairs with settings rows (R4.10a); repeated and
         // empty ids are left out
         if (!BlockListValue.TryParse(Value, out var listValue) && !Value.IsNullOrWhiteSpace())
@@ -369,6 +399,10 @@
                 IncludeUnpublished = true,
                 Cached = false
             });
+            if (generation != _loadGeneration)
+            {
+                return;
+            }
 
             // A block with a pending draft ("Save only" of its page) is edited from the draft. On a copy, so a
             // cached query result is never changed.
@@ -534,21 +568,88 @@
     private bool HasOwnPreview(ContentType contentType) =>
         ExtensionManager.GetInstances<IContentBlockPreview>(true).Values.Any(p => p.ContentTypeAlias == contentType.Alias);
 
-    /// <summary>An open row's list of the blocks inside it: each one's type icon, label and type name. Not links yet:
-    /// opening a block inside another from here is R4.14's.</summary>
+    /// <summary>
+    /// An open row's list of the blocks inside it (bl-01, bl-00b "Container expanded"): each a link with its type's icon,
+    /// label and type name that opens the block's panel and the child's over it at once (R4.14). Read-only the page's
+    /// fields are a disabled fieldset (D421), so a link stands in for the button, as the row's Open does.
+    /// </summary>
     private RenderFragment? NestedBlocksOf(Content item) =>
         _children.TryGetValue(item.Id, out var nested) && nested.Count > 0
             ? @<ul class="block-list-children" aria-label="@L["editors_nestedBlocks"]">
                   @foreach (var child in nested)
                   {
-                      <li class="block-list-child">
-                          <RadzenIcon Icon="@child.Icon"/>
-                          <span class="block-list-child-name zauber-truncate" title="@child.Label">@child.Label</span>
-                          <span class="block-list-child-type">@child.TypeName</span>
+                      <li @key="child.Id">
+                          @if (ReadOnly)
+                          {
+                              <a role="button" tabindex="0" href="#" class="block-list-child"
+                                 @onclick="@(() => OpenChildAsync(item, child.Id))" @onclick:preventDefault
+                                 @onkeydown="@(e => OpenChildByKeyAsync(e, item, child.Id))">@ChildContent(child)</a>
+                          }
+                          else
+                          {
+                              <button type="button" class="zauber-plain-button block-list-child"
+                                      @onclick="@(() => OpenChildAsync(item, child.Id))">@ChildContent(child)</button>
+                          }
                       </li>
                   }
               </ul>
             : null;
+
+    private static RenderFragment ChildContent(NestedBlock child) => @<text>
+        <RadzenIcon Icon="@child.Icon" aria-hidden="true"/>
+        <span class="block-list-child-name zauber-truncate" title="@child.Label">@child.Label</span>
+        <span class="block-list-child-type">@child.TypeName</span>
+    </text>;
+
+    // A child's link (R4.14): its container opens in its panel, and the child's panel over it
+    private Task OpenChildAsync(Content container, Guid childId) =>
+        State.Items.Exists(x => x.Id == container.Id)
+            ? OpenContentEditor(container, null, target: new BlockTarget(childId, null))
+            : Task.CompletedTask;
+
+    // Space on the read-only link opens it too (Enter follows the link, which is its click)
+    private Task OpenChildByKeyAsync(KeyboardEventArgs e, Content container, Guid childId) =>
+        e.Key == " " ? OpenChildAsync(container, childId) : Task.CompletedTask;
+
+    /// <summary>
+    /// Opens one of the list's blocks in its panel, which then goes on to <paramref name="target"/> (R4.14: a summary
+    /// link, a child link): <see cref="IBlockListOpener"/>. Returns once its panel has closed.
+    /// </summary>
+    Task IBlockListOpener.OpenBlockAsync(Guid blockId, BlockTarget target)
+    {
+        var block = State.Items.Find(x => x.Id == blockId);
+        return block == null ? Task.CompletedTask : OpenContentEditor(block, null, target: target);
+    }
+
+    // The scope this list told it edits its property (R4.14), so the editor it sits in can open its blocks by their path
+    private ContentEditScope? _openerScope;
+    private Guid? _openerProperty;
+
+    private void RegisterOpener()
+    {
+        var property = Host?.Property?.Id;
+        if (ReferenceEquals(_openerScope, Scope) && _openerProperty == property)
+        {
+            return;
+        }
+
+        UnregisterOpener();
+        if (Scope != null && property is { } id && !ReadOnly)
+        {
+            Scope.AddList(id, this);
+            (_openerScope, _openerProperty) = (Scope, id);
+        }
+    }
+
+    private void UnregisterOpener()
+    {
+        if (_openerScope != null && _openerProperty is { } id)
+        {
+            _openerScope.RemoveList(id, this);
+        }
+
+        (_openerScope, _openerProperty) = (null, null);
+    }
 
     /// <summary>What the dashed slot says to a screen reader: the place the dragged block would take.</summary>
     private string? SlotText(int gap)
@@ -992,7 +1093,8 @@
         AnnounceMoved(moved);
     }
 
-    private async Task OpenContentEditor(Content? contentToEdit, int? insertAtIndex, ContentType? newType = null)
+    private async Task OpenContentEditor(Content? contentToEdit, int? insertAtIndex, ContentType? newType = null,
+        BlockTarget? target = null)
     {
         if (Content == null || Scope == null || ModalService == null)
         {
@@ -1002,6 +1104,8 @@
 
         // The block's edits, and those of any block opened inside it, stay in this scope until its editor is saved
         var blockScope = Scope.BeginChild();
+        // Opened by its path (R4.14): where its panel goes once it shows
+        blockScope.Target = target;
         var contentParams = new Dictionary<string, object>
         {
             { nameof(ContentEditor.IsBlockList), true },
@@ -1059,8 +1163,15 @@
 
         if (ReadOnly || result is not { Confirmed: true, Data: ZauberCMS.Core.Content.Models.Content savedBlock })
         {
-            // Cancelled or closed: nothing done in that editor is kept
+            // Cancelled or closed: nothing done in that editor is kept. The focus back on the block's row, which a panel
+            // opened by its path did not open from (R4.14)
             blockScope.Rollback();
+            if (contentToEdit != null && State.Items.Exists(x => x.Id == contentToEdit.Id))
+            {
+                _pendingFocus = (contentToEdit.Id, BlockListItem.FocusTarget.Edit);
+                StateHasChanged();
+            }
+
             return;
         }
 
@@ -1072,19 +1183,28 @@
             return;
         }
 
-        blockScope.Commit();
-        var saved = Scope.GetDraft(savedBlock.Id);
-        if (saved == null) return;
-
-        if (!State.ContentTypes.ContainsKey(saved.ContentTypeId))
+        // Its type first, if the list has not read it: from the commit on, the block goes into the list's value with no
+        // wait between, so a level left after this one (Close all, a peek; R4.4) finds its value with the block in it
+        if (!State.ContentTypes.ContainsKey(savedBlock.ContentTypeId))
         {
             var contentType = await ContentService.GetContentTypeAsync(
-                new GetContentTypeParameters { Id = saved.ContentTypeId });
+                new GetContentTypeParameters { Id = savedBlock.ContentTypeId });
             if (contentType != null)
             {
                 State = State.SetContentType(contentType);
             }
         }
+
+        if (blockScope.Parent != Scope || Scope.IsClosed)
+        {
+            blockScope.Rollback();
+            NotificationService.ToastWarning(L["editors_blockChangesNotKept"], L["editors_blockChangesNotKeptText"]);
+            return;
+        }
+
+        blockScope.Commit();
+        var saved = Scope.GetDraft(savedBlock.Id);
+        if (saved == null) return;
 
         if (State.ContentTypes.TryGetValue(saved.ContentTypeId, out var ct))
         {
@@ -1095,6 +1215,8 @@
         // Only this block's preview changed (it, or a block inside it, was edited), and the blocks inside it
         _previews.Remove(saved.Id);
         _children.Remove(saved.Id);
+        // Back on its row (R4.14, bl-28): its Edit, as the panel closed, marked when it was left with problems
+        _pendingFocus = (saved.Id, BlockListItem.FocusTarget.Edit);
         await NotifyChanges();
         if (State.IsExpanded(saved.Id))
         {
@@ -1129,6 +1251,7 @@
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        UnregisterOpener();
         if (_script == null) return;
         try
         {

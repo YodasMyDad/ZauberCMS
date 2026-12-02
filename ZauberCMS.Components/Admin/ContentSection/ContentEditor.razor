@@ -53,34 +53,43 @@ else if (!IsPage && HasWorkspace)
         @* "Discard unsaved changes?" before this block panel drops its edits (ZA-317) *@
         <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
 
-        @* A side panel (a block's): its title is its heading, so the name box and its meta line head the body *@
-        <AdminPageHeader Icon="@ContentType!.Icon">
-            <TitleContent>
-                <div class="zauber-workspace-name">
-                    @NameBox("zauber-name-field")
-                    @WorkspaceViews
-                </div>
-                <FieldMessage For="@_nameMessageFor" Field="@nameof(Content.Name)"/>
-                <div class="zauber-editor-status">
-                    @if (ShowPublicationStatus)
-                    {
-                        <span class="zauber-status @PublicationTone">
-                            <span class="zauber-status-mark" aria-hidden="true"></span>
-                            @PublicationStatusText
-                        </span>
-                    }
-                    <RadzenIcon Icon="schedule" class="zauber-icon-sm zauber-icon-muted" aria-hidden="true"/>
-                    <span class="zauber-meta">@(L["content_lastUpdatedLabel", WorkingCopy!.DateUpdated.Humanize()])</span>
-                </div>
-            </TitleContent>
-        </AdminPageHeader>
-        @Notices
-        <div hidden="@(IsBlockList != true && _showInfo)">
-            @TabBar
-            <div class="zauber-ws-panels" @ref="_tabCards">@TabCards</div>
-        </div>
-        @if (IsBlockList != true)
+        @if (IsBlockList == true)
         {
+            @* A block's panel (UI redesign R4.4; bl-03, bl-13; RV-36): no name box, the panel's title is the block's label
+               and its sub line where it is; the type's tabs in the panel's white header band, under the title *@
+            <div class="zauber-ws-tabs zauber-block-tabs">@TabBar</div>
+            @Notices
+            <div class="zauber-ws-panels" @ref="_tabCards">@TabCards</div>
+        }
+        else
+        {
+            @* A side panel (a page's, the list view's Edit): its title is its heading, so the name box and its meta line
+               head the body *@
+            <AdminPageHeader Icon="@ContentType!.Icon">
+                <TitleContent>
+                    <div class="zauber-workspace-name">
+                        @NameBox("zauber-name-field")
+                        @WorkspaceViews
+                    </div>
+                    <FieldMessage For="@_nameMessageFor" Field="@nameof(Content.Name)"/>
+                    <div class="zauber-editor-status">
+                        @if (ShowPublicationStatus)
+                        {
+                            <span class="zauber-status @PublicationTone">
+                                <span class="zauber-status-mark" aria-hidden="true"></span>
+                                @PublicationStatusText
+                            </span>
+                        }
+                        <RadzenIcon Icon="schedule" class="zauber-icon-sm zauber-icon-muted" aria-hidden="true"/>
+                        <span class="zauber-meta">@(L["content_lastUpdatedLabel", WorkingCopy!.DateUpdated.Humanize()])</span>
+                    </div>
+                </TitleContent>
+            </AdminPageHeader>
+            @Notices
+            <div hidden="@_showInfo">
+                @TabBar
+                <div class="zauber-ws-panels" @ref="_tabCards">@TabCards</div>
+            </div>
             <div hidden="@(!_showInfo)">@InfoView</div>
         }
         @Footer
@@ -516,16 +525,23 @@ else if (!Loading)
             @* The workspace's footer (Roadmap D370): where the page is at the start, Save at the end *@
             @if (IsBlockList == true)
             {
-                <AdminFooterActions Save="@(() => SaveBlockAsync())" Cancel="@Cancel">
+                @* A block's footer (R4.4, RV-36; bl-03): Published at the start, then "Kept until you save the page",
+                   Cancel and Done (primary): Done keeps the block in the page, which saves it *@
+                <AdminFooterActions Save="@(() => DoneAsync())" SaveText="@L["general_done"]" Cancel="@Cancel">
                     <Breadcrumb>
                         <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="var(--zauber-space-2)">
-                            <span class="zauber-label">@L["content_published"]</span>
                             @* Named by aria-label: block editors stack, so a Name would repeat on the page *@
                             @* The switch's input takes the name (InputAttributes): its outer element is not focused *@
                             <RadzenSwitch @bind-Value="@WorkingCopy!.Published"
                                           InputAttributes="@(new Dictionary<string, object> { ["aria-label"] = L["content_published"].Value })"/>
+                            <span class="zauber-label" aria-hidden="true">@L["content_published"]</span>
                         </RadzenStack>
                     </Breadcrumb>
+                    <ChildContent>
+                        <span class="zauber-block-kept">
+                            <RadzenIcon Icon="info" aria-hidden="true"/>@L["editors_blockKeptUntilSave"]
+                        </span>
+                    </ChildContent>
                 </AdminFooterActions>
             }
             else
@@ -677,8 +693,19 @@ else if (!Loading)
     private bool Loading { get; set; } = true;
     private Content? WorkingCopy { get; set; }
 
-    // A page editor's unsaved block edits; replaced with an empty one whenever the content is (re)loaded
-    private ContentEditScope RootScope { get; set; } = ContentEditScope.CreateRoot();
+    // A page editor's unsaved block edits; replaced with an empty one whenever the content is (re)loaded. Its block
+    // panels start their breadcrumb with the page's name as it is now (UI redesign R4.4)
+    private ContentEditScope _rootScope = ContentEditScope.CreateRoot();
+
+    private ContentEditScope RootScope
+    {
+        get => _rootScope;
+        set
+        {
+            _rootScope = value;
+            _rootScope.ItemName = () => WorkingCopy?.Name;
+        }
+    }
     private ContentEditScope CurrentScope => EditScope ?? RootScope;
 
     // What the editor was loaded for. Stacked side panels hand their parameters in again on every render; loading
@@ -696,6 +723,14 @@ else if (!Loading)
         AppState.OnContentChanged += HandleContentChanged;
         // Back while the page loads: the Content section's start, until the page's parent is read (c02-b)
         _backName = L["sections_content"].Value;
+        _rootScope.ItemName = () => WorkingCopy?.Name;
+
+        // A block's panel is a level of the block panel stack (R4.4): the page's name first in its breadcrumb, its level's
+        // chip, Back keeping its changes (R4.12) and the × closing every block panel
+        if (IsBlockList == true && ContentEditorModal != null)
+        {
+            ContentEditorModal.SetLevel(new BlockLevel(this));
+        }
     }
 
     protected override async Task OnParametersSetAsync()
@@ -729,6 +764,7 @@ else if (!Loading)
     {
         Loading = true;
         _loadFailed = false;
+        _target ??= EditScope?.Target;
         try
         {
             await LoadItemAsync();
@@ -1183,16 +1219,19 @@ else if (!Loading)
         }
     });
 
-    // A block's Save (its Done until P4): the block's values go into its scope, and the page's save writes them
-    private async Task SaveBlockAsync()
+    // ---- A block's panel (UI redesign R4.4, R4.12; guide §8.6; RV-36): Done, Back and Close all ----
+
+    // A block's Done: its own fields are checked, and with a problem the panel stays open on it (the fields and the
+    // summary say why, no toast, guide §6.7). A block inside it left with problems never stops it: their marks go with
+    // it (R4.12). The block's values go into its scope, and the page's save writes them
+    private async Task DoneAsync()
     {
-        // Nothing is saved from a read-only block (D460): it shows no Save
+        // Nothing is saved from a read-only block (D460): it shows no Done
         if (IsReadOnly)
         {
             return;
         }
 
-        // The panel's fields and its summary say why, with no toast (guide §6.7)
         if (!await ValidateService.CanSave(WorkingCopy!, _validation, notify: false))
         {
             SelectFirstInvalidTab();
@@ -1210,7 +1249,161 @@ else if (!Loading)
         }
 
         EditScope.SetDraft(WorkingCopy!);
+        EditScope.SetProblems(WorkingCopy!.Id, []);
         await ContentEditorModal.CloseAsync(ModalResult.Ok(WorkingCopy));
+    }
+
+    // Back, a peek, a crumb or Close all's Keep (R4.12, bl-28): the block's values are kept, whatever its fields say,
+    // and its problems marked with them in its scope (its row says so, and the page's save is refused until they are
+    // fixed); the panel closes as Done closes it. Returns once the list under it has taken the block in, so the next
+    // level goes after it. A read-only block, or one that did not load, has nothing to keep: it closes
+    private async Task<bool> KeepAsync()
+    {
+        // Nothing to keep: a read-only block, one that did not load, or one left as it was opened (no value changed
+        // and none committed into it; a new block nothing was typed in is not added): it closes as Cancel does, so a
+        // look inside a block leaves no change behind
+        if (IsReadOnly || EditScope == null || WorkingCopy == null || !HasWorkspace || Loading || !HasUnsavedChanges())
+        {
+            return await DiscardAsync();
+        }
+
+        var scope = EditScope;
+        var found = await ValidateService.ValidateAsync(WorkingCopy);
+        scope.SetDraft(WorkingCopy);
+        scope.SetProblems(WorkingCopy.Id, ProblemsOf(found));
+        await ContentEditorModal.CloseAsync(ModalResult.Ok(WorkingCopy));
+        await SettledAsync(scope);
+        return true;
+    }
+
+    // Close all's Discard: the panel closes as Cancel closes it, without asking again; its edits, and those of the
+    // blocks inside it, are rolled back
+    private async Task<bool> DiscardAsync()
+    {
+        var scope = EditScope;
+        await ContentEditorModal.CancelAsync();
+        if (scope != null)
+        {
+            await SettledAsync(scope);
+        }
+
+        return true;
+    }
+
+    // What opened the panel has committed or rolled its scope back; an opener that does neither is not waited for long
+    private static Task SettledAsync(ContentEditScope scope) =>
+        Task.WhenAny(scope.Settled, Task.Delay(TimeSpan.FromSeconds(10)));
+
+    // The block's problems: each field's message with its property (the block's own fields: a nested block's are its
+    // own), and the messages about the block as a whole
+    private List<BlockProblem> ProblemsOf(ZauberCMS.Core.Shared.Validation.Models.ValidateResult found)
+    {
+        var problems = found.FieldErrors
+            .Select(e => new BlockProblem(
+                AllProperties.FirstOrDefault(p => ValidationFields.PropertyValue(p.Id) == e.Field)?.Id ?? Guid.Empty,
+                e.Message))
+            .ToList();
+        problems.AddRange(found.ErrorMessages.Select(m => new BlockProblem(Guid.Empty, m)));
+        return problems;
+    }
+
+    // Close all (the ×, bl-13, bl-16): every block panel of the stack closes, the top one first. When any has unsaved
+    // changes it asks first: Stay (focused; Escape), Discard changes (red: every level rolled back) or Keep changes
+    // (every level kept, with its problems marked, R4.12); with none it closes them as they are
+    private async Task CloseAllAsync()
+    {
+        var levels = BlockLevelsFromTop();
+        if (levels.Count == 0)
+        {
+            return;
+        }
+
+        var keep = false;
+        if (levels.Exists(level => level.Editor.HasUnsavedChanges()))
+        {
+            var answer = await AskCloseAllAsync();
+            if (answer == null)
+            {
+                return;
+            }
+
+            keep = answer.Value;
+        }
+
+        foreach (var level in levels)
+        {
+            if (!(keep ? await level.Editor.KeepAsync() : await level.Editor.DiscardAsync()))
+            {
+                return;
+            }
+        }
+    }
+
+    // The block panels from the top one down to the page (the panels over a page's editor in a side panel stop there)
+    private List<BlockLevel> BlockLevelsFromTop() => ContentEditorModal.Host.SidePanels
+        .Reverse()
+        .Select(panel => panel.Level)
+        .TakeWhile(level => level is BlockLevel)
+        .Cast<BlockLevel>()
+        .ToList();
+
+    // "Close all block panels?" (bl-16, bl-17): the admin confirm's look, with three answers; true to keep, false to
+    // discard, null to stay. The focus starts on Stay, and Escape is Stay
+    private async Task<bool?> AskCloseAllAsync()
+    {
+        object? answer = await DialogService.OpenAsync(L["editors_closeAllBlocksTitle"], dialogs => CloseAllQuestion(dialogs),
+            new Radzen.DialogOptions
+            {
+                // The question draws its own title; the dialog is named by it
+                ShowTitle = false,
+                ShowClose = false,
+                AriaLabel = L["editors_closeAllBlocksTitle"],
+                CloseDialogOnEsc = true,
+                CloseDialogOnOverlayClick = false,
+                AutoFocusFirstElement = true,
+                Width = "var(--zauber-size-dialog)",
+                CssClass = AdminConfirmExtensions.DialogClass,
+                WrapperCssClass = "zauber-dlg-wrap"
+            });
+        return answer switch
+        {
+            CloseAllAnswer.Keep => true,
+            CloseAllAnswer.Discard => false,
+            _ => null
+        };
+    }
+
+    private enum CloseAllAnswer { Stay, Discard, Keep }
+
+    private RenderFragment CloseAllQuestion(Radzen.DialogService dialogs) => @<text>
+        <div class="zauber-dlg-head">
+            <span class="zauber-dlg-lead is-warning" aria-hidden="true"><RadzenIcon Icon="edit_note"/></span>
+            <AdminHeading Role="AdminHeadingRole.Page" Level="2">@L["editors_closeAllBlocksTitle"]</AdminHeading>
+        </div>
+        <div class="zauber-dlg-body is-inset">
+            <p class="zauber-dlg-text">@L["editors_closeAllBlocksText"]</p>
+        </div>
+        <div class="zauber-dlg-btns">
+            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["shared_stay"]"
+                          Click="@(() => dialogs.Close(CloseAllAnswer.Stay))"/>
+            <RadzenButton ButtonStyle="ButtonStyle.Danger" Variant="Variant.Filled" Text="@L["shared_discardChanges"]"
+                          Click="@(() => dialogs.Close(CloseAllAnswer.Discard))"/>
+            <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["editors_keepChanges"]"
+                          Click="@(() => dialogs.Close(CloseAllAnswer.Keep))"/>
+        </div>
+    </text>;
+
+    // This editor as a level of the block panel stack (the side-panel shell's ISidePanelLevel): the page's name as the
+    // breadcrumb's first crumb, its level's chip, Back keeping its changes and the × closing every block panel
+    private sealed class BlockLevel(ContentEditor editor) : ISidePanelLevel
+    {
+        public ContentEditor Editor => editor;
+        public string? RootName => editor.EditScope?.Root.ItemName?.Invoke();
+        public int? Level => editor.EditScope?.Depth;
+        public string BackLabel => editor.L["editors_blockBack"];
+        public string CloseLabel => editor.L["editors_closeAllPanels"];
+        public Task<bool> GoBackAsync() => editor.KeepAsync();
+        public Task CloseAllAsync() => editor.CloseAllAsync();
     }
 
     // A page's save (R3.6): true when it saved, so the pressed button shows "Saved" or "Published" for 2 s (RV-112);
@@ -1228,9 +1421,15 @@ else if (!Loading)
         // The summary's title says which action was refused (R3.8, RV-37); the fields and the summary say why, with
         // no toast (guide §6.7)
         _refusedOnPublish = kind == SaveKind.Publish;
-        if (!await ValidateService.CanSave(WorkingCopy, _validation, notify: false))
+        _blockFields = [];
+        var valid = await ValidateService.CanSave(WorkingCopy, _validation, notify: false);
+
+        // Blocks left with problems (R4.12) that the page's values still reach refuse it too, each in the summary as
+        // the path to its field, a link that opens the block panels down to it (R4.14, bl-27)
+        if (await AddBlockProblemsAsync() | !valid)
         {
             SelectFirstInvalidTab();
+            _validation.FocusFirstError();
             return false;
         }
 
@@ -1482,12 +1681,20 @@ else if (!Loading)
         var url = L["general_url"].Value;
         fields.Add(new FormErrorSummaryField(nameof(Content.Url),
             _showInfo ? url : L["content_problemOnTab", L["content_workspaceInfo"].Value, url]));
+        fields.AddRange(_blockFields);
         return fields;
     }
 
-    // A summary link was chosen: the tab (or Info) its field is on is shown; the summary then focuses the field
+    // A summary link was chosen: the tab (or Info) its field is on is shown; the summary then focuses the field. A
+    // block's field opens the block panels down to it (R4.14, bl-27)
     private void ShowField(string field)
     {
+        if (ValidationFields.TryParseBlockPropertyValue(field, out var blockId, out var propertyId))
+        {
+            GoToBlock(new BlockTarget(blockId, propertyId == Guid.Empty ? null : propertyId));
+            return;
+        }
+
         if (field == nameof(Content.Url))
         {
             _showInfo = true;
@@ -1507,46 +1714,209 @@ else if (!Loading)
     }
 
     // A list inside a block that the save refused (its count or a block's type, R4.7; keyed
-    // ValidationFields.BlockPropertyValue): the page has no field for it, so its message joins the summary, headed by
-    // the block and the list ("Our services › Tabs: This list needs at least 2 blocks. Add 1 more."), not the "Not
-    // saved" toast. The rest are given back for the toast. (R4.6 and R4.14 make the item a link that opens the block.)
+    // ValidationFields.BlockPropertyValue): the page has no field for it, so it joins the summary as the path to it
+    // ("Page sections › Our services › Tabs: This list needs at least 2 blocks. Add 1 more.", bl-27), a link that opens
+    // the block panels down to it (R4.14), not the "Not saved" toast. The rest are given back for the toast
     private async Task<List<ResultMessage>> BlockListRefusalsToSummaryAsync(List<ResultMessage> messages)
     {
         var inBlocks = messages.Where(m => m.MessageType == ResultMessageType.Error &&
                                            ValidationFields.TryParseBlockPropertyValue(m.Field, out _, out _)).ToList();
         if (inBlocks.Count == 0) return messages;
 
-        var summary = new ZauberCMS.Core.Shared.Validation.Models.ValidateResult();
         foreach (var message in inBlocks)
         {
             ValidationFields.TryParseBlockPropertyValue(message.Field, out var blockId, out var propertyId);
-            var place = await BlockListPlaceAsync(blockId, propertyId);
-            summary.ErrorMessages.Add(place == null ? message.Message : L["shared_problemItem", place, message.Message]);
+            var steps = await BlockPaths.FindAsync(WorkingCopy!, blockId, LoadBlocksAsync);
+            if (steps == null)
+            {
+                _validation.AddError(message.Message);
+                continue;
+            }
+
+            await AddBlockFieldAsync(steps, blockId, propertyId, message.Message);
         }
 
-        _validation.Add(summary);
         return messages.Except(inBlocks).ToList();
     }
 
-    // "Block › List": the block's name (its edit in this page's panels, else as stored) and its list's
-    private async Task<string?> BlockListPlaceAsync(Guid blockId, Guid propertyId)
-    {
-        var block = RootScope.GetDraft(blockId) ?? await ContentService.GetContentAsync(new GetContentParameters
-            { Id = blockId, IncludeUnpublished = true, IncludeUnpublishedContent = true, Cached = false });
-        if (block == null) return null;
+    // ---- Blocks' problems and the way to them (UI redesign R4.12, R4.14; bl-27, bl-28, bl-29) ----
 
-        var type = await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = block.ContentTypeId });
-        var property = type?.ContentProperties.FirstOrDefault(p => p.Id == propertyId);
-        if (property == null && type?.CompositionIds.Count > 0)
+    // The summary's items for blocks' fields (FormErrorSummaryField.Opens), after the page's own
+    private List<FormErrorSummaryField> _blockFields = [];
+
+    // Each block left with problems (R4.12) that the page's values still reach: its problems join the page's summary,
+    // each as the path to its field. A block removed since is not reached, so its problems no longer count
+    private async Task<bool> AddBlockProblemsAsync()
+    {
+        foreach (var (blockId, problems) in RootScope.Problems)
         {
-            var compositions = await ContentService.QueryContentTypesAsync(TabPropertyOrder.CompositionsOf(type));
-            property = compositions.Items.SelectMany(c => c.ContentProperties).FirstOrDefault(p => p.Id == propertyId);
+            var steps = await BlockPaths.FindAsync(WorkingCopy!, blockId, LoadBlocksAsync);
+            if (steps == null)
+            {
+                continue;
+            }
+
+            foreach (var problem in problems)
+            {
+                await AddBlockFieldAsync(steps, blockId, problem.PropertyId, problem.Message);
+            }
         }
 
-        var list = property?.Name ?? property?.Alias;
-        var name = block.UnpublishedContent?.JsonContent.Name ?? block.Name;
-        return list == null ? name : L["content_problemOnTab", name ?? string.Empty, list];
+        return _blockFields.Count > 0;
     }
+
+    // A problem of a block's field (or of the block, Guid.Empty): its message under the block's field key, and the
+    // summary's link to it named by its path, "Page sections › Before you visit › Getting here › Link"
+    private async Task AddBlockFieldAsync(List<BlockPaths.Step> steps, Guid blockId, Guid propertyId, string message)
+    {
+        var field = ValidationFields.BlockPropertyValue(blockId, propertyId);
+        if (!_blockFields.Exists(f => f.Field == field))
+        {
+            var label = await BlockPaths.LabelAsync(WorkingCopy!, steps, propertyId == Guid.Empty ? null : propertyId,
+                LoadBlocksAsync, PropertiesOfTypeAsync, BlockLabelAsync,
+                (before, after) => L["content_problemOnTab", before, after]);
+            _blockFields.Add(new FormErrorSummaryField(field, label) { Opens = true });
+        }
+
+        _validation.AddFieldError(field, message);
+    }
+
+    // Blocks by id for a path: this edit's own first (the panels' drafts), the rest as stored, a stored draft applied,
+    // as the list reads them
+    private async Task<IReadOnlyDictionary<Guid, Content>> LoadBlocksAsync(IReadOnlyCollection<Guid> ids)
+    {
+        var found = new Dictionary<Guid, Content>();
+        var stored = new List<Guid>();
+        foreach (var id in ids)
+        {
+            if (CurrentScope.GetDraft(id) is { } draft)
+            {
+                found[id] = draft;
+            }
+            else
+            {
+                stored.Add(id);
+            }
+        }
+
+        if (stored.Count > 0)
+        {
+            var result = await ContentService.QueryContentAsync(new QueryContentParameters
+            {
+                Ids = stored,
+                AmountPerPage = stored.Count,
+                NestedFilter = BaseQueryContentParameters.NestedContentFilter.Only,
+                IncludeUnpublished = true,
+                Cached = false
+            });
+            foreach (var block in result.Items)
+            {
+                found[block.Id] = block.UnpublishedContent == null
+                    ? block
+                    : block.UnpublishedContent.JsonContent.MapBlockDraftTo(block.MapToNew());
+            }
+        }
+
+        return found;
+    }
+
+    // A content type and its properties with its compositions', read once per editor
+    private readonly Dictionary<Guid, (ContentType? Type, IReadOnlyList<PropertyType> Properties)> _types = new();
+
+    private async Task<(ContentType? Type, IReadOnlyList<PropertyType> Properties)> TypeAsync(Guid typeId)
+    {
+        if (_types.TryGetValue(typeId, out var known))
+        {
+            return known;
+        }
+
+        var type = await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = typeId });
+        var properties = type?.ContentProperties.ToList() ?? [];
+        if (type?.CompositionIds.Count > 0)
+        {
+            var compositions = await ContentService.QueryContentTypesAsync(TabPropertyOrder.CompositionsOf(type));
+            properties.AddRange(compositions.Items.SelectMany(c => c.ContentProperties));
+        }
+
+        return _types[typeId] = (type, properties);
+    }
+
+    private async Task<IReadOnlyList<PropertyType>> PropertiesOfTypeAsync(Guid typeId) => (await TypeAsync(typeId)).Properties;
+
+    // A block's label at its place, as its list shows it: its type's template, else its name, else its place in words
+    private async Task<string> BlockLabelAsync(Content block, int index)
+    {
+        var type = (await TypeAsync(block.ContentTypeId)).Type;
+        string? label = null;
+        // Asked for here, not injected: a host that renders the editor without the label service still can
+        if (type != null && !type.BlockLabel.IsNullOrWhiteSpace() &&
+            Services.GetService(typeof(IBlockLabelService)) is IBlockLabelService labels)
+        {
+            try
+            {
+                label = await labels.GetBlockLabelAsync(new GetBlockLabelParameters
+                {
+                    Block = block, ElementType = type, Index = index
+                });
+            }
+            catch (Exception ex)
+            {
+                // A label is a convenience: the block's name stands in
+                Logger.LogWarning(ex, "The label of block {BlockId} could not be written", block.Id);
+            }
+        }
+
+        return !label.IsNullOrWhiteSpace() ? label!
+            : !block.Name.IsNullOrWhiteSpace() ? block.Name!
+            : L["editors_blockDefaultName", (index + 1).ToWords()];
+    }
+
+    // Opens the block panels down to a block (R4.14): a summary link's, a container's child link's, or what a panel
+    // opened by its path goes on to. At the block itself, its field takes the focus (a nested list's Add for its count,
+    // bl-29), else its first field. Runs on its own: each panel's list waits for its panel to close
+    private void GoToBlock(BlockTarget target) => _ = InvokeAsync(async () =>
+    {
+        try
+        {
+            if (WorkingCopy == null)
+            {
+                return;
+            }
+
+            if (target.BlockId == WorkingCopy.Id)
+            {
+                if (target.PropertyId is { } property)
+                {
+                    ShowField(ValidationFields.PropertyValue(property));
+                }
+
+                _focusField = target.PropertyId ?? Guid.Empty;
+                StateHasChanged();
+                return;
+            }
+
+            var steps = await BlockPaths.FindAsync(WorkingCopy, target.BlockId, LoadBlocksAsync);
+            if (steps is not [var first, ..])
+            {
+                return;
+            }
+
+            // The list's tab shown, then its block opened
+            ShowField(ValidationFields.PropertyValue(first.PropertyId));
+            StateHasChanged();
+            if (CurrentScope.ListOf(first.PropertyId) is { } list)
+            {
+                await list.OpenBlockAsync(first.BlockId, target);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "The block panels down to {BlockId} could not be opened", target.BlockId);
+        }
+    });
+
+    // Where a block panel opened by its path goes once it shows (R4.14): taken from its scope as it loads
+    private BlockTarget? _target;
 
     // ---- Save and preview (R3.12, RV-30, RV-156, RV-228; workspace/c17-a, c17-e) ----
 
@@ -1960,6 +2330,12 @@ else if (!Loading)
         TellUnsavedState();
         await WirePublishMenuAsync();
         await FocusFieldAsync();
+        if (_target is { } target && HasWorkspace && !Loading)
+        {
+            // A block panel opened by its path (R4.14): its lists are drawn now, so the next level opens
+            _target = null;
+            GoToBlock(target);
+        }
         if (!_focusName || _nameBox == null)
         {
             return;

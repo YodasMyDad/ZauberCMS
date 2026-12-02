@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ZauberCMS.Admin.E2E.Infrastructure;
 using ZauberCMS.Components.Editors;
 using ZauberCMS.Core.Content.Interfaces;
+using ZauberCMS.Core.Content.Mapping;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Shared.Models;
@@ -24,12 +25,44 @@ internal sealed class BlockListSamples(AdminSite site)
 
     /// <summary>An element type with a text box "title", and the given block lists.</summary>
     public Task<ContentType> ElementTypeAsync(string name, params (string Alias, object? Settings)[] lists) =>
-        TypeAsync(name + " " + Suffix, isElementType: true, [("title", null, false), .. lists.Select(l => (l.Alias, l.Settings, true))]);
+        TypeAsync(name + " " + Suffix, isElementType: true, [("title", null, false, false), .. lists.Select(l => (l.Alias, l.Settings, true, false))]);
+
+    /// <summary>
+    /// An element type in <paramref name="folder"/> (an element type folder: the catalogue's group, R4.3), with an icon
+    /// and a description, a text box "title" and the given block lists.
+    /// </summary>
+    public Task<ContentType> ElementTypeInAsync(ContentType? folder, string name, string icon, string description,
+        params (string Alias, object? Settings)[] lists) =>
+        TypeAsync(name + " " + Suffix, isElementType: true,
+            [("title", null, false, false), .. lists.Select(l => (l.Alias, l.Settings, true, false))],
+            folder?.Id, icon, description);
+
+    /// <summary>An element type folder (the catalogue's group heading, R4.3).</summary>
+    public async Task<ContentType> FolderAsync(string name)
+    {
+        var folder = new ContentType
+        {
+            Name = name + " " + Suffix, Alias = new string((name + Suffix).Where(char.IsLetterOrDigit).ToArray()),
+            IsElementType = true, IsFolder = true, Icon = "folder"
+        };
+        var saved = await site.Data.AsAdministratorAsync(async sp =>
+        {
+            var result = await sp.GetRequiredService<IContentService>()
+                .SaveContentTypeAsync(new SaveContentTypeParameters { ContentType = folder });
+            return result.Entity ?? throw new InvalidOperationException(string.Join("; ", result.Messages.Select(m => m.Message)));
+        });
+        _types.Add(saved.Id);
+        return saved;
+    }
+
+    /// <summary>An element type whose text box "title" is required (R4.12: a block left with a problem), and the given lists.</summary>
+    public Task<ContentType> RequiredTitleTypeAsync(string name, params (string Alias, object? Settings)[] lists) =>
+        TypeAsync(name + " " + Suffix, isElementType: true, [("title", null, false, true), .. lists.Select(l => (l.Alias, l.Settings, true, false))]);
 
     /// <summary>A page type with one block list "blocks", allowed under Legal.</summary>
     public async Task<ContentType> PageTypeAsync(string name, object? listSettings)
     {
-        var type = await TypeAsync(name + " " + Suffix, isElementType: false, [("blocks", listSettings, true)]);
+        var type = await TypeAsync(name + " " + Suffix, isElementType: false, [("blocks", listSettings, true, false)]);
         await site.Data.AllowUnderLegalAsync(type.Id);
         return type;
     }
@@ -84,6 +117,28 @@ internal sealed class BlockListSamples(AdminSite site)
             return result.Success ? true : throw new InvalidOperationException(string.Join("; ", result.Messages.Select(m => m.Message)));
         });
 
+    /// <summary>A value of an item as the editor shows it: its draft's when a "Save" of its page gave it one.</summary>
+    public Task<string?> ValueOfAsync(Guid itemId, string alias) =>
+        site.Data.AsAdministratorAsync(async sp =>
+        {
+            var item = await sp.GetRequiredService<IContentService>().GetContentAsync(new GetContentParameters
+            {
+                Id = itemId, IncludeUnpublished = true, IncludeUnpublishedContent = true, Cached = false
+            });
+            if (item?.UnpublishedContent != null)
+            {
+                item = item.IsNestedContent
+                    ? item.UnpublishedContent.JsonContent.MapBlockDraftTo(item)
+                    : item.UnpublishedContent.JsonContent;
+            }
+
+            return item?.PropertyData.FirstOrDefault(p => p.Alias == alias)?.Value;
+        });
+
+    /// <summary>The block ids of an item's list, as the editor shows it (its draft's first).</summary>
+    public async Task<List<Guid>> BlockIdsAsync(Guid itemId, string alias) =>
+        BlockListValue.TryParse(await ValueOfAsync(itemId, alias), out var list) ? [.. list.ContentIds] : [];
+
     /// <summary>The test's pages, then its types.</summary>
     public async Task DeleteAsync()
     {
@@ -100,7 +155,8 @@ internal sealed class BlockListSamples(AdminSite site)
     }
 
     private async Task<ContentType> TypeAsync(string name, bool isElementType,
-        IEnumerable<(string Alias, object? Settings, bool IsList)> properties)
+        IEnumerable<(string Alias, object? Settings, bool IsList, bool Required)> properties, Guid? folder = null,
+        string icon = "widgets", string? description = null)
     {
         var tab = new Tab { Name = "Content", SortOrder = 1 };
         var tabs = new ContentType().Tabs;
@@ -110,12 +166,12 @@ internal sealed class BlockListSamples(AdminSite site)
         var order = 0;
         var type = new ContentType
         {
-            Name = name, Alias = new string(name.Where(char.IsLetterOrDigit).ToArray()), Icon = "widgets",
-            IsElementType = isElementType, Tabs = tabs,
+            Name = name, Alias = new string(name.Where(char.IsLetterOrDigit).ToArray()), Icon = icon,
+            Description = description, ParentId = folder, IsElementType = isElementType, Tabs = tabs,
             ContentProperties = properties.Select(p => new PropertyType
             {
                 Name = p.Alias == "title" ? "Title" : char.ToUpperInvariant(p.Alias[0]) + p.Alias[1..],
-                Alias = p.Alias, TabId = tab.Id, TabAlias = tab.Alias, SortOrder = order++,
+                Alias = p.Alias, TabId = tab.Id, TabAlias = tab.Alias, SortOrder = order++, IsRequired = p.Required,
                 Component = p.IsList ? list.GetType().FullName : text.GetType().FullName,
                 ComponentAlias = p.IsList ? list.Alias : text.Alias,
                 Settings = p.Settings == null ? null : JsonSerializer.Serialize(p.Settings)

@@ -8,7 +8,7 @@
    parts apart (Edit and Settings; Move up and Move down; Delete… last, in the danger colour), opened under the button
    with its end under the button's end, as the Info view's row menus are (ContentInfoRowMenu). The focus goes back to
    the button when the menu or its action left it on the page (guide §9). *@
-<RadzenButton @ref="_button" Icon="more_vert" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
+<RadzenButton @ref="_button" Icon="@Icon" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
               Size="ButtonSize.Small" class="@ButtonClass" aria-label="@Label" title="@Label"
               aria-haspopup="menu" aria-expanded="@(_open ? "true" : "false")" Click="@OpenAsync"
               @attributes="AdditionalAttributes"/>
@@ -26,6 +26,22 @@
 
     /// <summary>A class for the button besides its own.</summary>
     [Parameter] public string? Class { get; set; }
+
+    /// <summary>The button's icon: the row's ⋮ by default; a block panel's breadcrumb has a "…" (R4.4, bl-24).</summary>
+    [Parameter] public string Icon { get; set; } = "more_vert";
+
+    /// <summary>
+    /// The menu's title row and its name ("Go back to", bl-25); unset, the menu has no title and is named by
+    /// <see cref="Label"/>.
+    /// </summary>
+    [Parameter] public string? MenuTitle { get; set; }
+
+    /// <summary>A line under the menu's title ("Your changes on each level are kept", bl-25).</summary>
+    [Parameter] public string? MenuInfo { get; set; }
+
+    /// <summary>True (the default) to line the menu's end up with the button's end, as a row's menu at its end; false
+    /// to leave it where it opens under the button's start (a breadcrumb's "…" at the panel's start).</summary>
+    [Parameter] public bool AlignEnd { get; set; } = true;
 
     /// <summary>Other attributes, given to the button (a key handler of the row).</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IDictionary<string, object>? AdditionalAttributes { get; set; }
@@ -111,16 +127,16 @@
 
         _open = true;
         _openedWith = args;
-        ContextMenuService.Open(args, ActionMenu.Content(null, Label, items, e =>
+        ContextMenuService.Open(args, ActionMenu.Content(MenuTitle, MenuTitle ?? Label, items, e =>
         {
             ContextMenuService.Close();
             if (e.Value is int index && index >= 0 && index < shown.Count)
             {
                 _ = InvokeAsync(() => RunAsync(shown[index]));
             }
-        }, "is-row-menu"));
+        }, "is-row-menu", MenuInfo));
 
-        if (script != null && _button != null)
+        if (AlignEnd && script != null && _button != null)
         {
             try
             {

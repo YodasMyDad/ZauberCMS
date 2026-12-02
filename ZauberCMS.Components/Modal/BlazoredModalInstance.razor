@@ -43,26 +43,58 @@ else if (IsSidePanel)
                         @if (!HideHeader)
                         {
                             <div class="zauber-panel-head">
-                                @if (_below.Count > 0)
+                                @if (CrumbCount > 0)
                                 {
-                                    @* The panels under this one, the first first, each a way back to it *@
-                                    <nav class="zauber-panel-crumbs" aria-label="@L["shared_panelBreadcrumb"]">
-                                        @foreach (var lower in _below)
+                                    @* The item the stack is on (a block panel's page, R4.4), then the panels under this one,
+                                       the first first, each a way back to it; a block panel's level chip at the end
+                                       (bl-03). At 768px and below the crumbs before the last one fold into the "…",
+                                       whose menu lists them (bl-24, bl-25) *@
+                                    <nav class="@(HasLevels ? "zauber-panel-crumbs has-levels" : "zauber-panel-crumbs")" aria-label="@L["shared_panelBreadcrumb"]">
+                                        @if (HasFoldedCrumbs)
                                         {
-                                            <button type="button" class="zauber-panel-crumb"
+                                            <ZauberCMS.Components.Editors.Components.BlockRowMenu
+                                                Label="@L["editors_blockLevelsAbove"]" Icon="more_horiz" AlignEnd="false"
+                                                MenuTitle="@L["editors_blockGoBackTo"]" MenuInfo="@L["editors_blockGoBackToInfo"]"
+                                                Class="zauber-panel-crumbs-more" Items="@FoldedLevels"/>
+                                            <span class="zauber-panel-crumb-separator zauber-panel-crumbs-more-separator" aria-hidden="true">/</span>
+                                        }
+                                        @if (RootName != null)
+                                        {
+                                            <button type="button" class="@(Folds(-1) ? "zauber-panel-crumb is-folded" : "zauber-panel-crumb")"
+                                                    @onclick="() => Parent.GoBackToRootAsync()">@RootName</button>
+                                            <span class="@(Folds(-1) ? "zauber-panel-crumb-separator is-folded" : "zauber-panel-crumb-separator")" aria-hidden="true">/</span>
+                                        }
+                                        @for (var i = 0; i < _below.Count; i++)
+                                        {
+                                            var lower = _below[i];
+                                            var folds = Folds(i);
+                                            <button type="button" class="@(folds ? "zauber-panel-crumb is-folded" : "zauber-panel-crumb")"
                                                     @onclick="() => Parent.GoBackToAsync(lower.Id)">@lower.DisplayTitle</button>
-                                            <span class="zauber-panel-crumb-separator" aria-hidden="true">/</span>
+                                            <span class="@(folds ? "zauber-panel-crumb-separator is-folded" : "zauber-panel-crumb-separator")" aria-hidden="true">/</span>
                                         }
                                         <span class="zauber-panel-crumb-current" aria-current="page">@DisplayTitle</span>
+                                        @if (Level?.Level is { } level)
+                                        {
+                                            <span class="zauber-panel-level" title="@L["editors_blockLevelTitle", ZauberCMS.Core.Content.Models.BlockLimits.MaxDepth]">
+                                                <span class="zauber-panel-level-dots" aria-hidden="true">
+                                                    @for (var dot = 0; dot < 4; dot++)
+                                                    {
+                                                        <span class="@(dot < level ? "zauber-panel-level-dot is-on" : "zauber-panel-level-dot")"></span>
+                                                    }
+                                                </span>
+                                                <span>@L["editors_blockLevel", level]</span>
+                                            </span>
+                                        }
                                     </nav>
                                 }
                                 <div class="zauber-panel-title">
                                     @if (_below.Count > 0)
                                     {
+                                        @* Back to the panel under this one: a block's keeps its changes (R4.12), and says so *@
+                                        var backLabel = Level?.BackLabel ?? L["shared_panelBackTo", _below[^1].DisplayTitle ?? string.Empty];
                                         <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="arrow_back"
-                                                      aria-label="@L["shared_panelBackTo", _below[^1].DisplayTitle ?? string.Empty]"
-                                                      title="@L["shared_panelBackTo", _below[^1].DisplayTitle ?? string.Empty]"
-                                                      Click="@(() => RequestCloseAsync())"/>
+                                                      aria-label="@backLabel" title="@backLabel"
+                                                      Click="@(() => GoBackAsync())"/>
                                     }
                                     @if (Icon != null)
                                     {
@@ -81,10 +113,17 @@ else if (IsSidePanel)
                                             <p class="zauber-meta zauber-panel-subtitle" id="@SubtitleId">@Subtitle</p>
                                         }
                                     </div>
+                                    @if (_titleBar != null)
+                                    {
+                                        @* The title row's slot after the title (R4.10d's Content | Settings views) *@
+                                        <div class="zauber-panel-titlebar">@_titleBar</div>
+                                    }
                                     @if (!HideCloseButton)
                                     {
-                                        <button type="button" class="bm-close" aria-label="@L["general_close"]" title="@L["general_close"]"
-                                                @onclick="() => RequestCloseAsync()">
+                                        @* A block panel's closes every block panel (R4.4, bl-13: "Close all panels") *@
+                                        var closeLabel = Level?.CloseLabel ?? L["general_close"];
+                                        <button type="button" class="bm-close" aria-label="@closeLabel" title="@closeLabel"
+                                                @onclick="CloseButtonAsync">
                                             <RadzenIcon Icon="close" class="zauber-icon-sm" aria-hidden="true"/>
                                         </button>
                                     }

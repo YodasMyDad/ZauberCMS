@@ -80,7 +80,7 @@ public class BlockCatalogueTests(AdminSite site)
             await page.Keyboard.TypeAsync("Words to live by");
 
             // Done: the block is where it was asked for, between the two cards
-            await panel.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^(Save|Done)$") }).ClickAsync();
+            await panel.GetByRole(AriaRole.Button, new() { Name = "Done", Exact = true }).ClickAsync();
             await Assertions.Expect(page.Locator(Panels)).ToHaveCountAsync(0);
             await Assertions.Expect(list.Locator(".block-list-item")).ToHaveCountAsync(3);
             var names = await list.Locator(".block-list-item-name").AllTextContentsAsync();

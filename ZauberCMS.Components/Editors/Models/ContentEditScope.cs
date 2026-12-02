@@ -24,6 +24,16 @@ public sealed partial class ContentEditScope
 
     private readonly Dictionary<Guid, Content> _drafts = new();
 
+    // The problems of blocks left with errors (UI redesign R4.12): by block id, an empty list for a block left valid
+    // since, which hides an older entry further up
+    private readonly Dictionary<Guid, IReadOnlyList<BlockProblem>> _problems = new();
+
+    // The block lists of this scope's editor, by the property they edit (UI redesign R4.14)
+    private readonly Dictionary<Guid, IBlockListOpener> _lists = new();
+
+    // Committed or rolled back: what the editor that left it waits for (UI redesign R4.4)
+    private readonly TaskCompletionSource _settled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     private ContentEditScope(ContentEditScope? parent)
     {
         Parent = parent;
@@ -85,6 +95,12 @@ public sealed partial class ContentEditScope
         foreach (var (id, draft) in _drafts)
         {
             Parent._drafts[id] = draft;
+        }
+
+        // A block's problems go with its values (R4.12): the marks commit and roll back with the scope
+        foreach (var (id, problems) in _problems)
+        {
+            Parent._problems[id] = problems;
         }
 
         Close();
@@ -153,10 +169,103 @@ public sealed partial class ContentEditScope
         return ids.Count == 0 ? null : ids;
     }
 
+    // ---- UI redesign R4.4, R4.12, R4.14: the block panel stack ----
+
+    /// <summary>
+    /// What the item this scope's editor edits is called (the page's name, the first crumb of its block panels,
+    /// R4.4); set by that editor. Read from the root scope.
+    /// </summary>
+    internal Func<string?>? ItemName { get; set; }
+
+    /// <summary>The scope of the page's editor that this one is under (this one for the root).</summary>
+    internal ContentEditScope Root
+    {
+        get
+        {
+            var scope = this;
+            while (scope.Parent != null)
+            {
+                scope = scope.Parent;
+            }
+
+            return scope;
+        }
+    }
+
+    /// <summary>
+    /// Completes once this scope is committed or rolled back: the editor of a block left keeping its changes waits for
+    /// the list under it to have taken them in before the next level goes (Close all, a peek, R4.4).
+    /// </summary>
+    internal Task Settled => _settled.Task;
+
+    /// <summary>
+    /// The problems <paramref name="blockId"/> was left with (a block panel left with errors, R4.12), or none: it was
+    /// left valid. They commit and roll back with this scope.
+    /// </summary>
+    internal void SetProblems(Guid blockId, IReadOnlyList<BlockProblem> problems)
+    {
+        ArgumentNullException.ThrowIfNull(problems);
+        ThrowIfClosed();
+        _problems[blockId] = problems;
+    }
+
+    /// <summary>The problems <paramref name="blockId"/> was last left with, in this scope or the scopes it sits in.</summary>
+    internal IReadOnlyList<BlockProblem> ProblemsOf(Guid blockId)
+    {
+        for (var scope = this; scope != null; scope = scope.Parent)
+        {
+            if (scope._problems.TryGetValue(blockId, out var problems)) return problems;
+        }
+
+        return [];
+    }
+
+    /// <summary>Every block with problems, as this scope sees them (the newest entry of each block wins).</summary>
+    internal IReadOnlyDictionary<Guid, IReadOnlyList<BlockProblem>> Problems
+    {
+        get
+        {
+            var all = new Dictionary<Guid, IReadOnlyList<BlockProblem>>();
+            for (var scope = this; scope != null; scope = scope.Parent)
+            {
+                foreach (var (id, problems) in scope._problems)
+                {
+                    all.TryAdd(id, problems);
+                }
+            }
+
+            return all.Where(p => p.Value.Count > 0).ToDictionary(p => p.Key, p => p.Value);
+        }
+    }
+
+    /// <summary>A block list of this scope's editor, for the property it edits (R4.14: a block opened by its path).</summary>
+    internal void AddList(Guid propertyId, IBlockListOpener list) => _lists[propertyId] = list;
+
+    /// <summary>The list no longer shows in this scope's editor.</summary>
+    internal void RemoveList(Guid propertyId, IBlockListOpener list)
+    {
+        if (_lists.TryGetValue(propertyId, out var registered) && ReferenceEquals(registered, list))
+        {
+            _lists.Remove(propertyId);
+        }
+    }
+
+    /// <summary>The block list of this scope's editor that edits <paramref name="propertyId"/>, or null.</summary>
+    internal IBlockListOpener? ListOf(Guid propertyId) => _lists.GetValueOrDefault(propertyId);
+
+    /// <summary>
+    /// Where a block's panel opened with this scope goes once it shows (R4.14): the block to open further down, or
+    /// itself, and the property to focus there (null: its first field).
+    /// </summary>
+    internal BlockTarget? Target { get; set; }
+
     private void Close()
     {
         IsClosed = true;
         _drafts.Clear();
+        _problems.Clear();
+        _lists.Clear();
+        _settled.TrySetResult();
     }
 
     private void ThrowIfClosed()

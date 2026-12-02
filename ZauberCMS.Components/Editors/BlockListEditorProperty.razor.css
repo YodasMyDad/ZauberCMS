@@ -59,13 +59,33 @@
     display: flex;
     align-items: center;
     gap: var(--zauber-space-2);
+    box-sizing: border-box;
+    width: 100%;
     min-height: var(--zauber-size-tree-row);
     padding-inline: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2);
     border-radius: var(--zauber-radius-md);
     background-color: var(--zauber-color-surface-alt);
     font: var(--zauber-type-small) var(--zauber-font-sans);
     color: var(--zauber-color-text);
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
     --rz-icon-size: var(--zauber-space-4);
+}
+
+/* A child is a link to its block (R4.14, bl-01): the hover fill and its name underlined; the one focus ring, inside it */
+.block-list-child:hover {
+    background-color: var(--zauber-color-surface-hover);
+}
+
+.block-list-child:hover .block-list-child-name {
+    text-decoration: underline;
+    text-underline-offset: var(--zauber-space-1);
+}
+
+.block-list-child:focus-visible {
+    outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+    outline-offset: calc(var(--zauber-focus-width) * -1);
 }
 
 .block-list-child ::deep .rzi {

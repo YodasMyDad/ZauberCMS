@@ -62,8 +62,9 @@ public class SidePanelTests(AdminSite site)
             Assert.Equal(1, await page.EvaluateAsync<int>(FocusedPanel));
         }
 
-        // Closed, the focus goes back to what opened it, in the panel under it, which is no longer inert
-        await TopDialog(page).Locator(".bm-close").ClickAsync();
+        // Back (R4.4; the × closes every block panel), the focus goes back to what opened it, in the panel under it,
+        // which is no longer inert
+        await TopDialog(page).GetByRole(AriaRole.Button, new() { Name = "Back to the level above, keeping changes", Exact = true }).ClickAsync();
         await Assertions.Expect(page.Locator(Dialogs)).ToHaveCountAsync(1);
         await page.WaitForFunctionAsync("label => document.activeElement?.getAttribute('aria-label') === label", approachLabel);
         Assert.False(await page.Locator(".zauber-panel-frame").EvaluateAsync<bool>("f => f.inert"));
@@ -246,12 +247,16 @@ public class SidePanelTests(AdminSite site)
         var hidden = await Box(peeks.Nth(0));
         Assert.True(hidden.X + hidden.Width <= 0, $"The first panel's peek is in the window at {hidden.X}");
 
-        // At 390 a panel is a full-screen sheet with no peeks; its breadcrumb keeps the panel under it and itself
+        // At 390 a panel is a full-screen sheet with no peeks; its breadcrumb is "… / parent / current" (R4.4, bl-24):
+        // the page and the first panel fold into the "…"
         await page.SetViewportSizeAsync(390, 844);
         await Assertions.Expect(peeks.Nth(1)).ToBeHiddenAsync();
         var crumbs = TopDialog(page).Locator(".zauber-panel-crumb");
+        await Assertions.Expect(crumbs).ToHaveCountAsync(3);
         await Assertions.Expect(crumbs.Nth(0)).ToBeHiddenAsync();
-        await Assertions.Expect(crumbs.Nth(1)).ToBeVisibleAsync();
+        await Assertions.Expect(crumbs.Nth(1)).ToBeHiddenAsync();
+        await Assertions.Expect(crumbs.Nth(2)).ToBeVisibleAsync();
+        await Assertions.Expect(TopDialog(page).GetByRole(AriaRole.Button, new() { Name = "Show the levels above", Exact = true })).ToBeVisibleAsync();
         Assert.Equal(0, (await Box(sheets.Nth(2))).X, 0.5);
     }
 
@@ -263,14 +268,14 @@ public class SidePanelTests(AdminSite site)
         await OpenThreeAsync(page);
         var titles = await page.Locator(".bm-title").AllTextContentsAsync();
 
-        // The top panel's breadcrumb: the panels under it, then itself; Back names the panel it goes back to
+        // The top panel's breadcrumb: the page, the panels under it, then itself (R4.4); Back keeps the level's changes
         var top = TopDialog(page);
-        await Assertions.Expect(top.Locator(".zauber-panel-crumb")).ToHaveTextAsync([titles[0], titles[1]]);
+        await Assertions.Expect(top.Locator(".zauber-panel-crumb")).ToHaveTextAsync(["Home", titles[0], titles[1]]);
         await Assertions.Expect(top.Locator(".zauber-panel-crumb-current")).ToHaveTextAsync(titles[2]);
         await Assertions.Expect(top.Locator(".zauber-panel-crumbs")).ToHaveAttributeAsync("aria-label", "Where you are");
 
         // Back closes the top panel only
-        await top.GetByRole(AriaRole.Button, new() { Name = $"Back to {titles[1]}", Exact = true }).ClickAsync();
+        await top.GetByRole(AriaRole.Button, new() { Name = "Back to the level above, keeping changes", Exact = true }).ClickAsync();
         await Assertions.Expect(page.Locator(Dialogs)).ToHaveCountAsync(2);
 
         // The first panel's peek goes back to it: every panel over it closes
@@ -279,11 +284,11 @@ public class SidePanelTests(AdminSite site)
         await Assertions.Expect(page.Locator(Dialogs)).ToHaveCountAsync(1);
         await Assertions.Expect(page.Locator(Peeks)).ToHaveCountAsync(0);
 
-        // A crumb goes back to its panel too
+        // A crumb goes back to its panel too; a level-1 block panel's breadcrumb is the page and itself (bl-03)
         await OpenAsync(page, PanelEditButton(page, 0), level: 2);
-        await TopDialog(page).Locator(".zauber-panel-crumb").Nth(0).ClickAsync();
+        await TopDialog(page).Locator(".zauber-panel-crumb").Nth(1).ClickAsync();
         await Assertions.Expect(page.Locator(Dialogs)).ToHaveCountAsync(1);
-        await Assertions.Expect(TopDialog(page).Locator(".zauber-panel-crumbs")).ToHaveCountAsync(0);
+        await Assertions.Expect(TopDialog(page).Locator(".zauber-panel-crumb")).ToHaveTextAsync(["Home"]);
 
         // A click on the scrim beside the panels closes the top one, as a click beside a single panel does
         await OpenAsync(page, PanelEditButton(page, 0), level: 2);
@@ -320,8 +325,9 @@ public class SidePanelTests(AdminSite site)
         Assert.Equal(sheet.Y + sheet.Height, footer.Y + footer.Height, 0.5);
         Assert.Equal(64, footer.Height, 0.5);
 
-        // The header as K04 draws it: a 60px row (title, close) with a hairline under it
-        Assert.Equal(61, (await Box(page.Locator(".zauber-panel-head"))).Height, 0.5);
+        // The header as bl-03 draws a block's level 1: its breadcrumb (36px: the page, then itself, and its level) over
+        // a 60px row (title, close), with a hairline under them (R4.4)
+        Assert.Equal(97, (await Box(page.Locator(".zauber-panel-head"))).Height, 0.5);
     }
 
     [Theory]
@@ -468,7 +474,8 @@ public class SidePanelTests(AdminSite site)
     private static async Task PanelOpenedAsync(IPage page, int level)
     {
         await Assertions.Expect(page.Locator(Dialogs)).ToHaveCountAsync(level);
-        await page.Locator(Dialogs).Nth(level - 1).Locator("input.zauber-name-field").WaitForAsync();
+        // A block panel has no name box (R4.4): its fields' rows show it loaded
+        await page.Locator(Dialogs).Nth(level - 1).Locator("[data-zauber-property]").First.WaitForAsync();
         await AdminPage.WaitForLoadedAsync(page);
         await AdminPage.AssertNoErrorAsync(page);
     }

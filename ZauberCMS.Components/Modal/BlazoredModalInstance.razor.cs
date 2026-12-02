@@ -49,7 +49,7 @@ public partial class BlazoredModalInstance : IDisposable
     // are open over it (0 for the top one), and the panels under it, the first one first (its breadcrumb)
     private int _level = 1;
     private int _depth;
-    private IReadOnlyList<BlazoredModalInstance> _below = [];
+    private List<BlazoredModalInstance> _below = [];
 
     private void ReadPlaceInStack()
     {
@@ -78,6 +78,7 @@ public partial class BlazoredModalInstance : IDisposable
         _level = index + 1;
         _depth = stack.Count - 1 - index;
         _below = stack.Take(index).ToList();
+        _stackRoot = stack[0];
     }
 
     // The panel's container: the first panel draws the scrim; the ones over it draw none (one scrim, guide §6.6) and
@@ -89,6 +90,90 @@ public partial class BlazoredModalInstance : IDisposable
 
     // A panel under the top one shows its edge, up to the peeks' limit
     private bool ShowsPeek => _depth is > 0 and <= MaxPeeks;
+
+    // ---- ZauberCMS (UI redesign R4.4, R4.12; guide §6.6, §8.6): a stack's levels (a block's panels) ----
+
+    /// <summary>What this panel is in a stack of its own (a block's panel), or null: <see cref="SetLevel"/>.</summary>
+    internal ISidePanelLevel? Level { get; private set; }
+
+    /// <summary>The panels' host: the stack this panel is in.</summary>
+    internal BlazoredModal Host => Parent;
+
+    /// <summary>The icon in the tile before the title (a level's in the menu of the levels a narrow breadcrumb hides).</summary>
+    internal string? PanelIcon => Icon;
+
+    /// <summary>
+    /// Makes this panel a level of a stack (a block's panel, R4.4): its breadcrumb starts with the item the stack is on,
+    /// a chip shows its level, Back, a peek and a crumb leave it as it says (a block's keep its changes, R4.12), and its
+    /// close button is its own (a block's closes every block panel). Null makes it an ordinary panel again.
+    /// </summary>
+    internal void SetLevel(ISidePanelLevel? level)
+    {
+        Level = level;
+        StateHasChanged();
+        // The panels over this one start their breadcrumb with its item
+        _ = Parent.RefreshAsync();
+    }
+
+    // The item the stack is on, the first crumb: the first panel's, when it is a level of a stack
+    private string? RootName => _stackRoot?.Level?.RootName;
+    private BlazoredModalInstance? _stackRoot;
+
+    // A slot in the title row after the title (R4.10d's Content | Settings views); nothing is drawn while it is empty
+    private RenderFragment? _titleBar;
+
+    /// <summary>The content of the slot in the title row, after the title (R4.10d's views); null for none.</summary>
+    internal void SetTitleBar(RenderFragment? content)
+    {
+        _titleBar = content;
+        StateHasChanged();
+    }
+
+    // At 768px and below the breadcrumb is "… / parent / current" (bl-24): in a stack of levels (a block's panels)
+    // every crumb before the last one before this panel folds into the "…", which lists them (bl-25); any other stack
+    // keeps the one under it and itself (its CSS). The crumbs: the item (index -1), then the panels below
+    private int CrumbCount => (RootName != null ? 1 : 0) + _below.Count;
+    private bool HasLevels => RootName != null || Level != null;
+    private bool HasFoldedCrumbs => HasLevels && CrumbCount > 1;
+
+    // Whether the crumb of the panel below at index (-1: the item) folds at 768px and below
+    private bool Folds(int index) => HasLevels && (RootName != null ? index + 1 : index) < CrumbCount - 1;
+
+    // The "…" menu's items: the folded levels, the item first ("Visiting the studio · Page", "Our services · Level 1")
+    private List<(string Text, string Icon, ZauberCMS.Components.ContextMenus.ContextMenuGroup Group, Func<Task> Run)> FoldedLevels()
+    {
+        var items = new List<(string, string, ZauberCMS.Components.ContextMenus.ContextMenuGroup, Func<Task>)>();
+        if (RootName != null && Folds(-1))
+        {
+            items.Add((L["editors_blockLevelItem", RootName, L["editors_blockLevelPage"]], "article",
+                ZauberCMS.Components.ContextMenus.ContextMenuGroup.General, () => Parent.GoBackToRootAsync()));
+        }
+
+        for (var i = 0; i < _below.Count; i++)
+        {
+            if (!Folds(i))
+            {
+                continue;
+            }
+
+            var lower = _below[i];
+            var name = lower.DisplayTitle ?? string.Empty;
+            items.Add((lower.Level?.Level is { } level ? L["editors_blockLevelItem", name, L["editors_blockLevel", level]] : name,
+                lower.PanelIcon ?? "web_asset", ZauberCMS.Components.ContextMenus.ContextMenuGroup.General,
+                () => Parent.GoBackToAsync(lower.Id)));
+        }
+
+        return items;
+    }
+
+    /// <summary>
+    /// Back, a peek or a crumb leaves this panel: as its level says (a block's keeps its changes, R4.12), else as its
+    /// close button closes it, asking first when it has unsaved changes. True when it closed.
+    /// </summary>
+    internal Task<bool> GoBackAsync() => Level?.GoBackAsync() ?? RequestCloseAsync();
+
+    // The close button: a level's own (a block's closes every block panel, R4.4), else it closes this panel
+    private Task CloseButtonAsync() => Level?.CloseAllAsync() ?? RequestCloseAsync();
 
     private string SubtitleId => $"bm-subtitle-{Id:N}";
 

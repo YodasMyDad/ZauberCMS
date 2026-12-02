@@ -289,4 +289,8 @@
     <value>Yesterday, {0}</value>
     <comment>A date in a list (the audit log): yesterday's. {0} = the time, as 17:05</comment>
   </data>
+  <data name="general_done" xml:space="preserve">
+    <value>Done</value>
+    <comment>Primary button of a block panel (UI redesign R4.4, RV-36): keeps the block's changes in the page, to be saved with it</comment>
+  </data>
 </root>

@@ -8,4 +8,12 @@ namespace ZauberCMS.Components.Shared;
 /// <c>ValidationFields</c> key), as its <see cref="FieldMessage"/> has it.</param>
 /// <param name="Label">What the summary calls it: the field's label, with where it is when that is not in view
 /// ("SEO › Meta description").</param>
-public sealed record FormErrorSummaryField(string Field, string Label);
+public sealed record FormErrorSummaryField(string Field, string Label)
+{
+    /// <summary>
+    /// True for a field that is not on the form itself but somewhere the form opens (UI redesign R4.12, R4.14: a field
+    /// of a block in the page's block panels, bl-27): the summary links it with no field message on the page, and its
+    /// link only tells the form (<see cref="FormErrorSummary.FieldChosen"/>), which opens it and moves the focus there.
+    /// </summary>
+    public bool Opens { get; init; }
+}

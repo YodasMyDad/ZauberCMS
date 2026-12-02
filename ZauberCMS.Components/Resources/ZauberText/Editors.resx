@@ -1637,4 +1637,64 @@
     <value>Make an element type in Structure, then it can be added here.</value>
     <comment>Under 'No block types to add' in the block catalogue (UI redesign R4.3)</comment>
   </data>
+  <data name="editors_blockLevel" xml:space="preserve">
+    <value>Level {0}</value>
+    <comment>The level chip in a block panel's breadcrumb (UI redesign R4.4, bl-03): how deep the block is. {0} = its level, 1 for a block on the page</comment>
+  </data>
+  <data name="editors_blockLevelTitle" xml:space="preserve">
+    <value>Nesting depth (max {0})</value>
+    <comment>Tooltip of the level chip of a block panel (UI redesign R4.4, bl-03). {0} = the deepest level a block can be at</comment>
+  </data>
+  <data name="editors_blockBack" xml:space="preserve">
+    <value>Back to the level above, keeping changes</value>
+    <comment>Back button of a block panel from level 2 (UI redesign R4.4, R4.12, bl-04): its changes are kept</comment>
+  </data>
+  <data name="editors_blockKeptUntilSave" xml:space="preserve">
+    <value>Kept until you save the page</value>
+    <comment>Hint in a block panel's footer, before Cancel and Done (UI redesign R4.4, bl-03): a block's changes are stored with the page</comment>
+  </data>
+  <data name="editors_closeAllPanels" xml:space="preserve">
+    <value>Close all panels</value>
+    <comment>The × of a block panel (UI redesign R4.4, bl-13): closes every block panel, asking first when one has unsaved changes</comment>
+  </data>
+  <data name="editors_closeAllBlocksTitle" xml:space="preserve">
+    <value>Close all block panels?</value>
+    <comment>Title of the question before every block panel closes with unsaved changes (UI redesign R4.4, bl-16)</comment>
+  </data>
+  <data name="editors_closeAllBlocksText" xml:space="preserve">
+    <value>The open blocks have unsaved changes. Keep them to save with the page, or discard them.</value>
+    <comment>Text of the question before every block panel closes (UI redesign R4.4, bl-16)</comment>
+  </data>
+  <data name="editors_keepChanges" xml:space="preserve">
+    <value>Keep changes</value>
+    <comment>Primary button of 'Close all block panels?': every open block's changes are kept, to be saved with the page (UI redesign R4.4, bl-16)</comment>
+  </data>
+  <data name="editors_blockLevelsAbove" xml:space="preserve">
+    <value>Show the levels above</value>
+    <comment>The '…' in a block panel's breadcrumb at 768px and below: opens the levels it hides (UI redesign R4.4, bl-24)</comment>
+  </data>
+  <data name="editors_blockGoBackTo" xml:space="preserve">
+    <value>Go back to</value>
+    <comment>Title of the menu of hidden levels from a block panel's breadcrumb at 768px and below (UI redesign R4.4, bl-25)</comment>
+  </data>
+  <data name="editors_blockGoBackToInfo" xml:space="preserve">
+    <value>Your changes on each level are kept</value>
+    <comment>What going back from the menu of hidden levels does (UI redesign R4.4, bl-25)</comment>
+  </data>
+  <data name="editors_blockLevelPage" xml:space="preserve">
+    <value>Page</value>
+    <comment>The page's item in the menu of hidden levels of a block panel (UI redesign R4.4, bl-25)</comment>
+  </data>
+  <data name="editors_blockLevelItem" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>An item of the menu of hidden levels of a block panel (UI redesign R4.4, bl-25): 'Our services · Level 1'. {0} = the block's (or the page's) name; {1} = 'Page' or 'Level n'</comment>
+  </data>
+  <data name="editors_blockProblems_one" xml:space="preserve">
+    <value>{0} problem</value>
+    <comment>Badge on a block's row whose block was left with a problem (UI redesign R4.12, bl-28). {0} = how many problems it has</comment>
+  </data>
+  <data name="editors_blockProblems_other" xml:space="preserve">
+    <value>{0} problems</value>
+    <comment>Badge on a block's row whose block was left with problems (UI redesign R4.12, bl-28). {0} = how many problems it has</comment>
+  </data>
 </root>

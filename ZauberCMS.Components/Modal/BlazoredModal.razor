@@ -239,25 +239,37 @@
     internal Task RefreshAsync() => InvokeAsync(StateHasChanged);
 
     /// <summary>
-    /// Back to the side panel <paramref name="id"/> (its peek, or its link in a breadcrumb): the panels above it close,
-    /// the top one first, each as its close button closes it, so one with unsaved changes asks first. Stops at a
-    /// panel that stays open.
+    /// Back to the side panel <paramref name="id"/> (its peek, or its link in a breadcrumb): the panels above it go,
+    /// the top one first, each as going back leaves it (<see cref="BlazoredModalInstance.GoBackAsync"/>: a block's
+    /// panel keeps its changes, UI redesign R4.12; any other closes as its close button does, so one with unsaved
+    /// changes asks first). Stops at a panel that stays open.
     /// </summary>
-    internal async Task GoBackToAsync(Guid id)
+    internal Task GoBackToAsync(Guid id) => GoBackWhileAsync(stack =>
+    {
+        var level = stack.ToList().FindIndex(panel => panel.Id == id);
+        return level >= 0 && level < stack.Count - 1;
+    });
+
+    /// <summary>
+    /// Back to the item the stack is on (the first crumb of a block panel's breadcrumb, UI redesign R4.4): every side
+    /// panel goes, the top one first, as going back leaves it. Stops at a panel that stays open.
+    /// </summary>
+    internal Task GoBackToRootAsync() => GoBackWhileAsync(stack => stack.Count > 0);
+
+    private async Task GoBackWhileAsync(Func<IReadOnlyList<BlazoredModalInstance>, bool> more)
     {
         // The stack is read again each time: a panel may close some other way while one asks or slides away
         BlazoredModalInstance? closed = null;
         while (true)
         {
             var stack = SidePanels;
-            var level = stack.ToList().FindIndex(panel => panel.Id == id);
-            if (level < 0 || level == stack.Count - 1 || ReferenceEquals(stack[^1], closed))
+            if (!more(stack) || ReferenceEquals(stack[^1], closed))
             {
                 return;
             }
 
             closed = stack[^1];
-            if (!await closed.RequestCloseAsync())
+            if (!await closed.GoBackAsync())
             {
                 return;
             }

@@ -373,6 +373,51 @@
     font-weight: 500;
 }
 
+/* The "…" of the levels a narrow breadcrumb folds (R4.4, bl-24): only at 768px and below */
+.zauber-panel-crumbs ::deep .zauber-panel-crumbs-more,
+.zauber-panel-crumbs-more-separator {
+    display: none;
+}
+
+/* A block panel's level (R4.4, bl-03: the mock-ups' .zp-level): a chip at the breadcrumb's end, four dots filled up
+   to its level, then "Level n"; its tooltip says the deepest level */
+.zauber-panel-level {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--zauber-space-1);
+    height: var(--zauber-space-5);
+    margin-inline-start: auto;
+    padding-inline: var(--zauber-space-2);
+    border-radius: var(--zauber-radius-full);
+    background-color: var(--zauber-color-surface-hover);
+    color: var(--zauber-color-text-secondary);
+    font: var(--zauber-type-caption) var(--zauber-font-sans);
+}
+
+.zauber-panel-level-dots {
+    display: inline-flex;
+    gap: calc(var(--zauber-space-1) / 2);
+}
+
+.zauber-panel-level-dot {
+    width: calc(var(--zauber-space-1) + var(--zauber-space-1) / 4);
+    height: calc(var(--zauber-space-1) + var(--zauber-space-1) / 4);
+    border-radius: var(--zauber-radius-full);
+    background-color: var(--zauber-color-border-control);
+}
+
+.zauber-panel-level-dot.is-on {
+    background-color: var(--zauber-color-accent);
+}
+
+/* The title row's slot after the title (R4.10d's Content | Settings views) */
+.zauber-panel-titlebar {
+    display: flex;
+    flex: none;
+    align-items: center;
+}
+
 /* Back (from level 2), the icon tile, the title and its sub line, and close: one row */
 .zauber-panel-title {
     display: flex;
@@ -549,9 +594,27 @@
         margin: 0;
     }
 
-    .zauber-panel-crumb:not(:nth-last-of-type(1)),
-    .zauber-panel-crumb-separator:not(:nth-last-of-type(2)) {
+    /* Any other stack: the panel under this one and this one (Back goes further down) */
+    .zauber-panel-crumbs:not(.has-levels) .zauber-panel-crumb:not(:nth-last-of-type(1)),
+    .zauber-panel-crumbs:not(.has-levels) .zauber-panel-crumb-separator:not(:nth-last-of-type(2)) {
         display: none;
+    }
+
+    /* A stack of levels (a block's panels), "… / parent / current" (R4.4, bl-24): the crumbs before the last one fold
+       into the "…", a 44px target */
+    .zauber-panel-crumbs .is-folded {
+        display: none;
+    }
+
+    .zauber-panel-crumbs ::deep .zauber-panel-crumbs-more {
+        display: inline-flex;
+        width: var(--zauber-size-touch-target);
+        min-width: var(--zauber-size-touch-target);
+        height: var(--zauber-size-touch-target);
+    }
+
+    .zauber-panel-crumbs-more-separator {
+        display: inline;
     }
 
     .zauber-panel-title {

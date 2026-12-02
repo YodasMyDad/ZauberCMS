@@ -56,6 +56,15 @@ public sealed class FormValidation
         .Distinct()
         .ToList();
 
+    /// <summary>
+    /// <see cref="SummaryMessages"/> without the messages of <paramref name="fields"/>: the fields the summary links
+    /// though the form does not show them (<see cref="FormErrorSummaryField.Opens"/>), so they are not said twice.
+    /// </summary>
+    internal IReadOnlyList<string> SummaryMessagesExcept(IReadOnlySet<string> fields) => _errors
+        .Concat(_fieldErrors.Where(e => !_shownFields.ContainsKey(e.Field) && !fields.Contains(e.Field)).Select(e => e.Message))
+        .Distinct()
+        .ToList();
+
     /// <summary>Removes every message, before the next save.</summary>
     public void Clear()
     {
