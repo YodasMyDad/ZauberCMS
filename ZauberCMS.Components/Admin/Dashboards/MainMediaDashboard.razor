@@ -12,13 +12,16 @@
    Shared list pattern on the canvas with one toolbar filter ("Filter by name", hidden at <=768px), no Radzen column
    filter pop-ups, formatted file sizes (MediaMeta.Size), Humanize() dates, stacked mobile list with Show more, and
    real empty-state actions (Upload files / Create folder). *@
-<div class="zauber-list-toolbar zauber-dash-filter">
-    <span class="zauber-list-search">
-        <RadzenIcon Icon="search" aria-hidden="true"/>
-        <RadzenTextBox Value="@_filter" @oninput="OnFilterInput" Placeholder="@L["shared_filterByName"]"
-                       aria-label="@L["shared_filterNamed", L["dashboards_latestMedia"]]" class="zauber-full-width"/>
-    </span>
-</div>
+@if (_total > 0 || !string.IsNullOrWhiteSpace(_appliedFilter) || !string.IsNullOrWhiteSpace(_filter))
+{
+    <div class="zauber-list-toolbar zauber-dash-filter">
+        <span class="zauber-list-search">
+            <RadzenIcon Icon="search" aria-hidden="true"/>
+            <RadzenTextBox Value="@_filter" @oninput="OnFilterInput" Placeholder="@L["shared_filterByName"]"
+                           aria-label="@L["shared_filterNamed", L["dashboards_latestMedia"]]" class="zauber-full-width"/>
+        </span>
+    </div>
+}
 
 <AdminLoadRegion Name="@L["dashboards_latestMedia"]" Loading="@_loading" Failed="@_failed" OnRetry="@ReloadAsync" Rows="5">
     @if (_rows.Count == 0)
@@ -44,7 +47,7 @@
     else
     {
         <div class="zauber-list zauber-list-wide">
-            <table class="zauber-list-table" aria-label="@L["dashboards_latestMedia"]">
+            <table class="zauber-list-table zauber-media-dash-table" aria-label="@L["dashboards_latestMedia"]">
                 <thead>
                 <tr>
                     <th scope="col">@L["general_type"]</th>
@@ -300,8 +303,9 @@
             return "x => x.MediaType != 0";
         }
 
-        var escaped = "\"" + text.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
-        return $"x => x.MediaType != 0 && (x.Name ?? \"\").ToLower().Contains({escaped}.ToLower())";
+        var lowered = text.Trim().ToLowerInvariant();
+        var escaped = "\"" + lowered.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
+        return $"x => x.MediaType != 0 && (x.Name ?? \"\").ToLower().Contains({escaped})";
     }
 
     private Task SortAsync(string column)

@@ -96,9 +96,9 @@
             }
         </div>
 
-        @* Stacked mobile list at 768px and below (c13-d): no Updated by column *@
+        @* Stacked mobile list at 768px and below (c13-d): no Updated by column, right-aligned time *@
         <div class="zauber-list zauber-list-narrow">
-            <ul class="zauber-list-stack" aria-label="@L["dashboards_unpublishedContent"]">
+            <ul class="zauber-list-stack zauber-unpub-stack" aria-label="@L["dashboards_unpublishedContent"]">
                 @foreach (var row in _rows)
                 {
                     <li @key="row.Id">
@@ -108,6 +108,7 @@
                                @onclick="@(() => OpenPageAsync(row))" @onclick:preventDefault="true">@PageName(row)</a>
                             <span class="zauber-list-meta">@MobileMeta(row)</span>
                         </span>
+                        <time class="zauber-dash-row-time" datetime="@row.DateUpdated.ToString("O")">@row.DateUpdated.Humanize()</time>
                     </li>
                 }
             </ul>
@@ -276,6 +277,6 @@
 
     private string MobileMeta(Content row) => string.Join(" · ", new[]
     {
-        row.Parent?.Name, ContentStatus.Label(row, L), row.DateUpdated.Humanize()
+        row.Parent?.Name, ContentStatus.Label(row, L)
     }.Where(part => !string.IsNullOrWhiteSpace(part)));
 }

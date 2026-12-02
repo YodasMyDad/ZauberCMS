@@ -35,6 +35,41 @@ public class ContentDashboardTests(AdminSite site)
     }
 
     [Fact]
+    public async Task ZA1470_activity_cards_are_two_columns_at_1440_and_stacked_at_768_and_390()
+    {
+        // Desktop 1440px: Your activity and Recent activity sit side by side (RV-530, s08-a, guide §7.7)
+        await using (var desktop = await site.NewContextAsync(width: 1440, height: 900))
+        {
+            var page = await desktop.NewPageAsync();
+            await AdminPage.GotoAsync(page, "/admin/content");
+            await AdminPage.WaitForLoadedAsync(page);
+
+            var yourBox = await page.Locator("[data-zauber-your-activity]").BoundingBoxAsync();
+            var recentBox = await page.Locator("[data-zauber-recent-activity]").BoundingBoxAsync();
+            Assert.NotNull(yourBox);
+            Assert.NotNull(recentBox);
+            Assert.True(Math.Abs(yourBox.Y - recentBox.Y) < 4, $"Expected side-by-side top alignment at 1440px, got Y={yourBox.Y} vs {recentBox.Y}");
+            Assert.True(recentBox.X >= yourBox.X + yourBox.Width, $"Expected non-overlapping columns at 1440px, got X={yourBox.X}+{yourBox.Width} vs {recentBox.X}");
+        }
+
+        // Tablet 768px and mobile 390px: stacked in one column (s08-c)
+        foreach (var width in new[] { 768, 390 })
+        {
+            await using var narrow = await site.NewContextAsync(width: width, height: 900);
+            var page = await narrow.NewPageAsync();
+            await AdminPage.GotoAsync(page, "/admin/content");
+            await AdminPage.WaitForLoadedAsync(page);
+
+            var yourBox = await page.Locator("[data-zauber-your-activity]").BoundingBoxAsync();
+            var recentBox = await page.Locator("[data-zauber-recent-activity]").BoundingBoxAsync();
+            Assert.NotNull(yourBox);
+            Assert.NotNull(recentBox);
+            Assert.True(Math.Abs(yourBox.X - recentBox.X) < 4, $"Expected single-column X alignment at {width}px, got X={yourBox.X} vs {recentBox.X}");
+            Assert.True(recentBox.Y >= yourBox.Y + yourBox.Height, $"Expected Recent activity below Your activity at {width}px");
+        }
+    }
+
+    [Fact]
     public async Task Your_activity_opens_the_page()
     {
         await using var context = await site.NewContextAsync(width: 1440, height: 900);

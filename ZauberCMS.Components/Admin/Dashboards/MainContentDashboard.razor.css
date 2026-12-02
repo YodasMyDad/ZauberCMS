@@ -1,8 +1,26 @@
-/* The content dashboard's scoped layout (R8.2, s08-a, s08-c, s10-b; guide §5.1):
-   all parts sit in a single-column vertical stack of cards on the canvas, at every width.
+/* The content dashboard's scoped layout (R8.2, RV-530, s08-a, s08-c, s10-b; guide §5.1, §7.7):
+   Welcome, Unpublished content and the new-site empty card span full width; Your activity and Recent activity
+   sit side by side in a 2-column grid above 768px and collapse to 1 column at 768px and below.
    Shared dashboard card & row rules live in zauber-components.css. */
 .zauber-content-dash {
     display: flex;
     flex-direction: column;
     gap: var(--zauber-space-5);
+}
+
+.zauber-dash-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--zauber-space-5);
+    align-items: start;
+}
+
+.zauber-dash-grid > * {
+    min-width: 0;
+}
+
+@media (max-width: 768px) {
+    .zauber-dash-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }

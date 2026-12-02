@@ -426,4 +426,203 @@ public class DashboardReviewFixesTests
             });
         }
     }
+
+    [Fact]
+    public void ZA1466_MainMediaDashboard_uses_media_dash_table_class_with_narrow_type_column()
+    {
+        using var context = new AdminTestContext();
+        context.Services.AddSingleton(Fake<IImageUrlGenerator>.Create((_, _) => "/media/thumb.jpg"));
+        context.Services.AddSingleton(Fake<IDataService>.Create((method, _) => method.Name switch
+        {
+            nameof(IDataService.GetDataGridAsync) => Task.FromResult(new DataGridResult<Media>
+            {
+                Count = 1,
+                Items = [new Media { Id = Guid.NewGuid(), Name = "Photo.jpg", MediaType = MediaType.Image, Url = "/media/p.jpg" }]
+            }),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+
+        var cut = context.Render<MainMediaDashboard>();
+        var table = cut.Find("table.zauber-list-table");
+        Assert.Contains("zauber-media-dash-table", table.GetAttribute("class") ?? string.Empty, StringComparison.Ordinal);
+
+        var css = File.ReadAllText(Path.Combine(RepositoryRoot(), "ZauberCMS.Components", "wwwroot", "css", "zauber-components.css"));
+        Assert.Contains(".zauber-media-dash-table th:first-child", css, StringComparison.Ordinal);
+        Assert.Contains(".zauber-media-dash-table th:nth-child(2)", css, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ZA1475_Empty_dashboards_hide_filter_toolbar()
+    {
+        // 1. MainContentDashboard (empty Recent activity)
+        using (var ctx = new AdminTestContext())
+        {
+            ctx.Services.AddSingleton(Fake<IModalService>.Create((m, _) => throw new InvalidOperationException(m.Name)));
+            ctx.Services.AddSingleton(Fake<IMembershipService>.Create((m, _) => m.Name switch
+            {
+                nameof(IMembershipService.GetCurrentUserAsync) => Task.FromResult<User?>(TestUser),
+                _ => throw new InvalidOperationException(m.Name)
+            }));
+            ctx.Services.AddSingleton(Fake<IContentService>.Create((m, _) => m.Name switch
+            {
+                nameof(IContentService.GetDataGridContentAsync) => Task.FromResult(new DataGridResult<Content>()),
+                nameof(IContentService.QueryContentTypesAsync) => Task.FromResult(new PaginatedList<ContentType>()),
+                _ => throw new InvalidOperationException(m.Name)
+            }));
+            var cut = ctx.Render<MainContentDashboard>();
+            Assert.Empty(cut.FindAll(".zauber-list-search"));
+        }
+
+        // 2. MainMediaDashboard (empty)
+        using (var ctx = new AdminTestContext())
+        {
+            ctx.Services.AddSingleton(Fake<IImageUrlGenerator>.Create((_, _) => "/media/t.jpg"));
+            ctx.Services.AddSingleton(Fake<IDataService>.Create((m, _) => m.Name switch
+            {
+                nameof(IDataService.GetDataGridAsync) => Task.FromResult(new DataGridResult<Media>()),
+                _ => throw new InvalidOperationException(m.Name)
+            }));
+            var cut = ctx.Render<MainMediaDashboard>();
+            Assert.Empty(cut.FindAll(".zauber-list-search"));
+        }
+
+        // 3. MainStructureDashboard (empty)
+        using (var ctx = new AdminTestContext())
+        {
+            ctx.Services.AddSingleton(Fake<IContentService>.Create((m, _) => m.Name switch
+            {
+                nameof(IContentService.QueryContentTypesAsync) => Task.FromResult(new PaginatedList<ContentType>()),
+                _ => throw new InvalidOperationException(m.Name)
+            }));
+            var cut = ctx.Render<MainStructureDashboard>();
+            Assert.Empty(cut.FindAll(".zauber-list-search"));
+        }
+
+        // 4. LatestUsersDashboard (empty)
+        using (var ctx = new AdminTestContext())
+        {
+            ctx.Services.AddSingleton(Fake<IMembershipService>.Create((m, _) => m.Name switch
+            {
+                nameof(IMembershipService.QueryUsersAsync) => Task.FromResult(new PaginatedList<User>()),
+                _ => throw new InvalidOperationException(m.Name)
+            }));
+            var cut = ctx.Render<LatestUsersDashboard>();
+            Assert.Empty(cut.FindAll(".zauber-list-search"));
+        }
+    }
+
+    [Fact]
+    public void ZA1477_MainStructureDashboard_MobileMeta_omits_dangling_separator_when_DateUpdated_is_null()
+    {
+        using var context = new AdminTestContext();
+        context.Services.AddSingleton(Fake<IContentService>.Create((method, _) => method.Name switch
+        {
+            nameof(IContentService.QueryContentTypesAsync) => Task.FromResult(new PaginatedList<ContentType>
+            {
+                TotalItems = 1,
+                Items = [new ContentType { Id = Guid.NewGuid(), Name = "Undated", DateUpdated = null }]
+            }),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+
+        var cut = context.Render<MainStructureDashboard>();
+        var meta = cut.Find(".zauber-list-stack .zauber-list-meta").TextContent;
+        Assert.DoesNotContain(" · ", meta, StringComparison.Ordinal);
+        Assert.Equal("Content type", meta.Trim());
+    }
+
+    [Fact]
+    public async Task ZA1477_MainMediaDashboard_BuildFilter_lowers_with_invariant_culture_under_Turkish_locale()
+    {
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("tr-TR");
+            string? capturedFilter = null;
+            using var context = new AdminTestContext();
+            context.Services.AddSingleton(Fake<IImageUrlGenerator>.Create((_, _) => "/media/thumb.jpg"));
+            context.Services.AddSingleton(Fake<IDataService>.Create((method, args) => method.Name switch
+            {
+                nameof(IDataService.GetDataGridAsync) => Capture((DataGridParameters<Media>)args![0]!),
+                _ => throw new InvalidOperationException($"{method.Name} was not expected")
+            }));
+
+            var cut = context.Render<MainMediaDashboard>();
+            await cut.Find(".zauber-list-search input").InputAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "IMAGE" });
+            cut.WaitForAssertion(() =>
+            {
+                Assert.NotNull(capturedFilter);
+                Assert.Contains("\"image\"", capturedFilter, StringComparison.Ordinal);
+                Assert.DoesNotContain(".ToLower())", capturedFilter, StringComparison.Ordinal);
+            }, TimeSpan.FromSeconds(2));
+
+            Task<DataGridResult<Media>> Capture(DataGridParameters<Media> p)
+            {
+                capturedFilter = p.Filter;
+                return Task.FromResult(new DataGridResult<Media>
+                {
+                    Count = 1,
+                    Items = [new Media { Id = Guid.NewGuid(), Name = "Image.jpg", MediaType = MediaType.Image, Url = "/media/i.jpg" }]
+                });
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    [Fact]
+    public void ZA1477_UnpublishedContentList_mobile_renders_separate_time_element()
+    {
+        using var context = new AdminTestContext();
+        var updated = new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
+        context.Services.AddSingleton(Fake<IContentService>.Create((method, _) => method.Name switch
+        {
+            nameof(IContentService.GetDataGridContentAsync) => Task.FromResult(new DataGridResult<Content>
+            {
+                Count = 1,
+                Items =
+                [
+                    new Content
+                    {
+                        Id = Guid.NewGuid(),
+                        Name = "Draft Article",
+                        Published = false,
+                        DateUpdated = updated,
+                        Parent = new Content { Name = "Journal" }
+                    }
+                ]
+            }),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+
+        var cut = context.Render<UnpublishedContentList>();
+        var mobileRow = cut.Find(".zauber-list-stack li");
+        var time = mobileRow.QuerySelector("time");
+        Assert.NotNull(time);
+        Assert.False(string.IsNullOrWhiteSpace(time.GetAttribute("datetime")));
+        var meta = mobileRow.QuerySelector(".zauber-list-meta")?.TextContent ?? string.Empty;
+        Assert.Equal("Journal · Not published", meta.Trim());
+    }
+
+    [Fact]
+    public void ZA1477_Dash_list_row_hover_uses_surface_hover_token()
+    {
+        var css = File.ReadAllText(Path.Combine(RepositoryRoot(), "ZauberCMS.Components", "wwwroot", "css", "zauber-components.css"));
+        var match = System.Text.RegularExpressions.Regex.Match(css, @"\.zauber-dash-list\s*>\s*li:hover\s*\{(?<body>[^}]*)\}");
+        Assert.True(match.Success);
+        Assert.Contains("var(--zauber-color-surface-hover)", match.Groups["body"].Value, StringComparison.Ordinal);
+    }
+
+    private static string RepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "ZauberCMS.sln")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new InvalidOperationException("ZauberCMS.sln not found");
+    }
 }

@@ -10,13 +10,16 @@
 @* Users dashboard (R8.3, I01; mock-up admin/p04-a):
    Shared list pattern with one toolbar filter ("Filter by username or email", hidden at <=768px), no column filter
    pop-ups, avatar + Username link, Email, Last updated (Humanize()), stacked mobile list with Show more. *@
-<div class="zauber-list-toolbar zauber-dash-filter">
-    <span class="zauber-list-search">
-        <RadzenIcon Icon="search" aria-hidden="true"/>
-        <RadzenTextBox Value="@_filter" @oninput="OnFilterInput" Placeholder="@L["users_filterByUsernameOrEmail"]"
-                       aria-label="@L["users_filterLabel"]" class="zauber-full-width"/>
-    </span>
-</div>
+@if (_total > 0 || !string.IsNullOrWhiteSpace(_appliedFilter) || !string.IsNullOrWhiteSpace(_filter))
+{
+    <div class="zauber-list-toolbar zauber-dash-filter">
+        <span class="zauber-list-search">
+            <RadzenIcon Icon="search" aria-hidden="true"/>
+            <RadzenTextBox Value="@_filter" @oninput="OnFilterInput" Placeholder="@L["users_filterByUsernameOrEmail"]"
+                           aria-label="@L["users_filterLabel"]" class="zauber-full-width"/>
+        </span>
+    </div>
+}
 
 <AdminLoadRegion Name="@L["dashboards_latestUsers"]" Loading="@_loading" Failed="@_failed" OnRetry="@ReloadAsync" Rows="5">
     @if (_rows.Count == 0)

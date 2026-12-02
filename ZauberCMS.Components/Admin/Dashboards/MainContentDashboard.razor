@@ -59,115 +59,120 @@
         </AdminBox>
     }
 
-    <AdminBox Body="AdminBoxBody.Flush" Headline="@L["dashboards_yourActivity"]" HeadlineId="@_yourHeadingId"
-              Text="@L["dashboards_yourActivityHelp"]" data-zauber-your-activity="">
-        <AdminLoadRegion Name="@L["dashboards_yourActivity"]" Loading="@_yourLoading" Failed="@_yourFailed"
-                         OnRetry="@ReloadYourAsync" Rows="5">
-            @if (_yourItems.Count == 0)
-            {
-                <AdminEmptyState Icon="history" HeadingLevel="3" Title="@L["dashboards_yourActivityEmptyTitle"]"
-                                 Text="@L["dashboards_yourActivityEmptyText"]"/>
-            }
-            else
-            {
-                <ul class="zauber-dash-list" aria-labelledby="@_yourHeadingId">
-                    @foreach (var item in _yourItems)
-                    {
-                        <li @key="item.Id">
-                            <span class="zauber-dash-row-icon" aria-hidden="true">
-                                <RadzenIcon Icon="@PageIcon(item)"/>
-                            </span>
-                            <div class="zauber-dash-row-main">
-                                <a class="zauber-dash-row-name" href="@PageUrl(item)" title="@item.Name">@PageName(item)</a>
-                                <span class="zauber-dash-row-meta">@YourActivityMeta(item)</span>
-                            </div>
-                            <time class="zauber-dash-row-time" datetime="@item.DateUpdated.ToString("O")">@item.DateUpdated.Humanize()</time>
-                        </li>
-                    }
-                </ul>
-                @if (_yourItems.Count < _yourTotal)
+    <div class="zauber-dash-grid">
+        <AdminBox Body="AdminBoxBody.Flush" Headline="@L["dashboards_yourActivity"]" HeadlineId="@_yourHeadingId"
+                  Text="@L["dashboards_yourActivityHelp"]" data-zauber-your-activity="">
+            <AdminLoadRegion Name="@L["dashboards_yourActivity"]" Loading="@_yourLoading" Failed="@_yourFailed"
+                             OnRetry="@ReloadYourAsync" Rows="5">
+                @if (_yourItems.Count == 0)
                 {
-                    <div class="zauber-dash-more">
-                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="expand_more"
-                                      Text="@L["dashboards_showMore"]" Click="@ShowMoreYourAsync" Disabled="@_yourLoadingMore"/>
-                    </div>
-                }
-            }
-        </AdminLoadRegion>
-    </AdminBox>
-
-    <AdminBox Body="AdminBoxBody.Flush" Headline="@L["dashboards_recentActivity"]" HeadlineId="@_recentHeadingId"
-              Text="@L["dashboards_recentActivityHelp"]" data-zauber-recent-activity="">
-        <HeaderActions>
-            <span class="zauber-list-search zauber-dash-head-filter">
-                <RadzenIcon Icon="search" aria-hidden="true"/>
-                <RadzenTextBox Value="@_recentFilter" @oninput="OnRecentFilterInput" Placeholder="@L["shared_filterByName"]"
-                               aria-label="@L["shared_filterNamed", L["dashboards_recentActivity"]]" class="zauber-full-width"/>
-            </span>
-        </HeaderActions>
-        <ChildContent>
-            <AdminLoadRegion Name="@L["dashboards_recentActivity"]" Loading="@_recentLoading" Failed="@_recentFailed"
-                             OnRetry="@ReloadRecentAsync" Rows="5">
-                @if (_recentItems.Count == 0)
-                {
-                    @if (string.IsNullOrWhiteSpace(_appliedRecentFilter))
-                    {
-                        <AdminEmptyState Icon="article" HeadingLevel="3" Title="@L["dashboards_recentActivityEmptyTitle"]"
-                                         Text="@L["dashboards_recentActivityEmptyText"]"/>
-                    }
-                    else
-                    {
-                        <AdminEmptyState Icon="search_off" HeadingLevel="3"
-                                         Title="@L["dashboards_recentActivityNoMatches", _appliedRecentFilter]"
-                                         Text="@L["dashboards_recentActivityNoMatchesText"]"
-                                         SecondaryActionText="@L["shared_clearFilter"]" OnSecondaryAction="@ClearRecentFilterAsync"/>
-                    }
+                    <AdminEmptyState Icon="history" HeadingLevel="3" Title="@L["dashboards_yourActivityEmptyTitle"]"
+                                     Text="@L["dashboards_yourActivityEmptyText"]"/>
                 }
                 else
                 {
-                    <ul class="zauber-dash-list" aria-labelledby="@_recentHeadingId">
-                        @foreach (var item in _recentItems)
+                    <ul class="zauber-dash-list" aria-labelledby="@_yourHeadingId">
+                        @foreach (var item in _yourItems)
                         {
-                            var updater = UpdaterName(item);
                             <li @key="item.Id">
                                 <span class="zauber-dash-row-icon" aria-hidden="true">
                                     <RadzenIcon Icon="@PageIcon(item)"/>
                                 </span>
                                 <div class="zauber-dash-row-main">
                                     <a class="zauber-dash-row-name" href="@PageUrl(item)" title="@item.Name">@PageName(item)</a>
-                                    @if (!string.IsNullOrWhiteSpace(item.Parent?.Name))
-                                    {
-                                        <span class="zauber-dash-row-meta">@item.Parent.Name</span>
-                                    }
+                                    <span class="zauber-dash-row-meta">@YourActivityMeta(item)</span>
                                 </div>
-                                @if (!string.IsNullOrWhiteSpace(updater))
-                                {
-                                    <span class="zauber-dash-row-who" title="@updater">
-                                        @if (item.LastUpdatedBy is { } by)
-                                        {
-                                            <span class="@UsersList.AvatarClass(by)" aria-hidden="true">@UserProfile.Initials(updater)</span>
-                                        }
-                                        <span class="zauber-dash-row-who-name">
-                                            <span class="zauber-visually-hidden">@L["dashboards_updatedBySr", updater]</span>
-                                            <span aria-hidden="true">@updater</span>
-                                        </span>
-                                    </span>
-                                }
                                 <time class="zauber-dash-row-time" datetime="@item.DateUpdated.ToString("O")">@item.DateUpdated.Humanize()</time>
                             </li>
                         }
                     </ul>
-                    @if (_recentItems.Count < _recentTotal)
+                    @if (_yourItems.Count < _yourTotal)
                     {
                         <div class="zauber-dash-more">
                             <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="expand_more"
-                                          Text="@L["dashboards_showMore"]" Click="@ShowMoreRecentAsync" Disabled="@_recentLoadingMore"/>
+                                          Text="@L["dashboards_showMore"]" Click="@ShowMoreYourAsync" Disabled="@_yourLoadingMore"/>
                         </div>
                     }
                 }
             </AdminLoadRegion>
-        </ChildContent>
-    </AdminBox>
+        </AdminBox>
+
+        <AdminBox Body="AdminBoxBody.Flush" Headline="@L["dashboards_recentActivity"]" HeadlineId="@_recentHeadingId"
+                  Text="@L["dashboards_recentActivityHelp"]" data-zauber-recent-activity="">
+            <HeaderActions>
+                @if (_recentTotal > 0 || !string.IsNullOrWhiteSpace(_appliedRecentFilter) || !string.IsNullOrWhiteSpace(_recentFilter))
+                {
+                    <span class="zauber-list-search zauber-dash-head-filter">
+                        <RadzenIcon Icon="search" aria-hidden="true"/>
+                        <RadzenTextBox Value="@_recentFilter" @oninput="OnRecentFilterInput" Placeholder="@L["shared_filterByName"]"
+                                       aria-label="@L["shared_filterNamed", L["dashboards_recentActivity"]]" class="zauber-full-width"/>
+                    </span>
+                }
+            </HeaderActions>
+            <ChildContent>
+                <AdminLoadRegion Name="@L["dashboards_recentActivity"]" Loading="@_recentLoading" Failed="@_recentFailed"
+                                 OnRetry="@ReloadRecentAsync" Rows="5">
+                    @if (_recentItems.Count == 0)
+                    {
+                        @if (string.IsNullOrWhiteSpace(_appliedRecentFilter))
+                        {
+                            <AdminEmptyState Icon="article" HeadingLevel="3" Title="@L["dashboards_recentActivityEmptyTitle"]"
+                                             Text="@L["dashboards_recentActivityEmptyText"]"/>
+                        }
+                        else
+                        {
+                            <AdminEmptyState Icon="search_off" HeadingLevel="3"
+                                             Title="@L["dashboards_recentActivityNoMatches", _appliedRecentFilter]"
+                                             Text="@L["dashboards_recentActivityNoMatchesText"]"
+                                             SecondaryActionText="@L["shared_clearFilter"]" OnSecondaryAction="@ClearRecentFilterAsync"/>
+                        }
+                    }
+                    else
+                    {
+                        <ul class="zauber-dash-list" aria-labelledby="@_recentHeadingId">
+                            @foreach (var item in _recentItems)
+                            {
+                                var updater = UpdaterName(item);
+                                <li @key="item.Id">
+                                    <span class="zauber-dash-row-icon" aria-hidden="true">
+                                        <RadzenIcon Icon="@PageIcon(item)"/>
+                                    </span>
+                                    <div class="zauber-dash-row-main">
+                                        <a class="zauber-dash-row-name" href="@PageUrl(item)" title="@item.Name">@PageName(item)</a>
+                                        @if (!string.IsNullOrWhiteSpace(item.Parent?.Name))
+                                        {
+                                            <span class="zauber-dash-row-meta">@item.Parent.Name</span>
+                                        }
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(updater))
+                                    {
+                                        <span class="zauber-dash-row-who" title="@updater">
+                                            @if (item.LastUpdatedBy is { } by)
+                                            {
+                                                <span class="@UsersList.AvatarClass(by)" aria-hidden="true">@UserProfile.Initials(updater)</span>
+                                            }
+                                            <span class="zauber-dash-row-who-name">
+                                                <span class="zauber-visually-hidden">@L["dashboards_updatedBySr", updater]</span>
+                                                <span aria-hidden="true">@updater</span>
+                                            </span>
+                                        </span>
+                                    }
+                                    <time class="zauber-dash-row-time" datetime="@item.DateUpdated.ToString("O")">@item.DateUpdated.Humanize()</time>
+                                </li>
+                            }
+                        </ul>
+                        @if (_recentItems.Count < _recentTotal)
+                        {
+                            <div class="zauber-dash-more">
+                                <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="expand_more"
+                                              Text="@L["dashboards_showMore"]" Click="@ShowMoreRecentAsync" Disabled="@_recentLoadingMore"/>
+                            </div>
+                        }
+                    }
+                </AdminLoadRegion>
+            </ChildContent>
+        </AdminBox>
+    </div>
 </div>
 
 @code {

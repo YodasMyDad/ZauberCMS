@@ -21,12 +21,19 @@ public class DashboardsTests(AdminSite site)
         await using var context = await site.NewContextAsync(width: 1440, height: 900);
         var page = await context.NewPageAsync();
 
-        // 1. Media landing (G01): no tab strip, icon photo_library, clicking first media row opens media item
+        // 1. Media landing (G01): no tab strip, icon photo_library, narrow Type column (ZA-1466), clicking first media row opens media item
         await AdminPage.GotoAsync(page, "/admin/media");
         await AdminPage.WaitForLoadedAsync(page);
         await Assertions.Expect(page.Locator(".zauber-ws-tabs")).ToHaveCountAsync(0);
         await Assertions.Expect(page.Locator(".zauber-ws-icon .rzi")).ToHaveTextAsync("photo_library");
         await Assertions.Expect(page.Locator(".rz-data-grid")).ToHaveCountAsync(0);
+        var headers = page.Locator(".zauber-list-wide .zauber-media-dash-table thead th");
+        var typeBox = await headers.Nth(0).BoundingBoxAsync();
+        var nameBox = await headers.Nth(1).BoundingBoxAsync();
+        Assert.NotNull(typeBox);
+        Assert.NotNull(nameBox);
+        Assert.True(typeBox.Width < 120, $"Expected narrow Type column (<120px), got {typeBox.Width}px");
+        Assert.True(nameBox.Width > typeBox.Width * 2, $"Expected Name column ({nameBox.Width}px) > 2x Type ({typeBox.Width}px)");
         var firstMedia = page.Locator(".zauber-list-wide .zauber-list-name").First;
         await Assertions.Expect(firstMedia).ToBeVisibleAsync();
         await firstMedia.ClickAsync();

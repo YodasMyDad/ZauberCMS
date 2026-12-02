@@ -1983,7 +1983,9 @@ button.zauber-ws-icon:hover {
 .zauber-info-col > .zauber-box + .zauber-box,
 .zauber-cmp > .zauber-box + .zauber-box,
 .zauber-cmp-versions .zauber-box + .zauber-box,
-.zauber-current-user-cards > .zauber-box + .zauber-box {
+.zauber-current-user-cards > .zauber-box + .zauber-box,
+.zauber-dash > .zauber-box + .zauber-box,
+.zauber-dash-grid > .zauber-box + .zauber-box {
   margin-top: 0;
 }
 
@@ -7999,7 +8001,7 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 
 .zauber-dash-list > li:hover {
-  background: var(--zauber-color-surface-alt);
+  background: var(--zauber-color-surface-hover);
 }
 
 .zauber-dash-row-icon {
@@ -8100,7 +8102,15 @@ input[type="search"]::-webkit-search-cancel-button {
   padding-block: var(--zauber-space-9);
 }
 
-/* Media dashboard thumbnail inside the shared list table and stacked mobile list (p09-a, p09-b) */
+/* Media dashboard table column widths and thumbnail (p09-a, p09-b, ZA-1466): narrow 64px Type column, 48% Name */
+.zauber-media-dash-table th:first-child {
+  width: var(--zauber-space-10);
+}
+
+.zauber-media-dash-table th:nth-child(2) {
+  width: 48%;
+}
+
 .zauber-dash-media-thumb {
   width: var(--zauber-size-control-md);
   height: var(--zauber-size-control-md);
@@ -8167,6 +8177,10 @@ input[type="search"]::-webkit-search-cancel-button {
   text-overflow: ellipsis;
   font: var(--zauber-type-small) var(--zauber-font-sans);
   color: var(--zauber-color-text-secondary);
+}
+
+.zauber-unpub-stack li {
+  padding-inline: var(--zauber-space-4);
 }
 
 /* Structure Info tab static copy inside EditorRow (types/t09-structure-info) */

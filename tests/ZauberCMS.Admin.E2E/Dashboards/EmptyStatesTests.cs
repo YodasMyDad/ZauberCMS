@@ -97,6 +97,7 @@ public class EmptyStatesTests(AdminSite site)
             await AdminPage.WaitForLoadedAsync(page);
             await Assertions.Expect(page.Locator(".zauber-dash-welcome h2")).ToHaveTextAsync($"Welcome, {SampleSite.AdminName}");
             await Assertions.Expect(page.Locator("[data-zauber-unpublished-card]")).ToHaveCountAsync(0);
+            await Assertions.Expect(page.Locator(".zauber-list-search")).ToHaveCountAsync(0);
             var goToStructure = page.Locator(".zauber-dash-landing").GetByRole(AriaRole.Button, new() { Name = "Go to Structure" });
             await Assertions.Expect(goToStructure).ToBeVisibleAsync();
             Assert.Empty(await AxeReport.RunAsync(page));
@@ -111,7 +112,8 @@ public class EmptyStatesTests(AdminSite site)
             await AdminPage.WaitForUrlAsync(page, url => new Uri(url).AbsolutePath == "/admin/structure");
             await AdminPage.WaitForLoadedAsync(page);
 
-            // 2. Structure empty list (s10-a): "No content types yet" with working "Create content type" button
+            // 2. Structure empty list (s10-a): "No content types yet" with working "Create content type" button and no filter toolbar (ZA-1475)
+            await Assertions.Expect(page.Locator(".zauber-list-search")).ToHaveCountAsync(0);
             var createType = page.Locator(".zauber-empty").GetByRole(AriaRole.Button, new() { Name = "Create content type" });
             await Assertions.Expect(createType).ToBeVisibleAsync();
             Assert.Empty(await AxeReport.RunAsync(page));
@@ -123,9 +125,10 @@ public class EmptyStatesTests(AdminSite site)
             await createType.ClickAsync();
             await AdminPage.WaitForUrlAsync(page, url => new Uri(url).AbsolutePath.StartsWith(Urls.AdminStructureCreateContentType, StringComparison.OrdinalIgnoreCase));
 
-            // 3. Media empty list: "No media yet" with working "Upload files" & "Create folder" buttons
+            // 3. Media empty list: "No media yet" with working "Upload files" & "Create folder" buttons and no filter toolbar (ZA-1475)
             await AdminPage.GotoAsync(page, "/admin/media");
             await AdminPage.WaitForLoadedAsync(page);
+            await Assertions.Expect(page.Locator(".zauber-list-search")).ToHaveCountAsync(0);
             var uploadBtn = page.Locator(".zauber-empty").GetByRole(AriaRole.Button, new() { Name = "Upload files" });
             await Assertions.Expect(uploadBtn).ToBeVisibleAsync();
             Assert.Empty(await AxeReport.RunAsync(page));
