@@ -3,8 +3,13 @@
 @using TupleExtensions = ZauberCMS.Core.Extensions.TupleExtensions
 <div class="zauber-tag-editor">
     <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)" class="zauber-tag-editor-add">
-        <RadzenTextBox @bind-Value="_newItem.TagName" Placeholder="@L["shared_addTagPlaceholder"]" aria-label="@L["shared_newTag"]" class="zauber-full-width"
-                       data-zauber-list-add="tag"/>
+        @* Enter adds the tag and never sends the form round it: in the tags' settings panel it saved and closed the panel,
+           the tag not added (ZA-1294; admin-accessibility.js keeps Enter for data-zauber-enter-adds). Immediate, so the
+           tag typed is there when Enter is read *@
+        <span class="zauber-full-width" data-zauber-enter-adds @onkeydown="OnNewTagKeyDown">
+            <RadzenTextBox @bind-Value="_newItem.TagName" Immediate="true" Placeholder="@L["shared_addTagPlaceholder"]" aria-label="@L["shared_newTag"]"
+                           class="zauber-full-width" data-zauber-list-add="tag"/>
+        </span>
         <IconButton Click="@AddItem" Icon="add" Label="@L["general_add"]" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"/>
     </RadzenStack>
 
@@ -37,6 +42,14 @@
     {
         var tags = await TagService.QueryTagAsync(new QueryTagParameters { AmountPerPage = 200, OrderBy = GetTagOrderBy.SortOrder});
         Tags = tags.Items.ToList();
+    }
+
+    private async Task OnNewTagKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter")
+        {
+            await AddItem();
+        }
     }
 
     private async Task AddItem()

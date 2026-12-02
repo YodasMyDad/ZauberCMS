@@ -106,17 +106,18 @@
                 <CentreColumn>
                     <div class="zauber-list-datasource">
                         @* Radzen names a drop-down by its chosen text, not by the label: the name is given *@
-                        <RadzenDropDown @bind-Value="@Settings.DataSource" Data="@DataListSources" TextProperty="Name" ValueProperty="FullName"
+                        @* Described by the source's help only when it has one: the id named nothing (ZA-1297) *@
+                        <RadzenDropDown @ref="_dataSourceDropDown" @bind-Value="@Settings.DataSource" Data="@DataListSources" TextProperty="Name" ValueProperty="FullName"
                                         Name="listSettingsDataSource" class="zauber-list-datasource-choice"
                                         aria-label="@L["editors_listChooseDataSource"]"
-                                        aria-describedby="@(source != null ? "listSettingsDataSourceHelp" : null)"/>
+                                        aria-describedby="@(HasHelp(source) ? "listSettingsDataSourceHelp" : null)"/>
                         @if (!string.IsNullOrWhiteSpace(Settings.DataSource))
                         {
                             <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click="@ClearDatasource"
                                           Text="@L["general_clear"]"/>
                         }
                     </div>
-                    @if (source != null && !string.IsNullOrWhiteSpace(source.Description))
+                    @if (HasHelp(source))
                     {
                         <p class="zauber-help zauber-list-datasource-help" id="listSettingsDataSourceHelp">@source.Description</p>
                     }
@@ -184,9 +185,34 @@
         await RemovalFocus.RestoreAsync(JS);
     }
 
+    // Clear goes as it clears: the drop-down it cleared takes the focus (ZA-1290, WCAG 2.4.3)
     private void ClearDatasource()
     {
         Settings.DataSource = null;
+        _focusDataSource = true;
+    }
+
+    private RadzenDropDown<string>? _dataSourceDropDown;
+    private bool _focusDataSource;
+
+    private static bool HasHelp([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] IDataListSource? source) => source != null && !string.IsNullOrWhiteSpace(source.Description);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusDataSource || _dataSourceDropDown == null)
+        {
+            return;
+        }
+
+        _focusDataSource = false;
+        try
+        {
+            await _dataSourceDropDown.FocusAsync();
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+            // The panel closed, or the circuit has gone: nothing to focus
+        }
     }
 
     private async Task Save()

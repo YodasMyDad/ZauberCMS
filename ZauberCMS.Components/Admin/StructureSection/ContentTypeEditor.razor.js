@@ -26,3 +26,12 @@ export function focusHeading(id) {
     heading.focus();
     heading.scrollIntoView({ block: 'nearest' });
 }
+
+// The element with that id takes the focus, when it is on the page: after a tab is deleted, the tab now shown or Add tab
+// (ZA-1292), as after a delete the focus goes to the next item (guide §9)
+export function focusById(id) {
+    const element = document.getElementById(id);
+    if (element && typeof element.focus === 'function') {
+        element.focus();
+    }
+}

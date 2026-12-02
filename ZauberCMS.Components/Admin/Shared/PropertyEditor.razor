@@ -25,6 +25,12 @@
                 <button type="button" class="zauber-type-prop-alias"
                         aria-label="@L["shared_changeAliasOf", Property.Alias]" disabled="@IsInherited" @onclick=@(args => ChangeAlias())>@Property.Alias</button>
             }
+            else if (!IsInherited && (!Property.Name.IsNullOrWhiteSpace() || !AliasFollowsName))
+            {
+                @* No alias (a name one can't be made from, or one stored before an empty alias was refused): the button
+                   says what it does, so the property can be given one (ZA-1289); a new row with no name yet shows none *@
+                <button type="button" class="zauber-type-prop-alias" @onclick=@(args => ChangeAlias())>@L["shared_changeAlias"]</button>
+            }
             <RadzenTextArea @bind-Value="@Property.Description" ReadOnly="@IsInherited" Placeholder="@L["shared_descriptionPlaceholder"]"
                             class="zauber-type-prop-description" Rows="1"
                             aria-label="@(RowName is { } descriptionOf ? L["shared_propertyDescriptionOf", descriptionOf] : L["shared_propertyDescription"])"/>
@@ -96,8 +102,18 @@
                     @* An editor with nothing to configure has no Settings; its slot stays so the actions line up (RV-38, t21-a) *@
                     <span class="zauber-type-action-slot" aria-hidden="true"></span>
                 }
-                <IconButton Icon="drive_file_move" Size="ButtonSize.Small"
-                            Label="@(RowName is { } tabName ? L["shared_changeTabOf", tabName] : L["shared_changeTab"])" Click="@(() => OnChangeTab.InvokeAsync(Property))"/>
+                @if (CanChangeTab)
+                {
+                    @* Its id lets the panel's close find it again on the tab the row moved to (ZA-1291) *@
+                    <IconButton Icon="drive_file_move" Size="ButtonSize.Small"
+                                Label="@(RowName is { } tabName ? L["shared_changeTabOf", tabName] : L["shared_changeTab"])" Click="@(() => OnChangeTab.InvokeAsync(Property))"
+                                id="@($"propertyChangeTab{Property.Id:N}")"/>
+                }
+                else
+                {
+                    @* One tab: nowhere to move it, so no Change tab (guide §2 rule 1, ZA-1296); its slot stays so the actions line up *@
+                    <span class="zauber-type-action-slot" aria-hidden="true"></span>
+                }
                 @* After a delete the focus goes to the next row's delete button, else the previous one's, else the page's
                    "Add property" (ZA-318, Shared/RemovalFocus.cs) *@
                 <IconButton Icon="delete" Size="ButtonSize.Small"
@@ -135,6 +151,12 @@
 
     /// <summary>False when Move down would do nothing (the last row of its tab): the button is disabled.</summary>
     [Parameter] public bool CanMoveDown { get; set; } = true;
+
+    /// <summary>
+    /// False when the page shows one tab, so Change tab would have nowhere to move the property: the button is left out,
+    /// its slot kept so the actions line up (guide §2 rule 1, ZA-1296). True by default.
+    /// </summary>
+    [Parameter] public bool CanChangeTab { get; set; } = true;
 
     /// <summary>The composition a read-only row comes from, for its "From {composition}" (t01-a); none when not set.</summary>
     [Parameter] public string? CompositionName { get; set; }
@@ -195,10 +217,26 @@
 
     private async Task DeleteAsync()
     {
-        await RemovalFocus.RememberAsync(JS);
-        await OnDelete.InvokeAsync(Property);
-        await RemovalFocus.RestoreAsync(JS);
+        // One confirm at a time: a double click opened two, and the second deleted nothing (ZA-1295)
+        if (_deleting)
+        {
+            return;
+        }
+
+        _deleting = true;
+        try
+        {
+            await RemovalFocus.RememberAsync(JS);
+            await OnDelete.InvokeAsync(Property);
+            await RemovalFocus.RestoreAsync(JS);
+        }
+        finally
+        {
+            _deleting = false;
+        }
     }
+
+    private bool _deleting;
 
     /// <summary>The content type's or role's validation, for messages about this property's name (Roadmap D232).</summary>
     [CascadingParameter] public FormValidation? Validation { get; set; }
@@ -206,7 +244,9 @@
     private string NameField => ValidationFields.PropertyName(Property.Id);
     private string NameInputId => $"propertyName{Property.Id:N}";
 
-    private static readonly SlugHelper AliasCleaner = new(new SlugHelper.Config
+    // What a typed alias keeps: no spaces nor characters an alias can't have, its case as typed (ZA-1061). Change alias
+    // refuses one that keeps nothing (ZA-1289)
+    internal static readonly SlugHelper AliasCleaner = new(new SlugHelper.Config
     {
         CharacterReplacements = new Dictionary<string, string> { { " ", "" } },
         ForceLowerCase = false

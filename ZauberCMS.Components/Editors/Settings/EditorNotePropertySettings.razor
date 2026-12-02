@@ -31,7 +31,7 @@
             <PropertyInfo Name="@L["editors_noteBackground"]" Description="@L["editors_noteBackgroundInfo"]"/>
         </LeftColumn>
         <CentreColumn>
-            <RadzenColorPicker @bind-Value="@Settings.BackgroundColor" ShowHSV="true" ShowRGBA="true" ShowArrow="false" aria-label="@L["editors_noteBackground"]" />
+            <RadzenColorPicker @ref="_colorPicker" @bind-Value="@Settings.BackgroundColor" ShowHSV="true" ShowRGBA="true" ShowArrow="false" aria-label="@L["editors_noteBackground"]" />
             @if (!Settings.BackgroundColor.IsNullOrWhiteSpace())
             {
                 <div>
@@ -91,9 +91,32 @@
         await this.SavePropertySettings(Settings);
     }
     
+    // Clear goes as it clears: the colour picker it cleared takes the focus (ZA-1290, WCAG 2.4.3)
     private void ClearColor()
     {
         Settings.BackgroundColor = null;
+        _focusColor = true;
+    }
+
+    private RadzenColorPicker? _colorPicker;
+    private bool _focusColor;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusColor || _colorPicker == null)
+        {
+            return;
+        }
+
+        _focusColor = false;
+        try
+        {
+            await _colorPicker.FocusAsync();
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+            // The panel closed, or the circuit has gone: nothing to focus
+        }
     }
     
     private async Task SelectIcon()

@@ -6,7 +6,7 @@
    under its title. *@
 @* "Discard changes?" before the alias typed is dropped (ZP-040) *@
 <UnsavedChangesGuard HasChanges="@(() => !string.Equals(_alias ?? string.Empty, PropertyType.Alias ?? string.Empty, StringComparison.Ordinal))"/>
-<PropertySettingsForm OnSave="Save" SaveText="@L["shared_changeAlias"]">
+<PropertySettingsForm OnSave="Save" SaveText="@L["shared_changeAlias"]" Validation="@_validation">
     <Before>
         <TailwindAlert Type="AlertType.Warning" Title="@L["shared_changeAliasWarning"]" DefaultMessage="@L["shared_changeAliasWarningText"]"/>
     </Before>
@@ -19,8 +19,13 @@
                               DescriptionId="propertyChangeAliasHelp"/>
             </LeftColumn>
             <CentreColumn>
+                @* An alias that keeps nothing once cleaned (empty, spaces, "!!!") is refused under the box (ZA-1289) *@
                 <RadzenTextBox class="zauber-full-width zauber-code" Name="propertyChangeAlias" @bind-Value="@_alias"
-                               spellcheck="false" autocomplete="off" aria-describedby="@(string.IsNullOrWhiteSpace(PropertyType.Alias) ? null : "propertyChangeAliasHelp")"/>
+                               @bind-Value:after="@(() => _validation.ClearField(AliasField))"
+                               spellcheck="false" autocomplete="off"
+                               @attributes="@_validation.InputAttributes(AliasInputId, AliasField,
+                                   string.IsNullOrWhiteSpace(PropertyType.Alias) ? null : "propertyChangeAliasHelp")"/>
+                <FieldMessage Validation="@_validation" For="@AliasInputId" Field="@AliasField"/>
             </CentreColumn>
         </EditorRow>
     </ChildContent>
@@ -34,6 +39,10 @@
     // The alias typed: the property's own alias changes only on Save, which gives it back (ZA-412)
     private string? _alias;
 
+    private const string AliasInputId = "propertyChangeAlias";
+    private const string AliasField = nameof(PropertyType.Alias);
+    private readonly FormValidation _validation = new();
+
     protected override void OnInitialized()
     {
         _alias = PropertyType.Alias;
@@ -45,6 +54,16 @@
 
     private async Task Save()
     {
+        // Views and code read the value by its alias: one that cleans to nothing would leave the property with none, and
+        // no way to give it one again (ZA-1289); the type's validator refuses it too
+        _validation.Clear();
+        if (string.IsNullOrEmpty(PropertyEditor.AliasCleaner.GenerateSlug(_alias ?? string.Empty)))
+        {
+            _validation.AddFieldError(AliasField, L["content_propertyAliasRequired"]);
+            _validation.FocusFirstError();
+            return;
+        }
+
         await BlazoredModal.CloseAsync(ModalResult.Ok(new PropertyType { Id = PropertyType.Id, Alias = _alias }));
     }
 }

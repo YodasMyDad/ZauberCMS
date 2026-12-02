@@ -117,22 +117,23 @@
                     @TabBar
                 }
                 <div class="zauber-ws-tools">
-                    @if (_reordering)
+                    @if (!_reordering)
                     {
-                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small" Icon="swap_vert"
-                                      Text="@L["structure_reorderDone"]" Click="@ToggleReorder"/>
-                    }
-                    else
-                    {
+                        @* Takes the focus once the last tab is deleted (ZA-1292) *@
                         <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small" Icon="add"
-                                      Text="@L["structure_addTab"]" Click="@(() => AddEditTab(null))"/>
+                                      Text="@L["structure_addTab"]" Click="@(() => AddEditTab(null))" id="@AddTabId"/>
                         @if (CanEditSelectedTab && SelectedDesignTab is { } tabToEdit)
                         {
                             <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small" Icon="edit"
                                           Text="@L["structure_editTab"]" Click="@(() => AddEditTab(tabToEdit))"/>
                         }
-                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small" Icon="swap_vert"
-                                      Text="@L["structure_reorder"]" Click="@ToggleReorder"/>
+                    }
+                    @* Reorder and Done reordering are one button, so the focus stays on it as it turns into the other (ZA-1290,
+                       as the alias lock, ZA-1065) *@
+                    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small" Icon="swap_vert"
+                                  Text="@(_reordering ? L["structure_reorderDone"] : L["structure_reorder"])" Click="@ToggleReorder"/>
+                    @if (!_reordering)
+                    {
                         @* Gets the focus when the tab's last property is deleted (PropertyEditor, ZA-318) *@
                         <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="add"
                                       Text="@L["structure_addProperty"]" Click="@(AddProperty)" data-zauber-list-add="property"/>
@@ -738,6 +739,12 @@
             await _lockButton.FocusAsync();
         }
 
+        if (_focusAfterTabDelete)
+        {
+            _focusAfterTabDelete = false;
+            await FocusByIdAsync(DesignTabs.Count > 0 && !_reordering ? TabLabelId(SelectedTabIndex) : AddTabId);
+        }
+
         if (_focusUsedBy)
         {
             _focusUsedBy = false;
@@ -781,6 +788,22 @@
         {
             // The box has the focus now: the lock button's press locks it again (ZA-1195)
             _aliasFocusPending = false;
+        }
+    }
+
+    // The element with that id takes the focus, when it is there (a tab of the band, a button)
+    private async Task FocusByIdAsync(string id)
+    {
+        try
+        {
+            if (await ScriptAsync() is { } script)
+            {
+                await script.InvokeVoidAsync("focusById", id);
+            }
+        }
+        catch (Exception e) when (e is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            // The circuit is gone: nothing to focus
         }
     }
 
@@ -838,6 +861,7 @@
                                                     SlugHelper="@_slugHelper"
                                                     ContentTypeIsComposition="@(ContentType.IsComposition)"
                                                     CanMoveUp="@(row > 0)" CanMoveDown="@(row < tabProperties.Count - 1)"
+                                                    CanChangeTab="@(tabs.Count > 1)"
                                                     CompositionName="@CompositionNameOf(property)"
                                                     AliasFollowsName="@_aliasFollows.Contains(property.Id)"
                                                     AliasFollowsNameChanged="@(follows => AliasFollowsChanged(property, follows))"/>
@@ -900,12 +924,23 @@
             return;
         }
 
+        var load = _load;
         var usedBy = await ContentService.QueryContentTypesAsync(new QueryContentTypesParameters
         {
             UsingCompositionId = id, IncludeUsage = true, AmountPerPage = 1000, OrderBy = GetContentTypesOrderBy.Name
         });
+        // Another type opened while it read (its own load reads its own): this one's list is not shown there (ZA-1286)
+        if (load != _load)
+        {
+            return;
+        }
+
         _usedBy = usedBy.Items.ToList();
     }
+
+    // Which load of the page a read belongs to: each type the page opens (or opens again) is a new one, so a read that
+    // ends after another type opened is dropped (ZA-1286)
+    private int _load;
 
     // A row's second line: a page type's pages (drafts and the recycle bin counted, as RB.7 counts), an element type's
     // kind and the pages its blocks are on (RV-401)
@@ -1183,6 +1218,7 @@
         _view = WorkspaceView.Design;
 
         LoadedFor = loadFor;
+        _load++;
         // Another type is loading: nothing of it can be lost until it is shown (ZA-413)
         _edited.Forget();
 
@@ -1224,8 +1260,7 @@
                 // An unsaved copy (t30-f, RV-39): "Copy of Article", its alias made from that name and following it until
                 // the first save (TY-12; it was "CopyOf" + the alias, "CopyOfarticle"), new dates and no one yet
                 ContentType = contentTypeToCopy;
-                ContentType.Name = L["structure_copyOf", contentTypeToCopy.Name ?? string.Empty];
-                ContentType.Alias = _slugHelper.GenerateSlug(ContentType.Name);
+                (ContentType.Name, ContentType.Alias) = await FreeCopyNameAsync(contentTypeToCopy.Name ?? string.Empty);
                 ContentType.Id = Guid.NewGuid().NewSequentialGuid();
                 ContentType.DateCreated = DateTime.UtcNow;
                 ContentType.DateUpdated = DateTime.UtcNow;
@@ -1324,14 +1359,17 @@
         if (changed != null && changed.Id != id)
         {
             // Another type. A composition this one uses: the page shows its properties and tabs as saved now, the
-            // page's own edits kept (COMP-12, RV-404). On a composition's page, any other type may have taken it on or
-            // off: its Used by is read again (R5.12)
+            // page's own edits kept (COMP-12, RV-404). On a composition's page, a type that uses it now or was listed
+            // as using it may have taken it on or off, or been renamed or deleted: its Used by is read again (R5.12).
+            // Any other type's save leaves it, as its block walk is not cheap (ZA-1288)
+            var load = _load;
             if (ContentType.CompositionIds.Contains(changed.Id))
             {
                 await RefreshCompositionsAsync();
             }
 
-            if (ContentType.IsComposition)
+            if (load == _load && ContentType.IsComposition &&
+                (changed.CompositionIds.Contains(id) || _usedBy.Any(type => type.Id == changed.Id)))
             {
                 await LoadUsedByAsync();
             }
@@ -1488,8 +1526,17 @@
     // edits stays without them
     private async Task RefreshCompositionsAsync()
     {
+        var load = _load;
         var clean = !HasUnsavedChanges();
         var compositions = await ContentService.QueryContentTypesAsync(TabPropertyOrder.AllCompositions());
+        if (load != _load)
+        {
+            // Another type opened while it read: its own load read the compositions (ZA-1286)
+            return;
+        }
+
+        // Clean when the read started and still now: an edit made while it read is not remembered as saved (ZA-1286)
+        clean = clean && !HasUnsavedChanges();
         Compositions = compositions.Items.ToList();
         SelectedCompositions = TabPropertyOrder.InTypeOrder(Compositions, ContentType);
         TabPropertyOrder.TakeCompositions(AllProperties, SelectedCompositions, IsOwnProperty);
@@ -1503,6 +1550,27 @@
         }
     }
     
+    // A copy's name and the alias made from it: "Copy of Article", or the first "Copy of Article (2)", "(3)"… whose alias
+    // no type has, so a second copy of one type saves too (ZA-1285; the folder panel numbers a folder's alias the same way).
+    // Every kind's aliases count: an alias is one of a kind across the trees (types are few: all are read, so a
+    // translation that puts the number first still finds the ones taken)
+    private async Task<(string Name, string Alias)> FreeCopyNameAsync(string copied)
+    {
+        var name = L["structure_copyOf", copied].Value;
+        var alias = _slugHelper.GenerateSlug(name);
+        var taken = (await ContentService.QueryContentTypesAsync(new QueryContentTypesParameters
+            {
+                IncludeFolders = true, IncludeElementTypes = true, IncludeCompositions = true, AmountPerPage = int.MaxValue
+            })).Items.Select(x => x.Alias).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        for (var number = 2; taken.Contains(alias); number++)
+        {
+            name = L["structure_copyOfNumbered", copied, number].Value;
+            alias = _slugHelper.GenerateSlug(name);
+        }
+
+        return (name, alias);
+    }
+
     private async Task<ContentType> NewContentType()
     {
         var contentType = new ContentType();
@@ -1651,8 +1719,30 @@
     }
 
 
-    // Deleting a property asks first, in red (RV-39; t33-b, t39-a, t39-c): with what saving deletes when it has values
+    // Deleting a property asks first, in red (RV-39; t33-b, t39-a, t39-c): with what saving deletes when it has values.
+    // One removal at a time: the dry run before the confirm left time for a second click, which opened a second confirm
+    // (ZA-1295)
     private async Task DeletePropertyAsync(PropertyType property)
+    {
+        if (_removing)
+        {
+            return;
+        }
+
+        _removing = true;
+        try
+        {
+            await DeletePropertyCoreAsync(property);
+        }
+        finally
+        {
+            _removing = false;
+        }
+    }
+
+    private bool _removing;
+
+    private async Task DeletePropertyCoreAsync(PropertyType property)
     {
         if (!ContentType.IsComposition && property.IsFromComposition)
         {
@@ -1709,6 +1799,9 @@
 
             property.TabId = newTabId;
             property.TabAlias = selectedTab.Alias;
+            // The tab it went to is shown, so its row is there to see and its Change tab button (found again by its id
+            // as the panel closes) takes the focus back; the focus fell to the page (ZA-1291)
+            SelectedTabIndex = DesignIndexOf(selectedTab);
         }
     }
 
@@ -1732,7 +1825,26 @@
 
     // Deleting a tab asks first (RV-39): an empty one t33-a's confirm, one with properties t39-d's, which deletes its own
     // properties with it (a composition's stay, with the tab while the composition has it). True when it was deleted
-    private async Task<bool> DeleteTabAsync(Tab tab)
+    private async Task<bool> DeleteTabAsync(Tab tab, bool fromPanel = false)
+    {
+        // One removal at a time (ZA-1295)
+        if (_removing)
+        {
+            return false;
+        }
+
+        _removing = true;
+        try
+        {
+            return await DeleteTabCoreAsync(tab, fromPanel);
+        }
+        finally
+        {
+            _removing = false;
+        }
+    }
+
+    private async Task<bool> DeleteTabCoreAsync(Tab tab, bool fromPanel)
     {
         if (!ContentType.IsComposition && tab.IsCompositionTab)
         {
@@ -1764,9 +1876,15 @@
             SelectedTabIndex = Math.Clamp(SelectedTabIndex, 0, Math.Max(0, DesignTabs.Count - 1));
         }
 
+        // The focus goes to the tab now shown (else Add tab), as after a delete the focus goes to the next item (guide §9);
+        // the button pressed went with the tab's card (ZA-1292). From the Edit tab panel, once the panel has closed
+        _focusAfterTabDelete = !fromPanel;
         StateHasChanged();
         return true;
     }
+
+    private bool _focusAfterTabDelete;
+    private const string AddTabId = "typeAddTab";
 
     // A property's name in a sentence: its name, else its alias
     private static string PropertyNameOf(PropertyType property) =>
@@ -1943,7 +2061,13 @@
             return;
         }
 
-        // Enter or Ctrl S in the unlocked alias box saves without leaving it: it is locked (cleaned) first (ZA-1062)
+        // Enter or Ctrl S in the unlocked alias box saves without leaving it: it is locked (cleaned) first (ZA-1062). The
+        // box goes as it locks, so the lock button beside it takes the focus, as a press of the lock does (ZA-1293)
+        if (_aliasUnlocked)
+        {
+            _focusLockButton = true;
+        }
+
         LockAlias();
 
         _saving = true;
@@ -2080,7 +2204,7 @@
         // The type's own tab can be deleted from its Edit tab panel (t04-c, t04-d); a composition's can't, from a type
         if (tab != null && (ContentType.IsComposition || !tab.IsCompositionTab))
         {
-            parameters[nameof(AddTab.DeleteTab)] = (Func<Task<bool>>)(() => DeleteTabAsync(tab));
+            parameters[nameof(AddTab.DeleteTab)] = (Func<Task<bool>>)(() => DeleteTabAsync(tab, fromPanel: true));
         }
 
         var dialog = ModalService.OpenSidePanel<AddTab>(tab == null ? L["structure_addTab"] : L["structure_updateTab", tab.Name ?? string.Empty],
@@ -2088,7 +2212,14 @@
         var result = await dialog.Result;
         if (tab != null && !ContentType.Tabs.Contains(tab) && !OrderedTabs.Contains(tab))
         {
-            // Deleted from its panel (Delete tab, after the confirm)
+            // Deleted from its panel (Delete tab, after the confirm). The panel's close gives the focus back to Edit tab,
+            // which now edits the tab shown; with no tab left Edit tab has gone, so Add tab takes it (ZA-1292)
+            if (DesignTabs.Count == 0)
+            {
+                _focusAfterTabDelete = true;
+                StateHasChanged();
+            }
+
             return;
         }
 

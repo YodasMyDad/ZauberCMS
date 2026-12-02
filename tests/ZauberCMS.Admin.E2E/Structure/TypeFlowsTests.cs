@@ -21,7 +21,7 @@ namespace ZauberCMS.Admin.E2E.Structure;
 /// change the sample data (TreeDataChangesCollection).
 /// </summary>
 [Collection(TreeDataChangesCollection.Name)]
-public class TypeFlowsTests(AdminSite site)
+public partial class TypeFlowsTests(AdminSite site)
 {
     private static ILocator Dialog(IPage page) => page.Locator(".rz-dialog.zauber-dlg");
 
