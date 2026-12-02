@@ -6904,7 +6904,8 @@ notifications" and the content workspace's footer.
 ### UI redesign P3 — the content flows (R3.16, `Docs/ui-ux/ROADMAP.md`)
 
 The plan's decisions for this part are RV-170–RV-177 in `Docs/ui-ux/ROADMAP.md`; its findings ZA-840, ZA-843, ZA-844
-and ZA-841 (in part) are in `.audit/history.md`, ZA-841's rest and ZA-842 in `.audit/report.md`. Restore and Delete
+and ZA-841 (in part) are in `.audit/history.md`, ZA-841's rest in `.audit/report.md`; ZA-842, fixed after it (RV-240),
+and ZA-845 are in `.audit/history.md`, ZA-915 and ZA-916 in `.audit/report.md`. Restore and Delete
 permanently (C14, C15) come with the recycle bin pages (R3.22).
 
 - **R3.16**: Create, Copy, Move, Sort children, Public access and Culture and hostnames as side panels, and the list
@@ -6921,6 +6922,14 @@ permanently (C14, C15) come with the recycle bin pages (R3.22).
     top level too. Copy's Include descendants is a checkbox. A root page copied under another page is no longer a root
     page itself (ZA-844). The panel copies or moves and says "'…' copied" or "'…' moved" (it said "Content
     copied", "Content moved").
+  - `IContentService` refuses a move or copy to a place that doesn't take the page's type, whoever calls it (ZA-842,
+    RV-240): `SaveContentAsync` that changes a page's parent (or puts it at the top level; the bin's restore to another
+    place too) and `CopyContentAsync` (in place too) fail with "{page} can't go under {place}, because the content type
+    of {place} doesn't allow it" or "{page} can't go to the top level, because its content type isn't allowed there",
+    and save nothing, where they saved any parent before. A type that names no allowed child types still takes every
+    type. A site's or plugin's code that moves or copies pages where their types aren't allowed must allow them on the
+    types (Structure) first. A save that leaves a page where it is and a new page are not checked. New:
+    `ContentType.AllowsChildContentType(Guid)`, the rule the admin's picker and the service share.
   - Create, Copy, Move and Public access are offered on every saved page, not only on published ones; Public access
     no longer needs the page to have a view.
   - Sort children opens its panel with any number of children: with none it says "There are no children" (a toast

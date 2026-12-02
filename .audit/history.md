@@ -10,6 +10,7 @@ one line at the top of the run log.
 ## Run log
 
 UI programme P3o (2026-12-02, on `ui-p3o`, RV-235; not an audit run): ZA-902, Unpublish takes the stored page off the site with no validation and no save of the editor's edits. Tests at `2a81e068`: release build 0 warnings; the full Core suite on SQLite, PostgreSQL and SQL Server, 2550 passed, 0 skipped, 0 failed; Components 940 passed, 2 skipped (ZA-472); E2E `ContentWorkspaceTests`, `TreeActionsTests`, `PublishTests`, `ContentActionsMenuTests` 51 passed. ZA-902 fixed. Used: none of ZA-910…ZA-914 (unused, skipped, not to be filled); RV-235 (RV-236…RV-239 unused).
+UI programme P3p (2026-12-02, on `ui-p3p`, RV-240; not an audit run): ZA-842 (the content service refuses a move or copy to a place that doesn't take the page's type) and ZA-845 (the Ctrl+[ under a side panel test's waits) fixed; ZA-915 (a new page isn't checked) and ZA-916 (Restore to another place doesn't grey out refusing places) found and left open; ZA-917 (a preview test failed once in a full E2E run) recorded. Tests: see the section below. Used: ZA-915…ZA-917, RV-240 (ZA-918, ZA-919 and RV-241…RV-244 unused, skipped, not to be filled).
 UI programme P3i (2026-12-01, on `ui-p3i`, RV-200–RV-207; not an audit run): R3.22, the recycle bin link and pages; R3.16's C14 (the recycled-item notice, Restore to a chosen place) and C15 (the Delete confirm). ZA-783 and ZA-870 fixed; ZA-871 open. Tests at `01540764`: release build 0 warnings; E2E 205 (172 passed, 33 skipped: the gated snapshot screens and the wave-2 test), 0 failed. Used: ZA-870, ZA-871.
 UI programme P3n (2026-12-01, on `ui-p3n`, RV-225–RV-229; not an audit run): R3.8 (the content page's validation summary), R3.6's last parts, R3.12's Save and preview, R3.13's Publish with descendants dialog. Tests at `0b8f618c`: release build 0 warnings; the full solution run: Core 2051 passed, 487 skipped (the SQL Server and PostgreSQL variants: no server here), Components 940 passed, 2 skipped (ZA-472), E2E 180 passed, 32 skipped (the gated `BaselineSnapshotTests`), 0 failed. ZA-900 and ZA-901 fixed; ZA-902 open. Used: ZA-900…ZA-902 (ZA-903…ZA-909 unused, skipped, not to be filled).
 UI programme P3f (2026-12-01, on `ui-p3f`, RV-170–RV-177; not an audit run): R3.16, the content flows (Create, Copy, Move, Sort children, Public access, Culture and hostnames, the list view) apart from Restore and Delete permanently (`ui-p3i`). ZA-840, ZA-843 and ZA-844 fixed, ZA-841 fixed in part, ZA-842 and ZA-845 open. Used: ZA-840…ZA-845, RV-170…RV-177. Tests: see the section below
@@ -113,6 +114,38 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     `TreeActionsTests.ZA902_unpublish_from_tree_takes_a_stored_page_with_an_empty_required_field_off_the_site`; each
     failed before (on the old path: refused by validation, the draft folded in, the audit "Updated"). `2a81e068`.
 
+- **UI programme P3p (2026-12-02, ZA-842 and ZA-845; on `ui-p3p`).** Not an audit run. The decision (RV-240) in
+  `Docs/ui-ux/ROADMAP.md`, the release note in `Docs/Roadmap.md` ("UI redesign P3 — the content flows"), the rule in
+  `Docs/Services.md` "Deletes" (where a page may go), `Docs/AdminUI.md` "Content flows". Tests: release build 0 warnings; `ContentPlaceTests` 12 passed on each of SQLite, PostgreSQL (Docker) and SQL Server
+  (local), `ContentIntegrityTests` with `ContentRestorePlaceTests` 39 passed on each; `ZauberTextResourceTests` and
+  `PublicApiTests` 16 passed; Components 941 passed, 2 skipped (ZA-472); before the outdated-copy guard, the Core
+  content classes with `ContentLanguageTests`, `CurrentUserAccessorTests` and `SaveHookTests` on the three providers,
+  746 passed; E2E `MobileShellTests` ten times in a row, 6 of 6 each time; the full E2E suite twice, 231 tests: 198
+  passed, 32 skipped (the gated snapshot screens), 1 failed (`PreviewTests.Preview_shows_saved_draft_not_published`,
+  ZA-917, 7 of 7 alone), then 199 passed, 32 skipped, 0 failed; `ContentFlowsTests` 11 passed.
+  - **ZA-842 (Medium)**: `SaveContentAsync` saved any parent a page was given and `CopyContentAsync` copied to any
+    place, so a plugin, an API or a panel opened before a type changed could put a page where its type isn't allowed
+    (the admin's picker greys those places out, R3.16). A save that moves a page (a new parent, or the top level; the
+    bin's restore to another place too) and a copy (in place too) are refused under a page whose type names allowed
+    child types without the page's, and at the top level for a type not `AllowAtRoot`, with a message that names the
+    page and the place; nothing is saved. As Umbraco's `ContentEditingServiceBase.TryGetAndValidateParentIdAsync`
+    (`NotAllowed`), but a type that names no allowed child types takes every type, the picker's rule, now one rule
+    (`ContentType.AllowsChildContentType`, internal `ContentPlaceRules`; RV-240). A save that leaves a page where it
+    is, a block, a new page (ZA-915) and an outdated copy (refused as changed by someone else) are not checked. Tests:
+    `ContentPlaceTests` (12 a provider: the refused move under a page and to the top level, the allowed moves, the
+    "no allowed child types" rule, a save that doesn't move, an outdated copy, the restore, Copy the same way), the six
+    refusals failing before the fix on SQLite (they saved); E2E
+    `ContentFlowsTests.Move_to_a_place_that_refuses_the_page_since_the_panel_opened_says_why_in_the_error_toast` (the
+    error toast with the reason, `c10-e`). `febb8737`, `603d1744`.
+  - **ZA-845 (Low)**: `MobileShellTests.ZA718_ctrl_bracket_leaves_the_navigation_alone_while_a_side_panel_is_open`
+    chose "Your account" right after the avatar's click, so under a full run's load it could wait for an item the
+    menu hadn't opened yet, and the panel never came (20 s). It waits for the avatar's `aria-expanded`, the menu shown
+    and still, then chooses the item, and reads the panel, the focus (`:focus-within`) and the menu button's click
+    count (on the page's root) through `Expect` waits. Test: the class run ten times in a row, 6 of 6 each time, and
+    both full E2E runs. `0a0a2544`.
+  - ZA-915, ZA-916 and ZA-917 (open, `report.md`): a new page isn't checked by the rule; Restore to another place
+    doesn't grey out the places that refuse the page, so the service's refusal is the editor's first sign; a preview
+    test failed once in a full E2E run.
 - **UI programme P3n (2026-12-01, R3.8, R3.6, R3.12, R3.13; on `ui-p3n`, for the lead's merge into `rework-2026`;
   L-10).** Not an audit run. The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-225–RV-229) in
   `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P3n"). Used: ZA-900…ZA-902.

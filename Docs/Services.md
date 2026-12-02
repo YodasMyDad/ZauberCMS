@@ -220,6 +220,17 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   rewrites the `Path` of everything below and refuses a move under the page's own descendant. A restore to another
   place (Roadmap D470, Umbraco's Restore when the parent is binned or gone) is the same save with `Deleted = false` and
   the new `ParentId` (`IsRootContent` for the root): the pages with the stamp come back and every one gets its path.
+- Where a page may go (ZA-842, RV-240): a save that moves a page (a new `ParentId`, or the top level; the restore to
+  another place too) and `CopyContentAsync` (to `CopyTo`, the top level, or in place under the original's parent) are
+  refused when the place doesn't take the page's type: under a page whose type names allowed child types without the
+  page's (`ContentType.AllowsChildContentType`: a type that names none takes every type), or at the top level for a
+  type not `AllowAtRoot`. The message names the page and the place (`content_placeRefusedUnderPage`,
+  `content_placeRefusedTopLevel`) and nothing is saved, as Umbraco's `ContentEditingServiceBase.TryGetAndValidateParentIdAsync`
+  refuses a move or copy (`NotAllowed`). The admin's Copy and Move picker greys out the same places (`ContentPlaces`,
+  one rule), so an editor meets the refusal only when a type changed while a panel was open. A copy's descendants go
+  under copies of their own parents and are not checked; a save that leaves a page where it is (a page whose type the
+  rules no longer allow there stays editable), a block, and a new page are not checked (ZA-915: Umbraco's create is),
+  nor is an outdated copy, which still has the parent it was opened with: it is refused as changed by someone else.
 - Media and its tree (Phase 8, D3) work the same way, with their own methods instead of a save:
   `DeleteMediaAsync` bins an item with everything below it (one `DateUpdated` stamp); `RestoreMediaAsync` brings back
   that group and is refused while the parent folder is in the bin, unless it is given another place

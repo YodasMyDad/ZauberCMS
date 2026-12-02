@@ -703,7 +703,10 @@ it, and run from the tree's "…" or "+", the page's Actions, the section's head
   is the rule: the template marks a refused node (`TreeExtensions.TreeItemOffAttribute`), the tree's script sets its
   row's `aria-disabled`, and choosing it chooses nothing. The panel copies or moves (busy "Copying…"/"Moving…",
   `AdminFooterActions.SaveText` and `SaveBusyText`), raises `AppState.NotifyContentChanged` and closes with
-  "'…' copied" or "'…' moved"; a refusal closes it with the error toast. Copy's Include descendants is a checkbox.
+  "'…' copied" or "'…' moved"; a refusal closes it with the error toast, its text the service's reason. The service
+  keeps the picker's rule (`ContentType.AllowsChildContentType`, ZA-842), so a place whose type changed while the panel
+  was open is refused there ("… can't go under …, because the content type of … doesn't allow it"). Copy's Include
+  descendants is a checkbox.
 - **Sort children** (`Admin/Shared/SortChilden.razor`, `SortRows.RowColumns`): one card, the four Sort by buttons in
   its head, then a row per child with its drag handle, name, date created and Move up and down; Sort saves the sort
   orders that changed. With no children (and for the root with no pages) it says "There are no children", Cancel

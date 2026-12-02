@@ -159,24 +159,33 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 - Fix: each pager named after its grid, in the dashboard's rebuild. Test: axe on C01 with the best-practice rules
   reports no `landmark-unique`, seen failing first.
 
-### ZA-845 [Low/Low] MobileShellTests' Ctrl+[ under a side panel test timed out once in a full E2E run
-- Where: `tests/ZauberCMS.Admin.E2E/Shell/MobileShellTests.cs:138-166` (`ZA718_ctrl_bracket_leaves_the_navigation_alone_while_a_side_panel_is_open`, 1440×900) · Category: test reliability · Since: 2026-12-01 (UI programme P3f's second full run on `ui-p3f`) · Roadmap: UI programme P3 (whoever owns the E2E harness)
-- Issue / Trigger: a 20 s timeout in one full run of two; it passes alone, twice, and in the other full run. It waits
-  for the account menu's "Your account" and the panel's first field right after the page loads; under the full run's
-  load a step can wait past 20 s.
-- Fix: find the step that waits (the run's trace), and wait for the account menu to be open before choosing its item.
-  Test: the test itself, in ten full runs in a row.
+### ZA-915 [Low/Medium] A new page under a page whose type doesn't allow its type, or at the top level for a type not allowed there, is not refused
+- Where: `ZauberCMS.Core/Content/Services/ContentService.Save.cs` (`StageContentAsync`: the place rule, `ContentPlaceRules`, runs only for a save that moves a stored page, ZA-842) · Category: C (data integrity) · Since: before the rework · Roadmap: UI programme, a Core task (or the next audit)
+- Issue / Trigger: the admin's Create offers only the types allowed where the page goes (`ContentPlaces.CreatableTypesAsync`),
+  but `SaveContentAsync` saves a new page under any parent, and at the top level, whatever its type, so a plugin or a
+  site's own code can put one where Copy and Move are now refused. Umbraco's create refuses it
+  (`ContentEditingServiceBase.cs:167`, `TryGetAndValidateParentIdAsync`, `NotAllowed`). Left out of ZA-842 on purpose:
+  the E2E tests (`ContentFlowsTests.PageOfTypeAsync`) and Core's test sites create pages through the save where their
+  types are not allowed, and the starter kit and the installer create pages through it too, so each needs checking first.
+- Fix: the same rule for a new page that is not a block, after those callers are put right. Test (3 DBs): a new page
+  under a type that doesn't allow it, and one at the top level for a type not allowed there, are refused.
 
-### ZA-842 [Medium/High] A move under a page whose type doesn't allow the page's type, or to the top level for a type not allowed there, is not refused
-- Where: `ZauberCMS.Core/Content/Services/ContentService.Save.cs` (`SaveContentAsync`: a changed `ParentId` is checked only against the page's own subtree, `:374-385` at `bfc4dff3`) · Category: C (data integrity) · Since: before the rework · Roadmap: UI programme, a Core task (or the next audit)
-- Issue / Trigger: the admin's Move panel greys those places out (R3.16, RV-171) and the old menu refused the top level
-  in the browser, but the service saves any parent and `IsRootContent` it is given, so another caller (a plugin, an API,
-  a page's own code) can put a page where its type isn't allowed, and Create then offers types that don't fit. Umbraco
-  refuses both in the move (`ContentEditingServiceBase.MoveAsync`: not allowed as a child, not allowed at root).
-- Fix: in a save that changes `ParentId` (or makes a page a root page), refuse when the new parent's type names allowed
-  child types without the page's, or when the page's type isn't allowed at the root, with a message under the parent.
-  Test (3 DBs): a move under a type that doesn't allow it and one to the top level for a type not allowed there are
-  refused; one under a type with no allowed child types is saved (as Create offers every type there).
+### ZA-916 [Low/Medium] Restore to another place offers pages whose type doesn't allow the page
+- Where: `ZauberCMS.Components/Admin/Shared/Dialogs/RestoreToPlace.razor:27` (the `ContentTree` with every live page choosable) · Category: E (UI guide §2.1, RV-171) · Since: ZP-262 (D470); refused by the server since ZA-842 · Roadmap: UI programme R3.16 (C14) or R3.22
+- Issue / Trigger: Copy and Move grey out the places that can't take the page (`ContentPlaces.CanTake`, RV-171); the
+  bin's Restore to a chosen place lists every live page. Since ZA-842 the service refuses a restore under a page whose
+  type doesn't allow the page's, so the editor chooses, presses Restore and gets the error toast with the reason, where
+  the place should have been greyed out. The top level is already offered only to a type allowed there.
+- Fix: the panel's tree greys out the places `ContentPlaces.CanTake` refuses, with the line above it, as the Copy and
+  Move picker (`ContentPlacePicker`, `c10-f`). Test: E2E, a restore whose refusing place is greyed out and can't be chosen.
+
+### ZA-917 [Low/Low] PreviewTests' saved-draft test failed once in a full E2E run
+- Where: `tests/ZauberCMS.Admin.E2E/Workspace/PreviewTests.cs` (`Preview_shows_saved_draft_not_published`) · Category: test reliability · Since: 2026-12-02 (UI programme P3p's first full E2E run on `ui-p3p` at `603d1744`) · Roadmap: UI programme P3 (whoever owns the E2E harness)
+- Issue / Trigger: it failed after 908 ms in one full run of two (231 tests, the run's only failure); it passes alone
+  (7 of 7 in its class) and in the second full run. The run kept only the summary, not the failure's message, and
+  P3p changed nothing it reaches (moves and copies, the account menu's test).
+- Fix: find the step that fails (rerun the full suite with the trace kept) and wait for what it reads with `Expect`,
+  as ZA-845 did. Test: the test itself, in full runs in a row.
 
 ### ZA-781 [Low/Medium] Toasts whose words break the toast rule: a title that does not say what happened, or more than one sentence
 - Where: the toasts routed through `AdminToast` in R3.2 (file:line at `1fe9ccb9`, under `ZauberCMS.Components/`) · Category: E (UI guide §6.7) · Since: 2026-12-01 (UI programme P3c, R3.2) · Roadmap: UI programme, a copy task after R3.2 (new keys, then the English `.resx`)
