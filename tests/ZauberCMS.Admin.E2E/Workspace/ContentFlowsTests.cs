@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Infrastructure;
@@ -5,6 +6,7 @@ using ZauberCMS.Admin.E2E.Trees;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Content.Parameters;
+using ZauberCMS.Core.Data;
 using ZauberCMS.Core.Languages.Interfaces;
 using ZauberCMS.Core.Languages.Parameters;
 using ZauberCMS.Core.Membership.Interfaces;
@@ -308,6 +310,50 @@ public class ContentFlowsTests(AdminSite site)
         {
             await site.Data.DeletePageAsync(moved.Id);
             await site.Data.DeletePageAsync(articleList.Id);
+        }
+    }
+
+    [Fact]
+    public async Task Move_to_a_place_that_refuses_the_page_since_the_panel_opened_says_why_in_the_error_toast()
+    {
+        // ZA-842: the server keeps the picker's rule. A Landing page takes any page, so the place is open in the panel;
+        // then it becomes an Article list (whose type doesn't allow a Content page) before Move is pressed
+        var moved = await site.Data.CreatePageAsync("Refused mover", site.Data.LegalId);
+        var place = await PageOfTypeAsync("Refusing place", (await TypeAsync("landingPage")).Id, site.Data.LegalId);
+        var articleList = await TypeAsync("articleList");
+        try
+        {
+            await using var context = await site.NewContextAsync(width: 1440, height: 900);
+            var page = await OpenContentAsync(context);
+            var panel = await ChooseFromMenuAsync(page, await LegalChildAsync(page, moved.Id), "Move…");
+            await ExpandPlaceAsync(panel, site.Data.LegalId);
+            await PlaceRow(panel, place.Id).ClickAsync();
+            await Assertions.Expect(panel.Locator(".zauber-flow-status")).ToHaveTextAsync("Refused mover will be moved into Refusing place.");
+
+            await site.Data.AsAdministratorAsync(async sp =>
+            {
+                var db = sp.GetRequiredService<IZauberDbContext>();
+                var row = await db.Contents.SingleAsync(c => c.Id == place.Id);
+                row.ContentTypeId = articleList.Id;
+                row.ContentTypeAlias = articleList.Alias;
+                return await db.SaveChangesAsync();
+            });
+            await Footer(panel).GetByRole(AriaRole.Button, new() { Name = "Move", Exact = true }).ClickAsync();
+
+            // The panel closes with the error toast, the server's reason its text (c10-e); nothing moved
+            await Assertions.Expect(page.Locator("[data-zauber-panel]")).ToHaveCountAsync(0);
+            var toast = Toast(page, "Error");
+            await Assertions.Expect(toast).ToHaveCountAsync(1);
+            await Assertions.Expect(toast).ToContainTextAsync(
+                "Refused mover can't go under Refusing place, because the content type of Refusing place doesn't allow it");
+            await Assertions.Expect(Toast(page, "'Refused mover' moved")).ToHaveCountAsync(0);
+            Assert.Equal(site.Data.LegalId, (await site.Data.GetPageAsync(moved.Id))!.ParentId);
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await site.Data.DeletePageAsync(moved.Id);
+            await site.Data.DeletePageAsync(place.Id);
         }
     }
 

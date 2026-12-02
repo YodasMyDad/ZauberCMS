@@ -142,25 +142,37 @@ public class MobileShellTests(AdminSite site)
         await AdminPage.GotoAsync(page, "/admin/content");
         await AdminPage.WaitForLoadedAsync(page);
 
-        // Your account, a side panel over the page, the focus in it
-        await page.Locator(".rz-header [data-zauber-profile]").ClickAsync();
-        await page.Locator(".rz-context-menu .zauber-account-menu .rz-navigation-item-text")
-            .Filter(new() { HasText = "Your account" }).ClickAsync();
+        // Your account, a side panel over the page, the focus in it. Each step waits for the one before it to show
+        // (ZA-845: under a full run's load the item was chosen before the menu had opened, and the panel never came)
+        var avatar = page.Locator(".rz-header [data-zauber-profile]");
+        var menu = page.Locator(".rz-context-menu .zauber-account-menu").Locator("visible=true");
+        await avatar.ClickAsync();
+        await Assertions.Expect(avatar).ToHaveAttributeAsync("aria-expanded", "true");
+        await Assertions.Expect(menu).ToBeVisibleAsync();
+        // Open and still: Radzen's popup fades and grows in, and is moved under the button once it has its width
+        await page.WaitForFunctionAsync(
+            "() => { const p = document.querySelector('.zauber-account-menu')?.closest('.rz-popup'); " +
+            "return !!p && p.style.visibility !== 'hidden' && !p.getAnimations({ subtree: true }).some(a => a.playState === 'running'); }");
+        await menu.Locator(".rz-navigation-item-text").Filter(new() { HasText = "Your account" }).ClickAsync();
         var panel = page.Locator("[data-zauber-panel]");
-        await panel.Locator("input[name=CurrentUserName]").WaitForAsync();
-        await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('[data-zauber-panel]')");
-        var menuClicks = "window.zauberMenuClicks";
-        await page.EvaluateAsync($"() => {{ {menuClicks} = 0; document.querySelector('.rz-header .zauber-menu-btn')" +
-                                 $".addEventListener('click', () => {menuClicks}++, true); }}");
+        await Assertions.Expect(panel.Locator("input[name=CurrentUserName]")).ToBeVisibleAsync();
+        var focusInPanel = page.Locator("[data-zauber-panel]:focus-within");
+        await Assertions.Expect(focusInPanel).ToHaveCountAsync(1);
+        // The drawer's menu button counts its clicks on the page's root, where an Expect can read them
+        var root = page.Locator("html");
+        await page.EvaluateAsync("() => { const root = document.documentElement; root.dataset.testMenuClicks = '0'; " +
+                                 "document.querySelector('.rz-header .zauber-menu-btn').addEventListener('click', " +
+                                 "() => root.dataset.testMenuClicks = String(Number(root.dataset.testMenuClicks) + 1), true); }");
+        await Assertions.Expect(root).ToHaveAttributeAsync("data-test-menu-clicks", "0");
 
         await page.Keyboard.PressAsync("Control+BracketLeft");
 
         // The drawer's menu button was not pressed (at 390 it opened the drawer under the panel), the rail is as it
-        // was (wider), and the focus is still in the panel
-        Assert.Equal(0, await page.EvaluateAsync<int>($"() => {menuClicks}"));
-        Assert.Null(await page.EvaluateAsync<string?>("() => document.documentElement.getAttribute('data-zauber-sidebar')"));
-        Assert.True(await page.EvaluateAsync<bool>("() => !!document.activeElement?.closest('[data-zauber-panel]')"),
-            "The focus left the panel");
+        // was (wider), and the focus is still in the panel. The shortcut's handler runs in the key press, so these
+        // hold at once and an Expect that waits reads them as they stay
+        await Assertions.Expect(root).ToHaveAttributeAsync("data-test-menu-clicks", "0");
+        await Assertions.Expect(root).Not.ToHaveAttributeAsync("data-zauber-sidebar", new System.Text.RegularExpressions.Regex(".*"));
+        await Assertions.Expect(focusInPanel).ToHaveCountAsync(1);
         await Assertions.Expect(page.Locator(".rz-header .zauber-menu-btn")).ToHaveAttributeAsync("aria-expanded", "false");
         await Assertions.Expect(page.Locator(".zauber-scrim")).ToHaveCountAsync(0);
     }
