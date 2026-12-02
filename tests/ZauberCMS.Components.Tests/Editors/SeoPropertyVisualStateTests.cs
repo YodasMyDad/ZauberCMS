@@ -44,7 +44,7 @@ public class SeoPropertyVisualStateTests
         const string long61 = "Retrofit first: a Victorian terrace in Hackney | Fenwick Hale";
         var host = EditorHost.Render<SeoProperty>(context, "SEO", Seo(long61, null));
 
-        var alert = host.Rendered.Find("[role=status] .zauber-alert.zauber-alert-warning.zauber-alert-sm");
+        var alert = host.Rendered.Find("[role=status] .zauber-alert.zauber-alert-warning.zauber-alert-compact");
         Assert.Contains("Page title is 61 characters", alert.TextContent);
         var title = host.Rendered.Find("input[name$=PageTitle]");
         Assert.EndsWith(" " + alert.GetAttribute("id"), title.GetAttribute("aria-describedby"));
@@ -62,7 +62,7 @@ public class SeoPropertyVisualStateTests
 
         var box = host.Rendered.Find("textarea[name$=MetaDescription]");
         Assert.Null(box.GetAttribute("maxlength"));
-        var alert = host.Rendered.Find("[role=status] .zauber-alert-warning.zauber-alert-sm");
+        var alert = host.Rendered.Find("[role=status] .zauber-alert-warning.zauber-alert-compact");
         Assert.Contains("Meta description is 170 characters", alert.TextContent);
         Assert.EndsWith(" " + alert.GetAttribute("id"), box.GetAttribute("aria-describedby"));
     }

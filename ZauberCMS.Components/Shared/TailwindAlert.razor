@@ -24,7 +24,7 @@
         {
             var extra = AdditionalAttributes != null && AdditionalAttributes.TryGetValue("class", out var value) ? value?.ToString() : null;
             var kindClass = GetAlertSettings().KindClass;
-            return string.Join(' ', new[] { "zauber-alert", kindClass, Compact ? "zauber-alert-sm" : null, extra }
+            return string.Join(' ', new[] { "zauber-alert", kindClass, Compact ? "zauber-alert-compact" : null, extra }
                 .Where(x => !string.IsNullOrWhiteSpace(x)));
         }
     }

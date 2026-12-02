@@ -672,23 +672,23 @@ button:not(:disabled):hover > .zauber-swatch {
 
 /* TailwindAlert Compact: the small notice under the control it is about (an editor's warning: an unknown API key, the
    map's missing key, an SEO length; editors/e11-a, e13-a), a step below it; one line in the small type, no bold title */
-.zauber-alert-sm {
+.zauber-alert-compact {
   gap: var(--zauber-space-2);
   margin-top: var(--zauber-space-2);
   padding: var(--zauber-space-2) var(--zauber-space-3);
 }
 
-.zauber-alert-sm .zauber-alert-icon {
+.zauber-alert-compact .zauber-alert-icon {
   width: var(--zauber-size-icon-sm);
   height: var(--zauber-size-icon-sm);
 }
 
-.zauber-alert-sm .zauber-alert-title {
+.zauber-alert-compact .zauber-alert-title {
   font: var(--zauber-type-small) var(--zauber-font-sans);
 }
 
 /* One set above the control it belongs to (the map's warning over the map) */
-.zauber-alert-sm.zauber-alert-before {
+.zauber-alert-compact.zauber-alert-before {
   margin: 0 0 var(--zauber-space-2);
 }
 

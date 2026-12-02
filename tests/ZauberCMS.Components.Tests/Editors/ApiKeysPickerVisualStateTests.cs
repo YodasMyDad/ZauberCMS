@@ -47,7 +47,7 @@ public class ApiKeysPickerVisualStateTests
         using var context = NewContext();
         var host = EditorHost.Render<ApiKeysPickerProperty>(context, "Map key", "an-old-rotated-key");
 
-        var alert = host.Rendered.Find(".zauber-alert.zauber-alert-warning.zauber-alert-sm");
+        var alert = host.Rendered.Find(".zauber-alert.zauber-alert-warning.zauber-alert-compact");
         Assert.Contains("The saved key is not one of the site's keys now", alert.TextContent);
         // Its kind in words before it (WCAG 1.4.1)
         Assert.Contains("Warning", alert.QuerySelector(".zauber-visually-hidden")!.TextContent);

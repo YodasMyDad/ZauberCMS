@@ -76,7 +76,7 @@ public class GoogleMapsVisualStateTests
 
         Assert.Empty(host.Rendered.FindAll(".zauber-map"));
         Assert.Empty(host.Rendered.FindAll(".rz-map"));
-        var alert = host.Rendered.Find(".zauber-alert.zauber-alert-warning.zauber-alert-sm.zauber-alert-before");
+        var alert = host.Rendered.Find(".zauber-alert.zauber-alert-warning.zauber-alert-compact.zauber-alert-before");
         Assert.Contains("There is no API key named 'GoogleMaps'", alert.TextContent);
         // The place is still shown, above the warning, and nothing changes it
         Assert.Equal("Latitude: 51.5426, Longitude: -0.0612", host.Rendered.Find("p.zauber-map-place").TextContent);
