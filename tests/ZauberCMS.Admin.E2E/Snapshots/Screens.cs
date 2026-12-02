@@ -224,7 +224,9 @@ public static class Screens
         new("H05", "audit-log", _ => "/admin/settings/auditlog", (page, _) => List(page)),
 
         // Users (P7)
-        new("I02", "users-list", site => $"/admin/users/list/{site.EditorRoleId}", (page, _) => Page(page, ".zauber-users-table tbody tr")),
+        // The table at desktop widths, the stacked list at 768px and below (R7.6)
+        new("I02", "users-list", site => $"/admin/users/list/{site.EditorRoleId}", (page, _) =>
+            Page(page, ".zauber-users-table tbody tr:visible, .zauber-list-stack li:visible")),
         new("I03", "user-editor", site => $"/admin/users/edit/{site.EditorUserId}", async (page, _) =>
         {
             await Page(page, ".zauber-footer-actions");
