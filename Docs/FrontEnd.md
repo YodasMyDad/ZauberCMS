@@ -377,6 +377,10 @@ ASP.NET Core's own `app.UseForwardedHeaders(...)` with `ForwardedHeaders.XForwar
   settings it is handed (the Block List hands them once its block panel edits settings, R4.10d), and
   `GetBlockItems(alias, ContentService, includePendingChanges: true)` reads a nested list's with their unsaved edits.
   `GetBlocks` still gives the blocks alone.
+- **A list's value** is read with `BlockListValue` (Core, `ZauberCMS.Core.Content.Models`), never as a list of ids:
+  `BlockListValue.Parse(content.GetValue<string>(alias)).ContentIds` gives the blocks' ids in order (a count, say:
+  the sample site's `ContentBlockPreviews/FAQ.razor`). A list whose blocks have settings is stored as pairs, which
+  `GetValue<List<Guid>>` cannot read.
 - A block that needs interactivity sets its own `@rendermode`; `IContentBlockView` has no render-mode member (its
   MVC-typed `RenderMode` went with the MVC rendering path, Roadmap Phase 11e). ZauberCMS renders no MVC views and
   registers controllers with MVC's view features but no Razor view engine (`AddControllers` and

@@ -45,9 +45,9 @@
     {
         if (Content != null)
         {
-            // Get expected count from PropertyData (reads current in-memory state)
-            var faqIds = Content.GetValue<List<Guid>>("FAQs");
-            ExpectedCount = faqIds?.Count ?? 0;
+            // How many items the list holds (its current in-memory value), in either format a Block List is stored in:
+            // ids, or pairs of a block and its settings row (BlockListValue, Docs/FrontEnd.md "Blocks")
+            ExpectedCount = BlockListValue.Parse(Content.GetValue<string>("FAQs")).ContentIds.Count;
             
             // Load FAQ items with pending changes included for live preview
             FaqItems = await Content.GetBlocks("FAQs", ContentService, includePendingChanges: true);
