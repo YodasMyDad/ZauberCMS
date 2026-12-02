@@ -4350,6 +4350,26 @@ button.zauber-tree-load-more {
    its own error state (.zauber-editor-states). A selector on a Radzen part names the part; written against
    Radzen.Blazor 13.4. ---- */
 
+/* A closed drop-down's arrow (guide §6.2, the mock-ups' .zauber-dd): Material's expand_more chevron in
+   text-secondary, every RadzenDropDown's (a form's, an editor's, the rich text toolbar's), the chips one's too. Radzen
+   13.4 draws its trigger (.rz-dropdown-trigger, .rz-multiselect-trigger) with .rzi-chevron-down as arrow_drop_down, a
+   filled triangle, in the value's colour (ZA-1008) */
+.rz-dropdown-trigger,
+.rz-multiselect-trigger {
+  color: var(--zauber-color-text-secondary);
+}
+
+.rz-dropdown-trigger .rzi-chevron-down::before,
+.rz-multiselect-trigger .rzi-chevron-down::before {
+  content: "expand_more";
+}
+
+/* The arrow's end space-3 in from the box's border, as drawn (13px from the edge) */
+.rz-dropdown-trigger .rzi-chevron-down,
+.rz-multiselect-trigger .rzi-chevron-down {
+  margin-inline: 0 var(--zauber-space-3);
+}
+
 /* The multi-select drop-down with chips (guide §6.2, mock-up .zauber-chips; DropdownListProperty, TagsProperty): the
    chosen ones wrap in the box and the arrow sits at its end. Its border, focus and error edge stay Radzen's and the
    theme's (aria-invalid). */
@@ -4425,8 +4445,9 @@ button.zauber-tree-load-more {
   color: var(--zauber-color-text-secondary);
 }
 
+/* The arrow at the start of its 28px box, its end 13px from the drop-down's edge as the plain one's (ZA-1008) */
 .zauber-chips .rz-dropdown-trigger .rzi {
-  margin-inline: 0;
+  margin-inline: 0 var(--zauber-space-2);
 }
 
 /* The checkbox list (CheckboxListProperty, Radzen's list box): its header (Select all and the filter) on surface-alt
@@ -5079,6 +5100,15 @@ button.zauber-tree-load-more {
   background: var(--zauber-color-surface);
   font: var(--zauber-type-small) var(--zauber-font-sans);
   font-weight: 500;
+}
+
+/* Their arrow in the tool's text colour, space-2 in from the border (e07-a) */
+.zauber-html-editor .rz-html-editor-toolbar .rz-dropdown-trigger {
+  color: var(--zauber-color-text);
+}
+
+.zauber-html-editor .rz-html-editor-toolbar .rz-dropdown-trigger .rzi-chevron-down {
+  margin-inline: 0 var(--zauber-space-2);
 }
 
 /* The text and background colour tools (Radzen's colour picker, .rz-colorpicker.rz-input-sm): a 32px tool, the

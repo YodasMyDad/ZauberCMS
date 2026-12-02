@@ -67,6 +67,45 @@ public class MockupPairsTests(AdminSite site)
             Assert.Equal(12, (await BoxAsync(back)).Y - (await BoxAsync(row)).Y, 1.0);
         }, FieldsAt390());
 
+    // ZA-1008: a closed drop-down's arrow is Material's expand_more chevron in text-secondary, its end 13px from the
+    // box's edge, the plain one's (.zauber-dd, e10-a) and the chips one's (e02-a); Radzen drew a filled triangle in the
+    // value's colour
+    [Fact]
+    public async Task ZA1008_a_closed_drop_down_s_arrow_is_the_grey_chevron_13px_from_its_end()
+    {
+        List<DataListItem> colours = [new() { Name = "Red", Value = "red" }, new() { Name = "Blue", Value = "blue" }];
+        var made = await EditorTestPage.CreateAsync(site, "Drop-downs",
+            new("Map key", "mapKey", new ApiKeysPickerProperty()),
+            new("Colours", "colours", new DropdownListProperty(), J(new ListPropertySettingsModel { Items = colours })));
+        IBrowserContext? context = null;
+        try
+        {
+            context = await site.NewContextAsync(1440, 900);
+            var page = await OpenAsync(context, made.PageId);
+            var grey = await TokenColourAsync(page, "--zauber-color-text-secondary");
+
+            foreach (var property in new[] { "Map key", "Colours" })
+            {
+                var dropDown = Group(page, property).Locator(".rz-dropdown");
+                var arrow = dropDown.Locator(".rz-dropdown-trigger .rzi");
+                Assert.Equal("\"expand_more\"", await GlyphAsync(arrow));
+                Assert.Equal(grey, await StyleAsync(arrow, "color"));
+                var gap = (await BoxAsync(dropDown)).X + (await BoxAsync(dropDown)).Width
+                          - ((await BoxAsync(arrow)).X + (await BoxAsync(arrow)).Width);
+                Assert.True(Math.Abs(gap - 13) <= 1, $"{property}: the arrow's end is {gap}px from the box's");
+            }
+        }
+        finally
+        {
+            if (context != null)
+            {
+                await context.DisposeAsync();
+            }
+
+            await made.RemoveAsync();
+        }
+    }
+
     // ---- Steps ----
 
     // Makes an editor page of these properties, opens it at this size and runs the check; removes the page after
