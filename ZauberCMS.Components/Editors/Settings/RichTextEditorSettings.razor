@@ -192,14 +192,16 @@
     </CentreColumn>
 </EditorRow>
 
-@*<EditorRow>
+@* The Insert image tool (InsertMedia: an image from the media library); it was left out, so it could not be turned
+   off, and its text was English only (R5.15, B6-R2) *@
+<EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="Images" Description="Insert an image (requires upload config)"/>
+        <PropertyInfo Name="@L["editors_rteImages"]" Description="@L["editors_rteImagesInfo"]" For="rteSettingsAllowImages"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowImages" />
+        <RadzenSwitch @bind-Value="@Settings.AllowImages" Name="rteSettingsAllowImages" />
     </CentreColumn>
-</EditorRow>*@
+</EditorRow>
 
 <EditorRow>
     <LeftColumn>

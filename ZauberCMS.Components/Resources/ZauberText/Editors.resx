@@ -1298,4 +1298,12 @@
     <value>The page was reloaded while the block was open: open the block again and redo the changes.</value>
     <comment>Text of the editors_blockChangesNotKept toast</comment>
   </data>
+  <data name="editors_rteImages" xml:space="preserve">
+    <value>Images</value>
+    <comment>Name of the rich text editor setting that shows the Insert image tool</comment>
+  </data>
+  <data name="editors_rteImagesInfo" xml:space="preserve">
+    <value>Insert an image from the media library.</value>
+    <comment>Help under editors_rteImages</comment>
+  </data>
 </root>
