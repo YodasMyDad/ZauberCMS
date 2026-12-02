@@ -115,4 +115,119 @@ public class TreeKeyboardTests(AdminSite site)
         Assert.Equal(0, await page.Locator(".rz-context-menu .zauber-action-menu").CountAsync());
         Assert.Equal(0, await page.Locator(".rz-context-menu [role=menu]:visible").CountAsync());
     }
+
+    // R9.6 / ZA-472: RadzenTree loses focus when rebuilt after a redraw; BaseTree.razor.js returns focus to the
+    // tree after expand and after a context-menu Refresh rebuild so keyboard navigation keeps working cleanly
+    [Fact]
+    public async Task Focus_survives_expand_and_refresh()
+    {
+        await using var context = await site.NewContextAsync(width: 1440, height: 900);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/content");
+        var home = SidebarTree.Row(page, site.Data.HomeId);
+        await home.WaitForAsync();
+        await page.EvaluateAsync(Helpers);
+
+        // Focus the tree and land on Home (the root node)
+        await page.EvaluateAsync("() => __e2eTree.tree().focus()");
+        await page.Keyboard.PressAsync("Home");
+        await page.WaitForFunctionAsync("() => __e2eTree.focused() === 'Home'");
+        Assert.True(await page.EvaluateAsync<bool>("() => __e2eTree.onTree()"));
+
+        // Ensure Home starts expanded (or expand it with ArrowRight), then navigate to a collapsed node with
+        // children (Legal) and expand it with ArrowRight so lazy child loading runs under keyboard focus
+        if (await home.GetAttributeAsync("aria-expanded") != "true")
+        {
+            await page.Keyboard.PressAsync("ArrowRight");
+            await page.WaitForFunctionAsync(
+                "r => r.getAttribute('aria-expanded') === 'true' && !!r.closest('li')?.querySelector('ul .rz-treenode-content')",
+                await home.ElementHandleAsync());
+        }
+
+        // Collapse Home with ArrowLeft, then expand it again with ArrowRight: focus stays on the tree
+        await page.Keyboard.PressAsync("ArrowLeft");
+        await page.WaitForFunctionAsync("r => r.getAttribute('aria-expanded') === 'false'", await home.ElementHandleAsync());
+        Assert.True(await page.EvaluateAsync<bool>("() => __e2eTree.onTree()"));
+
+        await page.Keyboard.PressAsync("ArrowRight");
+        await page.WaitForFunctionAsync(
+            "r => r.getAttribute('aria-expanded') === 'true' && !!r.closest('li')?.querySelector('ul .rz-treenode-content')",
+            await home.ElementHandleAsync());
+        Assert.True(await page.EvaluateAsync<bool>("() => __e2eTree.onTree()"));
+
+        // Walk down to Legal (collapsed, with children) and expand it via ArrowRight
+        for (var i = 0; i < 20 && await page.EvaluateAsync<string>("() => __e2eTree.focused()") != "Legal"; i++)
+        {
+            var prev = await page.EvaluateAsync<string>("() => __e2eTree.focused()");
+            await page.Keyboard.PressAsync("ArrowDown");
+            await page.WaitForFunctionAsync("p => __e2eTree.focused() !== '' && __e2eTree.focused() !== p", prev);
+        }
+
+        Assert.Equal("Legal", await page.EvaluateAsync<string>("() => __e2eTree.focused()"));
+        var legal = SidebarTree.Row(page, site.Data.LegalId);
+        Assert.Equal("false", await legal.GetAttributeAsync("aria-expanded"));
+        await page.Keyboard.PressAsync("ArrowRight");
+        await page.WaitForFunctionAsync(
+            "r => r.getAttribute('aria-expanded') === 'true' && !!r.closest('li')?.querySelector('ul .rz-treenode-content')",
+            await legal.ElementHandleAsync());
+        Assert.True(await page.EvaluateAsync<bool>("() => __e2eTree.onTree()"));
+
+        // Navigate into Legal's expanded children and back up with ArrowDown / ArrowUp
+        await page.Keyboard.PressAsync("ArrowDown");
+        await page.WaitForFunctionAsync("() => { const f = __e2eTree.focused(); return f !== '' && f !== 'Legal'; }");
+        var firstChild = await page.EvaluateAsync<string>("() => __e2eTree.focused()");
+        Assert.True(await page.EvaluateAsync<bool>("() => __e2eTree.onTree()"));
+
+        await page.Keyboard.PressAsync("ArrowDown");
+        await page.WaitForFunctionAsync("prev => { const f = __e2eTree.focused(); return f !== '' && f !== prev; }", firstChild);
+        var secondChild = await page.EvaluateAsync<string>("() => __e2eTree.focused()");
+        Assert.NotEqual(firstChild, secondChild);
+        Assert.True(await page.EvaluateAsync<bool>("() => __e2eTree.onTree()"));
+
+        await page.Keyboard.PressAsync("ArrowUp");
+        await page.WaitForFunctionAsync("expected => __e2eTree.focused() === expected", firstChild);
+        await page.Keyboard.PressAsync("ArrowUp");
+        await page.WaitForFunctionAsync("() => __e2eTree.focused() === 'Legal'");
+        Assert.True(await page.EvaluateAsync<bool>("() => __e2eTree.onTree()"));
+
+        // Return to Home (root node, which has Refresh) and open its context menu by keyboard (Shift+F10)
+        await page.Keyboard.PressAsync("Home");
+        await page.WaitForFunctionAsync("() => __e2eTree.focused() === 'Home'");
+        await page.EvaluateAsync("() => { window.__e2eTreeBeforeRefresh = __e2eTree.tree(); }");
+        await page.Keyboard.PressAsync("Shift+F10");
+        var menu = SidebarTree.Menu(page);
+        await menu.WaitForAsync();
+        await page.WaitForFunctionAsync("() => __e2eTree.inMenu()");
+        Assert.Contains("Refresh", await SidebarTree.MenuItemsAsync(page));
+        await SidebarTree.ChooseAsync(page, "Refresh");
+
+        // Wait for the menu to close and the tree to be replaced by its rebuilt RadzenTree
+        await menu.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+        await page.WaitForFunctionAsync(
+            "() => window.__e2eTreeBeforeRefresh && !window.__e2eTreeBeforeRefresh.isConnected && !!__e2eTree.tree()",
+            null, new PageWaitForFunctionOptions { Timeout = 5_000 });
+        await SidebarTree.Row(page, site.Data.HomeId).WaitForAsync();
+
+        // Focus returns to the rebuilt tree (BaseTree.razor.js focusTreeIfLost)
+        await page.WaitForFunctionAsync("() => __e2eTree.onTree()", null, new PageWaitForFunctionOptions { Timeout = 5_000 });
+
+        // Arrow-key navigation keeps working on the rebuilt tree without losing focus
+        var afterRefresh = await page.EvaluateAsync<string>("() => __e2eTree.focused()");
+        await page.Keyboard.PressAsync("ArrowDown");
+        await page.WaitForFunctionAsync("prev => { const f = __e2eTree.focused(); return f !== '' && f !== prev; }", afterRefresh);
+        var moved1 = await page.EvaluateAsync<string>("() => __e2eTree.focused()");
+        Assert.True(await page.EvaluateAsync<bool>("() => __e2eTree.onTree()"));
+
+        await page.Keyboard.PressAsync("ArrowDown");
+        await page.WaitForFunctionAsync("prev => { const f = __e2eTree.focused(); return f !== '' && f !== prev; }", moved1);
+        var moved2 = await page.EvaluateAsync<string>("() => __e2eTree.focused()");
+        Assert.NotEqual(moved1, moved2);
+        Assert.True(await page.EvaluateAsync<bool>("() => __e2eTree.onTree()"));
+
+        await page.Keyboard.PressAsync("ArrowUp");
+        await page.WaitForFunctionAsync("expected => __e2eTree.focused() === expected", moved1);
+        Assert.True(await page.EvaluateAsync<bool>("() => __e2eTree.onTree()"));
+
+        await AdminPage.AssertNoErrorAsync(page);
+    }
 }
