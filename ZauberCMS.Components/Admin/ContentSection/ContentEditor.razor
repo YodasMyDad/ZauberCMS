@@ -1469,9 +1469,11 @@ else if (!Loading)
 
     // ---- A block's problems in its panel (UI redesign R4.6, R4.18; bl-28, bl-29) ----
 
-    // Each block list's value as the panel opened it: a list changed in the panel (or one of a new block) is held to its
-    // minimum and maximum, one left as it was only warns when the page is saved (R4.7's rule, RV-464)
+    // Each block list's value as the panel opened it: a list changed in the panel, one of a new block, or one that
+    // already carried a problem when the block was reopened (ZA-1363) is held to its minimum and maximum; an unchanged
+    // legacy list with no prior problem only warns when the page is saved (R4.7's rule, RV-464)
     private readonly Dictionary<Guid, string?> _listValuesAtLoad = new();
+    private readonly HashSet<Guid> _listProblemsAtLoad = [];
     private bool _newBlock;
 
     // A block panel's Done was refused: its summary shows from then on
@@ -1490,6 +1492,7 @@ else if (!Loading)
         EditScope.BlockId = WorkingCopy.Id;
         _newBlock = ReferenceEquals(Content, _ownContent) && ContentId == null;
         _listValuesAtLoad.Clear();
+        _listProblemsAtLoad.Clear();
         foreach (var value in WorkingCopy.PropertyData)
         {
             _listValuesAtLoad[value.ContentTypePropertyId] = value.Value;
@@ -1497,6 +1500,11 @@ else if (!Loading)
 
         foreach (var problem in EditScope.ProblemsOf(WorkingCopy.Id))
         {
+            // Remember lists that already carried a problem on load so Done/Back cannot silently clear them (ZA-1363)
+            if (problem.PropertyId != Guid.Empty && AllProperties.Exists(p => p.Id == problem.PropertyId))
+            {
+                _listProblemsAtLoad.Add(problem.PropertyId);
+            }
             // Its settings' fields on the Settings view's form (R4.10d), its own on its Content view's
             var validation = problem.PropertyId == Guid.Empty ? null
                 : AllProperties.Exists(p => p.Id == problem.PropertyId) ? _validation
@@ -1532,7 +1540,8 @@ else if (!Loading)
                      StringComparison.OrdinalIgnoreCase)))
         {
             var value = WorkingCopy.PropertyData.FirstOrDefault(v => v.ContentTypePropertyId == property.Id)?.Value;
-            if (!_newBlock && string.Equals(value ?? string.Empty,
+            if (!_newBlock && !_listProblemsAtLoad.Contains(property.Id) &&
+                string.Equals(value ?? string.Empty,
                     _listValuesAtLoad.GetValueOrDefault(property.Id) ?? string.Empty, StringComparison.Ordinal))
             {
                 continue;

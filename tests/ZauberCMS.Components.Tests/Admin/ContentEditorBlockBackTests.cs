@@ -142,6 +142,39 @@ public class ContentEditorBlockBackTests
         Assert.Equal("Updated child", savedChild.PropertyData.Single(p => p.ContentTypePropertyId == site.TitleId).Value);
     }
 
+    [Fact]
+    public async Task ZA1363_Reopened_block_with_nested_list_count_problem_refuses_Done_until_fixed()
+    {
+        using var site = new BlockPanels();
+        var root = ContentEditScope.CreateRoot();
+        var child1 = site.Block("Child 1", "Child 1");
+        var container = site.ContainerBlock("Container", [child1]);
+
+        // Container already carries an under-min count problem in scope (e.g. after deleting a child and pressing Back,
+        // or after a refused page save).
+        root.SetProblems(container.Id, [new BlockProblem(site.ChildrenId, "This list needs at least 2 blocks. Add 1 more.")], []);
+
+        var scope = root.BeginChild();
+        var opened = await site.OpenContainerAsync(container, scope);
+
+        // Press Done without adding a block: panel MUST stay open and keep the error under the list (ZA-1363).
+        await site.Done().ClickAsync(new MouseEventArgs());
+        Assert.False(scope.IsClosed, "Reopened block with a list count problem must not close on Done without fixing the list");
+        Assert.False(opened.IsCompleted);
+        Assert.Single(site.Host.FindAll("[data-zauber-panel]"));
+        Assert.Contains("This list needs at least 2 blocks. Add 1 more.", site.Host.Markup, StringComparison.Ordinal);
+        Assert.Single(root.ProblemsOf(container.Id));
+
+        // Unchanged legacy block with NO prior problem in scope stays warn-only on Done (RV-464).
+        var legacy = site.ContainerBlock("Legacy", [child1]);
+        var legacyScope = root.BeginChild();
+        var legacyOpened = await site.OpenContainerAsync(legacy, legacyScope);
+        await site.Done().ClickAsync(new MouseEventArgs());
+        await legacyOpened.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken);
+        Assert.True(legacyScope.IsClosed);
+        Assert.Empty(root.ProblemsOf(legacy.Id));
+    }
+
     /// <summary>
     /// Block panels on the side-panel shell, each a <see cref="ContentEditor"/> in block mode as the list opens it, with
     /// an element type whose Title is required.
@@ -149,6 +182,7 @@ public class ContentEditorBlockBackTests
     private sealed class BlockPanels : IDisposable
     {
         private readonly ContentType _type;
+        private readonly ContentType _containerType;
 
         private readonly System.Reflection.Assembly?[] _scanned = AssemblyManager.Assemblies.ToArray();
 
@@ -164,11 +198,28 @@ public class ContentEditorBlockBackTests
                 Component = typeof(TextProperty).FullName, ComponentAlias = new TextProperty().Alias
             });
 
+            _containerType = new ContentType { Name = "Services", Alias = "services", IsElementType = true };
+            var containerTab = new Tab { Name = "Content", SortOrder = 1 };
+            _containerType.Tabs.Insert(0, containerTab);
+            _containerType.ContentProperties.Add(new PropertyType
+            {
+                Id = ChildrenId, Name = "Children", Alias = "children", TabId = containerTab.Id, TabAlias = containerTab.Alias,
+                Component = typeof(BlockListEditorProperty).FullName,
+                ComponentAlias = ZauberCMS.Core.Content.Services.BlockListNestedContentReferenceProvider.BlockListEditorAlias,
+                Settings = System.Text.Json.JsonSerializer.Serialize(new { MinBlocks = 2 })
+            });
+
             AdminRenderer.AddActionsMenuServices(Context.Services);
             Context.Services.AddSingleton<IModalService, ModalService>();
-            Context.Services.AddSingleton(Fake<IContentService>.Create((method, _) => method.Name switch
+            Context.Services.AddSingleton<IBlockLabelService, ZauberCMS.Core.Content.Services.BlockLabelService>();
+            Context.Services.AddSingleton(Fake<ZauberCMS.Core.Shared.Services.ICacheService>.Create((_, args) =>
+                ((Delegate)args![1]!).DynamicInvoke()));
+            Context.Services.AddSingleton(Fake<IContentService>.Create((method, args) => method.Name switch
             {
-                nameof(IContentService.GetContentTypeAsync) => Task.FromResult<ContentType?>(_type),
+                nameof(IContentService.GetContentTypeAsync) => Task.FromResult<ContentType?>(
+                    args?[0] is ZauberCMS.Core.Content.Parameters.GetContentTypeParameters { Id: var id } && id == _containerType.Id
+                        ? _containerType
+                        : _type),
                 _ => ContentEditorFailureTests.EditorSite.DefaultResult(method.ReturnType)
             }));
             Context.Services.AddSingleton(Fake<IMembershipService>.Create((method, _) =>
@@ -181,6 +232,36 @@ public class ContentEditorBlockBackTests
         public AdminTestContext Context { get; } = new();
         public IRenderedComponent<CascadingBlazoredModal> Host { get; }
         public Guid TitleId { get; } = Guid.NewGuid();
+        public Guid ChildrenId { get; } = Guid.NewGuid();
+
+        public Content ContainerBlock(string name, params Content[] children)
+        {
+            var block = new Content
+            {
+                Name = name, ContentTypeId = _containerType.Id, ContentTypeAlias = _containerType.Alias,
+                IsNestedContent = true, Published = true
+            };
+            block.PropertyData.Add(new ContentPropertyValue
+            {
+                ContentId = block.Id, ContentTypePropertyId = ChildrenId, Alias = "children",
+                Value = System.Text.Json.JsonSerializer.Serialize(children.Select(c => c.Id))
+            });
+            return block;
+        }
+
+        public async Task<Task> OpenContainerAsync(Content block, ContentEditScope scope)
+        {
+            var modal = Context.Services.GetRequiredService<IModalService>();
+            var reference = await Host.InvokeAsync(() => modal.OpenSidePanel<ContentEditor>(block.Name!, null, null,
+                new Dictionary<string, object>
+                {
+                    [nameof(ContentEditor.IsBlockList)] = true,
+                    [nameof(ContentEditor.EditScope)] = scope,
+                    [nameof(ContentEditor.Content)] = block
+                }));
+            Host.WaitForAssertion(() => Assert.True(Host.FindAll($"[data-zauber-panel] [data-zauber-property='{ChildrenId}']").Count > 0, Host.Markup));
+            return Opener(reference, scope);
+        }
 
         public Content Block(string name, string? title)
         {
