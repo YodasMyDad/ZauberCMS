@@ -6799,6 +6799,13 @@ button.zauber-ws-icon:focus-visible {
   display: flex;
 }
 
+/* The cards' height follows their width (4:3), so a scroll bar that comes and goes would change the columns and
+   with them the height, round and round: its room is kept (the folder's canvas, the picker's panel body) */
+.zauber-media-canvas > .zauber-ws-scroll,
+.zauber-panel-body:has(> .zauber-media-picker) {
+  scrollbar-gutter: stable;
+}
+
 .zauber-media-drop > .zauber-media-drop-icon {
   font-size: var(--zauber-size-icon-lg);
   color: var(--zauber-color-accent-text);

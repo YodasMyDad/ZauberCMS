@@ -92,12 +92,8 @@
 
     @if (_queue.Count > 0)
     {
-        <RadzenCard class="zauber-box" aria-busy="@(_busy ? "true" : "false")">
-            <div class="zauber-box-head">
-                <div class="zauber-box-head-text">
-                    <AdminHeading Role="AdminHeadingRole.Box" Level="@QueueHeadingLevel">@QueueTitle</AdminHeading>
-                </div>
-            </div>
+        <AdminBox Headline="@QueueTitle" HeadlineLevel="@QueueHeadingLevel" Body="AdminBoxBody.Flush"
+                  aria-busy="@(_busy ? "true" : "false")">
             <ul class="zauber-upload-queue-list">
                 @foreach (var file in _queue)
                 {
@@ -121,7 +117,7 @@
                     </li>
                 }
             </ul>
-        </RadzenCard>
+        </AdminBox>
     }
     @* Said once when the queue starts, politely; the toast says when it is done *@
     <span class="zauber-visually-hidden" role="status">@_status</span>
@@ -240,9 +236,10 @@
     private string? _wiredTargetId;
 
     // Its own class with a caller's (the picker's tab), never in place of it
-    private string RootClass => AdditionalAttributes?.TryGetValue("class", out var extra) == true && extra is string { Length: > 0 } more
-        ? $"zauber-upload {more}"
-        : "zauber-upload";
+    // On a page that is its own drop target (DropZone off) its parts are the page's: no box of its own, so it adds no
+    // step to the page's column while it has nothing to say
+    private string RootClass => (DropZone ? "zauber-upload" : "zauber-upload is-inline") +
+        (AdditionalAttributes?.TryGetValue("class", out var extra) == true && extra is string { Length: > 0 } more ? $" {more}" : string.Empty);
 
     private string FolderName => ParentFolder?.Name ?? L["general_media"].Value;
     private string QueueTitle => L.Plural("media_uploadQueue", _queue.Count, FolderName).Value;

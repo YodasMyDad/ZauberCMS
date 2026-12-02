@@ -38,7 +38,7 @@
             <div class="zauber-ws-actions">
                 <EntityActionsMenu MediaId="@FolderId"/>
                 <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="edit" Text="@L["general_edit"]"
-                              class="zauber-list-edit" aria-label="@L["content_editItem", EditFolder?.Name ?? string.Empty]"
+                              aria-label="@L["content_editItem", EditFolder?.Name ?? string.Empty]"
                               Click="@EditAsync"/>
                 <CreateMediaButtons ParentId="@FolderId"/>
             </div>

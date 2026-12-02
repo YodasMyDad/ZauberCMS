@@ -10,6 +10,12 @@
     gap: var(--zauber-space-4);
 }
 
+/* On the folder view (no zone of its own) the alerts and the queue are the page column's own parts, a step apart as
+   its others are; with nothing to say it adds no step */
+.zauber-upload.is-inline {
+    display: contents;
+}
+
 /* The zone in a card of its own (the Upload media panel, g06-c) */
 .zauber-upload-zone.is-boxed {
     padding: var(--zauber-space-5) var(--zauber-space-6);

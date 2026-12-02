@@ -64,7 +64,7 @@
     <value>Invalid upload path</value>
   </data>
   <data name="media_nameRequired" xml:space="preserve">
-    <value>You cannot leave the name empty</value>
+    <value>Enter a name.</value>
   </data>
   <data name="media_noStorageProvider" xml:space="preserve">
     <value>Media storage is not set up: Zauber:Plugins:StorageProvider is empty, so files cannot be stored or removed. Set it to ZauberCMS.Core.Providers.DiskStorageProvider (the default) or to the full type name of an IStorageProvider of your own.</value>
