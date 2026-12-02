@@ -139,6 +139,8 @@ public partial class TypeEditorTests
         {
             AddProperty(t, "Headline", "headline", new TextProperty());
             AddProperty(t, "Featured", "featured", new SwitchProperty());
+            // A second tab: with one, Change tab is left out too (ZA-1296), and this is about Settings' slot
+            t.Tabs.Add(new Tab { Name = "SEO", SortOrder = 5 });
         });
         try
         {

@@ -236,7 +236,9 @@
             }
             else if (CurrentView == WorkspaceView.Templates)
             {
-                <AdminBox Body="AdminBoxBody.Rows" Headline="@L["structure_viewTemplates"]" class="zauber-tabcard">
+                @* Its line says what the list is for, as t06 draws it (ZA-1299 a4) *@
+                <AdminBox Body="AdminBoxBody.Rows" Headline="@L["structure_viewTemplates"]" Text="@L["structure_templatesCardHelp", HeaderTitle]"
+                          class="zauber-tabcard">
                     <EditorRow>
                         <LeftColumn>
                             <PropertyInfo Name="@L["structure_allowedViews"]"
@@ -374,8 +376,9 @@
                                                   For="contentTypeBlockLabel" DescriptionId="contentTypeBlockLabelDescription"/>
                                 </LeftColumn>
                                 <CentreColumn>
+                                    @* A template of aliases, in the code face as t07-b draws it (ZA-1299 a6) *@
                                     <RadzenTextBox Name="contentTypeBlockLabel" @bind-Value="@ContentType.BlockLabel" MaxLength="1000"
-                                                   class="zauber-full-width"
+                                                   class="zauber-full-width zauber-code"
                                                    aria-describedby="contentTypeBlockLabelDescription"/>
                                 </CentreColumn>
                             </EditorRow>
@@ -1017,7 +1020,7 @@
     {
         var composition = Compositions.FirstOrDefault(c => c.Id == compositionId);
         var name = composition?.Name ?? string.Empty;
-        var names = string.Join(", ", composition?.ContentProperties.Select(PropertyNameOf) ?? []);
+        var names = NameList(composition?.ContentProperties.Select(PropertyNameOf) ?? []);
         var impact = new ContentTypeRemovalImpact();
         string? refused = null;
         if (await StoredCopyAsync() is { } stored && stored.CompositionIds.Remove(compositionId))
@@ -1029,21 +1032,20 @@
         return await DialogService.ConfirmAsync(new AdminConfirmOptions
         {
             Title = L["structure_removeCompositionTitle", name, HeaderTitle],
-            Text = impact.DeletesContent || refused != null ? null : L["structure_removeCompositionNoValues", names, HeaderTitle].Value,
+            // The names in bold (t39-b; ZA-1299 a13)
             Body = refused != null
                 ? RefusedBody(refused, stays)
                 : impact.DeletesContent
-                ? ImpactBody(L["structure_removeCompositionText", names, HeaderTitle].Value, impact, stays: stays)
-                : builder =>
-                {
-                    builder.OpenElement(0, "p");
-                    builder.AddAttribute(1, "class", "zauber-dlg-text");
-                    builder.AddContent(2, stays);
-                    builder.CloseElement();
-                },
+                ? ImpactBody(EmphasisedText.Format(L["structure_removeCompositionText", "{0}", "{1}"].Value, names, HeaderTitle), impact,
+                    stays: stays)
+                : @<text>
+                    <p class="zauber-dlg-text">@EmphasisedText.Format(L["structure_removeCompositionNoValues", "{0}", "{1}"].Value, names, HeaderTitle)</p>
+                    <p class="zauber-dlg-text">@stays</p>
+                </text>,
             ConfirmText = L["general_remove"],
             Danger = true,
-            Icon = "delete"
+            // The link between them goes (t39-b), not the composition
+            Icon = "link_off"
         });
     }
 
@@ -1942,15 +1944,15 @@
         {
             body = ContentType.IsComposition && await TypesUsingThisAsync() is { Count: > 0 } usedBy
                 ? ImpactBody(EmphasisedText.Format(L.Plural("structure_compositionPropertyRemoval", usedBy.Count,
-                    HeaderTitle, string.Join(", ", usedBy)).Value), impact, ofTypes: true)
+                    HeaderTitle, NameList(usedBy)).Value), impact, ofTypes: true)
                 : ImpactBody(EmphasisedText.Format(L["structure_removalDeletes", "{0}", HeaderTitle].Value, name), impact);
         }
 
         return await DialogService.ConfirmAsync(new AdminConfirmOptions
         {
             Title = L["structure_deletePropertyTitle", name],
-            Text = body == null ? L["structure_deletePropertyNoValues", HeaderTitle].Value : null,
-            Body = body,
+            // The type's name in bold, as t33-b draws it (ZA-1299 a12)
+            Body = body ?? Paragraph(EmphasisedText.Format(L["structure_deletePropertyNoValues", "{0}"].Value, HeaderTitle)),
             ConfirmText = L["general_delete"],
             Danger = true,
             Icon = "delete"
@@ -1966,14 +1968,15 @@
             return await DialogService.ConfirmAsync(new AdminConfirmOptions
             {
                 Title = L["structure_deleteTabTitle", tabName],
-                Text = L["structure_deleteTabEmpty", HeaderTitle],
+                // The type's name in bold, as t33-a draws it (ZA-1299 a12)
+                Body = Paragraph(EmphasisedText.Format(L["structure_deleteTabEmpty", "{0}"].Value, HeaderTitle)),
                 ConfirmText = L["general_delete"],
                 Danger = true,
                 Icon = "delete"
             });
         }
 
-        var names = string.Join(", ", own.Select(PropertyNameOf));
+        var names = NameList(own.Select(PropertyNameOf));
         var impact = new ContentTypeRemovalImpact();
         string? refused = null;
         if (await StoredCopyAsync() is { } stored)
@@ -1988,12 +1991,14 @@
         return await DialogService.ConfirmAsync(new AdminConfirmOptions
         {
             Title = L["structure_deleteTabTitle", tabName],
-            Text = impact.DeletesContent || refused != null ? null : L.Plural("structure_deleteTabHoldsNoValues", own.Count, tabName, names).Value,
+            // The tab, its properties and the type in bold, the properties as "A, B and C" (t39-d; ZA-1299 a14)
             Body = refused != null
                 ? RefusedBody(refused)
                 : impact.DeletesContent
-                ? ImpactBody(L.Plural("structure_deleteTabHolds", own.Count, tabName, names, HeaderTitle).Value, impact)
-                : null,
+                ? ImpactBody(EmphasisedText.Format(L.Plural("structure_deleteTabHolds", own.Count, "{0}", "{1}", "{2}").Value,
+                    tabName, names, HeaderTitle), impact)
+                : Paragraph(EmphasisedText.Format(L.Plural("structure_deleteTabHoldsNoValues", own.Count, "{0}", "{1}").Value,
+                    tabName, names)),
             ConfirmText = L["general_delete"],
             Danger = true,
             Icon = "delete"
@@ -2028,6 +2033,18 @@
             : L.Plural("structure_removalPages", impact.Pages).Value
         : L.Plural("structure_removalBlocksHolding", impact.ChangedBlocks).Value;
 
+    // One paragraph of a confirm's text
+    private static RenderFragment Paragraph(RenderFragment text) => @<p class="zauber-dlg-text">@text</p>;
+
+    // Names in a sentence, as the mock-ups write them: "Title", "Title and Teaser", "Title, Teaser and Body" (ZA-1299 a14)
+    private string NameList(IEnumerable<string> names)
+    {
+        var list = names.Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
+        return list.Count < 2
+            ? string.Concat(list)
+            : L["structure_listAnd", string.Join(", ", list[..^1]), list[^1]].Value;
+    }
+
     private RenderFragment ImpactBody(RenderFragment lead, ContentTypeRemovalImpact impact, bool ofTypes = false,
         string? stays = null) => @<text>
         <p class="zauber-dlg-text">@lead</p>
@@ -2047,11 +2064,8 @@
                 </li>
             }
         </ul>
-        @if (!string.IsNullOrEmpty(stays))
-        {
-            <p class="zauber-dlg-text">@stays</p>
-        }
-        <p class="zauber-dlg-text">@L["shared_cannotBeUndone"]</p>
+        @* One closing line, as t39-b writes it: "This can't be undone. The SEO composition itself stays." *@
+        <p class="zauber-dlg-text">@L["shared_cannotBeUndone"]@(string.IsNullOrEmpty(stays) ? null : " " + stays)</p>
     </text>;
 
     private async Task Save()

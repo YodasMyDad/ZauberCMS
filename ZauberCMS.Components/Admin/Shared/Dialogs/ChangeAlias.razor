@@ -8,7 +8,8 @@
 <UnsavedChangesGuard HasChanges="@(() => !string.Equals(_alias ?? string.Empty, PropertyType.Alias ?? string.Empty, StringComparison.Ordinal))"/>
 <PropertySettingsForm OnSave="Save" SaveText="@L["shared_changeAlias"]" Validation="@_validation">
     <Before>
-        <TailwindAlert Type="AlertType.Warning" Title="@L["shared_changeAliasWarning"]" DefaultMessage="@L["shared_changeAliasWarningText"]"/>
+        @* The default notice's tone, as t03-c draws it (ZA-1299 a1) *@
+        <TailwindAlert Type="AlertType.Error" Title="@L["shared_changeAliasWarning"]" DefaultMessage="@L["shared_changeAliasWarningText"]"/>
     </Before>
     <ChildContent>
         <EditorRow>

@@ -44,7 +44,7 @@
     <comment>Data list source: name</comment>
   </data>
   <data name="shared_contentTypesSourceInfo" xml:space="preserve">
-    <value>List of all content types</value>
+    <value>List of all content types.</value>
     <comment>Data list source: description</comment>
   </data>
   <data name="shared_contentViewsSource" xml:space="preserve">
@@ -52,7 +52,7 @@
     <comment>Data list source: name</comment>
   </data>
   <data name="shared_contentViewsSourceInfo" xml:space="preserve">
-    <value>List of the available content views</value>
+    <value>List of the available content views.</value>
     <comment>Data list source: description</comment>
   </data>
   <data name="shared_countriesSource" xml:space="preserve">
@@ -60,7 +60,7 @@
     <comment>Data list source: name</comment>
   </data>
   <data name="shared_countriesSourceInfo" xml:space="preserve">
-    <value>Country data list in English in alphabetical order</value>
+    <value>Country data list in English in alphabetical order.</value>
     <comment>Data list source: description (the country names are data, in English)</comment>
   </data>
   <data name="shared_descriptionPlaceholder" xml:space="preserve">

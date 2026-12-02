@@ -222,7 +222,7 @@
     <comment>Content type page: read by screen readers when "Done reordering" is pressed</comment>
   </data>
   <data name="structure_reorderHint" xml:space="preserve">
-    <value>Drag a tab or a property by its handle, or use its Move up and Move down buttons or its sort order. A composition's tabs and properties are shown where they sit; they are changed on the composition's own page.</value>
+    <value>Drag a tab or a property by its handle, or use its Up and Down buttons or its sort order. A composition's tabs and properties are shown where they sit; they are changed on the composition's own page.</value>
     <comment>Content type page, Reorder: the text above the list</comment>
   </data>
   <data name="structure_reorderCompositionsDescription" xml:space="preserve">
@@ -788,5 +788,13 @@
   <data name="structure_copyOfNumbered" xml:space="preserve">
     <value>Copy of {0} ({1})</value>
     <comment>The name of a copy of a type when "Copy of {0}" (structure_copyOf) is another type's already (UI redesign p5f, ZA-1285): its alias is made from it. {0} = the type copied; {1} = the first number from 2 that makes the alias one no type has</comment>
+  </data>
+  <data name="structure_templatesCardHelp" xml:space="preserve">
+    <value>Views editors can choose for {0} pages</value>
+    <comment>The type page's Templates card (types/t06): its line under the heading (UI redesign p5f, ZA-1299 a4). {0} = the type's name</comment>
+  </data>
+  <data name="structure_listAnd" xml:space="preserve">
+    <value>{0} and {1}</value>
+    <comment>Names in a sentence of a type page's confirm (UI redesign p5f, ZA-1299 a14: "Title, Teaser and Body"). {0} = every name but the last, joined with ", "; {1} = the last name</comment>
   </data>
 </root>

@@ -40,7 +40,7 @@
                 @* A preset fills the box; typing in it chooses "Custom" (or the preset it matches) *@
                 <RadzenDropDown TValue="string" Data="@Presets" TextProperty="@nameof(PatternPreset.Name)"
                                 ValueProperty="@nameof(PatternPreset.Key)" Value="@_preset" Change="@PresetChanged"
-                                class="zauber-full-width" aria-label="@L["shared_validationPatternPreset"]"/>
+                                class="zauber-full-width zauber-field-choice" aria-label="@L["shared_validationPatternPreset"]"/>
                 <div class="zauber-pattern-field">
                     <RadzenTextBox Name="propertyValidationPattern" Value="@_pattern" ValueChanged="@((string value) => PatternChanged(value))"
                                    MaxLength="1000" class="zauber-full-width zauber-code" spellcheck="false" autocomplete="off"

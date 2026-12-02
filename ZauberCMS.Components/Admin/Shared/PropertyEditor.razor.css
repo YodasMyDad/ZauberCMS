@@ -120,6 +120,8 @@
 
 .zauber-prop-editor ::deep .zauber-type-prop-sort {
     margin-top: var(--zauber-space-3);
+    /* The tab panels' short number box, not the column's width (t08-a; ZA-1299 a7) */
+    width: calc(var(--zauber-space-10) + var(--zauber-space-6));
 }
 
 /* An editor without settings keeps the Settings button's place (t21-a) */

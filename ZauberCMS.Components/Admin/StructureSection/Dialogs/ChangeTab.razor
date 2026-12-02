@@ -6,7 +6,7 @@
 <form @onsubmit="MoveAsync" @onsubmit:preventDefault>
     @if (!string.IsNullOrWhiteSpace(PropertyName) && !string.IsNullOrWhiteSpace(TypeName))
     {
-        <p class="zauber-help zauber-change-tab-lede">@EmphasisedText.Format(L["structure_moveToTabLede", "{0}", TypeName].Value, PropertyName)</p>
+        <p class="zauber-flow-lede zauber-change-tab-lede">@EmphasisedText.Format(L["structure_moveToTabLede", "{0}", TypeName].Value, PropertyName)</p>
     }
     @* aria-label names the list itself (Radzen gives it to the listbox) *@
     <RadzenCard class="zauber-box zauber-tabcard">

@@ -6563,6 +6563,8 @@ button.zauber-ws-icon:focus-visible {
   width: var(--zauber-space-6);
   min-width: var(--zauber-space-6);
   height: var(--zauber-space-6);
+  /* A small button's 32px (zauber-theme.css .rz-button-sm) made the band 4px taller than drawn (ZA-1299 a11) */
+  min-height: var(--zauber-space-6);
   padding: 0;
 }
 
@@ -6572,7 +6574,8 @@ button.zauber-ws-icon:focus-visible {
 
 /* Unlocked: a small mono box with a visible edge, unlike the description (t20-b) */
 .zauber-alias .rz-textbox.zauber-alias-input {
-  width: calc(var(--zauber-space-10) * 2.5);
+  /* About 17 characters of the mono face, as t20-b draws it (ZA-1299 a10) */
+  width: calc(var(--zauber-space-10) * 2);
   height: calc(var(--zauber-space-7) - var(--zauber-space-1));
   padding-inline: var(--zauber-space-icon-gap);
   font: var(--zauber-type-small) var(--zauber-font-mono);
@@ -6593,6 +6596,7 @@ button.zauber-ws-icon:focus-visible {
     width: var(--zauber-size-touch-target);
     min-width: var(--zauber-size-touch-target);
     height: var(--zauber-size-touch-target);
+    min-height: var(--zauber-size-touch-target);
   }
 
   .zauber-alias .rz-textbox.zauber-alias-input {
@@ -6666,7 +6670,8 @@ button.zauber-ws-icon:focus-visible {
 
 /* Is element type while the type is in use (R5.17; t34-a): the value to read on the tint with no edge, and why under it */
 .zauber-type-readonly {
-  display: inline-flex;
+  /* The whole field's width, as a read-only value is (.zauber-ro, t34-a; ZA-1299 a15) */
+  display: flex;
   align-items: center;
   min-height: var(--zauber-size-control-md);
   min-width: var(--zauber-space-10);
@@ -7721,4 +7726,64 @@ button.zauber-ws-icon:focus-visible {
     margin: calc(var(--zauber-space-3) * -1) calc(var(--zauber-space-3) * -1) var(--zauber-space-3);
     padding-inline: var(--zauber-space-3);
   }
+}
+
+/* The list boxes of choices (RadzenListBox with zauber-listbox: allowed views, compositions, the editor settings'
+   lists) take the checkbox list's header and filter: surface-alt over a hairline, a small text box with its edge and
+   the search icon at its start; Radzen's bare filter had no edge (types/t06, t07-a, t07-b, t34-a, editor-settings/f10-q;
+   lane p5f, ZA-1299 a5) */
+.rz-listbox.zauber-listbox {
+  --rz-listbox-header-padding-block: var(--zauber-space-icon-gap);
+  --rz-listbox-header-padding-inline: var(--zauber-space-3);
+}
+
+.zauber-listbox .rz-listbox-header {
+  gap: var(--zauber-space-3);
+  background-color: var(--zauber-color-surface-alt);
+  border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-listbox .rz-listbox-filter-container {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.zauber-listbox .rz-listbox-filter-container .rz-inputtext {
+  height: var(--zauber-size-control-sm);
+  padding-inline: var(--zauber-space-7) var(--zauber-space-2);
+  border: var(--rz-border-width) solid var(--zauber-color-border-control);
+  border-radius: var(--zauber-radius-md);
+  background-color: var(--zauber-color-surface);
+}
+
+.zauber-listbox .rz-listbox-filter-container .rz-inputtext:focus {
+  border-color: var(--zauber-color-focus);
+}
+
+.zauber-listbox .rz-listbox-filter-icon {
+  position: absolute;
+  inset-inline-start: var(--zauber-space-2);
+  font-size: var(--zauber-size-icon-sm);
+  color: var(--zauber-color-text-secondary);
+  pointer-events: none;
+}
+
+/* A settings field the width its value needs, as the editor settings mock-ups draw them (editor-settings/f10-c, f10-l,
+   f10-r, types/t03-b; lane p5f, ZA-1299 a22): a choice of a few words 320px, a short pattern 240px, a size 200px, a
+   step 160px, each at most the row's width */
+.zauber-field-choice {
+  max-width: calc(var(--zauber-space-10) * 5);
+}
+
+.zauber-field-medium {
+  max-width: calc(var(--zauber-space-10) * 3 + var(--zauber-space-9));
+}
+
+.zauber-field-compact {
+  max-width: calc(var(--zauber-space-10) * 3 + var(--zauber-space-2));
+}
+
+.zauber-field-short {
+  max-width: calc(var(--zauber-space-10) * 2.5);
 }

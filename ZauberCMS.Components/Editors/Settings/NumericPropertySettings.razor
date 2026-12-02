@@ -28,7 +28,7 @@
             <PropertyInfo Name="@L["editors_numericStep"]" Description="@L["editors_numericStepInfo"]" For="numericSettingsStep"/>
         </LeftColumn>
         <CentreColumn>
-            <RadzenTextBox @bind-Value="@Settings.Step" class="zauber-full-width" Name="numericSettingsStep"/>
+            <RadzenTextBox @bind-Value="@Settings.Step" class="zauber-full-width zauber-field-short" Name="numericSettingsStep"/>
         </CentreColumn>
     </EditorRow>
 
@@ -46,7 +46,7 @@
             <PropertyInfo Name="@L["editors_numericFormat"]" Description="@L["editors_numericFormatInfo"]" For="numericSettingsFormat"/>
         </LeftColumn>
         <CentreColumn>
-            <RadzenTextBox @bind-Value="@Settings.Format" class="zauber-full-width" Name="numericSettingsFormat"/>
+            <RadzenTextBox @bind-Value="@Settings.Format" class="zauber-full-width zauber-field-medium zauber-code" Name="numericSettingsFormat"/>
         </CentreColumn>
     </EditorRow>
 

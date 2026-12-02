@@ -25,7 +25,7 @@
         </LeftColumn>
         <CentreColumn>
             @* RadzenNumeric's own AriaLabel names its input; an aria-label attribute would go to its wrapper *@
-            <RadzenNumeric TValue="int" @bind-Value="@_tab.SortOrder" Disabled="@Locked" AriaLabel="@L["structure_tabSortOrder"]" class="zauber-tab-sort-order"
+            <RadzenNumeric TValue="int" @bind-Value="@_tab.SortOrder" Disabled="@Locked" AriaLabel="@L["structure_tabSortOrder"]" class="zauber-num zauber-tab-sort-order"
                            InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "tabSortOrderHelp" })"/>
         </CentreColumn>
     </EditorRow>

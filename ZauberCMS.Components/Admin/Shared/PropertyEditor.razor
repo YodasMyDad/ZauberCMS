@@ -67,7 +67,7 @@
             }
             @if (ContentTypeIsComposition && Property.IsFromComposition)
             {
-                <RadzenNumeric @bind-Value="@Property.SortOrder" class="zauber-type-prop-sort"
+                <RadzenNumeric @bind-Value="@Property.SortOrder" class="zauber-num zauber-type-prop-sort"
                                AriaLabel="@(RowName is { } sortOrderOf ? L["shared_propertySortOrderOf", sortOrderOf] : L["shared_propertySortOrder"])"/>
             }
         </div>

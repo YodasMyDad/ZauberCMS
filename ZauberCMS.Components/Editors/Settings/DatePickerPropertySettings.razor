@@ -8,7 +8,8 @@
             <PropertyInfo Name="@L["editors_dateMin"]" Description="@L["editors_dateMinInfo"]" For="MinDatePicker"/>
         </LeftColumn>
         <CentreColumn>
-            <RadzenDatePicker @bind-Value="@Settings.MinDate" Name="MinDatePicker"/>
+            @* A date, no time: the short date of the admin's language (f10-e; ZA-1299 a24) *@
+            <RadzenDatePicker @bind-Value="@Settings.MinDate" Name="MinDatePicker" DateFormat="d"/>
         </CentreColumn>
     </EditorRow>
 
@@ -17,7 +18,7 @@
             <PropertyInfo Name="@L["editors_dateMax"]" Description="@L["editors_dateMaxInfo"]" For="MaxDatePicker"/>
         </LeftColumn>
         <CentreColumn>
-            <RadzenDatePicker @bind-Value="@Settings.MaxDate" Name="MaxDatePicker"/>
+            <RadzenDatePicker @bind-Value="@Settings.MaxDate" Name="MaxDatePicker" DateFormat="d"/>
         </CentreColumn>
     </EditorRow>
 
