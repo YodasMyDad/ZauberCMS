@@ -226,6 +226,70 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
   sentence; new keys where the words change, the old ones removed. Test: a guard over the `Toast*` calls' keys, or a
   test per changed toast.
 
+### ZA-990 [Medium/High] In a content picker of one, a page chosen from the search leaves the tree on the old pick, which can't be chosen again
+- Where: `ZauberCMS.Components/Editors/Dialogs/ContentPickerPanel.razor:172-176` (`Toggle`: a picker of one sets `_chosen = [page]` and never `_treeValue`) · `ZauberCMS.Components/Trees/BaseTree.razor:383-387` (a click on the node already selected is not a change) · Category: C · Since: 2026-12-01 (UI programme P3g, R3.19; found by the P3 review at `a78a6384`) · Roadmap: UI programme, the P3 review's fixes (`ui-p3v`)
+- Issue / Trigger: a picker of one that holds page A: Replace content, search, choose page B from the results, clear
+  the search. The tree comes back with A still selected (its value is the one set when the panel opened, or after the
+  last tree click), so the panel shows A while B is the choice; a click on A then does nothing (the tree's node is
+  already selected, so no change is raised), and Choose stores B. The editor can't go back to A without choosing a
+  third page first.
+- Fix: every choice sets the tree's value, `Toggle` ending with `_treeValue = Multiple ? null : _chosen.FirstOrDefault()`.
+  Test: E2E, a picker of one: B chosen from the search, the search cleared, the tree shows B selected and A not; A
+  clicked is the choice and Choose stores A, seen failing first.
+
+### ZA-992 [Low/High] The navigation item panel shows "Open in new window" as a disabled switch when read-only
+- Where: `ZauberCMS.Components/Editors/Dialogs/NavigationItemEditor.razor:98` (`RadzenSwitch … ReadOnly="@ReadOnly"`) · Category: E (UI guide §6.2, RV-199) · Since: 2026-12-01 (UI programme P3h, R3.17 E09; found by the P3 review at `a78a6384`) · Roadmap: UI programme, the P3 review's fixes (`ui-p3v`)
+- Issue / Trigger: a navigation item opened from a page in the recycle bin: the other rows show their values as text
+  (`.zauber-ro`), but "Open in new window" is a switch that can't be changed. The guide's read-only rule is the value
+  as text, never a control that only looks usable, as `SwitchProperty` does ("On" or "Off").
+- Fix: read-only, the value as text in a `zauber-ro` box labelled by its row and described by its help,
+  `editors_switchOn`/`editors_switchOff`, as `SwitchProperty.razor:6-11`. Test: bUnit, the read-only panel shows "On"
+  (and "Off") in the box with no switch, seen failing first.
+
+### ZA-993 [Low/High] Clicking a folder in the media picker's panel picks the folder, or says its type isn't allowed
+- Where: `ZauberCMS.Components/Editors/MediaPickerProperty.razor:145-178` (`OnValueChangedHandler`) with `ZauberCMS.Components/Trees/MediaTreeWithUpload.razor:44-53` (every click, folders too, goes to the picker) · Category: E · Since: before the rework (the media tree panel); the Upload tab's folder since ZA-854 (found by the P3 review at `a78a6384`) · Roadmap: UI programme, the P3 review's fixes (`ui-p3v`)
+- Issue / Trigger: a folder is clicked to open it, or to choose where the Upload tab uploads (ZA-854). A picker with no
+  type ticked (any type) picks the folder and closes the panel; an images-only picker shows the error toast "type not
+  allowed". The Image Cropper, on the same panel, lets a folder click do neither (`ImageCropperProperty.razor:400-404`).
+- Fix: a folder click is skipped (it opens the folder and sets the upload's folder) unless the picker's settings tick
+  Folder explicitly. Test: bUnit, a folder sent to a picker of any type and to an images-only one picks nothing, says
+  nothing and leaves the panel open; a picker that ticks Folder picks it, seen failing first.
+
+### ZA-985 [Medium/High] Every version history avatar shows the accent tint
+- Where: `ZauberCMS.Components/wwwroot/css/zauber-components.css:5822-5828` (`.zauber-avatar.is-small` and its dark copy, the list view's, unscoped) after the tones at `:2072-2090` · `ZauberCMS.Components/Admin/ContentSection/ContentVersions.razor:264-273` (the tones) · `ContentListView.razor:132-133` (the list's avatar) · Category: E (mock-up `04-workspace-info`) · Since: 2026-12-01 (UI programme P3f, R3.16's list view, `307a715c`; found by the P3 review at `a78a6384`) · Roadmap: UI programme, the P3 review's fixes (`ui-p3v`)
+- Issue / Trigger: the Info view's history gives each person one of four tones (`is-accent`, `is-positive`,
+  `is-warning` or none), as `04-workspace-info` draws them. The list view's avatar rule, which comes later in the file
+  with the same specificity (and higher in dark), sets every small avatar's background to the accent's tint, so every
+  history avatar is the accent's.
+- Fix: the list's rule scoped to its place, `.zauber-list-who > .zauber-avatar.is-small`, its dark selector too. Test:
+  E2E, computed styles in the Info view, light and dark: each tone's avatar has its tone's tint, the default the
+  plain avatar's, and the list's avatar the accent's, seen failing first.
+
+### ZA-986 [Low/High] Three "N of M things" sentences don't take plural forms
+- Where: `ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor:1523` (`content_publishDescendantsProgressValue`, "{0} of {1} pages"), `Editors/TextProperty.razor:20` and `Editors/TextAreaProperty.razor:20` (`editors_characterCountLabel`, "{0} of {1} characters"), `Editors/RatingProperty.razor:11` (`editors_ratingValue`, "{0} of {1} stars") · Category: E (D170; `Docs/AdminUI.md` "Localisation") · Since: 2026-12-01 (UI programme P3g, P3h, P3n; found by the P3 review at `a78a6384`) · Roadmap: UI programme, the P3 review's fixes (`ui-p3v`)
+- Issue / Trigger: each is read with the indexer, so the noun never agrees with the number it follows: "1 of 1 pages"
+  (Publish with descendants on a page with none under it), "0 of 1 characters", "1 of 1 stars"; a translator has one
+  text for every count, which a language with more forms (Polish, Russian) can't write. The localisation guard catches
+  "(s)" (D170) but not this.
+- Fix: `_one`/`_other` forms read with `L.Plural`, the total (the number the noun follows) as the count, `{0}`; the
+  other number `{1}`. The guard refuses an English key that is not a plural form and reads "{0} of {1} <noun>s".
+  Test: bUnit, "0 of 1 character", "1 of 1 star" and the page progress's "1 of 1 page"; the guard, seen failing on
+  the three keys first.
+
+### ZA-989 [Low/High] Two E2E checks that can't catch what they claim
+- Where: `tests/ZauberCMS.Admin.E2E/Workspace/PropertyEditorsE08E14Tests.E11E14.cs:52` (no toast, read once as the row
+  Enter added is drawn) · `tests/ZauberCMS.Admin.E2E/Workspace/ContentWorkspaceTests.Unpublish.cs:63-64` (a fixed
+  600 ms, then the toasts counted once) · Category: F (F5) · Since: 2026-12-01 (UI programme P3h; P3o; found by the P3
+  review at `a78a6384`) · Roadmap: UI programme, the P3 review's fixes (`ui-p3v`)
+- Issue / Trigger: E11's "Enter adds the value and does not save the page" counts the toasts in the same moment the
+  new row renders, before a save Enter started could have shown its toast, so it passes either way. ZA902's "one
+  toast" sleeps 600 ms and counts once: under a full run's load the reload's warning can come later (it then passes),
+  and the success toast it counts closes by itself after 6 s (it could then fail on a slow run).
+- Fix: E11 checks the stored page is unchanged once later steps have made their round trips (a save from either
+  Enter would have written it by then), with the page still marked unsaved; ZA902 waits with `Expect` for the ▾'s
+  menu, a round trip after the reload, then expects no warning toast. Test: each, run against a mutation of the code it
+  guards (Enter submitting the page, the own change's reload warning), failing there.
+
 ## Improvement proposals
 
 ### ZP-340 [Medium/Small] The snapshot suite shoots every state P2 built
