@@ -7457,6 +7457,42 @@ The decisions are RV-390–RV-398 in `Docs/ui-ux/ROADMAP.md`, the findings in `.
     `seo_dateToday`, `seo_dateYesterday`, `seo_websiteRoot`, `seo_file`, `seo_sitemap`, `seo_editSitemapTitle`,
     `seo_chooseRootFirst`, `seo_sitemapsEmpty`, `seo_sitemapsEmptyHelp`, `seo_deleteSitemapTitle`,
     `seo_sitemapNameDescriptionEmpty`, `seo_sitemapDomainLocalWarning`; Core `seo_wordCountGood_other`.
+### UI redesign p7c — the users list, the user page and the role page (R7.6–R7.8, ZA-1120–ZA-1123, `Docs/ui-ux/ROADMAP.md`)
+
+The decisions are RV-350–RV-356 in `Docs/ui-ux/ROADMAP.md`, the findings in `.audit/history.md`; how the pages behave:
+[AdminUI.md](AdminUI.md) "Tree and sidebar menus" (Users) and "Access".
+
+- **Release notes (D18):**
+  - **Behaviour change (R7.6):** `IMembershipService.QueryUsersAsync`'s `SearchTerm` matches the username **or the
+    email address** (trimmed, case-insensitive on every provider); it matched the username only. The users come in one
+    order from page to page: the order asked for, then the id.
+  - **Behaviour change (R7.6):** a role's users list (`/admin/users/list/{role}`) pages on the server, 50 a page,
+    newest updated first, with one filter over username and email; it read at most 200 users, the newest made first,
+    and paged them in the browser. Its column filters and sorting are gone.
+  - **Behaviour change (R7.7):** Change password is an item in a user's Actions (`ChangePasswordContextMenu`), no longer
+    a button on the page; for yourself it opens Your account. Delete is no longer offered on your own user (the service
+    refused it). A user or role that isn't there, or that the signed-in user may not change (D68), is said in place with
+    Go to Users; it was a toast and a redirect, or a warning box under the header.
+  - **Behaviour change (RV-353):** every page's Actions menu (content, media, users, roles, a plugin's page with
+    `EntityActionsMenu`) is drawn as a tree's menu: the item's name as a title row, its items in their parts
+    (`ITreeContextMenu.Group`) with a separator between them, a destructive item last in red. A plugin's item keeps its
+    place by its `Group` and `SortOrder`.
+  - **Behaviour change (R7.7, R7.8):** a user's role tabs are ordered by role name, then by each role's tab order
+    (ZA-1120: by the tabs' own order alone, which mixed the roles' tabs); a user's admin language shows only when their
+    roles open a section, asked of `IBackOfficeAccessService.GetSectionsAsync` (RV-355); a role with no tab of its own
+    is no longer taken to have tabs because of the hidden system tab (ZA-1123).
+  - **New public type:** `ZauberCMS.Components.ContextMenus.UsersMenus.ChangePasswordContextMenu`
+    (`ITreeContextMenu`, discovered; a site replaces it as any context menu).
+  - **Text keys.** **Removed:** `users_noUserId`. **Changed:** `users_ownAccountCaption` (“Your account”, the account
+    menu), `users_atLeastOneRole` ("Choose at least one role."), `users_deleteUser` and `users_deleteRole` ("Delete
+    '{0}'?", the confirm's title), `users_deleteUserConfirm` and `users_deleteRoleConfirm` (the confirm's text;
+    `users_deleteRoleConfirm` has no placeholder now), `users_updateUsersRoles` ("Update roles"),
+    `users_lastUpdatedAgo` ("Last updated {0}"), `users_roleSectionsHelp` ("Users in this role…"), `users_addTabFirst`
+    ("Add a tab first, then add properties to it."). **New:** `users_editRole`, `users_roleUserCount_one`/`_other`,
+    `users_filterByUsernameOrEmail`, `users_filterLabel`, `users_usersInRole`, `users_noMatches`,
+    `users_noMatchesHelp`, `users_roleEmpty`, `users_roleEmptyHelp`, `users_roleNotFoundText`, `users_goToUsers`,
+    `users_accountTab`, `users_userNotFoundText`, `users_changePasswordAction`, `users_tabsOn`. A site's or language
+    pack's translation of a changed key keeps its old wording until it is translated again.
 
 ## Open questions for the owner
 

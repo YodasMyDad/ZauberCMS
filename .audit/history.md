@@ -11,6 +11,7 @@ one line at the top of the run log.
 
 UI programme P5b (2026-12-02, lane p5b on `ui-p5b`, RV-320–RV-328; not an audit run): the editor picker and the property settings panels (R5.4, R5.5, R5.11, R5.14, R5.15). ZA-1075 found by the lane's axe test and fixed with it. Used: ZA-1075, RV-320…RV-328 (ZA-1076…ZA-1089 and RV-329 unused).
 UI programme p7b (2026-12-02, on `ui-p7b`, RV-390–RV-398; not an audit run): Roadmap R7.5, the SEO checker page, panel and property tab, the redirects and sitemaps lists and panels. ZA-1180 (the panel never ran), ZA-1181 (every SEO check given no page), ZA-1182 (the word count check vanished for a long page) and ZA-1183 (a sitemap offered element types, compositions and folders) found and fixed. Tests: see the section below. Used: ZA-1180…ZA-1183, RV-390…RV-398 (ZA-1184…ZA-1194 and RV-399 unused, skipped, not to be filled).
+UI programme p7c (2026-12-02, on `ui-p7c`, RV-350–RV-356; not an audit run): R7.6–R7.8, the users list, the user page and the role page. ZA-1120…ZA-1123 found on the way and fixed, each with its test. Tests: see the section below. Used: ZA-1120…ZA-1123, RV-350…RV-356 (ZA-1124…ZA-1134 and RV-357…RV-359 unused, skipped, not to be filled).
 UI programme P3x (2026-12-02, on `ui-p3x`, RV-280–RV-286; not an audit run): the after-P3 comparison with the approved mock-ups (`pairs-p3`): ZA-1005…ZA-1018 (a1–a14) recorded, then fixed, each with its regression test; its notes N1–N5 decided the Umbraco way (RV-280–RV-284); RV-285 and RV-286 are two fixes' calls. Tests: see the section below. Used: ZA-1005…ZA-1018, RV-280…RV-286 (ZA-1019…ZA-1024 and RV-287…RV-289 unused, skipped, not to be filled).
 UI programme P3w (2026-12-02, on `ui-p3w`; not an audit run): P3's docs pass. ZA-987 (AdminUI.md and Services.md against the code: the content page's toasts, the user page's roles refusal, the audit rows' writers) and ZA-988 (P3's release notes: `ContentListView`'s break, new public parameters, the 230 text keys P3 added) fixed; the duplicates ZA-890 and ZA-900, and ZA-891, ZA-870 and ZA-840, noted. Tests: see the section below. Used: ZA-987, ZA-988 (ZA-1000…ZA-1004 unused, skipped, not to be filled).
 UI programme P3v (2026-12-02, on `ui-p3v`, RV-275, RV-276; not an audit run): the P3 review's editor fixes, ZA-985, ZA-986, ZA-989, ZA-990, ZA-992 and ZA-993 fixed. Tests: see the section below. Used: RV-275, RV-276 (ZA-994…ZA-999 and RV-277…RV-279 unused, skipped, not to be filled).
@@ -139,6 +140,30 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     Tests: bUnit `SeoListsTests.ZA1183_a_sitemap_lists_page_types_only`, E2E `SeoTests.New_sitemap_lists_page` (a
     block type and the SEO composition not offered). `d012939b`, `b17f8b16`.
 
+- **UI programme p7c (2026-12-02, R7.6–R7.8: the Users section; on `ui-p7c`).** Not an audit run. Found while building
+  the users list, the user page and the role page on the one editor surface, and fixed in the lane (L-10); the
+  decisions RV-350–RV-356 in `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign p7c"), the
+  pages in `Docs/AdminUI.md`. Tests: release build 0 warnings; Core 2685 on SQLite, PostgreSQL and SQL Server, all
+  passed (7 SQL Server cases first hit `CREATE DATABASE` lock contention on the shared server and passed on a re-run of
+  their classes, 106 of 106); Components 1194 (1192 passed, 2 skipped: ZA-472); E2E, the whole project at `000084d5`: 294, 261 passed, 33 skipped (the gated snapshot suite), 0 failed.
+  - **ZA-1120 (Low)**: a user's role tabs were ordered by the tabs' own `SortOrder` alone (`UserEditor.razor:452` at
+    `3aedef0e`), so two roles' tabs were mixed. By role name, then each role's tab order (RV-354). Tests:
+    `UsersPagesTests.R7_7_a_user_s_role_tabs_are_by_role_name_then_each_role_s_tab_order`,
+    `UsersTests.Member_has_no_admin_language` (Account, Billing, Profile, Preferences). `0519f18d`.
+  - **ZA-1121 (Low)**: Delete was offered in the Actions of your own user, which the service refuses: dead UI.
+    `DeleteUserContextMenu.CanShowContextMenu` is false for the signed-in user. Tests:
+    `RestoreAndDeleteActionsTests.ZP280_delete_is_offered_on_content_types_and_folders_on_every_role_but_admin_and_on_users`,
+    `UsersTests.Own_page_has_no_delete_and_change_password_opens_your_account`. `0519f18d`.
+  - **ZA-1122 (Low)**: a page's Actions menu (`EntityActionsMenu`) was Radzen's plain item list: no title row, no
+    separator between parts, the destructive item not red, unlike every other entity menu (guide §6.13, RV-23). It is
+    drawn with `ActionMenu.Content` as a tree's menu (RV-353). Tests: `UsersTests.Edit_user_roles_and_password` (the red
+    Delete after Change password…), `ContentActionsMenuTests.ZA747_the_Actions_button_s_keys_work_before_its_script_came`
+    (the menu's box under the button). `0519f18d`.
+  - **ZA-1123 (Low)**: the role page took every role to have tabs (`Role.Tabs.Count > 0`, `RoleEditor.razor:119` at
+    `3aedef0e`): every role holds the hidden system tab. `RoleEditor.OwnTabs` leaves it out, so a role with no tab of its
+    own shows "Add a tab first" in Add property's place. Tests:
+    `UsersPagesTests.ZA1123_a_role_s_own_tabs_leave_out_the_hidden_system_tab`,
+    `RolesTests.Role_without_tabs_asks_for_a_tab_first`. `d5783c43`.
 - **UI programme P3x (2026-12-02, the after-P3 comparison with the mock-ups: ZA-1005…ZA-1018; on `ui-p3x`).** Not an
   audit run. The comparison of every P3 screen with its approved mock-up (`C:/Projects/ZauberCMS-artifacts/pairs-p3`,
   defects a1–a14 and notes N1–N5) found them; they were recorded open in `report.md` (`13242edf`), then fixed, each in
