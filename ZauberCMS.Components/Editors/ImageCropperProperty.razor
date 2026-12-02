@@ -385,12 +385,16 @@
                             Text="@L["editors_imageCropperRemoveImage"]" aria-describedby="@describedBy"/>
           </text>;
 
-    // The media tree panel (e05-i), its subtitle naming the property, as the media picker's
+    // The media picker panel (R6.6, e05-b), a picker of one image, its subtitle naming the property, as the media
+    // picker's; Choose hands the image to OnMediaChosenAsync
     private void ChooseImage()
     {
         var parameters = new Dictionary<string, object>
         {
             { nameof(MediaTreeWithUpload.ValueChanged), EventCallback.Factory.Create<object>(this, OnMediaChosenAsync) },
+            { nameof(MediaTreeWithUpload.MaxAllowed), 1 },
+            { nameof(MediaTreeWithUpload.AllowedMediaTypes), new List<MediaType> { MediaType.Image } },
+            { nameof(MediaTreeWithUpload.OnlyImages), true }
         };
 
         var name = Host.InputName();
@@ -400,7 +404,7 @@
 
     private async Task OnMediaChosenAsync(object value)
     {
-        // A folder opens in the tree; only an image is taken
+        // Only an image is taken (the panel greys out the rest)
         if (value is not Media media || media.MediaType == MediaType.Folder)
         {
             return;

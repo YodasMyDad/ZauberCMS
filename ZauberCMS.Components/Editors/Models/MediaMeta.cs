@@ -1,4 +1,5 @@
 using System.Globalization;
+using Humanizer;
 using Microsoft.Extensions.Localization;
 using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Media.Models;
@@ -53,6 +54,57 @@ internal static class MediaMeta
             _ => text["editors_fileSizeGigabytes", (bytes / (Kilo * Kilo * Kilo)).ToString("0.#", culture)]
         };
     }
+
+    /// <summary>
+    /// A media card's meta line (the folder view's grid and the media picker, R6.1, R6.6; mock-ups
+    /// screens-05-12/s07-a, editors/e05-b): a folder says "Folder"; a file its type and size, "JPG · 412 KB", and in
+    /// the folder view when it was last updated as Humanize() writes it, "JPG · 412 KB · 2 hours ago".
+    /// </summary>
+    public static string Card(Media media, IStringLocalizer<ZauberText> text, bool withDate)
+    {
+        ArgumentNullException.ThrowIfNull(media);
+        if (media.MediaType == MediaType.Folder)
+        {
+            return text["general_folder"];
+        }
+
+        List<string> parts = [];
+        if (FileType(media.Url) is { } type)
+        {
+            parts.Add(type);
+        }
+
+        if (media.FileSize > 0)
+        {
+            parts.Add(Size(media.FileSize, text));
+        }
+
+        if (withDate)
+        {
+            parts.Add(media.DateUpdated.Humanize());
+        }
+
+        return string.Join(Separator, parts);
+    }
+
+    /// <summary>The file's type as its extension in capitals ("JPG", "PDF"); null for a folder or an address without one.</summary>
+    public static string? Extension(Media media) => media.MediaType == MediaType.Folder ? null : FileType(media.Url);
+
+    /// <summary>The media type's name in the admin's language: the folder table's Type column ("Image", "PDF", "Folder").</summary>
+    public static string TypeName(MediaType type, IStringLocalizer<ZauberText> text) => type switch
+    {
+        MediaType.Folder => text["general_folder"],
+        MediaType.Image => text["editors_mediaTypeImage"],
+        MediaType.Video => text["editors_mediaTypeVideo"],
+        MediaType.Audio => text["editors_mediaTypeAudio"],
+        MediaType.Pdf => text["editors_mediaTypePdf"],
+        MediaType.Document => text["editors_mediaTypeDocument"],
+        MediaType.Spreadsheet => text["editors_mediaTypeSpreadsheet"],
+        MediaType.Presentation => text["editors_mediaTypePresentation"],
+        MediaType.Archive => text["editors_mediaTypeArchive"],
+        MediaType.Text => text["editors_mediaTypeText"],
+        _ => text["general_unknown"]
+    };
 
     // The extension of the stored address, as its type ("JPG", "PDF"); none for an address without one
     private static string? FileType(string? url)

@@ -1,11 +1,25 @@
-﻿@using ZauberCMS.Core.Media.Models
-@* The media picker's and the Image Cropper's panel (mock-up editors/e05-i, R3.17; R6.6 replaces it with the grid):
-   the Media and Upload tabs, then the selected tab's part. Media is the tree in a card, where one click picks (the
-   item goes to ValueChanged); Upload is today's upload into the folder chosen, whose new files are in the tree when
-   Media is chosen again. Each part is the body's own child, so its footer is the panel's: Close on Media, the
-   upload's Clear and Upload on Upload. The tabs hold no content of their own (the workspace's zauber-ws-tabview);
+﻿@using Microsoft.Extensions.Logging
+@using ZauberCMS.Components.Editors.Models
+@using ZauberCMS.Core.Media.Models
+@using ZauberCMS.Core.Media.Parameters
+@implements IDisposable
+
+@* The media picker's and the Image Cropper's panel (UI redesign R6.6; guide §7.6; RV-41, RV-276; mock-ups editors/e05-b,
+   e05-d Upload, e05-e search, e05-f at the maximum, e05-g at 390, e05-h states; Umbraco's media picker modal,
+   media/media/modals/media-picker/media-picker-modal.element.ts): the Media and Upload tabs, then the tab's part, and
+   one footer for both, "{n} of {max} chosen", Cancel and Choose. Media: the search (names, every folder, as it is
+   typed), the folder's path as a breadcrumb from "Media" (hidden while searching), and the items as cards, a hundred at a
+   time with Show more: a folder's card opens it, a file's card is chosen and unchosen (aria-pressed); a folder is chosen
+   by its corner checkbox only when the property allows folders. It opens at the top level with the property's picks
+   chosen. Files of a type the property doesn't take are greyed out with a line saying why, never hidden; at the
+   maximum the files not chosen are greyed out with the "remove one" line; a picker of one moves its choice and shows no
+   count. Choose gives the chosen items (the picks first, in their order, then the new ones in the order chosen);
+   Cancel, Close and Escape change nothing. Upload: R6.2's upload on drop into the folder open on Media (Select folder
+   changes it); when it is done the Media tab shows that folder with the new files chosen, up to the maximum (Umbraco,
+   media-picker-modal.element.ts:194-222). The tabs hold no content of their own (the workspace's zauber-ws-tabview);
    each part is the tab panel its tab labels. *@
-<RadzenTabs id="@_tabsId" class="zauber-ws-tabview zauber-media-picker-tabs" AriaLabel="@L["editors_chooseMedia"]" @bind-SelectedIndex="@SelectedIndex">
+<RadzenTabs id="@_tabsId" class="zauber-ws-tabview zauber-media-picker-tabs" AriaLabel="@L["editors_chooseMedia"]"
+            SelectedIndex="@SelectedIndex" SelectedIndexChanged="@TabChanged">
     <Tabs>
         <RadzenTabsItem Text="@L["general_media"]"/>
         <RadzenTabsItem Text="@L["general_upload"]"/>
@@ -13,53 +27,425 @@
 </RadzenTabs>
 @if (SelectedIndex == 0)
 {
-    @* Made again each time Media is chosen, so it shows what the Upload tab added *@
-    <RadzenCard class="zauber-picker-box zauber-picker-tree" role="tabpanel" aria-labelledby="@TabLabelId(0)">
-        @* Icons, not thumbnails, as e05-i draws the picker's tree and Umbraco's media tree items (RV-281) *@
-        <MediaTree ValueChanged="OnValueChangedHandler" DisableContextMenu="@(true)" Thumbnails="false"/>
-    </RadzenCard>
-    <AdminFooterActions>
-        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_close"]" Click="@CloseAsync"/>
-    </AdminFooterActions>
+    <div class="zauber-media-picker" role="tabpanel" aria-labelledby="@TabLabelId(0)">
+        <span class="zauber-picker-search">
+            <RadzenIcon Icon="search" aria-hidden="true"/>
+            <input type="search" class="rz-textbox zauber-full-width" @bind="_search" @bind:event="oninput" @bind:after="OnSearchAsync"
+                   aria-label="@L["editors_searchMedia"]" placeholder="@L["general_search"]" aria-controls="@_gridId" autocomplete="off"/>
+        </span>
+
+        @if (!Searching)
+        {
+            <nav class="zauber-media-path" aria-label="@L["editors_folderPath"]">
+                <ol>
+                    @if (_folder == null)
+                    {
+                        <li><span aria-current="location">@L["general_media"]</span></li>
+                    }
+                    else
+                    {
+                        <li><button type="button" class="zauber-plain-button zauber-media-path-link" @onclick="@(() => OpenAsync(null))">@L["general_media"]</button></li>
+                        @foreach (var place in _path)
+                        {
+                            <li><button type="button" class="zauber-plain-button zauber-media-path-link" @onclick="@(() => OpenAsync(place))">@place.Name</button></li>
+                        }
+                        <li><span aria-current="location">@_folder.Name</span></li>
+                    }
+                </ol>
+            </nav>
+        }
+
+        @* Said as it changes: the matches while searching; why files are greyed out; a full picker's reason *@
+        <div class="zauber-picker-status" role="status" id="@_statusId">
+            @if (Searching && !_loading && !_failed && _items.Count > 0)
+            {
+                <p>@L.Plural("shared_chooserMatches", _total)</p>
+            }
+            @if (RestrictsTypes)
+            {
+                <p>@L["editors_mediaTypesNotAllowed"]</p>
+            }
+            @if (IsFull)
+            {
+                <p>@L.Plural("editors_pickerFull", MaxAllowed ?? 0)</p>
+            }
+        </div>
+
+        <AdminLoadRegion Name="@PlaceName" Loading="@_loading" Failed="@_failed"
+                         ErrorTitle="@L["media_folderLoadFailed", PlaceName]" OnRetry="@ReloadAsync">
+            <Skeleton>
+                <ul class="zauber-media-grid is-picker">
+                    @for (var i = 0; i < 6; i++)
+                    {
+                        <li>
+                            <span class="zauber-mcard-skel">
+                                <RadzenSkeleton class="zauber-mcard-skel-img"/>
+                                <span class="zauber-mcard-skel-cap">
+                                    <RadzenSkeleton class="zauber-skel"/>
+                                    <RadzenSkeleton class="zauber-skel is-short"/>
+                                </span>
+                            </span>
+                        </li>
+                    }
+                </ul>
+            </Skeleton>
+            <ChildContent>
+                @if (_items.Count == 0)
+                {
+                    <div class="zauber-media-picker-empty">
+                        <RadzenIcon Icon="@(Searching ? "search_off" : "folder_open")" aria-hidden="true"/>
+                        @if (Searching)
+                        {
+                            <p class="zauber-media-picker-empty-title">@L["shared_chooserNoMatches"]</p>
+                            <p>@L["editors_mediaSearchHint"]</p>
+                        }
+                        else
+                        {
+                            <p class="zauber-media-picker-empty-title">@L["editors_mediaFolderEmpty", PlaceName]</p>
+                            <p>@L["editors_mediaFolderEmptyHint"]</p>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <ul id="@_gridId" class="zauber-media-grid is-picker" aria-label="@L["media_gridLabel", PlaceName]">
+                        @foreach (var item in _items)
+                        {
+                            var isChosen = IsChosen(item);
+                            if (item.MediaType == MediaType.Folder)
+                            {
+                                <li @key="item.Id" class="@(isChosen ? "is-chosen" : null)">
+                                    @if (FoldersChoosable)
+                                    {
+                                        <span class="zauber-mcard-choose">
+                                            <RadzenCheckBox TValue="bool" Value="@isChosen" ValueChanged="@(_ => Toggle(item))"
+                                                            Disabled="@(!isChosen && !CanChoose(item))"
+                                                            InputAttributes="@ChooseLabel(item)"/>
+                                        </span>
+                                    }
+                                    <MediaCard Media="@item" OnClick="@(() => OpenAsync(item))" Name="@Highlighted(item.Name)"
+                                               aria-label="@L["general_openNamed", item.Name ?? string.Empty]"
+                                               data-zauber-media-item="@item.Id.ToString("D")"/>
+                                </li>
+                            }
+                            else
+                            {
+                                var off = !isChosen && !CanChoose(item);
+                                <li @key="item.Id">
+                                    <MediaCard Media="@item" Pressed="@isChosen" Disabled="@off" OnClick="@(() => Toggle(item))"
+                                               Name="@Highlighted(item.Name)" aria-describedby="@(off ? _statusId : null)"
+                                               data-zauber-media-item="@item.Id.ToString("D")"/>
+                                </li>
+                            }
+                        }
+                    </ul>
+                    @if (_total > _items.Count)
+                    {
+                        <div class="zauber-show-more zauber-media-more">
+                            <RadzenButton Text="@ShowMoreText" Icon="expand_more" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base"
+                                          Click="@ShowMoreAsync"/>
+                        </div>
+                    }
+                }
+            </ChildContent>
+        </AdminLoadRegion>
+    </div>
 }
 else
 {
-    <MultipleMediaUpload EnableFolderSelection="true" ParentId="@SelectedFolderId" role="tabpanel"
-                         aria-labelledby="@TabLabelId(1)" class="zauber-media-upload-tab"/>
+    <MultipleMediaUpload EnableFolderSelection="true" ParentId="@SelectedFolderId" OnlyImages="@OnlyImages" role="tabpanel"
+                         aria-labelledby="@TabLabelId(1)" class="zauber-media-upload-tab" QueueHeadingLevel="3"
+                         ValueChanged="@OnUploadedAsync"/>
 }
 
+<AdminFooterActions Cancel="@(() => Panel?.RequestCloseAsync() ?? Task.CompletedTask)" Save="@ChooseAsync" SaveText="@L["general_choose"]">
+    <Breadcrumb>
+        @if (Multiple && MaxAllowed is > 1)
+        {
+            <span class="zauber-picker-count" role="status">@L.Plural("editors_pickerChosen", _chosen.Count, MaxAllowed.Value)</span>
+        }
+    </Breadcrumb>
+</AdminFooterActions>
+
 @code {
+    [Inject] private ILogger<MediaTreeWithUpload> Logger { get; set; } = null!;
+
+    /// <summary>
+    /// Raised with each item chosen when Choose is pressed, for a caller that takes one at a time (before R6.6 one click
+    /// picked); the panel closes with the chosen items (a <c>List&lt;Media&gt;</c>) either way.
+    /// </summary>
     [Parameter] public EventCallback<object> ValueChanged { get; set; }
+
+    /// <summary>The property's picks, in their order: chosen when the panel opens.</summary>
+    [Parameter] public List<Media> Chosen { get; set; } = [];
+
+    /// <summary>The most items the property takes; 1 is a picker of one (its choice moves), none or 0 no limit.</summary>
+    [Parameter] public int? MaxAllowed { get; set; }
+
+    /// <summary>
+    /// The media types the property takes; none or empty is any file. A folder is chosen only when Folder is listed
+    /// (RV-276); its card opens it either way.
+    /// </summary>
+    [Parameter] public IEnumerable<MediaType>? AllowedMediaTypes { get; set; }
+
+    /// <summary>True to upload images only on the Upload tab (the Image Cropper).</summary>
+    [Parameter] public bool OnlyImages { get; set; }
 
     [CascadingParameter] private BlazoredModalInstance? Panel { get; set; }
 
+    /// <summary>A hundred items at a time, as Umbraco's picker pages (media-picker-modal.element.ts:171) and the folder view.</summary>
+    public const int PageSize = 100;
+
     private int SelectedIndex { get; set; }
 
-    /// <summary>The folder the Upload tab uploads into: the one last clicked in the tree, or the clicked file's.</summary>
-    internal Guid? SelectedFolderId { get; private set; }
+    /// <summary>The folder open on the Media tab, where the Upload tab uploads; none: the top level.</summary>
+    internal Guid? SelectedFolderId => _folder?.Id;
 
     // Radzen names each tab "<tabs id>-tabpanel-<index>-label": the part that is the tab's panel is labelled by it
     private readonly string _tabsId = $"mediaPickerTabs{Guid.NewGuid():N}";
+    private readonly string _gridId = $"mediaPickerGrid{Guid.NewGuid():N}";
+    private readonly string _statusId = $"mediaPickerStatus{Guid.NewGuid():N}";
     private string TabLabelId(int index) => $"{_tabsId}-tabpanel-{index}-label";
 
-    private async Task OnValueChangedHandler(object value)
-    {
-        // The folder clicked (a folder the picker does not take stays open), else the clicked file's: the Upload tab
-        // uploads there. It was never set: the tab always uploaded to the top level (ZA-854)
-        if (value is Media media)
-        {
-            SelectedFolderId = media.MediaType == MediaType.Folder ? media.Id : media.ParentId;
-        }
+    private List<Media> _chosen = [];
+    private Media? _folder;
+    private List<Media> _path = [];
+    private List<Media> _items = [];
+    private int _total;
+    private int _pages;
+    private bool _loading = true;
+    private bool _failed;
+    private string _search = string.Empty;
+    private CancellationTokenSource? _searchCancel;
+    private int _loadVersion;
 
-        await ValueChanged.InvokeAsync(value);
+    private bool Multiple => !PickerLimit.Replaces(MaxAllowed);
+    private bool Searching => _search.Trim().Length > 0;
+    private bool IsFull => PickerLimit.IsFull(MaxAllowed, _chosen.Count);
+    private bool FoldersChoosable => AllowedMediaTypes?.Contains(MediaType.Folder) == true;
+    private bool RestrictsTypes => AllowedMediaTypes?.Any(type => type != MediaType.Folder) == true;
+    private string PlaceName => _folder?.Name ?? L["general_media"].Value;
+
+    private string ShowMoreText
+    {
+        get
+        {
+            var notShown = _total - _items.Count;
+            return L.Plural("shared_treeShowMore", Math.Min(PageSize, notShown), L.Plural("shared_treeNotShown", notShown).Value).Value;
+        }
     }
 
-    // Close as the header's close does: nothing picked, the panel goes
-    private async Task CloseAsync()
+    protected override async Task OnInitializedAsync()
     {
+        _chosen = Chosen.ToList();
+        await LoadAsync(1, append: false);
+    }
+
+    private bool IsChosen(Media item) => _chosen.Any(x => x.Id == item.Id);
+
+    // Of a type the property takes: a file by its type (none ticked: any), a folder only when Folder is ticked
+    private bool IsChoosable(Media item) => item.MediaType == MediaType.Folder
+        ? FoldersChoosable
+        : PickerTypeFilter.Allows(AllowedMediaTypes?.Where(type => type != MediaType.Folder), item.MediaType);
+
+    // Can be chosen now: of a type the property takes, and room for it (a picker of one moves its choice)
+    private bool CanChoose(Media item) => IsChoosable(item) && (!Multiple || !IsFull);
+
+    private IReadOnlyDictionary<string, object> ChooseLabel(Media item) =>
+        new Dictionary<string, object> { ["aria-label"] = L["editors_chooseNamed", item.Name ?? string.Empty].Value };
+
+    // A card or a folder's checkbox: chosen or unchosen. A pick the property no longer takes can still be unchosen
+    private void Toggle(Media item)
+    {
+        var index = _chosen.FindIndex(x => x.Id == item.Id);
+        if (index >= 0)
+        {
+            _chosen.RemoveAt(index);
+            return;
+        }
+
+        if (!IsChoosable(item))
+        {
+            return;
+        }
+
+        if (!Multiple)
+        {
+            // A picker of one: this is the choice
+            _chosen = [item];
+            return;
+        }
+
+        if (!IsFull)
+        {
+            _chosen.Add(item);
+        }
+    }
+
+    private void TabChanged(int index) => SelectedIndex = index;
+
+    // A folder's card, or a place in the path: its items, from the first page
+    private async Task OpenAsync(Media? folder)
+    {
+        _folder = folder;
+        _path = [];
+        if (folder != null && folder.Path.Where(id => id != folder.Id).ToList() is { Count: > 0 } above)
+        {
+            var places = await MediaService.QueryMediaAsync(new QueryMediaParameters { Ids = above, AmountPerPage = above.Count });
+            _path = above.Select(id => places.Items.FirstOrDefault(p => p.Id == id)).OfType<Media>().ToList();
+        }
+
+        await LoadAsync(1, append: false);
+    }
+
+    private async Task LoadAsync(int page, bool append, int? pages = null)
+    {
+        var version = ++_loadVersion;
+        _failed = false;
+        if (!append)
+        {
+            _loading = true;
+        }
+
+        try
+        {
+            var term = _search.Trim().ToLowerInvariant();
+            var folderId = _folder?.Id;
+            var result = await MediaService.QueryMediaAsync(new QueryMediaParameters
+            {
+                // The search spans every folder (RV-41); a folder shows its own items, in the tree's order
+                WhereClause = term.Length > 0
+                    ? m => m.Name != null && m.Name.ToLower().Contains(term)
+                    : m => m.ParentId == folderId,
+                OrderBy = term.Length > 0 ? GetMediaOrderBy.Name : GetMediaOrderBy.SortOrder,
+                PageIndex = pages is > 1 ? 1 : page,
+                AmountPerPage = PageSize * (pages is > 1 ? pages.Value : 1)
+            });
+            if (version != _loadVersion)
+            {
+                return;
+            }
+
+            _total = result.TotalItems;
+            if (append)
+            {
+                var shown = _items.Select(item => item.Id).ToHashSet();
+                _items.AddRange(result.Items.Where(item => shown.Add(item.Id)));
+                _pages = page;
+            }
+            else
+            {
+                _items = result.Items.DistinctBy(item => item.Id).ToList();
+                _pages = Math.Max(1, pages ?? 1);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "The media picker could not load {Place}", _folder?.Id);
+            if (version == _loadVersion)
+            {
+                // What was chosen is kept, so Choose still works (e05-h)
+                _failed = true;
+            }
+        }
+        finally
+        {
+            if (version == _loadVersion)
+            {
+                _loading = false;
+            }
+        }
+    }
+
+    private Task ReloadAsync() => LoadAsync(1, append: false, pages: _pages);
+
+    private Task ShowMoreAsync() => LoadAsync(_pages + 1, append: true);
+
+    // Searched once the typing pauses; the box is bound, so what is typed while a search runs is never written over
+    private async Task OnSearchAsync()
+    {
+        _searchCancel?.Cancel();
+        _searchCancel?.Dispose();
+        var cancel = _searchCancel = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(250, cancel.Token);
+            await LoadAsync(1, append: false);
+        }
+        catch (OperationCanceledException)
+        {
+            // A later keystroke searches instead
+        }
+    }
+
+    // The name, with the part that matches the search in bold (as the content picker's results)
+    private RenderFragment Highlighted(string? name) => builder =>
+    {
+        if (!Searching || ZauberCMS.Components.Editors.Dialogs.ContentPickerPanel.MatchOf(name, _search) is not { } parts)
+        {
+            builder.AddContent(0, name ?? string.Empty);
+            return;
+        }
+
+        builder.AddContent(1, parts.Before);
+        builder.OpenElement(2, "mark");
+        builder.AddContent(3, parts.Match);
+        builder.CloseElement();
+        builder.AddContent(4, parts.After);
+    };
+
+    // The Upload tab's files are in: the Media tab shows their folder, the new files chosen up to the maximum (a picker
+    // of one: the first), as Umbraco's picker does after an upload
+    private async Task OnUploadedAsync(List<Media> saved)
+    {
+        if (saved.Count == 0)
+        {
+            return;
+        }
+
+        var folderId = saved[0].ParentId;
+        var folder = folderId == null ? null : await MediaService.GetMediaAsync(new GetMediaParameters { Id = folderId.Value });
+        foreach (var item in saved.Where(item => !IsChosen(item) && IsChoosable(item)))
+        {
+            if (!Multiple)
+            {
+                _chosen = [item];
+                break;
+            }
+
+            if (IsFull)
+            {
+                break;
+            }
+
+            _chosen.Add(item);
+        }
+
+        _search = string.Empty;
+        SelectedIndex = 0;
+        await OpenAsync(folder);
+    }
+
+    private async Task ChooseAsync()
+    {
+        var chosen = _chosen.ToList();
+        if (ValueChanged.HasDelegate)
+        {
+            foreach (var item in chosen.Where(item => Chosen.All(pick => pick.Id != item.Id)))
+            {
+                await ValueChanged.InvokeAsync(item);
+            }
+        }
+
         if (Panel != null)
         {
-            await Panel.RequestCloseAsync();
+            await Panel.CloseAsync(ModalResult.Ok(chosen));
         }
+    }
+
+    public void Dispose()
+    {
+        _searchCancel?.Cancel();
+        _searchCancel?.Dispose();
     }
 }

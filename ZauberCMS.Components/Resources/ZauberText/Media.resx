@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -24,11 +24,8 @@
     <comment>Media editor: the name screen readers say for the file box</comment>
   </data>
   <data name="media_chooseWhereToMove" xml:space="preserve">
-    <value>Choose where to move {0} to in the tree structure below</value>
-    <comment>{0} = the media item's name</comment>
-  </data>
-  <data name="media_createFile" xml:space="preserve">
-    <value>Create file</value>
+    <value>Choose where to move {0} to in the tree structure below.</value>
+    <comment>The Move panel's lede (R6.4, mock-ups media/g07-a, g07-b); {0} = the media item's name, in bold</comment>
   </data>
   <data name="media_createFolder" xml:space="preserve">
     <value>Create folder</value>
@@ -54,9 +51,6 @@
   <data name="media_listingMedia" xml:space="preserve">
     <value>Listing media</value>
     <comment>Page title of a media folder</comment>
-  </data>
-  <data name="media_moveToRoot" xml:space="preserve">
-    <value>Move to root</value>
   </data>
   <data name="media_nameDescription" xml:space="preserve">
     <value>The name shown in the tree</value>
@@ -101,5 +95,129 @@
   <data name="media_notFoundDetail" xml:space="preserve">
     <value>It may have been deleted.</value>
     <comment>Text of the media_notFound toast</comment>
+  </data>
+  <data name="media_folderMeta" xml:space="preserve">
+    <value>Media folder</value>
+    <comment>A media folder's page (R6.1, mock-up screens-05-12/s07-a): the meta line's start under the name, before the folder's place ("Media folder · Projects › Hackney"), and the icon tile's tooltip</comment>
+  </data>
+  <data name="media_showAs" xml:space="preserve">
+    <value>Show as</value>
+    <comment>The media folder's Grid | Table switch: its accessible name (R6.1, s07-a)</comment>
+  </data>
+  <data name="media_viewGrid" xml:space="preserve">
+    <value>Grid</value>
+    <comment>The media folder's view of cards (R6.1, s07-a)</comment>
+  </data>
+  <data name="media_viewTable" xml:space="preserve">
+    <value>Table</value>
+    <comment>The media folder's view as a table (R6.1, s07-b)</comment>
+  </data>
+  <data name="media_gridLabel" xml:space="preserve">
+    <value>Media in {0}</value>
+    <comment>The accessible name of a folder's cards or table (R6.1, R6.6); {0} = the folder's name, or Media at the top level</comment>
+  </data>
+  <data name="media_folderLoadFailed" xml:space="preserve">
+    <value>The media in {0} could not be loaded</value>
+    <comment>The inline error in place of a folder's items (R6.1, s07-h; R6.6, e05-h), with the log line and Retry; {0} = the folder's name</comment>
+  </data>
+  <data name="media_folderEmpty" xml:space="preserve">
+    <value>{0} is empty</value>
+    <comment>The empty state of a media folder (R6.1, mock-up screens-05-12/s10-a); {0} = the folder's name</comment>
+  </data>
+  <data name="media_folderEmptyText" xml:space="preserve">
+    <value>Drop files anywhere here, or upload them. Up to {0} at a time.</value>
+    <comment>Under media_folderEmpty (s10-a); {0} = how many files one drop takes</comment>
+  </data>
+  <data name="media_uploadFiles" xml:space="preserve">
+    <value>Upload files</value>
+    <comment>The empty media folder's primary action: opens the file chooser (s10-a)</comment>
+  </data>
+  <data name="media_folderNoMatches" xml:space="preserve">
+    <value>Nothing in {0} matches “{1}”</value>
+    <comment>A media folder's filter found nothing (R6.1, s10-a); {0} = the folder's name, {1} = the words typed</comment>
+  </data>
+  <data name="media_folderNoMatchesText" xml:space="preserve">
+    <value>The filter looks at file names in this folder only.</value>
+    <comment>Under media_folderNoMatches (s10-a)</comment>
+  </data>
+  <data name="media_dropToUpload" xml:space="preserve">
+    <value>Drop files to upload to {0}</value>
+    <comment>The layer over a media folder while files are dragged over it (R6.2, s07-c); {0} = the folder's name</comment>
+  </data>
+  <data name="media_dropLimits_one" xml:space="preserve">
+    <value>One file at a time, up to {1}.</value>
+    <comment>Under media_dropToUpload (s07-c), when one drop takes one file; {0} = that count, {1} = the largest file size ("20 MB")</comment>
+  </data>
+  <data name="media_dropLimits_other" xml:space="preserve">
+    <value>Up to {0} files at a time, each up to {1}.</value>
+    <comment>Under media_dropToUpload (s07-c); {0} = how many files one drop takes, {1} = the largest file size ("20 MB")</comment>
+  </data>
+  <data name="media_uploadQueue_one" xml:space="preserve">
+    <value>Uploading {0} file to {1}</value>
+    <comment>The upload queue's heading (R6.2, s07-d, g06-c, e05-d); {0} = how many files, {1} = the folder's name</comment>
+  </data>
+  <data name="media_uploadQueue_other" xml:space="preserve">
+    <value>Uploading {0} files to {1}</value>
+    <comment>The upload queue's heading (R6.2, s07-d, g06-c, e05-d); {0} = how many files, {1} = the folder's name</comment>
+  </data>
+  <data name="media_uploadStatus_one" xml:space="preserve">
+    <value>Uploading {0} file to {1}.</value>
+    <comment>Said politely when the upload queue starts (R6.2); {0} = how many files, {1} = the folder's name</comment>
+  </data>
+  <data name="media_uploadStatus_other" xml:space="preserve">
+    <value>Uploading {0} files to {1}.</value>
+    <comment>Said politely when the upload queue starts (R6.2); {0} = how many files, {1} = the folder's name</comment>
+  </data>
+  <data name="media_uploadWaiting" xml:space="preserve">
+    <value>Waiting</value>
+    <comment>A file in the upload queue not started yet (R6.2, s07-d; never a percentage)</comment>
+  </data>
+  <data name="media_uploadBusy" xml:space="preserve">
+    <value>Uploading…</value>
+    <comment>The file in the upload queue being saved (R6.2, s07-d)</comment>
+  </data>
+  <data name="media_uploadDone" xml:space="preserve">
+    <value>Uploaded</value>
+    <comment>A file in the upload queue that is saved (R6.2, s07-d)</comment>
+  </data>
+  <data name="media_filesNotAdded" xml:space="preserve">
+    <value>These files weren't added</value>
+    <comment>The alert listing the files an upload refused, each with its reason (R6.2, s07-d)</comment>
+  </data>
+  <data name="media_fileRefusedRow" xml:space="preserve">
+    <value>{0} – {1}</value>
+    <comment>A row of media_filesNotAdded: {0} = the file's name (in bold), {1} = the reason</comment>
+  </data>
+  <data name="media_inFolder" xml:space="preserve">
+    <value>In {0}</value>
+    <comment>A create or upload panel's sub line (R6.4, g06-a, g06-c); {0} = the folder's name</comment>
+  </data>
+  <data name="media_atTopLevel" xml:space="preserve">
+    <value>At the top level</value>
+    <comment>A create or upload panel's sub line at the top level (R6.4, g06-d)</comment>
+  </data>
+  <data name="media_folderCreated" xml:space="preserve">
+    <value>'{0}' created</value>
+    <comment>The toast when a media folder is created (R6.4); {0} = its name</comment>
+  </data>
+  <data name="media_creatingFolder" xml:space="preserve">
+    <value>Creating…</value>
+    <comment>The Create folder button while it creates (R6.4)</comment>
+  </data>
+  <data name="media_placesGreyedOutFolder" xml:space="preserve">
+    <value>{0} can't go inside itself, or into a file: those places are greyed out.</value>
+    <comment>The Move panel's line for a folder (R6.4, g07-a); {0} = its name</comment>
+  </data>
+  <data name="media_placesGreyedOutFile" xml:space="preserve">
+    <value>{0} can go only into a folder: files are greyed out.</value>
+    <comment>The Move panel's line for a file (R6.4, g07-b); {0} = its name</comment>
+  </data>
+  <data name="media_moveDestination" xml:space="preserve">
+    <value>{0} will be moved into {1}.</value>
+    <comment>The Move panel's status line (R6.4, g07-a); {0} = the item, {1} = the folder chosen, both in bold</comment>
+  </data>
+  <data name="media_moveDestinationTopLevel" xml:space="preserve">
+    <value>{0} will be moved to the top level.</value>
+    <comment>The Move panel's status line with The top level chosen (R6.4, g07-b); {0} = the item, in bold</comment>
   </data>
 </root>

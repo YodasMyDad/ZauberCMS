@@ -27,9 +27,33 @@
     
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
 
+    [Inject] public IModalService ModalService { get; set; } = null!;
+
+    /// <summary>A panel to open over the section's start as it opens (MediaPanels.Address: the old /createmedia address, R6.4).</summary>
+    [SupplyParameterFromQuery(Name = MediaPanels.PanelQuery)] public string? Panel { get; set; }
+
     protected override void OnInitialized()
     {
         Layout?.SetSection(Alias);
+    }
+
+    // The panel the address asked for, opened once its query has left the address
+    private string? _panelAsked;
+
+    // The panel the address asks for: first the address without it (Back does not open it again), then, once that
+    // navigation has arrived (it closes every open panel), the panel
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (Panel != null)
+        {
+            _panelAsked = Panel;
+            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Url), replace: true);
+        }
+        else if (_panelAsked is { } asked)
+        {
+            _panelAsked = null;
+            MediaPanels.OpenAsked(ModalService, _text, asked, null);
+        }
     }
 }
 

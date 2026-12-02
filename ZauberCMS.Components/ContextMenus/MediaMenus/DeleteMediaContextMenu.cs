@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using Radzen;
+using ZauberCMS.Components.Shared;
 using ZauberCMS.Core;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
@@ -32,14 +33,20 @@ public class DeleteMediaContextMenu(
         ContextMenuService contextMenuService, IModalService modalService)
     {
         var media = (Media)args.Value!;
-        // The question names what goes (ZA-319)
+        // Our confirm (R3.9, R6.4; s12-a): the question names what goes (ZA-319), a folder with everything in it; the
+        // verb, not red, since the bin gives it back, as the content tree's and Umbraco's trash confirm
         var name = media.Name ?? string.Empty;
-        var message = media.MediaType == MediaType.Folder
-            ? text["contextMenus_moveFolderToRecycleBinConfirm", name].Value
-            : text["contextMenus_moveMediaToRecycleBinConfirm", name].Value;
-        var delete = await dialogService.Confirm(message, text["contextMenus_deleteMedia"], new ConfirmOptions { OkButtonText = text["general_yes"], CancelButtonText = text["general_no"] });
+        var delete = await dialogService.ConfirmAsync(new AdminConfirmOptions
+        {
+            Title = media.MediaType == MediaType.Folder
+                ? text["contextMenus_moveFolderToRecycleBinConfirm", name]
+                : text["contextMenus_moveMediaToRecycleBinConfirm", name],
+            Text = text["content_moveToRecycleBinDetail"],
+            ConfirmText = text["contextMenus_moveToRecycleBin"],
+            Icon = "delete"
+        });
 
-        if (delete == true)
+        if (delete)
         {
             // The service raises the media events (ZA-013: this menu raised them a second time)
             var deleteResult = await mediaService.DeleteMediaAsync(new DeleteMediaParameters { MediaId = media.Id });

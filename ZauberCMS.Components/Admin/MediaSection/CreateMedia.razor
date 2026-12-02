@@ -2,33 +2,27 @@
 @attribute [Route($"{Urls.AdminCreateMedia}/{{ParentId:guid}}")]
 @layout SectionLayout
 
-<PageTitle>@L["media_createMedia"]</PageTitle>
-
-@* The page's header and its box (Docs/AdminUI.md "Typography and page layout", Roadmap D370) *@
-<AdminPageHeader Title="@L["media_createMedia"]" Icon="upload">
-    <Actions>
-        <CreateMediaButtons @key="@GetCompositeKey(ParentId)" ParentId="ParentId" />
-    </Actions>
-</AdminPageHeader>
-
-<AdminBox>
-    <MultipleMediaUpload @key="@GetCompositeKey(ParentId)" ParentId="@ParentId"/>
-</AdminBox>
+@* The old Create media page's addresses (public Urls constants) keep working (UI redesign R6.4; RV-40; a release
+   note): Create media is the upload panel now, so they open it over the folder's page, or over the Media start at the
+   top level (MediaPanels.Address), in place of this address. *@
 
 @code {
+    /// <summary>The folder to upload into; none: the top level.</summary>
     [Parameter] public Guid? ParentId { get; set; }
 
-    [Inject] NotificationService NotificationService { get; set; } = null!;
-    
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
 
     protected override void OnInitialized()
     {
         Layout?.SetSection(Constants.Sections.MediaSection);
     }
-    
-    private static string GetCompositeKey(Guid? parentId)
+
+    // Once drawn: a navigation while a full page load is still drawing its first page loads the next one in full
+    protected override void OnAfterRender(bool firstRender)
     {
-        return $"{parentId?.ToString() ?? "null"}";
+        if (firstRender)
+        {
+            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(MediaPanels.Address(ParentId, MediaPanels.UploadPanel)), replace: true);
+        }
     }
 }

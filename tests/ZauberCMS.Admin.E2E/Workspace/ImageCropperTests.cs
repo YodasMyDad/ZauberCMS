@@ -86,9 +86,9 @@ public class ImageCropperTests(AdminSite site)
         }
     }
 
-    // ZA-854 (R3.17, mock-up editors/e05-i): the folder clicked in the media panel's tree is where its Upload tab
-    // uploads; it was never taken, so the tab always uploaded to the top level. The upload is today's flow restyled
-    // (e05-d's look): the file chosen is a card, and "Upload" (not "Save") saves it
+    // ZA-854: the folder open in the media panel is where its Upload tab uploads; it was never taken, so the tab always
+    // uploaded to the top level. Since R6.6 (e05-b, e05-d) the panel is a grid where a folder's card opens it, and the
+    // Upload tab uploads on drop or pick at once (R6.2), then shows the folder with the new image chosen
     [Fact]
     public async Task ZA854_the_media_panel_uploads_into_the_folder_clicked_in_its_tree()
     {
@@ -103,24 +103,24 @@ public class ImageCropperTests(AdminSite site)
             await page.Locator("input.zauber-name-field").WaitForAsync();
             await AdminPage.WaitForLoadedAsync(page);
 
-            // The cropper's Change image opens the media panel; a folder clicked there stays open (the cropper takes
-            // only an image) and is the Upload tab's folder
+            // The cropper's Change image opens the media panel; the folder's card opens it, and it is the Upload
+            // tab's folder
             await page.Locator(".zauber-cropper").GetByRole(AriaRole.Button, new() { Name = "Change image" }).ClickAsync();
             var panel = page.Locator("[data-zauber-panel]");
             var folder = $"ZA-751 {made.Tag}";
-            await panel.Locator(".rz-treenode-content", new() { HasText = folder }).ClickAsync();
+            await panel.Locator(".zauber-mcard", new() { HasText = folder }).ClickAsync();
+            await Assertions.Expect(panel.Locator(".zauber-media-path [aria-current]")).ToHaveTextAsync(folder);
             await panel.GetByRole(AriaRole.Tab, new() { Name = "Upload" }).ClickAsync();
             await Assertions.Expect(panel.Locator(".zauber-upload-where")).ToContainTextAsync(folder);
 
-            // The file chosen is a card with its size; Upload saves it into the folder
+            // The file chosen uploads at once into the folder; the Media tab then shows it chosen (a picker of one)
             using var bitmap = new SKBitmap(40, 30);
             bitmap.Erase(new SKColor(0x1F, 0x3A, 0x8A));
             using var png = bitmap.Encode(SKEncodedImageFormat.Png, 100);
             await panel.Locator("input[type=file]").SetInputFilesAsync(new FilePayload
                 { Name = $"za854-{made.Tag}.png", MimeType = "image/png", Buffer = png.ToArray() });
-            await Assertions.Expect(panel.Locator(".zauber-upload-files .zauber-picked-name")).ToHaveTextAsync($"za854-{made.Tag}.png");
-            await panel.Locator(".zauber-footer-actions").GetByRole(AriaRole.Button, new() { Name = "Upload" }).ClickAsync();
-            await Assertions.Expect(panel.Locator(".zauber-upload-files")).ToHaveCountAsync(0);
+            await Assertions.Expect(panel.Locator(".zauber-mcard[aria-pressed=true] .zauber-mcard-name")).ToHaveTextAsync($"za854-{made.Tag}.png");
+            await Assertions.Expect(panel.Locator(".zauber-media-path [aria-current]")).ToHaveTextAsync(folder);
 
             var saved = await UploadedAsync(made);
             Assert.Equal([$"za854-{made.Tag}.png"], saved.Select(m => m.Name));

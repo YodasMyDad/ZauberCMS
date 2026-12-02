@@ -1,5 +1,6 @@
 ﻿using Blazored.Modal;
 using Blazored.Modal.Services;
+using ZauberCMS.Components.Admin.MediaSection;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using Radzen;
@@ -23,30 +24,13 @@ public class UploadMediaContextMenu(IStringLocalizer<ZauberText> text) : ITreeCo
         return args.Value is Media { MediaType: MediaType.Folder };
     }
     
-    private IModalReference? UpdateMediaModal { get; set; }
-    
+    // The upload panel (R6.2, R6.4, mock-up media/g06-c): "In {folder}" under its title; files upload on drop, Close only
     public Task ContextMenuAction(TreeItemContextMenuEventArgs args, MenuItemEventArgs e, NavigationManager navigationManager,
         ContextMenuService contextMenuService, IModalService modalService)
     {
-        var media = (Media)args.Value!;
-        var uploadParams = new Dictionary<string, object>
-        {
-            { nameof(MultipleMediaUpload.ParentId), media.Id },
-            // The panel is the upload: Cancel beside Save closes it (D465)
-            { nameof(MultipleMediaUpload.ShowCancel), true },
-            {
-                nameof(MultipleMediaUpload.ValueChanged),
-                EventCallback.Factory.Create<List<Media>>(this, OnUploadMedia)
-            }
-        };
         contextMenuService.Close();
-        UpdateMediaModal = modalService?.OpenSidePanel<MultipleMediaUpload>(text["contextMenus_uploadMedia"], uploadParams);
+        MediaPanels.Upload(modalService, text, (Media)args.Value!, text["contextMenus_uploadMedia"]);
         return Task.CompletedTask;
-    }
-    
-    private void OnUploadMedia(List<Media> value)
-    {
-        UpdateMediaModal?.Close();
     }
     
     public int SortOrder => -99;

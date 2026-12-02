@@ -31,6 +31,7 @@ public partial class ZauberTextResourceTests
     [
         "ZauberCMS.Components/Admin/Layout/CurrentUserPanel.razor: layout_signInWith", // split at {0} round a link
         "ZauberCMS.Components/Admin/Layout/CurrentUserPanel.razor: layout_emailLinkSent", // split at {0} round the address
+        "ZauberCMS.Components/Editors/MultipleMediaUpload.razor: media_fileRefusedRow", // {0} in bold, {1} put in by the caller (R6.2)
     ];
 
     // The folders whose text is converted: their files may not keep hard-coded text. Not recursive: each folder is

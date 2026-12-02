@@ -1,15 +1,28 @@
-/* The upload (mock-up editors/e05-d, its parts that today's flow has): the folder the files go to, the files chosen
-   (picked-item cards, zauber-components.css), the drop zone and what was refused. The drop zone is a dashed box in the
-   control's border colour on the surface, its icon, a button's look for "Choose files to upload" and "or drop them
-   here"; the file input is laid over the whole zone, unseen, so a click opens the chooser and a drop lands on it. The
-   zone shows the input's focus, the accent while files are dragged over it, and is dimmed while files are read or
-   saved. Token values only */
+﻿/* The upload on drop (R6.2; mock-ups editors/e05-d, media/g06-c, screens-05-12/s07-d): the folder the files go to,
+   the drop zone, what was refused, then the queue, a step apart. The drop zone is a dashed box in the control's border
+   colour on the surface, its icon, a button's look for "Choose files to upload" and "or drop them here"; the file input
+   is laid over the whole zone, unseen, so a click opens the chooser and a drop lands on it. The zone shows the input's
+   focus, the accent while files are dragged over it, and is dimmed while the queue runs. In its own panel the zone is
+   in a card (g06-c). Token values only */
+.zauber-upload {
+    display: flex;
+    flex-direction: column;
+    gap: var(--zauber-space-4);
+}
+
+/* The zone in a card of its own (the Upload media panel, g06-c) */
+.zauber-upload-zone.is-boxed {
+    padding: var(--zauber-space-5) var(--zauber-space-6);
+    border: var(--rz-border-width) solid var(--zauber-color-divider);
+    border-radius: var(--zauber-radius-lg);
+    background: var(--zauber-color-surface);
+}
+
 .zauber-upload-folder {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--zauber-space-3);
-    margin-bottom: var(--zauber-space-3);
 }
 
 .zauber-upload-where {
@@ -25,10 +38,6 @@
 .zauber-upload-where ::deep .rzi {
     font-size: var(--zauber-size-icon-sm);
     color: var(--zauber-color-text-secondary);
-}
-
-.zauber-upload-files {
-    margin-bottom: var(--zauber-space-3);
 }
 
 /* Two and a half 64px steps high at least */
@@ -112,19 +121,102 @@
     cursor: default;
 }
 
-/* What was refused, under the drop zone */
-.zauber-upload-errors {
-    margin-top: var(--zauber-space-3);
-}
-
-.zauber-upload-error-list {
+/* "These files weren't added": each refused file as "name – reason", the name in bold, and Close (s07-d) */
+.zauber-upload-refused-list {
     display: flex;
     flex-direction: column;
     gap: var(--zauber-space-1);
-    margin: 0;
+    margin: var(--zauber-space-1) 0 0;
     padding: 0;
     list-style: none;
     font: var(--zauber-type-body) var(--zauber-font-sans);
+}
+
+.zauber-upload-refused-list ::deep b {
+    font-weight: 600;
+}
+
+.zauber-upload-refused ::deep .zauber-upload-refused-close {
+    align-self: flex-start;
+    margin-inline-start: auto;
+    color: inherit;
+}
+
+/* The queue: a card headed "Uploading 3 files to Hackney", a row a file with its type's icon and its state, never a
+   percentage (s07-d, s07-g) */
+.zauber-upload-queue-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.zauber-upload-queue-list > li {
+    display: flex;
+    align-items: center;
+    gap: var(--zauber-space-3);
+    min-height: calc(var(--zauber-space-9) + var(--zauber-space-2));
+    padding: var(--zauber-space-2) var(--zauber-space-4) var(--zauber-space-2) var(--zauber-space-6);
+}
+
+.zauber-upload-queue-list > li + li {
+    border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-upload-queue-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: var(--zauber-space-8);
+    height: var(--zauber-space-8);
+    border-radius: var(--zauber-radius-md);
+    background: var(--zauber-color-surface-hover);
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-upload-queue-icon ::deep .rzi {
+    font-size: var(--zauber-size-icon);
+}
+
+.zauber-upload-queue-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.zauber-upload-queue-name {
+    font: var(--zauber-type-label) var(--zauber-font-sans);
+    color: var(--zauber-color-text-title);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.zauber-upload-queue-state {
+    display: flex;
+    align-items: center;
+    gap: var(--zauber-space-icon-gap);
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-upload-queue-state.is-done {
+    color: var(--zauber-color-positive-text);
+}
+
+.zauber-upload-queue-state ::deep .rzi {
+    font-size: var(--zauber-size-icon-sm);
+}
+
+/* Waiting: an empty ring where the spinner will turn */
+.zauber-upload-wait {
+    display: inline-block;
+    flex: none;
+    width: calc(var(--zauber-space-3) + var(--zauber-space-1) / 2);
+    height: calc(var(--zauber-space-3) + var(--zauber-space-1) / 2);
+    border: var(--zauber-size-underline) solid var(--zauber-color-divider);
+    border-radius: var(--zauber-radius-full);
 }
 
 /* At 768px and below every target is 44px (guide §10) */
@@ -135,5 +227,9 @@
 
     .zauber-upload-folder ::deep .rz-button {
         min-height: var(--zauber-size-touch-target);
+    }
+
+    .zauber-upload-queue-list > li {
+        padding-inline: var(--zauber-space-4) var(--zauber-space-2);
     }
 }

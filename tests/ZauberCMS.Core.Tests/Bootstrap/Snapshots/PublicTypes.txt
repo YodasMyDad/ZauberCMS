@@ -74,6 +74,7 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.SectionTrees
 ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.UserProfile
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Buttons.CreateMediaButtons
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.CreateMedia
+ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Dialogs.CreateMediaFolderPanel
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Dialogs.MoveMedia
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Dialogs.UpdateMediaForm
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Folder
@@ -339,6 +340,7 @@ ZauberCMS.Components: ZauberCMS.Components.Shared.IUnsavedChangesPrompt
 ZauberCMS.Components: ZauberCMS.Components.Shared.IconButton
 ZauberCMS.Components: ZauberCMS.Components.Shared.ItemChooser`1
 ZauberCMS.Components: ZauberCMS.Components.Shared.ListEditor`1
+ZauberCMS.Components: ZauberCMS.Components.Shared.MediaCard
 ZauberCMS.Components: ZauberCMS.Components.Shared.MediaThumbnail
 ZauberCMS.Components: ZauberCMS.Components.Shared.PageScript
 ZauberCMS.Components: ZauberCMS.Components.Shared.PickedItemCard

@@ -1,45 +1,64 @@
 ﻿@using ZauberCMS.Core.Media.Parameters
 @using ZauberCMS.Core.Media.Models
-@if (Media is { MediaType: MediaType.Folder })
+@* Create in the Media section's headers (UI redesign R6.1, R6.4; mock-ups screens-05-12/s07-a, s07-f; RV-40): Create
+   folder, primary, with ▾ for the upload's panel, Upload media… in a folder or Create media… at the top level (one
+   panel, MediaPanels). Each opens its side panel over the page, where the old pages were. The same at 390, where it is
+   the band's primary (s07-f). Outside a folder (an item's page) there is nothing to create in: nothing is drawn. *@
+@if (_loaded && (ParentId == null || Media is { MediaType: MediaType.Folder }))
 {
     @* Radzen names the main part "Button" and the arrow "Open" unless told (D151) *@
-    <RadzenSplitButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Click=@(args => OnClick(args, "CreateMedia"))
-                       Text="@L["media_createFolder"]"
-                       ButtonAriaLabel="@L["media_createFolder"]"
+    <RadzenSplitButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="create_new_folder" Click="@OnClick"
+                       Text="@L["media_createFolder"]" ButtonAriaLabel="@L["media_createFolder"]"
                        OpenAriaLabel="@L["media_createOptions"]">
         <ChildContent>
-            <RadzenSplitButtonItem Text="@L["media_createFile"]" Value="File"/>
+            <RadzenSplitButtonItem Text="@UploadText" Value="@UploadValue" Icon="upload_file"/>
         </ChildContent>
     </RadzenSplitButton>
 }
-else
-{
-    @* Outside a folder (the root) there is nothing else to create: no menu that would open empty (ZA-319) *@
-    <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Click=@(() => OnClick(null, "CreateMedia")) Text="@L["media_createFolder"]"/>
-}
+
 @code {
+    // The admin's side panels (SectionLayout's), as every editor reaches them
+    [CascadingParameter] public IModalService? ModalService { get; set; }
+
+    /// <summary>The folder to create in; none: the top level.</summary>
     [Parameter] public Guid? ParentId { get; set; }
+
+    private const string UploadValue = "upload";
     private Media? Media { get; set; }
     private Guid? _loadedFor;
     private bool _loaded;
 
+    // A folder's ▾ uploads into it; at the top level it is Create media (the section header's words, RV-40)
+    private string UploadText => ParentId == null ? L["contextMenus_createMedia"] : L["contextMenus_uploadMediaMenu"];
+
     protected override async Task OnParametersSetAsync()
     {
-        // Only when the folder changes; at the root there is no folder, so no "Create File" from an old one (ZA-127)
+        // Only when the folder changes; at the root there is no folder, so no upload into an old one (ZA-127)
         if (_loaded && ParentId == _loadedFor)
         {
             return;
         }
 
-        _loaded = true;
         _loadedFor = ParentId;
         Media = ParentId == null ? null : await MediaService.GetMediaAsync(new GetMediaParameters { Id = ParentId.Value });
+        _loaded = true;
     }
 
-    private void OnClick(RadzenSplitButtonItem? item, string buttonName)
+    private void OnClick(RadzenSplitButtonItem? item)
     {
-        var action = item != null ? Urls.AdminCreateMedia : Urls.AdminCreateMediaFolder;
-        var path = ParentId != null ? $"{action}/{ParentId}" : $"{action}";
-        NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(path));
+        if (ModalService == null)
+        {
+            return;
+        }
+
+        if (item?.Value == UploadValue)
+        {
+            MediaPanels.Upload(ModalService, L, Media,
+                ParentId == null ? L["media_createMedia"] : L["contextMenus_uploadMedia"]);
+        }
+        else
+        {
+            MediaPanels.CreateFolder(ModalService, L, Media);
+        }
     }
 }

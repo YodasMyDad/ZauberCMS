@@ -1,4 +1,4 @@
-using Blazored.Modal;
+﻿using Blazored.Modal;
 using Blazored.Modal.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -288,30 +288,34 @@ public class EditorAndMediaFixesTests
         Assert.Empty(NavigationItemEditor.Problems(new NavigationItem { Name = "Home", Url = "/" }, null));
     }
 
+    // R6.2 (RV-41): files upload as soon as they are dropped or chosen, so the upload has no Upload or Clear button to
+    // press (ZA-537's Upload, which did nothing with no file, is gone with them); its own panel has Close only
     [Fact]
-    public async Task ZA537_the_upload_s_Save_is_disabled_with_no_file_chosen()
+    public async Task R62_the_upload_has_no_upload_or_clear_button_and_its_panel_has_close_only()
     {
-        var html = await AdminRenderer.RenderAsync<MultipleMediaUpload>(services =>
-        {
-            AddUploadServices(services);
-        });
+        var html = await AdminRenderer.RenderAsync<MultipleMediaUpload>(AddUploadServices);
+        var inPanel = await AdminRenderer.RenderAsync<MultipleMediaUpload>(AddUploadServices,
+            new Dictionary<string, object?> { [nameof(MultipleMediaUpload.ShowClose)] = true });
 
-        // Upload (R3.17: "Upload", not "Save", mock-up editors/e05-d) did nothing with no file; Clear too
-        var save = SingleButton(html, "Upload");
-        Assert.Contains("disabled", save, StringComparison.Ordinal);
-        Assert.Contains("disabled", SingleButton(html, "Clear"), StringComparison.Ordinal);
+        Assert.DoesNotContain(">Upload<", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(">Clear<", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("zauber-footer-actions", html, StringComparison.Ordinal);
+        // The drop zone's input takes the files, named with the zone's sentence
+        Assert.Contains("aria-label=\"Choose files to upload or drop them here\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("disabled", SingleButton(inPanel, "Close"), StringComparison.Ordinal);
+        Assert.Contains("zauber-upload-zone is-boxed", inPanel, StringComparison.Ordinal);
     }
 
+    // R6.2: on the folder view the page is the drop target and its Upload button the chooser: no zone, and the input
+    // out of sight and out of the tab order
     [Fact]
-    public async Task ZA537_the_upload_s_Save_is_enabled_with_a_file_chosen()
+    public async Task R62_with_no_drop_zone_the_input_is_hidden_and_out_of_the_tab_order()
     {
         var html = await AdminRenderer.RenderAsync<MultipleMediaUpload>(AddUploadServices,
-            new Dictionary<string, object?>
-            {
-                [nameof(MultipleMediaUpload.FilesToUpload)] = new List<Microsoft.AspNetCore.Components.Forms.IBrowserFile> { new ChosenFile() }
-            });
+            new Dictionary<string, object?> { [nameof(MultipleMediaUpload.DropZone)] = false });
 
-        Assert.DoesNotContain("disabled", SingleButton(html, "Upload"), StringComparison.Ordinal);
+        Assert.DoesNotContain("zauber-upload-drop", html, StringComparison.Ordinal);
+        Assert.Matches("<div class=\"zauber-visually-hidden\" aria-hidden=\"true\"[^>]*>\\s*<input[^>]*tabindex=\"-1\"", html);
     }
 
     private static void AddUploadServices(IServiceCollection services)
@@ -334,16 +338,6 @@ public class EditorAndMediaFixesTests
             .Where(b => b.Contains($">{text}<", StringComparison.Ordinal))
             .ToList();
         return Assert.Single(matches);
-    }
-
-    private sealed class ChosenFile : Microsoft.AspNetCore.Components.Forms.IBrowserFile
-    {
-        public string Name => "photo.jpg";
-        public DateTimeOffset LastModified => DateTimeOffset.UtcNow;
-        public long Size => 3;
-        public string ContentType => "image/jpeg";
-        public Stream OpenReadStream(long maxAllowedSize = 512000, CancellationToken cancellationToken = default) =>
-            new MemoryStream([1, 2, 3]);
     }
 
     // ZA-538 -----------------------------------------------------------------------------------------------------

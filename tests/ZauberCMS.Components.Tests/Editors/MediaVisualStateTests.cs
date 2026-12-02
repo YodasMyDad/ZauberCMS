@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using AngleSharp.Dom;
 using Blazored.Modal;
 using Blazored.Modal.Services;
@@ -50,10 +50,7 @@ internal static class MediaFixture
         context.Services.AddSingleton<IImageUrlGenerator, ImageResizeUrlGenerator>();
         context.Services.AddSingleton(Fake<IMediaService>.Create((method, args) => method.Name switch
         {
-            nameof(IMediaService.QueryMediaAsync) => Task.FromResult(new PaginatedList<MediaItem>
-            {
-                Items = Library.Where(m => ((QueryMediaParameters)args![0]!).Ids.Contains(m.Id)).ToList()
-            }),
+            nameof(IMediaService.QueryMediaAsync) => Task.FromResult(Query((QueryMediaParameters)args![0]!)),
             nameof(IMediaService.GetMediaAsync) => Task.FromResult(Library.FirstOrDefault(m => m.Id == ((GetMediaParameters)args![0]!).Id)),
             nameof(IMediaService.GetMediaTreeLevelAsync) => Task.FromResult(((MediaTreeLevelParameters)args![0]!).ParentId == null
                 ? new TreeLevel<MediaItem> { Items = [Folder], TotalItems = 1, IdsWithChildren = [Folder.Id] }
@@ -63,12 +60,33 @@ internal static class MediaFixture
         return context;
     }
 
+    // By ids (the picks), else by the where clause (the picker panel's folder and its search)
+    private static PaginatedList<MediaItem> Query(QueryMediaParameters parameters)
+    {
+        var items = parameters.Ids.Count != 0
+            ? Library.Where(m => parameters.Ids.Contains(m.Id)).ToList()
+            : Library.AsQueryable().Where(parameters.WhereClause ?? (_ => true)).ToList();
+        return new PaginatedList<MediaItem> { Items = items, TotalItems = items.Count, PageIndex = 1, TotalPages = 1 };
+    }
+
     public static string Ids(params MediaItem[] media) => System.Text.Json.JsonSerializer.Serialize(media.Select(m => m.Id));
 
     // A button's text without what is hidden from screen readers (the icon's ligature)
     public static string Name(IElement button) => string.Concat(button.ChildNodes
         .Where(n => n is not IElement e || e.GetAttribute("aria-hidden") != "true")
         .Select(n => n.TextContent)).Trim();
+
+    // What a screen reader says of an element: its text without anything aria-hidden, at any depth (a state button's
+    // faces it is not showing)
+    public static string SpokenName(IElement element) => System.Text.RegularExpressions.Regex.Replace(
+        string.Concat(Spoken(element)), @"\s+", " ").Trim();
+
+    private static IEnumerable<string> Spoken(INode node) => node switch
+    {
+        IElement e when e.GetAttribute("aria-hidden") == "true" => [],
+        IElement e => e.ChildNodes.SelectMany(Spoken),
+        _ => [node.TextContent]
+    };
 
     /// <summary>Runs <paramref name="test"/> in British English, the culture the meta lines are written in here.</summary>
     public static void InEnglish(Action test)
@@ -192,8 +210,9 @@ public class MediaPickerPropertyVisualStateTests
         Assert.NotNull(cards[0].QuerySelector("img.zauber-picked-thumb"));
     }
 
-    // ZA-853: a media item already picked, clicked again in the panel, was added a second time (and with the cards'
-    // keys, two cards of one item stopped the render): a pick is a set, as Umbraco's picker keeps it
+    // ZA-853: a media item already picked, clicked again in the panel, was added a second time. R6.6: the grid panel opens
+    // with the picks chosen and gives back the set chosen, which replaces them in its order (a pick is a set, as
+    // Umbraco's picker keeps it); its subtitle names the property's maximum
     [Fact]
     public async Task ZA853_a_media_item_picked_again_is_not_added_twice()
     {
@@ -216,26 +235,31 @@ public class MediaPickerPropertyVisualStateTests
         var (title, options, parameters) = Assert.Single(panel.Opened);
         Assert.Equal("Choose media", title);
         Assert.Equal("image", options.Icon);
-        var picked = parameters.Get<EventCallback<object>>(nameof(MediaTreeWithUpload.ValueChanged));
+        Assert.Equal("up to 3", options.Subtitle);
+        Assert.Equal([MediaFixture.Kitchen.Id], parameters.Get<List<MediaItem>>(nameof(MediaTreeWithUpload.Chosen)).Select(m => m.Id));
+        Assert.Equal(3, parameters.Get<int>(nameof(MediaTreeWithUpload.MaxAllowed)));
 
-        await cut.InvokeAsync(() => picked.InvokeAsync(MediaFixture.Kitchen));
-        Assert.Single(cut.FindAll(".zauber-picked"));
-        Assert.Empty(values);
-        Assert.Equal(1, panel.Closed);
+        await cut.InvokeAsync(() => panel.Complete(0, ModalResult.Ok(new List<MediaItem> { MediaFixture.Kitchen, MediaFixture.Planning })));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".zauber-picked").Count));
+        Assert.Equal(MediaFixture.Ids(MediaFixture.Kitchen, MediaFixture.Planning), Assert.Single(values));
 
-        // Another item is added after it
+        // Cancelled, nothing changes
         cut.Find("button.zauber-picker-add").Click();
-        picked = panel.Opened[^1].Parameters.Get<EventCallback<object>>(nameof(MediaTreeWithUpload.ValueChanged));
-        await cut.InvokeAsync(() => picked.InvokeAsync(MediaFixture.Planning));
+        await cut.InvokeAsync(() => panel.Complete(1, ModalResult.Cancel()));
+        Assert.Single(values);
         Assert.Equal(2, cut.FindAll(".zauber-picked").Count);
-        Assert.Equal(MediaFixture.Ids(MediaFixture.Kitchen, MediaFixture.Planning), values[^1]);
     }
 
     /// <summary>The modal service as the picker uses it: each side panel opened, and how many were closed.</summary>
     internal sealed class RecordingPanels
     {
+        private readonly List<TaskCompletionSource<ModalResult>> _results = [];
+
         public List<(string Title, ModalOptions Options, ModalParameters Parameters)> Opened { get; } = [];
         public int Closed { get; private set; }
+
+        /// <summary>Ends the <paramref name="index"/>th panel opened with <paramref name="result"/>, as its Choose or Cancel would.</summary>
+        public void Complete(int index, ModalResult result) => _results[index].TrySetResult(result);
 
         public IModalService Service => Fake<IModalService>.Create((method, args) =>
         {
@@ -245,15 +269,20 @@ public class MediaPickerPropertyVisualStateTests
             }
 
             Opened.Add((title, options, parameters));
+            var result = new TaskCompletionSource<ModalResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _results.Add(result);
             return Fake<IModalReference>.Create((call, _) =>
             {
-                if (call.Name != nameof(IModalReference.Close))
+                switch (call.Name)
                 {
-                    throw new InvalidOperationException($"{call.Name} was not expected");
+                    case nameof(IModalReference.Close):
+                        Closed++;
+                        return null;
+                    case "get_" + nameof(IModalReference.Result):
+                        return result.Task;
+                    default:
+                        throw new InvalidOperationException($"{call.Name} was not expected");
                 }
-
-                Closed++;
-                return null;
             });
         });
     }
@@ -407,43 +436,129 @@ public class ImageCropperPropertyVisualStateTests
     }
 }
 
-/// <summary>R3.17, E05 (mock-up editors/e05-i): the media picker's panel, today's tree restyled, and its Upload tab.</summary>
+/// <summary>
+/// R6.6, E05 (mock-ups editors/e05-b, e05-d, e05-f, e05-h; RV-41): the media picker's panel, Umbraco's grid: the Media and
+/// Upload tabs, the cards (a folder's opens it, a file's is chosen), the footer's count, Cancel and Choose.
+/// </summary>
 public class MediaTreeWithUploadVisualStateTests
 {
-    [Fact]
-    public void The_panel_has_the_Media_and_Upload_tabs_the_tree_in_a_card_and_Close()
-    {
-        using var context = MediaFixture.Context();
-        var cut = context.Render<MediaTreeWithUpload>();
+    private static IRenderedComponent<MediaTreeWithUpload> Render(BunitContext context, int? max = 6,
+        List<MediaType>? types = null, List<MediaItem>? chosen = null) =>
+        context.Render<MediaTreeWithUpload>(p =>
+        {
+            p.Add(c => c.MaxAllowed, max);
+            p.Add(c => c.AllowedMediaTypes, types);
+            p.Add(c => c.Chosen, chosen ?? []);
+        });
 
-        Assert.Equal(["Media", "Upload"], cut.FindAll("[role=tab]").Select(t => t.TextContent.Trim()));
-        var card = cut.Find(".zauber-picker-box.zauber-picker-tree[role=tabpanel]");
-        Assert.NotNull(card.QuerySelector("[role=tree]"));
-        Assert.Equal(card.GetAttribute("aria-labelledby"), cut.FindAll("[role=tab]")[0].Id);
-        Assert.Equal("Close", MediaFixture.Name(cut.Find(".zauber-footer-actions button")));
+    // A card by the item it shows
+    private static IElement Card<T>(IRenderedComponent<T> cut, MediaItem item) where T : IComponent =>
+        cut.Find($"[data-zauber-media-item='{item.Id:D}']");
+
+    private static async Task OpenHackneyAsync<T>(IRenderedComponent<T> cut) where T : IComponent
+    {
+        await cut.InvokeAsync(() => Card(cut, MediaFixture.Folder).Click());
+        cut.WaitForAssertion(() => Assert.Equal("Hackney", cut.Find(".zauber-media-path [aria-current]").TextContent.Trim()));
     }
 
-    // ZA-854: the folder clicked in the tree was meant to be where the Upload tab uploads; it was never set, so the tab
-    // always uploaded to the top level
     [Fact]
-    public async Task ZA854_the_upload_tab_uploads_into_the_folder_clicked_in_the_tree()
+    public void The_panel_has_the_Media_and_Upload_tabs_the_cards_and_Cancel_and_Choose()
+    {
+        using var context = MediaFixture.Context();
+        var cut = Render(context, chosen: [MediaFixture.Kitchen]);
+
+        Assert.Equal(["Media", "Upload"], cut.FindAll("[role=tab]").Select(t => t.TextContent.Trim()));
+        var panel = cut.Find(".zauber-media-picker[role=tabpanel]");
+        Assert.Equal(panel.GetAttribute("aria-labelledby"), cut.FindAll("[role=tab]")[0].Id);
+        // At the top level: the folder's card opens it, named "Open Hackney"; it is no toggle
+        var folder = Card(cut, MediaFixture.Folder);
+        Assert.Equal("Open Hackney", folder.GetAttribute("aria-label"));
+        Assert.Null(folder.GetAttribute("aria-pressed"));
+        Assert.Equal("Media", cut.Find(".zauber-media-path [aria-current]").TextContent.Trim());
+        Assert.Equal(["Cancel", "Choose"], cut.FindAll(".zauber-footer-actions button").Select(MediaFixture.SpokenName));
+        Assert.Equal("1 of 6 chosen", cut.Find(".zauber-picker-count").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task A_folder_card_opens_the_folder_and_a_file_card_is_chosen_and_unchosen()
+    {
+        using var context = MediaFixture.Context();
+        var cut = Render(context);
+
+        await OpenHackneyAsync(cut);
+        Assert.Equal("false", Card(cut, MediaFixture.Kitchen).GetAttribute("aria-pressed"));
+
+        Card(cut, MediaFixture.Kitchen).Click();
+        Assert.Equal("true", Card(cut, MediaFixture.Kitchen).GetAttribute("aria-pressed"));
+        Assert.Equal("1 of 6 chosen", cut.Find(".zauber-picker-count").TextContent.Trim());
+        Card(cut, MediaFixture.Kitchen).Click();
+        Assert.Equal("false", Card(cut, MediaFixture.Kitchen).GetAttribute("aria-pressed"));
+        Assert.Equal("0 of 6 chosen", cut.Find(".zauber-picker-count").TextContent.Trim());
+    }
+
+    // e05-f: at the maximum the files not chosen are greyed out (aria-disabled), with the line saying why
+    [Fact]
+    public async Task At_the_maximum_the_files_not_chosen_are_greyed_out_and_the_line_says_why()
+    {
+        using var context = MediaFixture.Context();
+        var cut = Render(context, max: 2, chosen: [MediaFixture.Kitchen, MediaFixture.Street]);
+
+        await OpenHackneyAsync(cut);
+        Assert.Equal("true", Card(cut, MediaFixture.Planning).GetAttribute("aria-disabled"));
+        Assert.Null(Card(cut, MediaFixture.Kitchen).GetAttribute("aria-disabled"));
+        Assert.Contains("You can pick up to 2 items: remove one to pick another.", cut.Find(".zauber-picker-status").TextContent);
+
+        Card(cut, MediaFixture.Planning).Click();
+        Assert.Equal("false", Card(cut, MediaFixture.Planning).GetAttribute("aria-pressed"));
+    }
+
+    // e05-h: a picker of one, images only: a PDF is greyed out with the line, a click moves the choice, no count
+    [Fact]
+    public async Task A_picker_of_one_moves_its_choice_and_greys_out_types_it_does_not_take()
+    {
+        using var context = MediaFixture.Context();
+        var cut = Render(context, max: 1, types: [MediaType.Image], chosen: [MediaFixture.Street]);
+
+        await OpenHackneyAsync(cut);
+        Assert.Equal("true", Card(cut, MediaFixture.Planning).GetAttribute("aria-disabled"));
+        Assert.Contains("Greyed-out files are of a type that can't be chosen here.", cut.Find(".zauber-picker-status").TextContent);
+        Assert.Empty(cut.FindAll(".zauber-picker-count"));
+
+        Card(cut, MediaFixture.Kitchen).Click();
+        Assert.Equal("true", Card(cut, MediaFixture.Kitchen).GetAttribute("aria-pressed"));
+    }
+
+    // ZA-993, RV-276: a folder opens on a click; it is chosen only by its corner checkbox, which shows only when the
+    // property allows folders
+    [Fact]
+    public void ZA993_a_folder_is_chosen_only_by_its_checkbox_when_the_property_allows_folders()
+    {
+        using var context = MediaFixture.Context();
+        var any = Render(context);
+        Assert.Empty(any.FindAll(".zauber-mcard-choose"));
+
+        var folders = Render(context, types: [MediaType.Folder, MediaType.Image]);
+        var box = folders.Find(".zauber-mcard-choose input[type=checkbox]");
+        Assert.Equal("Choose Hackney", box.GetAttribute("aria-label"));
+        folders.Find(".zauber-mcard-choose .rz-chkbox-box").Click();
+        Assert.Equal("1 of 6 chosen", folders.Find(".zauber-picker-count").TextContent.Trim());
+    }
+
+    // ZA-854: the Upload tab uploads into the folder open on the Media tab
+    [Fact]
+    public async Task ZA854_the_upload_tab_uploads_into_the_folder_open_on_the_media_tab()
     {
         using var context = MediaFixture.Context();
         context.Services.AddSingleton<ZauberCMS.Core.Providers.ProviderService>();
-        var picked = new List<object>();
-        var cut = context.Render<MediaTreeWithUpload>(p => p.Add(c => c.ValueChanged, (object value) => picked.Add(value)));
+        var cut = Render(context);
 
-        var tree = cut.FindComponent<MediaTree>();
-        await cut.InvokeAsync(() => tree.Instance.ValueChanged.InvokeAsync(MediaFixture.Folder));
-        Assert.Equal([MediaFixture.Folder], picked);
-
+        await OpenHackneyAsync(cut);
         cut.FindAll("[role=tab]")[1].Click();
         var upload = cut.FindComponent<MultipleMediaUpload>();
         Assert.Equal(MediaFixture.Folder.Id, upload.Instance.ParentId);
-        // The form is the Upload tab's panel, and its button reads Upload (R3.17)
-        var form = cut.Find("form[role=tabpanel]");
-        Assert.Equal(cut.FindAll("[role=tab]")[1].Id, form.GetAttribute("aria-labelledby"));
+        // The upload is the Upload tab's panel, its footer the picker's (e05-d)
+        Assert.Equal(cut.FindAll("[role=tab]")[1].Id, cut.Find(".zauber-upload[role=tabpanel]").GetAttribute("aria-labelledby"));
         Assert.Equal("Hackney", MediaFixture.Name(cut.Find(".zauber-upload-where")));
-        Assert.Contains(cut.FindAll(".zauber-footer-actions button"), b => b.InnerHtml.Contains(">Upload<", StringComparison.Ordinal));
+        Assert.Equal(["Cancel", "Choose"], cut.FindAll(".zauber-footer-actions button").Select(MediaFixture.SpokenName));
     }
 }

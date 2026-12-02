@@ -1,0 +1,100 @@
+@using ZauberCMS.Core.Media.Models
+@using ZauberCMS.Components.Editors.Models
+
+@* A media item as a card (UI redesign R6.1, R6.6; mock-ups screens-05-12/s07-a, editors/e05-b; guide §6.13, RV-47:
+   one card for the folder view's grid and the media picker): the picture at 4:3 (an image's copy through the site's
+   writer of image addresses, so it is signed when the site signs; a folder's or a file's icon, a file's type as a badge
+   on it), then the name and one meta line. With Href it is a link (the folder view: a card opens the item or the
+   folder); else a button: with Pressed it is a toggle (the picker's file card: chosen or not, its mark in the corner),
+   without one a plain button (the picker's folder card opens the folder). Disabled is aria-disabled, so it keeps the
+   focus and is said; the caller says why. Other attributes (an id, a data- mark, aria-label, aria-describedby) go to
+   the card. The list item round it, and a folder's corner checkbox in a picker, are the caller's. *@
+@if (Href != null)
+{
+    <a href="@Href" class="@CardClass" title="@Media.Name" @attributes="AdditionalAttributes">@Body</a>
+}
+else
+{
+    <button type="button" class="@CardClass" title="@Media.Name" aria-pressed="@PressedText"
+            aria-disabled="@(Disabled ? "true" : null)" @onclick="ClickAsync" @attributes="AdditionalAttributes">@Body</button>
+}
+
+@code {
+    [Inject] private IImageUrlGenerator ImageUrls { get; set; } = null!;
+
+    /// <summary>The media item.</summary>
+    [Parameter, EditorRequired] public Media Media { get; set; } = null!;
+
+    /// <summary>The address the card opens (a link); none: the card is a button that raises <see cref="OnClick"/>.</summary>
+    [Parameter] public string? Href { get; set; }
+
+    /// <summary>Raised when the card (a button) is pressed, unless it is <see cref="Disabled"/>.</summary>
+    [Parameter] public EventCallback OnClick { get; set; }
+
+    /// <summary>Chosen (true) or not (false): the card is a toggle with its choose mark; none: no toggle.</summary>
+    [Parameter] public bool? Pressed { get; set; }
+
+    /// <summary>True when the card can't be pressed now (aria-disabled, greyed): the caller says why near it.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>The meta line under the name; none: the card's own ("JPG · 412 KB", "Folder").</summary>
+    [Parameter] public string? Meta { get; set; }
+
+    /// <summary>The name as drawn (the search's match in bold); none: the item's name.</summary>
+    [Parameter] public RenderFragment? Name { get; set; }
+
+    /// <summary>Other attributes, given to the card's link or button.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    /// <summary>The width of an image's copy: twice the widest card, so it is sharp.</summary>
+    public const int ThumbnailWidth = 352;
+
+    private bool IsFolder => Media.MediaType == MediaType.Folder;
+
+    private string CardClass => (IsFolder, Disabled) switch
+    {
+        (true, true) => "zauber-mcard is-folder is-off",
+        (true, false) => "zauber-mcard is-folder",
+        (false, true) => "zauber-mcard is-off",
+        _ => "zauber-mcard"
+    };
+
+    private string? PressedText => Pressed switch { true => "true", false => "false", _ => null };
+
+    private string? ImageUrl => Media is { MediaType: MediaType.Image, Url.Length: > 0 }
+        ? Media.GetResizeUrl(ThumbnailWidth, null, ImageUrls)
+        : null;
+
+    private async Task ClickAsync()
+    {
+        if (!Disabled)
+        {
+            await OnClick.InvokeAsync();
+        }
+    }
+
+    private RenderFragment Body => @<text>
+        <span class="zauber-mcard-img">
+            @if (Pressed != null)
+            {
+                <span class="zauber-mcard-tick" aria-hidden="true"><RadzenIcon Icon="check"/></span>
+            }
+            @if (ImageUrl is { } url)
+            {
+                <img src="@url" alt="" loading="lazy"/>
+            }
+            else
+            {
+                <RadzenIcon Icon="@(IsFolder ? "folder" : Media.MediaType.GetIcon())" aria-hidden="true"/>
+                @if (MediaMeta.Extension(Media) is { } extension && Media.MediaType != MediaType.Image)
+                {
+                    <span class="zauber-mcard-badge" aria-hidden="true">@extension</span>
+                }
+            }
+        </span>
+        <span class="zauber-mcard-cap">
+            <span class="zauber-mcard-name">@(Name ?? (RenderFragment)(b => b.AddContent(0, Media.Name)))</span>
+            <span class="zauber-mcard-meta">@(Meta ?? MediaMeta.Card(Media, L, withDate: false))</span>
+        </span>
+    </text>;
+}

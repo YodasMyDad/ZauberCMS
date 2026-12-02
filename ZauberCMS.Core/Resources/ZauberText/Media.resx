@@ -37,10 +37,6 @@
   <data name="media_fileNotSaved" xml:space="preserve">
     <value>The file could not be saved; the error is in the site's log</value>
   </data>
-  <data name="media_fileTooLarge" xml:space="preserve">
-    <value>File is too large</value>
-    <comment>An upload refused by the storage provider. ZauberCMS's own provider says media_fileTooLargeLimit since R6.2; kept for a plugin's provider</comment>
-  </data>
   <data name="media_folderInRecycleBin" xml:space="preserve">
     <value>The folder is in the recycle bin: restore it first</value>
   </data>

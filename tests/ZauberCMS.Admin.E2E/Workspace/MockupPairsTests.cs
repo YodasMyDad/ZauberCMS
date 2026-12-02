@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Infrastructure;
 using ZauberCMS.Admin.E2E.RecycleBin;
@@ -349,9 +349,10 @@ public class MockupPairsTests(AdminSite site)
             await panel.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
             await page.Locator("[data-zauber-panel]").WaitForAsync(new() { State = WaitForSelectorState.Detached });
 
+            // The media picker's cards since R6.6 (e05-b): each has the divider's edge
             await Group(page, "Gallery").GetByRole(AriaRole.Button, new() { Name = "Add media" }).ClickAsync();
             panel = await SidebarTree.PanelAsync(page);
-            box = panel.Locator(".zauber-picker-box").First;
+            box = panel.Locator(".zauber-mcard").First;
             await box.WaitForAsync();
             Assert.Equal("1px solid " + divider, await BorderAsync(box));
         }, Pickers());
@@ -383,21 +384,18 @@ public class MockupPairsTests(AdminSite site)
             Assert.Equal("1px", await StyleAsync(tabs, "borderBottomWidth"));
         }, Pickers());
 
-    // RV-281: the media picker's tree shows an image by its type's icon, not a thumbnail, as e05-i draws it and as
-    // Umbraco's media tree items do; the Media section's tree keeps its thumbnails (b05-a)
+    // RV-336 (R6.6, superseding RV-281 for the picker): the media picker is Umbraco's grid of cards (e05-b), where an
+    // image shows as its picture and a folder opens on a click; the picker's tree, with its icons, is gone
     [Fact]
-    public Task RV281_the_media_picker_s_tree_shows_icons_not_thumbnails() =>
-        WithEditorPageAsync("Media picker tree", 1440, 900, async page =>
+    public Task RV336_the_media_picker_shows_images_as_pictures_in_its_grid() =>
+        WithEditorPageAsync("Media picker grid", 1440, 900, async page =>
         {
             await Group(page, "Gallery").GetByRole(AriaRole.Button, new() { Name = "Add media" }).ClickAsync();
             var panel = await SidebarTree.PanelAsync(page);
-            var images = panel.Locator(".rz-treenode-content")
-                .Filter(new() { Has = page.Locator($"[data-zauber-tree-item=\"{site.Data.ImagesFolderId:D}\"]") });
-            await SidebarTree.ExpandAsync(page, images);
-            var hero = panel.Locator(".rz-treenode-content")
-                .Filter(new() { Has = page.Locator($"[data-zauber-tree-item=\"{site.Data.HeroImageId:D}\"]") });
-            await Assertions.Expect(hero.Locator(".rz-treenode-label .rzi")).ToHaveTextAsync("image");
-            await Assertions.Expect(panel.Locator(".zauber-tree-thumb")).ToHaveCountAsync(0);
+            await panel.Locator($"[data-zauber-media-item=\"{site.Data.ImagesFolderId:D}\"]").ClickAsync();
+            var hero = panel.Locator($"[data-zauber-media-item=\"{site.Data.HeroImageId:D}\"]");
+            await Assertions.Expect(hero.Locator(".zauber-mcard-img img")).ToHaveCountAsync(1);
+            await Assertions.Expect(panel.Locator(".rz-tree")).ToHaveCountAsync(0);
         }, Pickers());
 
     // RV-283: a pressed tool of the ZauberCMS editor (the paragraph's alignment, Bold in bold text) is Umbraco's

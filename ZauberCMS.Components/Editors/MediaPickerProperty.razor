@@ -1,4 +1,4 @@
-@using ZauberCMS.Components.Editors.Components
+﻿@using ZauberCMS.Components.Editors.Components
 @using ZauberCMS.Components.Editors.Models
 @using ZauberCMS.Components.Editors.Settings
 @using ZauberCMS.Core
@@ -11,9 +11,9 @@
    (through the site's writer of image addresses) or the file type's icon, the name, the meta line "1536 × 1024 · JPG ·
    412 KB" (MediaMeta), then the pick's focal point and crops (where the settings give picks either), Move up, Move
    down, Open (the media item's page, in a new tab) and Remove; dragged by the handle. Add (Replace for a picker of one)
-   is the dashed placeholder under them and opens the media tree panel (e05-i), where one click picks a file (a folder
-   opens, unless the settings tick Folder: ZA-993); at the maximum it is disabled and says why. Read-only (Roadmap
-   D460), the cards to read only. *@
+   is the dashed placeholder under them and opens the media picker panel (R6.6, e05-b), a grid where files are chosen
+   up to the maximum and a folder is chosen only when the settings tick Folder (ZA-993); at the maximum Add is
+   disabled and says why. Read-only (Roadmap D460), the cards to read only. *@
 <div class="zauber-editor-states">
     <PickedItemList Items="@MediaItems" ReadOnly="@ReadOnly" Name="@(item => item.Name ?? string.Empty)"
                     Meta="@(item => MediaMeta.Describe(item, L))" Icon="@(item => item.MediaType.GetIcon())"
@@ -32,7 +32,6 @@
 </div>
 
 @code {
-    [Inject] NotificationService NotificationService { get; set; } = null!;
     [Inject] public ContextMenuService ContextMenuService { get; set; } = null!;
     [Inject] private Microsoft.Extensions.Options.IOptions<ImageResize.Core.Configuration.ImageResizeOptions> ResizeOptions { get; set; } = null!;
     [Inject] private IImageUrlGenerator ImageUrls { get; set; } = null!;
@@ -76,7 +75,6 @@
 
     // Hold the content guid and name in the list
     private List<Media> MediaItems { get; set; } = [];
-    private IModalReference? Modal { get; set; }
     private MediaPickerSettings SettingsModel { get; set; } = new();
     private readonly string _fullId = $"mediaPickerFull{Guid.NewGuid():N}";
     private bool Replaces => PickerLimit.Replaces(SettingsModel.MaxAllowed) && MediaItems.Count > 0;
@@ -131,61 +129,49 @@
         }
     }
 
-    // The media tree panel (e05-i): one click picks. Its subtitle names the property, as the content picker's does
-    private void AddMedia()
+    // The media picker panel (R6.6, e05-b): a grid of the media, search, the property's picks chosen, up to its maximum;
+    // its subtitle names the property and its maximum, as the content picker's does. Choose gives the chosen items: the
+    // picks first in their order (each keeps its own crops and focal point, by id), then the new ones in the order
+    // chosen; Cancel, Close and Escape change nothing (Umbraco's media picker; RV-41)
+    private async Task AddMedia()
     {
+        if (ModalService == null)
+        {
+            return;
+        }
+
         var parameters = new Dictionary<string, object>
         {
-            { nameof(MediaTreeWithUpload.ValueChanged), EventCallback.Factory.Create<object>(this, OnValueChangedHandler) },
+            { nameof(MediaTreeWithUpload.Chosen), MediaItems.ToList() },
+            { nameof(MediaTreeWithUpload.AllowedMediaTypes), SettingsModel.AllowedMediaTypes?.ToList() ?? [] }
         };
+        if (SettingsModel.MaxAllowed is { } max)
+        {
+            parameters.Add(nameof(MediaTreeWithUpload.MaxAllowed), max);
+        }
 
         var name = Host.InputName();
-        Modal = ModalService?.OpenSidePanel<MediaTreeWithUpload>(L["editors_chooseMedia"],
-            name == null ? null : L["editors_pickerPanelFor", name].Value, "image", parameters);
-    }
-
-    private async Task OnValueChangedHandler(object value)
-    {
-        // A folder is clicked to open it, or to choose where the Upload tab uploads (MediaTreeWithUpload): it is picked
-        // only by a picker whose settings tick Folder, else nothing happens, as in the Image Cropper's panel (ZA-993;
-        // no types ticked means any file)
-        if (value is Media { MediaType: MediaType.Folder } && SettingsModel.AllowedMediaTypes?.Contains(MediaType.Folder) != true)
+        var sub = new[]
+        {
+            name == null ? null : L["editors_pickerPanelFor", name].Value,
+            SettingsModel.MaxAllowed is > 1 ? L.Plural("editors_pickerPanelMax", SettingsModel.MaxAllowed.Value).Value : null
+        }.Where(part => part != null);
+        var panel = ModalService.OpenSidePanel<MediaTreeWithUpload>(L["editors_chooseMedia"],
+            string.Join(" · ", sub) is { Length: > 0 } line ? line : null, "image", parameters);
+        var result = await panel.Result;
+        if (result is not { Confirmed: true, Data: List<Media> chosen })
         {
             return;
         }
 
-        if (!PickerLimit.CanAdd(SettingsModel.MaxAllowed, MediaItems.Count))
+        MediaItems = chosen;
+        // A pick unchosen in the panel takes its crops with it; one kept keeps them
+        foreach (var gone in _picks.Keys.Where(id => chosen.All(item => item.Id != id)).ToList())
         {
-            Modal?.Close();
-            NotificationService.ToastError(L["editors_pickMax", SettingsModel.MaxAllowed ?? 0]);
-            return;
+            _picks.Remove(gone);
         }
 
-        if (value is Media media)
-        {
-            // No types ticked means any type (ZA-650)
-            if (!PickerTypeFilter.Allows(SettingsModel.AllowedMediaTypes, media.MediaType))
-            {
-                NotificationService.ToastError(L["editors_mediaTypeNotAllowed"]);
-                return;
-            }
-
-            // A media item is picked once, as Umbraco's picker keeps a set: picked again, nothing changes (ZA-853)
-            if (MediaItems.Any(x => x.Id == media.Id))
-            {
-                Modal?.Close();
-                return;
-            }
-
-            if (PickerLimit.Replaces(SettingsModel.MaxAllowed))
-            {
-                MediaItems.Clear();
-            }
-
-            MediaItems.Add(media);
-            await SaveAndUpdate();
-            Modal?.Close();
-        }
+        await SaveAndUpdate();
     }
 
     private async Task SaveAndUpdate()

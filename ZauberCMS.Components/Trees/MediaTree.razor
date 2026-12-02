@@ -14,6 +14,7 @@ else
 {
 <BaseTree @ref="_tree" T="object"
           AriaLabel="@(AriaLabel ?? L["general_media"])"
+          AriaDescribedBy="@AriaDescribedBy"
           Data="@_roots"
           TreeAlias="@Constants.Sections.Trees.MediaTree"
           Expand="@OnExpandHandler"
@@ -24,13 +25,16 @@ else
           ShouldBeExpanded="@(e => ShouldBeExpanded(e))"
           DisableContextMenu="DisableContextMenu"
           DisableSectionOnlyContextMenu="DisableSectionOnlyContextMenu"
-          Template="@(TreeExtensions.CreateMediaTreeTemplate<object>(this, LoadMoreAsync, L, Thumbnails))">
+          Template="@(TreeExtensions.CreateMediaTreeTemplate<object>(this, LoadMoreAsync, L, Thumbnails, Selectable))">
 </BaseTree>
 }
 
 @code {
     /// <summary>The tree's accessible name, in the admin's language; without one the tree names itself (Docs/AdminUI.md "Accessibility").</summary>
     [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>The id of what describes the tree (a picker's line on why places are greyed out, R6.4); none: nothing.</summary>
+    [Parameter] public string? AriaDescribedBy { get; set; }
 
     [Inject] public AppState AppState { get; set; } = null!;
 
@@ -60,6 +64,14 @@ else
     /// image type's icon, as a file's, as a picker's tree does (Umbraco's media tree items, mock-up editors/e05-i; RV-281).
     /// </summary>
     [Parameter] public bool Thumbnails { get; set; } = true;
+
+    /// <summary>
+    /// In a picker, which items can be chosen (R6.4: Move greys out the item, its subtree and every file, mock-ups
+    /// media/g07-a, g07-b; as <c>ContentTree.Selectable</c>): the others are greyed out, said as ", can't be chosen",
+    /// their rows <c>aria-disabled</c>, and choosing one changes nothing; a greyed folder's caret still opens it. None:
+    /// every item can be chosen.
+    /// </summary>
+    [Parameter] public Func<Media, bool>? Selectable { get; set; }
 
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
@@ -314,7 +326,7 @@ else
 
             args.Children!.Data = children;
             args.Children.Text = TreeExtensions.TreeNodeText(L);
-            args.Children.Template = TreeExtensions.CreateMediaTreeTemplate<RadzenTreeItem>(this, LoadMoreAsync, L, Thumbnails);
+            args.Children.Template = TreeExtensions.CreateMediaTreeTemplate<RadzenTreeItem>(this, LoadMoreAsync, L, Thumbnails, Selectable);
             args.Children.HasChildren = HasChildren;
             // Nodes that were open stay open when the tree reloads
             args.Children.Expanded = ShouldBeExpanded;
@@ -359,6 +371,19 @@ else
             // Not a selection: load the next page in the row's place and keep what was selected
             Value = _lastValue;
             await LoadMoreAsync(more);
+            return;
+        }
+
+        if (Value is Media refused && Selectable != null && !Selectable(refused))
+        {
+            // A greyed-out place: nothing is chosen, and what was chosen stays (RV-29). Radzen keeps the node it selected
+            // whatever its value is set to, so the tree is drawn again from the value, where it is on the screen
+            Value = _lastValue;
+            if (_tree != null)
+            {
+                await _tree.RebuildAsync(refused.Id);
+            }
+
             return;
         }
 

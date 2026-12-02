@@ -1,0 +1,96 @@
+@using ZauberCMS.Core.Media.Models
+@using ZauberCMS.Core.Media.Parameters
+@using ZauberCMS.Core.Shared.Services
+@* Create folder (UI redesign R6.4; guide §7.8; RV-40; mock-ups media/g06-a, g06-b; Umbraco's folder create modal,
+   core/tree/folder/modal/folder-modal-element-base.ts:61-94): a side panel, titled "Create folder" with "In {folder}"
+   or "At the top level" under it (MediaPanels), one Name row, and the footer's Cancel and Create folder. A name left
+   empty is refused by the media validators: the summary and "Enter a name." under the box, no toast (g06-b, guide
+   §6.7). Created, the panel closes, a toast says "'{0}' created" and the tree and the folder's page show it. A form, so
+   Enter creates as the button does. *@
+<form @onsubmit="CreateAsync" @onsubmit:preventDefault>
+    <FormErrorSummary Validation="@_validation"/>
+    <AdminBox Body="AdminBoxBody.Rows" class="zauber-tabcard">
+        <EditorRow>
+            <LeftColumn>
+                <PropertyInfo Name="@L["general_name"]" Description="@L["media_nameDescription"]" For="@NameField" Required="true"/>
+            </LeftColumn>
+            <CentreColumn>
+                <RadzenTextBox @ref="_nameBox" class="zauber-full-width" Name="@NameField" @bind-Value="_name"
+                               @bind-Value:after="@(() => _validation.ClearField(nameof(Media.Name)))"
+                               @attributes="@_validation.InputAttributes(NameField, nameof(Media.Name))"/>
+                <FieldMessage Validation="@_validation" For="@NameField" Field="@nameof(Media.Name)"/>
+            </CentreColumn>
+        </EditorRow>
+    </AdminBox>
+    <AdminFooterActions SaveSubmitsForm="true" SaveText="@L["media_createFolder"]" SaveBusyText="@L["media_creatingFolder"]"
+                        IsBusy="@_creating" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
+
+@code {
+    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
+    [Inject] public NotificationService NotificationService { get; set; } = null!;
+    [Inject] public ValidateService<Media> ValidateService { get; set; } = null!;
+
+    /// <summary>The folder the new folder goes into; none: the top level.</summary>
+    [Parameter] public Guid? ParentId { get; set; }
+
+    private const string NameField = "createMediaFolderName";
+    private readonly FormValidation _validation = new();
+    private RadzenTextBox? _nameBox;
+    private string _name = string.Empty;
+    private bool _creating;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The name box takes the focus as the panel opens (g06-a)
+        if (firstRender && _nameBox != null)
+        {
+            try
+            {
+                await _nameBox.FocusAsync();
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+            {
+                // The browser is gone: there is nothing to focus
+            }
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        if (_creating)
+        {
+            return;
+        }
+
+        var folder = new Media { Name = _name.Trim(), MediaType = MediaType.Folder, ParentId = ParentId };
+        _validation.Clear();
+        // The validators' reasons (a name left empty) under the box and in the summary: no toast (guide §6.7)
+        if (!await ValidateService.CanSave(folder, _validation, notify: false))
+        {
+            _validation.FocusFirstError();
+            return;
+        }
+
+        _creating = true;
+        try
+        {
+            var result = await MediaService.SaveMediaAsync(new SaveMediaParameters { MediaToSave = folder, ParentFolderId = ParentId });
+            if (result.Success)
+            {
+                NotificationService.ToastSuccess(L["media_folderCreated", folder.Name ?? string.Empty]);
+                await BlazoredModal.CloseAsync(ModalResult.Ok(result.Entity ?? folder));
+                return;
+            }
+
+            // A reason about the name under it; the others (the folder went to the bin meanwhile) in "Not saved"
+            var others = _validation.Add(result.Messages).ToList();
+            _validation.FocusFirstError();
+            NotificationService.ToastNotSaved(_validation, others, L);
+        }
+        finally
+        {
+            _creating = false;
+        }
+    }
+}

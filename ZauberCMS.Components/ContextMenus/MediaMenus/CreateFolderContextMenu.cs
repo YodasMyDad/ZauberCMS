@@ -1,5 +1,6 @@
 ﻿using Blazored.Modal;
 using Blazored.Modal.Services;
+using ZauberCMS.Components.Admin.MediaSection;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using Radzen;
@@ -23,28 +24,13 @@ public class CreateFolderContextMenu(IStringLocalizer<ZauberText> text) : ITreeC
         return args.Value is Media { MediaType: MediaType.Folder };
     }
 
-    private IModalReference? CreateFolderModal { get; set; }
-    
+    // The Create folder panel (R6.4, mock-up media/g06-a): "In {folder}" under its title, one Name row
     public Task ContextMenuAction(TreeItemContextMenuEventArgs args, MenuItemEventArgs e, NavigationManager navigationManager,
         ContextMenuService contextMenuService, IModalService modalService)
     {
-        var media = (Media)args.Value!;
-        var createParams = new Dictionary<string, object>
-        {
-            { nameof(UpdateMediaForm.ParentId), media.Id },
-            {
-                nameof(UpdateMediaForm.ValueChanged),
-                EventCallback.Factory.Create<Media>(this, OnFolderCreate)
-            }
-        };
         contextMenuService.Close();
-        CreateFolderModal = modalService?.OpenSidePanel<UpdateMediaForm>(text["contextMenus_createFolder"], createParams);
+        MediaPanels.CreateFolder(modalService, text, (Media)args.Value!);
         return Task.CompletedTask;
-    }
-    
-    private void OnFolderCreate(Media value)
-    {
-        CreateFolderModal?.Close();
     }
 
     public int SortOrder => -100;

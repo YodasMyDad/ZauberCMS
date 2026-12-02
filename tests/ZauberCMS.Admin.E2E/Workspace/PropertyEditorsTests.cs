@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using SkiaSharp;
@@ -143,8 +143,8 @@ public class PropertyEditorsTests
             await Assertions.Expect(panel).ToHaveCountAsync(0);
             await Assertions.Expect(related.Locator(".zauber-picked-name")).ToHaveTextAsync(["Features", "About us"]);
 
-            // The media panel's tree: one click picks and closes it; the second image first, so the order is the
-            // one chosen
+            // The media panel's grid: the folder opened, the image chosen, then Choose; the second image first, so the
+            // order is the one chosen
             var gallery = Group(page, "Gallery");
             foreach (var imageId in new[] { made.ImageB!.Id, made.ImageA!.Id })
             {
@@ -278,14 +278,16 @@ public class PropertyEditorsTests
         page.Locator("[data-zauber-panel] .rz-treenode-content")
             .Filter(new LocatorFilterOptions { Has = page.Locator($"[data-zauber-tree-item=\"{itemId:D}\"]") });
 
-    // In the media panel (the picker's Add media, the cropper's Change image): the test's folder opened, the image
-    // clicked; the panel closes
+    // In the media panel (the picker's Add media, the cropper's Change image; R6.6's grid): the test's folder opened by
+    // its card, the image's card chosen, then Choose; the panel closes
     private static async Task PickMediaAsync(IPage page, Made made, Guid imageId)
     {
         var panel = page.Locator("[data-zauber-panel]");
         await Assertions.Expect(panel).ToHaveCountAsync(1);
-        await SidebarTree.ExpandAsync(page, PanelRow(page, made.FolderId!.Value));
-        await PanelRow(page, imageId).Locator(".zauber-tree-name").ClickAsync();
+        await panel.Locator($"[data-zauber-media-item=\"{made.FolderId!.Value:D}\"]").ClickAsync();
+        await panel.Locator($"[data-zauber-media-item=\"{imageId:D}\"]").ClickAsync();
+        await Assertions.Expect(panel.Locator($"[data-zauber-media-item=\"{imageId:D}\"]")).ToHaveAttributeAsync("aria-pressed", "true");
+        await panel.Locator(".zauber-footer-actions").Last.GetByRole(AriaRole.Button, new() { Name = "Choose" }).ClickAsync();
         await Assertions.Expect(panel).ToHaveCountAsync(0);
     }
 

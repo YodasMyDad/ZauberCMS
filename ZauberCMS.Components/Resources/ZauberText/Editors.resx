@@ -253,10 +253,6 @@
     <value>Edit tags</value>
     <comment>The button and the side panel's title</comment>
   </data>
-  <data name="editors_fileNotRead" xml:space="preserve">
-    <value>{0} could not be read. Choose it again.</value>
-    <comment>{0} = the file name</comment>
-  </data>
   <data name="editors_googleMapPicker" xml:space="preserve">
     <value>Google map picker</value>
   </data>
@@ -350,8 +346,8 @@
     <value>Media picker using the media tree</value>
   </data>
   <data name="editors_mediaSaved_other" xml:space="preserve">
-    <value>{0} media saved</value>
-    <comment>Plural form (English has one for every count). {0} = the number of media items saved</comment>
+    <value>{0} files uploaded</value>
+    <comment>The toast when an upload's queue is done (R6.2); {0} = how many files were saved</comment>
   </data>
   <data name="editors_mediaTypeArchive" xml:space="preserve">
     <value>Archive</value>
@@ -368,9 +364,6 @@
   <data name="editors_mediaTypeImage" xml:space="preserve">
     <value>Image</value>
     <comment>A media type</comment>
-  </data>
-  <data name="editors_mediaTypeNotAllowed" xml:space="preserve">
-    <value>You are not allowed to pick that media type</value>
   </data>
   <data name="editors_mediaTypePdf" xml:space="preserve">
     <value>PDF</value>
@@ -496,10 +489,6 @@
   <data name="editors_numericValue" xml:space="preserve">
     <value>Enter numeric value</value>
     <comment>The field's label for screen readers</comment>
-  </data>
-  <data name="editors_pickMax" xml:space="preserve">
-    <value>You can only pick {0}</value>
-    <comment>{0} = the most items that can be picked</comment>
   </data>
   <data name="editors_pickRootContentOnly" xml:space="preserve">
     <value>Only pages at the top level can be chosen here.</value>
@@ -1297,6 +1286,42 @@
   <data name="editors_blockChangesNotKeptText" xml:space="preserve">
     <value>The page was reloaded while the block was open: open the block again and redo the changes.</value>
     <comment>Text of the editors_blockChangesNotKept toast</comment>
+  </data>
+  <data name="editors_mediaSaved_one" xml:space="preserve">
+    <value>{0} file uploaded</value>
+    <comment>The toast when an upload's queue is done (R6.2); {0} = how many files were saved</comment>
+  </data>
+  <data name="editors_fileNotReadReason" xml:space="preserve">
+    <value>It could not be read. Choose it again.</value>
+    <comment>A reason in the upload's "These files weren't added" (R6.2): the browser's file went away before it was read</comment>
+  </data>
+  <data name="editors_searchMedia" xml:space="preserve">
+    <value>Search media</value>
+    <comment>The media picker's search box: its accessible name (R6.6, e05-b)</comment>
+  </data>
+  <data name="editors_folderPath" xml:space="preserve">
+    <value>Folder path</value>
+    <comment>The media picker's folder path: its accessible name (R6.6, e05-b)</comment>
+  </data>
+  <data name="editors_mediaSearchHint" xml:space="preserve">
+    <value>Search looks at names only. Try fewer words.</value>
+    <comment>Under shared_chooserNoMatches in the media picker (R6.6, e05-h)</comment>
+  </data>
+  <data name="editors_mediaTypesNotAllowed" xml:space="preserve">
+    <value>Greyed-out files are of a type that can't be chosen here.</value>
+    <comment>The media picker's line when the property takes some types only (R6.6, e05-h)</comment>
+  </data>
+  <data name="editors_mediaFolderEmpty" xml:space="preserve">
+    <value>{0} is empty</value>
+    <comment>The media picker on an empty folder (R6.6, e05-h); {0} = the folder's name, or Media</comment>
+  </data>
+  <data name="editors_mediaFolderEmptyHint" xml:space="preserve">
+    <value>Upload files to it from the Upload tab.</value>
+    <comment>Under editors_mediaFolderEmpty (R6.6, e05-h)</comment>
+  </data>
+  <data name="editors_chooseNamed" xml:space="preserve">
+    <value>Choose {0}</value>
+    <comment>A folder's corner checkbox in the media picker: its accessible name (R6.6, e05-h); {0} = the folder's name</comment>
   </data>
   <data name="editors_rteImages" xml:space="preserve">
     <value>Images</value>

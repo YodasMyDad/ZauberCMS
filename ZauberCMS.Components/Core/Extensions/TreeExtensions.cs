@@ -394,8 +394,14 @@ public static class TreeExtensions
         IStringLocalizer<ZauberText> text, bool thumbnails)
         where T : class => MediaTreeTemplate<T>(new LoadMoreHandler(receiver, loadMore, text), text, thumbnails);
 
+    // As above; an item <paramref name="selectable"/> refuses is greyed out, as a content picker's (MediaTree.Selectable:
+    // the move panel, R6.4)
+    internal static RenderFragment<T> CreateMediaTreeTemplate<T>(object receiver, Func<TreeLoadMore, Task> loadMore,
+        IStringLocalizer<ZauberText> text, bool thumbnails, Func<Media.Models.Media, bool>? selectable)
+        where T : class => MediaTreeTemplate<T>(new LoadMoreHandler(receiver, loadMore, text), text, thumbnails, selectable);
+
     private static RenderFragment<T> MediaTreeTemplate<T>(LoadMoreHandler? loadMore, IStringLocalizer<ZauberText>? text,
-        bool thumbnails = true)
+        bool thumbnails = true, Func<Media.Models.Media, bool>? selectable = null)
         where T : class
     {
         return context => builder =>
@@ -422,6 +428,28 @@ public static class TreeExtensions
                     builder.AddAttribute(1, "Icon", media.MediaType.GetIcon());
                     builder.AddAttribute(2, "class", "zauber-icon-muted");
                     builder.CloseComponent();
+                }
+
+                if (selectable != null && !selectable(media))
+                {
+                    // A place the picker can't choose: greyed out, its row aria-disabled by the tree's script from this
+                    // mark, and said in words (as the content tree's, R3.16)
+                    builder.OpenElement(10, "span");
+                    builder.AddAttribute(11, "class", "zauber-tree-name");
+                    builder.AddAttribute(12, "title", media.Name);
+                    builder.AddAttribute(13, TreeItemAttribute, media.Id.ToString("D"));
+                    builder.AddAttribute(14, TreeItemOffAttribute, "true");
+                    builder.AddContent(15, media.Name);
+                    if (text != null)
+                    {
+                        builder.OpenElement(16, "span");
+                        builder.AddAttribute(17, "class", "rz-sr-only");
+                        builder.AddContent(18, text["editors_pickerCannotChoose"].Value);
+                        builder.CloseElement();
+                    }
+
+                    builder.CloseElement();
+                    return;
                 }
 
                 AddText(builder, media.Name, media.Id);

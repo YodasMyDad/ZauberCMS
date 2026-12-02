@@ -1,49 +1,143 @@
 ﻿@using ZauberCMS.Core.Media.Models
-@* The instruction in the help role, not a heading: the panel's title is its heading (Roadmap D362). A form, with
-   Cancel beside Save (ZP-231, D465) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-<p class="zauber-help">@L["media_chooseWhereToMove", Item.Name ?? string.Empty]</p>
-
-<EditorRow>
-    <CentreColumn>
-        @if (ParentId != null)
-        {
-            <div class="zauber-tree-top">
-                <TreeButton Icon="start" Name="@L["media_moveToRoot"]" OnClick="SetAsRoot" />
+@using ZauberCMS.Core.Media.Parameters
+@using ZauberCMS.Core.Shared
+@using Microsoft.AspNetCore.Components.Authorization
+@* Move (UI redesign R6.4; guide §7.8; RV-40, RV-29; mock-ups media/g07-a a folder, g07-b an image to the top level;
+   Umbraco's media move, media/media/entity-actions/move-to/media-move-to.action.ts): titled "Move" with the item under
+   it (MoveMediaContextMenu). Choose a place, then press Move; nothing moves before (today "Move to root" moved at once).
+   "The top level" first (aria-pressed), then the media tree in a card, where the item, everything below it and every
+   file are greyed out, as Umbraco's picker disables what can't take it: media goes only into a folder (Core refuses
+   anything else too, media_parentNotFolder). One line says why places are greyed out; the status line says where it
+   goes. Move runs here, busy as "Moving…": the item moves with everything below it, the panel closes and a toast says
+   "'{0}' moved"; a move the server refuses closes it with the error toast. A form, so Enter moves as the button does. *@
+<form @onsubmit="MoveAsync" @onsubmit:preventDefault>
+    <p class="zauber-flow-lede">@EmphasisedText.Format(L["media_chooseWhereToMove"], Item.Name ?? string.Empty)</p>
+    <p class="zauber-flow-offhelp" id="@_offHelpId">@OffHelp</p>
+    <RadzenCard class="zauber-box zauber-tabcard" role="group" aria-label="@L["content_places"]">
+        <div class="zauber-box-body zauber-places">
+            <button type="button" class="zauber-place-top" aria-pressed="@(_topLevel ? "true" : "false")" @onclick="ChooseTopLevel">
+                <RadzenIcon Icon="start" aria-hidden="true"/>
+                @L["content_theTopLevel"]
+            </button>
+            <div class="zauber-place-pick">
+                <MediaTree Value="@_treeValue" ValueChanged="@OnTreeChanged" DisableContextMenu="true" DisableSectionOnlyContextMenu="true"
+                           Thumbnails="true" Selectable="@CanTake" AriaLabel="@L["content_moveTreeLabel", Item.Name ?? string.Empty]"
+                           AriaDescribedBy="@_offHelpId"/>
             </div>
-        }
-        <MediaTree ValueChanged="OnValueChangedHandler" DisableContextMenu="@(true)"/>
-    </CentreColumn>
-</EditorRow>
+        </div>
+    </RadzenCard>
+    <p class="zauber-flow-status" role="status">@Status</p>
 
-
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+    <AdminFooterActions SaveSubmitsForm="true" SaveText="@L["general_move"]" SaveBusyText="@L["general_moving"]"
+                        IsBusy="@_moving" SaveDisabled="@(!HasChoice)" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
 </form>
 
-
 @code {
+    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
+    [Inject] public NotificationService NotificationService { get; set; } = null!;
+    [Inject] public AppState AppState { get; set; } = null!;
+    [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+
+    /// <summary>The media item to move.</summary>
     [Parameter, EditorRequired] public Media Item { get; set; } = null!;
+
+    /// <summary>No longer read: the item's own parent is where it is (<see cref="Item"/>).</summary>
+    [Obsolete("The panel reads the item's parent from Item; this is not read.")]
     [Parameter] public Guid? ParentId { get; set; }
 
-    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-    private void OnValueChangedHandler(object value)
+    private readonly string _offHelpId = $"zauberMediaPlacesOff{Guid.NewGuid():N}";
+    private Media? _chosen;
+    private object? _treeValue;
+    private bool _topLevel;
+    private bool _moving;
+
+    private bool HasChoice => _chosen != null || _topLevel;
+
+    private bool IsFolder => Item.MediaType == MediaType.Folder;
+
+    // Why some places are greyed out (guide §2 rule 1: a disabled control says why)
+    private string OffHelp => IsFolder
+        ? L["media_placesGreyedOutFolder", Item.Name ?? string.Empty]
+        : L["media_placesGreyedOutFile", Item.Name ?? string.Empty];
+
+    // The item and what the tree has shown below it: a level is drawn only under its folder, so a row whose parent is
+    // here is below the item too
+    private readonly HashSet<Guid> _itemAndBelow = [];
+
+    // A folder that is not the item and not below it
+    private bool CanTake(Media place)
     {
-        if (value is Media baseItem)
+        if (place.Id == Item.Id || place.Path.Contains(Item.Id) ||
+            (place.ParentId is { } parentId && (parentId == Item.Id || _itemAndBelow.Contains(parentId))))
         {
-            if (baseItem.Id != Item.Id)
-            {
-                ParentId = baseItem.Id;   
-            }
+            _itemAndBelow.Add(place.Id);
+            return false;
+        }
+
+        return place.MediaType == MediaType.Folder;
+    }
+
+    private void OnTreeChanged(object? value)
+    {
+        _treeValue = value;
+        if (value is Media place && CanTake(place))
+        {
+            _chosen = place;
+            _topLevel = false;
         }
     }
 
-    private async Task Save()
+    private void ChooseTopLevel()
     {
-        await BlazoredModal.CloseAsync(ModalResult.Ok(ParentId ?? Guid.Empty));
+        // The folder chosen before is no longer selected
+        _chosen = null;
+        _treeValue = null;
+        _topLevel = true;
     }
-    
-    private async Task SetAsRoot()
+
+    // Where it goes, or what to do first: Move is unavailable until a place is chosen, and this says why (guide §2.1)
+    private RenderFragment Status => _topLevel
+        ? EmphasisedText.Format(L["media_moveDestinationTopLevel"], Item.Name ?? string.Empty)
+        : _chosen != null
+            ? EmphasisedText.Format(L["media_moveDestination"], Item.Name ?? string.Empty, _chosen.Name ?? string.Empty)
+            : EmphasisedText.Format(L["content_chooseMovePlace"], Item.Name ?? string.Empty);
+
+    private async Task MoveAsync()
     {
-        await BlazoredModal.CloseAsync(ModalResult.Ok(Guid.Empty));
+        if (_moving || !HasChoice)
+        {
+            return;
+        }
+
+        _moving = true;
+        try
+        {
+            // The stored item, not the tree's copy: the tree's may be stale (a rename since), and a save writes it all
+            var media = await MediaService.GetMediaAsync(new GetMediaParameters { Id = Item.Id });
+            if (media == null)
+            {
+                NotificationService.ToastError(L["general_actionFailed"], L["media_notFoundDetail"]);
+                await BlazoredModal.CloseAsync(ModalResult.Cancel());
+                return;
+            }
+
+            media.ParentId = _topLevel ? null : _chosen!.Id;
+            var result = await MediaService.SaveMediaAsync(new SaveMediaParameters { MediaToSave = media, IsUpdate = true });
+            NotificationService.ToastResult(result, L["content_movedNamed", media.Name ?? string.Empty], L);
+            if (!result.Success)
+            {
+                // Refused (a file chosen meanwhile, the folder binned): said in the error toast, with nothing moved
+                await BlazoredModal.CloseAsync(ModalResult.Cancel());
+                return;
+            }
+
+            var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+            await AppState.NotifyMediaChanged(result.Entity ?? media, user.GetUserName() ?? string.Empty);
+            await BlazoredModal.CloseAsync(ModalResult.Ok(result.Entity ?? media));
+        }
+        finally
+        {
+            _moving = false;
+        }
     }
 }

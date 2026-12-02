@@ -1,4 +1,4 @@
-using Microsoft.Playwright;
+﻿using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Infrastructure;
 
 namespace ZauberCMS.Admin.E2E.Keyboard;
@@ -70,8 +70,8 @@ public class DataGridKeyboardTests(AdminSite site)
     public static TheoryData<string, int> Grids => new()
     {
         { "content-dashboard", 0 },
-        { "content-dashboard", 1 },
-        { "media-folder", 0 }
+        { "content-dashboard", 1 }
+        // The media folder is cards or our own table since R6.1, no Radzen grid
     };
 
     [Theory]
@@ -152,7 +152,6 @@ public class DataGridKeyboardTests(AdminSite site)
         var path = screen switch
         {
             "content-dashboard" => "/admin/content",
-            "media-folder" => $"/admin/media/folder/{site.Data.ImagesFolderId}",
             _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, null)
         };
         await AdminPage.GotoAsync(page, path);

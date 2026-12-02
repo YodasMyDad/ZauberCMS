@@ -579,6 +579,18 @@
     <value>{0} media links now go to their new addresses: save to keep them.</value>
     <comment>Plural form. Text of the shared_mediaUpdated toast. {0} = the number of media links updated</comment>
   </data>
+  <data name="shared_sortByDateUpdatedDescending" xml:space="preserve">
+    <value>Last updated, newest first</value>
+    <comment>An order (the media folder's sort, R6.1, s07-h): the items changed most recently first</comment>
+  </data>
+  <data name="shared_sortByDateUpdatedAscending" xml:space="preserve">
+    <value>Last updated, oldest first</value>
+    <comment>An order (the media folder's sort, R6.1, s07-h): the items changed longest ago first</comment>
+  </data>
+  <data name="shared_sortByTreeOrder" xml:space="preserve">
+    <value>Tree order</value>
+    <comment>An order (the media folder's sort, R6.1, s07-h): the tree's, as Sort children sets it</comment>
+  </data>
   <data name="shared_cannotBeUndone" xml:space="preserve">
     <value>This can't be undone.</value>
     <comment>A confirm before something is deleted for good: its last line (types/t39-a…t39-d)</comment>

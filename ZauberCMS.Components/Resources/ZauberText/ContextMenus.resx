@@ -27,9 +27,6 @@
   <data name="contextMenus_createElementType" xml:space="preserve">
     <value>Create element type…</value>
   </data>
-  <data name="contextMenus_createFolder" xml:space="preserve">
-    <value>Create folder</value>
-  </data>
   <data name="contextMenus_createMedia" xml:space="preserve">
     <value>Create media…</value>
   </data>
@@ -51,9 +48,6 @@
   <data name="contextMenus_deleteFolderPermanentlyConfirm" xml:space="preserve">
     <value>{0} Permanently delete this folder, everything in it and their files? This can't be undone.</value>
     <comment>{0} = the sentence saying which pages and members still use the media (a space follows it), or nothing</comment>
-  </data>
-  <data name="contextMenus_deleteMedia" xml:space="preserve">
-    <value>Delete media</value>
   </data>
   <data name="contextMenus_deleteMediaPermanentlyConfirm" xml:space="preserve">
     <value>{0} Permanently delete this media and its file? This can't be undone.</value>
@@ -150,18 +144,12 @@
     <value>{0} and {1}</value>
     <comment>{0} = the pages and blocks (contextMenus_mediaUsagePages); {1} = the members (contextMenus_mediaUsageMembers)</comment>
   </data>
-  <data name="contextMenus_moveContent" xml:space="preserve">
-    <value>Move content</value>
-  </data>
   <data name="contextMenus_moveFolderToRecycleBinConfirm" xml:space="preserve">
-    <value>Move {0} and everything in it to the recycle bin?</value>
+    <value>Move '{0}' and everything in it to the recycle bin?</value>
     <comment>{0} = the folder's name</comment>
   </data>
-  <data name="contextMenus_moveMedia" xml:space="preserve">
-    <value>Move media</value>
-  </data>
   <data name="contextMenus_moveMediaToRecycleBinConfirm" xml:space="preserve">
-    <value>Move {0} to the recycle bin?</value>
+    <value>Move '{0}' to the recycle bin?</value>
     <comment>{0} = the media item's name</comment>
   </data>
   <data name="contextMenus_moveToRecycleBin" xml:space="preserve">

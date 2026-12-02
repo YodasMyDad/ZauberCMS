@@ -50,7 +50,6 @@ public partial class ZauberTextResourceTests
         ["editors_deletedItemsRemoved"] = (SubjectFirst, "\"Deleted\" describes its subject, the deleted items"),
         ["content_versionRestored"] = (QuotedName, "{0} is the version's number"),
         ["content_versionNotRestored"] = (QuotedName, "{0} is the version's number"),
-        ["editors_pickMax"] = (QuotedName, "{0} is the picker's maximum"),
         ["shared_loadFailed"] = (QuotedName, "R3.3's inline error, its {0} a region's title; the recycle bin's row toast reuses it")
     };
 

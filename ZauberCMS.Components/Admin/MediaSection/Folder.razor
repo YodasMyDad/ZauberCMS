@@ -1,102 +1,303 @@
-﻿@using Microsoft.AspNetCore.Components.Authorization
+﻿@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.Extensions.Logging
+@using ZauberCMS.Components.Editors.Models
 @using ZauberCMS.Core.Media.Models
 @using ZauberCMS.Core.Media.Parameters
 @using ZauberCMS.Core.Shared
-@using ZauberCMS.Core.Shared.Models
 @layout SectionLayout
-@implements IDisposable
+@implements IAsyncDisposable
 @attribute [Route($"{Urls.AdminMediaFolder}/{{FolderId:guid}}")]
 
 @* The browser title names the folder (ZP-024) *@
 <PageTitle>@(EditFolder?.Name is { Length: > 0 } name ? L["media_pageTitle", name] : L["media_listingMedia"])</PageTitle>
 
-@* The page's header: the folder's name, its Actions (the tree's context menus for this folder, Roadmap D220), Edit and
-   Create; then its box (Docs/AdminUI.md "Typography and page layout", Roadmap D370) *@
-<AdminPageHeader Title="@EditFolder?.Name" Icon="@MediaType.Folder.GetIcon()">
-    <Actions>
-        <EntityActionsMenu MediaId="@FolderId"/>
-        <RadzenButton Text="@L["general_edit"]" Icon="edit" Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base"
-                      Click="@(() => NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminUpdateMedia}/{FolderId}")))" />
-        <CreateMediaButtons ParentId="FolderId"/>
-    </Actions>
-</AdminPageHeader>
-
-<AdminBox>
-
-    <RadzenTabs @bind-SelectedIndex="@SelectedIndex">
-        <Tabs>
-            <RadzenTabsItem Text="@L["general_media"]">
-                @* Named with the folder; a row's name is the control that opens it (Roadmap D432, ZA-580) *@
-                <RadzenDataGrid AriaLabel="@(EditFolder?.Name ?? L["general_media"])" AllowFiltering="false"
-                                FilterPopupRenderMode="PopupRenderMode.OnDemand"
-                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                                AllowPaging="false"
-                                PageSize="20"
-                                AllowSorting="true"
-                                Data="@Contents"
-                                SelectionMode="DataGridSelectionMode.Single"
-                                RowSelect="@((Media value) => OnRowSelect(value))">
-                    <Columns>
-                        <RadzenDataGridColumn Property="MediaType" Title="@L["general_type"]">
-                            <Template Context="data">
-                                @if (data.MediaType == MediaType.Image)
-                                {
-                                    <img src="@data.GetResizeUrl(25, 25, ImageUrls)" class="zauber-media-thumb" alt=""/>
-                                }
-                                else
-                                {
-                                    <RadzenIcon Icon="@data.MediaType.GetIcon()"/>
-                                }
-                            </Template>
-                        </RadzenDataGridColumn>
-                        <RadzenDataGridColumn Property="Name" Title="@L["general_name"]">
-                            <Template Context="data">
-                                <GridRowName Name="@data.Name" Id="@($"mediaOpen-{data.Id}")"
-                                             Url="@(data.MediaType == MediaType.Folder ? $"{Urls.AdminMediaFolder}/{data.Id}" : $"{Urls.AdminUpdateMedia}/{data.Id}")"/>
-                            </Template>
-                        </RadzenDataGridColumn>
-                        <RadzenDataGridColumn Property="FileSize" Title="@L["general_size"]"/>
-                        <RadzenDataGridColumn Property="DateUpdated" Title="@L["general_lastUpdated"]">
-                            <Template Context="data">
-                                @data.DateUpdated.Humanize()
-                            </Template>
-                        </RadzenDataGridColumn>
-                    </Columns>
-                </RadzenDataGrid>
-                @if (_more != null)
-                {
-                    @* A page at a time (Roadmap D26): the list used to stop at 200 items *@
-                    <div class="zauber-show-more">
-                        <RadzenButton Text="@L.ShowMoreText(_more)" Icon="expand_more" Variant="Variant.Text"
-                                      ButtonStyle="ButtonStyle.Base" Click="@LoadMoreAsync"/>
+@* A media folder (UI redesign R6.1, R6.2; guide §7.8; RV-41; mock-ups screens-05-12/s07-a grid, s07-b table, s07-c
+   drag over, s07-d and s07-g the upload, s07-h states, s07-f at 390): the workspace's header band (Back to the parent,
+   the folder's icon, its name as the h1 with "Media folder · Projects › Hackney" under it, then Actions, Edit and Create
+   folder ▾ with Upload media…), no tab strip. On the canvas the toolbar: Filter by name, the order (the grid's; the
+   table's Name and Last updated headings sort it), Grid | Table, and Upload, the keyboard's way to the drop. Then what
+   the upload says (R6.2) and the items, 100 at a time with "Show 100 more", as cards (a folder says "Folder", never
+   a count) or as the shared table. The view and the order are kept for the user in this browser. Files dropped
+   anywhere on the canvas upload at once into this folder (pointer only). The items come from QueryMediaAsync: the
+   folder's children not in the recycle bin, the name filter case-insensitive, Last updated newest first by default
+   (as Umbraco's media collection; a release note). *@
+<div class="zauber-ws">
+    <div class="zauber-ws-head">
+        <div class="zauber-ws-row">
+            <IconButton Icon="arrow_back" Label="@L["content_backTo", _backName]" Click="@GoBack"/>
+            <span class="zauber-ws-icon" title="@L["media_folderMeta"]">
+                <RadzenIcon Icon="folder_open" aria-hidden="true"/>
+            </span>
+            <div class="zauber-ws-name">
+                <div class="zauber-ws-title" title="@EditFolder?.Name">
+                    <AdminHeading Role="AdminHeadingRole.Page" Level="1">@EditFolder?.Name</AdminHeading>
+                    <p class="zauber-ws-meta">@Meta</p>
+                </div>
+            </div>
+            <div class="zauber-ws-actions">
+                <EntityActionsMenu MediaId="@FolderId"/>
+                <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="edit" Text="@L["general_edit"]"
+                              class="zauber-list-edit" aria-label="@L["content_editItem", EditFolder?.Name ?? string.Empty]"
+                              Click="@EditAsync"/>
+                <CreateMediaButtons ParentId="@FolderId"/>
+            </div>
+        </div>
+    </div>
+    @* The canvas is where files are dropped: its layer says where they go while files are dragged over it *@
+    @* Only for a folder that is there: one in the bin or not stored leaves the page once drawn (ZA-524) *@
+    @if (EditFolder != null)
+    {
+        <div class="zauber-media-canvas" id="@_dropId">
+            <div class="zauber-ws-scroll is-unfooted">
+                <div class="zauber-ws-inner is-wide">
+                    <div class="zauber-list-toolbar zauber-media-toolbar">
+                        <span class="zauber-list-search">
+                            <RadzenIcon Icon="search" aria-hidden="true"/>
+                            <RadzenTextBox Value="@_filter" @oninput="OnFilterInput" Placeholder="@L["shared_filterByName"]"
+                                           aria-label="@L["shared_filterNamed", EditFolder?.Name ?? string.Empty]" class="zauber-full-width"/>
+                        </span>
+                        <span class="zauber-media-toolbar-gap"></span>
+                        @if (_view == GridView)
+                        {
+                            <RadzenDropDown TValue="GetMediaOrderBy" Data="@Orders" TextProperty="@nameof(OrderChoice.Text)"
+                                            ValueProperty="@nameof(OrderChoice.Order)" Value="@_order" ValueChanged="@OrderChangedAsync"
+                                            class="zauber-media-sort" aria-label="@L["shared_sortBy"]"/>
+                        }
+                        <RadzenSelectBar TValue="string" Value="@_view" ValueChanged="@ViewChangedAsync" class="zauber-viewbar zauber-media-views"
+                                         AriaLabel="@L["media_showAs"]">
+                            <Items>
+                                <RadzenSelectBarItem Value="@GridView" Icon="grid_view" Text="@L["media_viewGrid"]"/>
+                                <RadzenSelectBarItem Value="@TableView" Icon="table_rows" Text="@L["media_viewTable"]"/>
+                            </Items>
+                        </RadzenSelectBar>
+                        <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="upload" Text="@L["general_upload"]"
+                                      class="zauber-media-upload" Click="@ChooseFilesAsync"/>
                     </div>
+
+                    <MultipleMediaUpload @ref="_upload" ParentId="@FolderId" DropZone="false" DropTargetId="@_dropId"
+                                         ShowFolder="false" MaxAllowedFiles="@MaxFiles"/>
+
+                    <AdminLoadRegion Name="@(EditFolder?.Name ?? string.Empty)" Loading="@_loading" Failed="@_failed"
+                                     ErrorTitle="@L["media_folderLoadFailed", EditFolder?.Name ?? string.Empty]" OnRetry="@ReloadAsync">
+                        <Skeleton>
+                            @if (_view == TableView)
+                            {
+                                <div class="zauber-list">
+                                    @for (var i = 0; i < 5; i++)
+                                    {
+                                        <div class="zauber-list-skeleton"><RadzenSkeleton class="zauber-skel"/></div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <ul class="zauber-media-grid">
+                                    @for (var i = 0; i < 10; i++)
+                                    {
+                                        <li>
+                                            <span class="zauber-mcard-skel">
+                                                <RadzenSkeleton class="zauber-mcard-skel-img"/>
+                                                <span class="zauber-mcard-skel-cap">
+                                                    <RadzenSkeleton class="zauber-skel"/>
+                                                    <RadzenSkeleton class="zauber-skel is-short"/>
+                                                </span>
+                                            </span>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                        </Skeleton>
+                        <ChildContent>
+                            @if (_items.Count == 0)
+                            {
+                                <div class="zauber-list">
+                                    @if (string.IsNullOrWhiteSpace(_appliedFilter))
+                                    {
+                                        @* Upload files opens the chooser; the canvas takes a drop too (s10-a) *@
+                                        <AdminEmptyState Icon="folder_open" Title="@L["media_folderEmpty", EditFolder?.Name ?? string.Empty]"
+                                                         Text="@L["media_folderEmptyText", MaxFiles]" ActionText="@L["media_uploadFiles"]"
+                                                         ActionIcon="upload" OnAction="@ChooseFilesAsync"
+                                                         SecondaryActionText="@L["media_createFolder"]" SecondaryActionIcon="create_new_folder"
+                                                         OnSecondaryAction="@CreateFolder"/>
+                                    }
+                                    else
+                                    {
+                                        <AdminEmptyState Icon="search_off" Title="@L["media_folderNoMatches", EditFolder?.Name ?? string.Empty, _appliedFilter]"
+                                                         Text="@L["media_folderNoMatchesText"]"
+                                                         SecondaryActionText="@L["shared_clearFilter"]" OnSecondaryAction="@ClearFilterAsync"/>
+                                    }
+                                </div>
+                            }
+                            else if (_view == TableView)
+                            {
+                                <div class="zauber-list zauber-media-table">
+                                    <table class="zauber-list-table" aria-label="@L["media_gridLabel", EditFolder?.Name ?? string.Empty]">
+                                        <thead>
+                                        <tr>
+                                            <th scope="col" aria-sort="@SortState(GetMediaOrderBy.Name, GetMediaOrderBy.NameDescending)">
+                                                <button type="button" class="zauber-list-sort" @onclick="@(() => SortByAsync(GetMediaOrderBy.Name, GetMediaOrderBy.NameDescending))">
+                                                    @L["general_name"]
+                                                    <RadzenIcon Icon="@SortIcon(GetMediaOrderBy.Name, GetMediaOrderBy.NameDescending)" aria-hidden="true"/>
+                                                </button>
+                                            </th>
+                                            <th scope="col">@L["general_type"]</th>
+                                            <th scope="col">@L["general_size"]</th>
+                                            <th scope="col" aria-sort="@SortState(GetMediaOrderBy.DateUpdated, GetMediaOrderBy.DateUpdatedDescending)">
+                                                <button type="button" class="zauber-list-sort" @onclick="@(() => SortByAsync(GetMediaOrderBy.DateUpdatedDescending, GetMediaOrderBy.DateUpdated))">
+                                                    @L["general_lastUpdated"]
+                                                    <RadzenIcon Icon="@SortIcon(GetMediaOrderBy.DateUpdated, GetMediaOrderBy.DateUpdatedDescending)" aria-hidden="true"/>
+                                                </button>
+                                            </th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        @foreach (var item in _items)
+                                        {
+                                            <tr @key="item.Id">
+                                                <td>
+                                                    <a class="zauber-list-name" href="@ItemUrl(item)" title="@item.Name" data-zauber-media-item="@item.Id.ToString("D")">
+                                                        <span class="zauber-media-row-thumb" aria-hidden="true">
+                                                            @if (item is { MediaType: MediaType.Image, Url.Length: > 0 })
+                                                            {
+                                                                <MediaThumbnail Media="@item" Size="@RowThumbnailSize" loading="lazy"/>
+                                                            }
+                                                            else
+                                                            {
+                                                                <RadzenIcon Icon="@(item.MediaType == MediaType.Folder ? "folder" : item.MediaType.GetIcon())"/>
+                                                            }
+                                                        </span>
+                                                        <span class="zauber-media-row-name">@item.Name</span>
+                                                    </a>
+                                                </td>
+                                                <td class="zauber-list-meta">@MediaMeta.TypeName(item.MediaType, L)</td>
+                                                <td class="zauber-list-meta">@(item.MediaType == MediaType.Folder || item.FileSize <= 0 ? "—" : MediaMeta.Size(item.FileSize, L))</td>
+                                                <td class="zauber-list-meta">@item.DateUpdated.Humanize()</td>
+                                            </tr>
+                                        }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <ul class="zauber-media-grid" aria-label="@L["media_gridLabel", EditFolder?.Name ?? string.Empty]">
+                                    @foreach (var item in _items)
+                                    {
+                                        <li @key="item.Id">
+                                            <MediaCard Media="@item" Href="@ItemUrl(item)" Meta="@MediaMeta.Card(item, L, withDate: true)"
+                                                       data-zauber-media-item="@item.Id.ToString("D")"/>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                            @if (_total > _items.Count)
+                            {
+                                @* A hundred at a time (Umbraco pages its collection), the next page added under the others *@
+                                <div class="zauber-show-more zauber-media-more">
+                                    <RadzenButton Text="@ShowMoreText" Icon="expand_more" Variant="Variant.Text"
+                                                  ButtonStyle="ButtonStyle.Base" Click="@ShowMoreAsync"/>
+                                </div>
+                            }
+                        </ChildContent>
+                    </AdminLoadRegion>
+                </div>
+            </div>
+            <div class="zauber-media-drop" aria-hidden="true">
+                <RadzenIcon Icon="upload" class="zauber-media-drop-icon"/>
+                <span class="zauber-media-drop-title">@L["media_dropToUpload", EditFolder?.Name ?? string.Empty]</span>
+                @if (_maxBytes > 0)
+                {
+                    <span class="zauber-media-drop-text">@L.Plural("media_dropLimits", MaxFiles, MediaMeta.Size(_maxBytes, L))</span>
                 }
-            </RadzenTabsItem>
-            <RadzenTabsItem Text="@L["general_upload"]">
-                <MultipleMediaUpload ParentId="@FolderId"/>
-            </RadzenTabsItem>
-        </Tabs>
-    </RadzenTabs>
-
-</AdminBox>
-
+            </div>
+        </div>
+    }
+</div>
 
 @code {
     [Inject] public AppState AppState { get; set; } = null!;
-    [Inject] private ZauberCMS.Core.Media.Interfaces.IImageUrlGenerator ImageUrls { get; set; } = null!;
     [Inject] public UnsavedChangesNavigation UnsavedChanges { get; set; } = null!;
     [Inject] public NotificationService NotificationService { get; set; } = null!;
+    [Inject] public IJSRuntime JS { get; set; } = null!;
+    // The admin's side panels (SectionLayout's), as every editor reaches them
+    [CascadingParameter] public IModalService? ModalService { get; set; }
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
+    [Inject] private ILogger<Folder> Logger { get; set; } = null!;
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
 
     [Parameter] public Guid FolderId { get; set; }
 
-    private IEnumerable<Media> Contents { get; set; } = [];
-    private TreeLoadMore? _more;
-    private int SelectedIndex { get; set; }
+    /// <summary>A panel to open over the folder as it opens (MediaPanels.Address: the old /createmedia address, R6.4).</summary>
+    [SupplyParameterFromQuery(Name = MediaPanels.PanelQuery)] public string? Panel { get; set; }
+
+    // The panel the address asked for, opened once its query has left the address
+    private string? _panelAsked;
+
+    /// <summary>How many items a page of the folder holds: a hundred, as the tree's levels and Umbraco's media collection.</summary>
+    public const int PageSize = 100;
+
+    private const string GridView = "grid";
+    private const string TableView = "table";
+    private const int MaxFiles = MultipleMediaUpload.DefaultMaxAllowedFiles;
+    // A table row's copy of an image: twice its 32px box
+    private const int RowThumbnailSize = 64;
+
     private Media? EditFolder { get; set; }
-    private AuthenticationState AuthState { get; set; } = null!;
+    private List<Media> _items = [];
+    private int _total;
+    private int _pages;
+    private bool _loading = true;
+    private bool _failed;
+    private string _filter = string.Empty;
+    private string _appliedFilter = string.Empty;
+    private GetMediaOrderBy _order = GetMediaOrderBy.DateUpdatedDescending;
+    private string _view = GridView;
+    private string _meta = string.Empty;
+    private string _backUrl = Urls.AdminMediaBaseUrl;
+    private string _backName = string.Empty;
+    private long _maxBytes;
+    private CancellationTokenSource? _filterDelay;
+    private MultipleMediaUpload? _upload;
+    private IJSObjectReference? _script;
+    private string? _preferencesKey;
+    private bool _preferencesRead;
+    private Guid? _focusAfterRender;
+    private readonly string _dropId = $"zauberMediaDrop{Guid.NewGuid():N}";
 
     private Guid? _loadedFolderId;
+
+    private string Meta => string.IsNullOrEmpty(_meta) ? L["media_folderMeta"].Value : $"{L["media_folderMeta"].Value} · {_meta}";
+
+    private string ShowMoreText
+    {
+        get
+        {
+            var notShown = _total - _items.Count;
+            return L.Plural("shared_treeShowMore", Math.Min(PageSize, notShown), L.Plural("shared_treeNotShown", notShown).Value).Value;
+        }
+    }
+
+    private sealed record OrderChoice(GetMediaOrderBy Order, string Text);
+
+    // The seven orders QueryMediaAsync has, as s07-h lists them
+    private List<OrderChoice> Orders =>
+    [
+        new(GetMediaOrderBy.DateUpdatedDescending, L["shared_sortByDateUpdatedDescending"]),
+        new(GetMediaOrderBy.DateUpdated, L["shared_sortByDateUpdatedAscending"]),
+        new(GetMediaOrderBy.DateCreatedDescending, L["shared_sortByDateCreatedDescending"]),
+        new(GetMediaOrderBy.DateCreated, L["shared_sortByDateCreatedAscending"]),
+        new(GetMediaOrderBy.Name, L["shared_sortByNameAscending"]),
+        new(GetMediaOrderBy.NameDescending, L["shared_sortByNameDescending"]),
+        new(GetMediaOrderBy.SortOrder, L["shared_sortByTreeOrder"])
+    ];
+
+    protected override void OnInitialized()
+    {
+        Layout?.SetSection(Constants.Sections.MediaSection);
+        AppState.OnMediaChanged += HandleMediaChanged;
+        _backName = L["sections_media"].Value;
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -123,33 +324,311 @@
             return;
         }
 
-        await SetContents(FolderId);
         EditFolder = folder;
+        _filter = string.Empty;
+        _appliedFilter = string.Empty;
+        _maxBytes = (await DataService.GetGlobalSettings()).MaxUploadFileSizeInBytes;
+        await ResolvePlaceAsync(folder);
+        // The first load waits for the choices kept in the browser (after the first render); a folder opened from
+        // another one loads at once with the choices already read
+        if (_preferencesRead)
+        {
+            await LoadAsync(1, append: false);
+        }
     }
 
     // Left once drawn, in place of this address: a navigation while a full page load is still drawing its first page
     // loads the next one in full, and the notification went with it
     private string? _leaveTo;
 
-    protected override void OnAfterRender(bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (_leaveTo is { } address)
         {
             _leaveTo = null;
             NavigationManager.NavigateTo(address, replace: true);
+            return;
+        }
+
+        if (firstRender)
+        {
+            await ReadPreferencesAsync();
+            _preferencesRead = true;
+            if (EditFolder != null)
+            {
+                await LoadAsync(1, append: false);
+                StateHasChanged();
+            }
+        }
+
+        // The panel the address asks for: first the address without it (Back does not open it again), then, once that
+        // navigation has arrived (it closes every open panel), the panel
+        if (EditFolder != null && Panel != null)
+        {
+            _panelAsked = Panel;
+            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminMediaFolder}/{FolderId}"), replace: true);
+        }
+        else if (EditFolder != null && Panel == null && _panelAsked is { } asked && ModalService != null)
+        {
+            _panelAsked = null;
+            MediaPanels.OpenAsked(ModalService, L, asked, EditFolder);
+        }
+
+        if (firstRender)
+        {
+            return;
+        }
+
+        if (_focusAfterRender is { } focus)
+        {
+            _focusAfterRender = null;
+            try
+            {
+                var script = _script ??= await JS.InvokeAsync<IJSObjectReference>("import", ScriptPath);
+                await script.InvokeVoidAsync("focusItem", focus.ToString("D"));
+            }
+            catch (Exception ex) when (IsScriptGone(ex))
+            {
+                // The browser is gone, or the script could not load: the focus stays where it was
+            }
         }
     }
 
-    protected override void OnInitialized()
+    // Back to the folder above, or to the section's start for one at the top level; the meta line is the folder's
+    // place, "Projects › Hackney", from its path (RV-27's ancestors, the folder itself last)
+    private async Task ResolvePlaceAsync(Media folder)
     {
-        Layout?.SetSection(Constants.Sections.MediaSection);
-        AppState.OnMediaChanged += HandleMediaChanged;
+        _backUrl = Urls.AdminMediaBaseUrl;
+        _backName = L["sections_media"].Value;
+        var ids = folder.Path.Where(id => id != folder.Id).Append(folder.Id).ToList();
+        var places = ids.Count <= 1
+            ? []
+            : (await MediaService.QueryMediaAsync(new QueryMediaParameters { Ids = ids, AmountPerPage = ids.Count })).Items.ToList();
+        var names = ids.Select(id => id == folder.Id ? folder.Name : places.FirstOrDefault(p => p.Id == id)?.Name)
+            .Where(name => !string.IsNullOrWhiteSpace(name));
+        _meta = string.Join(" › ", names);
+
+        if (folder.ParentId is { } parentId && places.FirstOrDefault(p => p.Id == parentId) is { } parent)
+        {
+            _backUrl = $"{Urls.AdminMediaFolder}/{parent.Id}";
+            _backName = parent.Name ?? string.Empty;
+        }
     }
 
-    public void Dispose()
+    private void GoBack() => NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(_backUrl));
+
+    private void EditAsync() =>
+        NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminUpdateMedia}/{FolderId}"));
+
+    private string ItemUrl(Media item) => NavigationManager.ToSiteUrl(item.MediaType == MediaType.Folder
+        ? $"{Urls.AdminMediaFolder}/{item.Id}"
+        : $"{Urls.AdminUpdateMedia}/{item.Id}");
+
+    private void CreateFolder()
     {
-        AppState.OnMediaChanged -= HandleMediaChanged;
+        if (ModalService != null)
+        {
+            MediaPanels.CreateFolder(ModalService, L, EditFolder);
+        }
     }
+
+    private Task ChooseFilesAsync() => _upload?.ChooseFilesAsync() ?? Task.CompletedTask;
+
+    // Bumped by every load: a load that ends after a later one was asked for (a filter typed on, an order, a page) is
+    // not shown, so the list always matches the filter and the order shown
+    private int _loadVersion;
+
+    private async Task LoadAsync(int page, bool append, int? pages = null)
+    {
+        var version = ++_loadVersion;
+        _failed = false;
+        if (!append)
+        {
+            _loading = true;
+        }
+
+        try
+        {
+            var folderId = FolderId;
+            var term = _appliedFilter.ToLowerInvariant();
+            var result = await MediaService.QueryMediaAsync(new QueryMediaParameters
+            {
+                WhereClause = term.Length == 0
+                    ? m => m.ParentId == folderId
+                    : m => m.ParentId == folderId && m.Name != null && m.Name.ToLower().Contains(term),
+                OrderBy = _order,
+                // A reload keeps the pages shown: as many items as they hold, from the first
+                PageIndex = pages is > 1 ? 1 : page,
+                AmountPerPage = PageSize * (pages is > 1 ? pages.Value : 1)
+            });
+            if (version != _loadVersion)
+            {
+                return;
+            }
+
+            _total = result.TotalItems;
+            if (append)
+            {
+                // Keyed by id: one already shown (the folder changed since) is not drawn twice
+                var shown = _items.Select(item => item.Id).ToHashSet();
+                var added = result.Items.Where(item => shown.Add(item.Id)).ToList();
+                _items.AddRange(added);
+                _pages = page;
+                _focusAfterRender = added.FirstOrDefault()?.Id;
+            }
+            else
+            {
+                _items = result.Items.DistinctBy(item => item.Id).ToList();
+                _pages = Math.Max(1, pages ?? 1);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "The media in {FolderId} could not be loaded", FolderId);
+            if (version == _loadVersion)
+            {
+                _failed = true;
+            }
+        }
+        finally
+        {
+            if (version == _loadVersion)
+            {
+                _loading = false;
+            }
+        }
+    }
+
+    private Task ReloadAsync() => LoadAsync(1, append: false, pages: _pages);
+
+    // Once at a time: a second press while it loads would ask for the same page
+    private bool _showingMore;
+
+    private async Task ShowMoreAsync()
+    {
+        if (_showingMore)
+        {
+            return;
+        }
+
+        _showingMore = true;
+        try
+        {
+            await LoadAsync(_pages + 1, append: true);
+        }
+        finally
+        {
+            _showingMore = false;
+        }
+    }
+
+    // An order or a filter goes back to the first page (R6.1)
+    private async Task OrderChangedAsync(GetMediaOrderBy order)
+    {
+        _order = order;
+        await WritePreferencesAsync();
+        await LoadAsync(1, append: false);
+    }
+
+    // The table's headings: Name and Last updated only (RV-41, guide §6.5); pressed again, the other way
+    private Task SortByAsync(GetMediaOrderBy first, GetMediaOrderBy other) =>
+        OrderChangedAsync(_order == first ? other : first);
+
+    private string? SortState(GetMediaOrderBy ascending, GetMediaOrderBy descending) =>
+        _order == ascending ? "ascending" : _order == descending ? "descending" : null;
+
+    private string SortIcon(GetMediaOrderBy ascending, GetMediaOrderBy descending) =>
+        _order == ascending ? "arrow_upward" : _order == descending ? "arrow_downward" : "unfold_more";
+
+    private async Task ViewChangedAsync(string view)
+    {
+        _view = view == TableView ? TableView : GridView;
+        await WritePreferencesAsync();
+    }
+
+    // Filtered on the server as the name is typed, 500 ms after the last key, as Umbraco's collection filter waits
+    // (core/collection/components/collection-filter-field.element.ts:18)
+    private async Task OnFilterInput(ChangeEventArgs e)
+    {
+        _filter = e.Value?.ToString() ?? string.Empty;
+        _filterDelay?.Cancel();
+        _filterDelay = new CancellationTokenSource();
+        var token = _filterDelay.Token;
+        try
+        {
+            await Task.Delay(500, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        _appliedFilter = _filter.Trim();
+        await LoadAsync(1, append: false);
+    }
+
+    private async Task ClearFilterAsync()
+    {
+        _filterDelay?.Cancel();
+        _filter = string.Empty;
+        _appliedFilter = string.Empty;
+        await LoadAsync(1, append: false);
+    }
+
+    // ---- The view and the order, kept for this user in the browser ----
+
+    private async Task ReadPreferencesAsync()
+    {
+        var user = AuthenticationState == null ? null : (await AuthenticationState).User;
+        _preferencesKey = $"zauber-media-folder:{user?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous"}";
+        string? kept = null;
+        try
+        {
+            var script = _script ??= await JS.InvokeAsync<IJSObjectReference>("import", ScriptPath);
+            kept = await script.InvokeAsync<string?>("read", _preferencesKey);
+        }
+        catch (Exception ex) when (IsScriptGone(ex))
+        {
+            // The browser is gone, or the script could not load: the defaults show
+        }
+
+        if (kept?.Split('|') is [var view, var order])
+        {
+            _view = view == TableView ? TableView : GridView;
+            if (Enum.TryParse<GetMediaOrderBy>(order, out var parsed) && Enum.IsDefined(parsed))
+            {
+                _order = parsed;
+            }
+        }
+    }
+
+    private async Task WritePreferencesAsync()
+    {
+        if (_preferencesKey == null)
+        {
+            return;
+        }
+
+        try
+        {
+            var script = _script ??= await JS.InvokeAsync<IJSObjectReference>("import", ScriptPath);
+            await script.InvokeVoidAsync("write", _preferencesKey, $"{_view}|{_order}");
+        }
+        catch (Exception ex) when (IsScriptGone(ex))
+        {
+            // The browser is gone, or the script could not load: the choice applies to this page only
+        }
+    }
+
+    private const string ScriptPath = "./_content/ZauberCMS.Components/Admin/MediaSection/Folder.razor.js";
+
+    private static bool IsScriptGone(Exception ex) =>
+        ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException;
+
+    // ---- Changes made elsewhere (the tree, an upload, a move): the list loads again, keeping its pages ----
+
+    private bool _reloading;
+    private bool _reloadAgain;
 
     private Task HandleMediaChanged(Media? media, string username)
         => InvokeAsync(async () =>
@@ -159,53 +638,58 @@
             var now = await MediaService.GetMediaAsync(new GetMediaParameters { Id = FolderId, IncludeDeleted = true });
             if (EntityPages.MediaPageLeaves(now))
             {
-                // A panel over it (Create Folder) holds nothing that can still be saved (ZA-351)
+                // A panel over it (Create folder) holds nothing that can still be saved (ZA-351)
                 await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl(
                     await EntityPages.MediaPageAfterDeleteAsync(MediaService, now?.ParentId)));
                 return;
             }
 
-            // As many items as are shown, so an upload elsewhere doesn't fold the list back to its first page
-            await SetContents(FolderId, Math.Max(Contents.Count(), TreeLoadMore.PageSize));
+            if (now != null && (now.Name != EditFolder?.Name || !now.Path.SequenceEqual(EditFolder?.Path ?? [])))
+            {
+                // Renamed or moved: the header says so
+                EditFolder = now;
+                await ResolvePlaceAsync(now);
+            }
+
+            // Many files saved one after another (an upload's queue) load the list once each is done, not once each
+            if (_reloading)
+            {
+                _reloadAgain = true;
+                return;
+            }
+
+            _reloading = true;
+            try
+            {
+                do
+                {
+                    _reloadAgain = false;
+                    await ReloadAsync();
+                } while (_reloadAgain);
+            }
+            finally
+            {
+                _reloading = false;
+            }
+
             StateHasChanged();
         });
 
-    private async Task SetContents(Guid folderId, int take = TreeLoadMore.PageSize)
+    public async ValueTask DisposeAsync()
     {
-        var level = await MediaService.GetMediaTreeLevelAsync(new MediaTreeLevelParameters
+        AppState.OnMediaChanged -= HandleMediaChanged;
+        _filterDelay?.Cancel();
+        _filterDelay?.Dispose();
+        if (_script != null)
         {
-            ParentId = folderId, Take = take
-        });
-        Contents = level.Items;
-        _more = TreeLoadMore.After(level, folderId);
-    }
-
-    private async Task LoadMoreAsync()
-    {
-        if (_more == null)
-        {
-            return;
-        }
-
-        var level = await MediaService.GetMediaTreeLevelAsync(new MediaTreeLevelParameters
-        {
-            ParentId = FolderId, Skip = _more.Skip
-        });
-        // A new list, so the grid sees the change
-        Contents = [.. Contents, .. level.Items];
-        _more = TreeLoadMore.After(level, FolderId);
-    }
-
-    private void OnRowSelect(object value)
-    {
-        if (value is Media { MediaType: MediaType.Folder } folder)
-        {
-            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminMediaFolder}/{folder.Id}"));
-        }
-        else if (value is Media media)
-        {
-            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminUpdateMedia}/{media.Id}"));
+            try
+            {
+                await _script.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The browser is gone, and the script with it
+            }
         }
     }
-
 }

@@ -177,7 +177,7 @@ public static class Screens
         new("G02", "media-folder", site => $"/admin/media/folder/{site.ImagesFolderId}", async (page, _) =>
         {
             await Page(page, ".zauber-page-title");
-            await Visible(page, ".rz-data-row");
+            await Visible(page, ".zauber-media-grid .zauber-mcard");
         }),
         new("G05", "media-item", site => $"/admin/media/updatemedia/{site.HeroImageId}", (page, _) =>
             Page(page, ".zauber-page-title")),

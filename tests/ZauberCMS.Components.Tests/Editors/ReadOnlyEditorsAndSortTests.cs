@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Blazored.Modal;
@@ -361,7 +361,6 @@ public class ReadOnlyEditorsAndSortTests
 
     [Theory]
     [InlineData("Editors/Dialogs/NavigationItemEditor.razor")]
-    [InlineData("Editors/MultipleMediaUpload.razor")]
     [InlineData("Admin/MediaSection/Dialogs/UpdateMediaForm.razor")]
     public void ZP231_the_item_upload_and_media_forms_submit_from_the_footer_with_cancel_in_a_panel(string panel)
     {
@@ -375,12 +374,15 @@ public class ReadOnlyEditorsAndSortTests
     }
 
     [Fact]
-    public void ZP231_the_upload_shows_cancel_only_where_it_is_the_panel()
+    public void ZP231_the_upload_shows_close_only_where_it_is_the_panel()
     {
+        // R6.2: nothing is staged, so the upload's own panel has Close only (RV-41), opened by MediaPanels for the
+        // folder's "…" and the section header; inside a chooser or on a page the panel round it is not the upload's
+        var panels = EditorPanelFixesTests.Source("Admin/MediaSection/MediaPanels.cs");
         var menu = EditorPanelFixesTests.Source("ContextMenus/MediaMenus/UploadMediaContextMenu.cs");
 
-        // Inside a chooser or on a page the panel round it is not the upload's
-        Assert.Contains("{ nameof(MultipleMediaUpload.ShowCancel), true }", menu, StringComparison.Ordinal);
+        Assert.Contains("{ nameof(MultipleMediaUpload.ShowClose), true }", panels, StringComparison.Ordinal);
+        Assert.Contains("MediaPanels.Upload(", menu, StringComparison.Ordinal);
     }
 
     // ZA-611 ---------------------------------------------------------------------------------------------------------

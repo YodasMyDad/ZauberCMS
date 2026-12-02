@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Blazored.Modal.Services;
 using Bunit;
 using Microsoft.AspNetCore.Components;
@@ -64,38 +64,11 @@ public class EditorReviewFixesTests
 
     // ZA-993 ---------------------------------------------------------------------------------------------------------
 
-    // A folder is clicked to open it, or to choose where the Upload tab uploads (ZA-854): a picker of any type, or of
-    // images only, picks nothing, says nothing and stays open, as the Image Cropper on the same panel; the image after
-    // it is picked as before
-    [Theory]
-    [InlineData(null)]
-    [InlineData(MediaType.Image)]
-    public async Task ZA993_a_folder_clicked_in_the_panel_picks_nothing_and_says_nothing(MediaType? allowed)
-    {
-        using var context = MediaFixture.Context();
-        var panel = new MediaPickerPropertyVisualStateTests.RecordingPanels();
-        var values = new List<string>();
-        var cut = RenderMediaPicker(context, panel, values,
-            new MediaPickerSettings { MaxAllowed = 3, AllowedMediaTypes = allowed is { } type ? [type] : null });
-
-        cut.Find("button.zauber-picker-add").Click();
-        var picked = Assert.Single(panel.Opened).Parameters.Get<EventCallback<object>>(nameof(MediaTreeWithUpload.ValueChanged));
-        await cut.InvokeAsync(() => picked.InvokeAsync(MediaFixture.Folder));
-
-        Assert.Empty(cut.FindAll(".zauber-picked"));
-        Assert.Empty(values);
-        Assert.Equal(0, panel.Closed);
-        Assert.Empty(context.Services.GetRequiredService<NotificationService>().Messages);
-
-        await cut.InvokeAsync(() => picked.InvokeAsync(MediaFixture.Kitchen));
-        Assert.Single(cut.FindAll(".zauber-picked"));
-        Assert.Equal(MediaFixture.Ids(MediaFixture.Kitchen), Assert.Single(values));
-        Assert.Equal(1, panel.Closed);
-    }
-
-    // A picker whose settings tick Folder takes a folder, as before
+    // R6.6 moved the choosing into the grid panel: a folder opens on a click and is chosen only by its checkbox when the
+    // property ticks Folder (MediaTreeWithUploadVisualStateTests.ZA993_…). The property hands the panel its types and
+    // maximum, and writes what the panel chose, a folder too
     [Fact]
-    public async Task ZA993_a_picker_that_allows_folders_picks_one()
+    public async Task ZA993_the_picker_hands_its_types_to_the_panel_and_writes_a_folder_chosen_there()
     {
         using var context = MediaFixture.Context();
         var panel = new MediaPickerPropertyVisualStateTests.RecordingPanels();
@@ -104,11 +77,13 @@ public class EditorReviewFixesTests
             new MediaPickerSettings { MaxAllowed = 3, AllowedMediaTypes = [MediaType.Folder, MediaType.Image] });
 
         cut.Find("button.zauber-picker-add").Click();
-        var picked = Assert.Single(panel.Opened).Parameters.Get<EventCallback<object>>(nameof(MediaTreeWithUpload.ValueChanged));
-        await cut.InvokeAsync(() => picked.InvokeAsync(MediaFixture.Folder));
+        var parameters = Assert.Single(panel.Opened).Parameters;
+        Assert.Equal([MediaType.Folder, MediaType.Image],
+            parameters.Get<List<MediaType>>(nameof(MediaTreeWithUpload.AllowedMediaTypes)));
 
-        Assert.Equal(MediaFixture.Ids(MediaFixture.Folder), Assert.Single(values));
-        Assert.Equal(1, panel.Closed);
+        await cut.InvokeAsync(() => panel.Complete(0, ModalResult.Ok(new List<ZauberCMS.Core.Media.Models.Media> { MediaFixture.Folder })));
+        cut.WaitForAssertion(() => Assert.Equal(MediaFixture.Ids(MediaFixture.Folder), Assert.Single(values)));
+        Assert.Empty(context.Services.GetRequiredService<NotificationService>().Messages);
     }
 
     private static IRenderedComponent<CascadingValue<IModalService>> RenderMediaPicker(BunitContext context,

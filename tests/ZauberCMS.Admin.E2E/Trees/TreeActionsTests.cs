@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Infrastructure;
 using ZauberCMS.Core.Audit.Interfaces;
@@ -159,6 +159,12 @@ public class TreeActionsTests(AdminSite site)
             case "Move to recycle bin":
                 await SidebarTree.CancelConfirmAsync(page);
                 break;
+            case "Create folder…":
+                // Its name box has the focus (R6.4, g06-a), and a field being typed in keeps Escape (ZA-317): Cancel
+                var panel = await SidebarTree.PanelAsync(page);
+                await panel.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+                await page.Locator("[data-zauber-panel]").WaitForAsync(new() { State = WaitForSelectorState.Detached });
+                break;
             default:
                 await SidebarTree.PanelAsync(page);
                 await SidebarTree.ClosePanelAsync(page);
@@ -177,12 +183,13 @@ public class TreeActionsTests(AdminSite site)
         await AdminPage.WaitForLoadedAsync(page);
         var images = SidebarTree.Row(page, site.Data.ImagesFolderId);
 
-        // The row's "…" with the mouse, then an item whose panel the action does not wait for (Create folder). Once
-        // first, so the panels' script, which the page loads as it starts, is there before the "…" takes the focus
+        // The row's "…" with the mouse, then an item whose panel the action does not wait for (Upload media: Create
+        // folder's name box takes the focus, and a field keeps Escape, ZA-317). Once first, so the panels' script,
+        // which the page loads as it starts, is there before the "…" takes the focus
         for (var round = 0; round < 2; round++)
         {
             await (await SidebarTree.ActionAsync(images, "more")).ClickAsync();
-            await SidebarTree.ChooseAsync(page, "Create folder…");
+            await SidebarTree.ChooseAsync(page, "Upload media…");
             await SidebarTree.PanelAsync(page);
             await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('[data-zauber-panel]')");
             if (round == 0)
@@ -224,9 +231,10 @@ public class TreeActionsTests(AdminSite site)
         await loaded;
         await page.WaitForFunctionAsync("() => new Promise(r => setTimeout(() => r(true), 200))");
 
-        // The "…" already has the focus: the click opens its menu without a focus event
+        // The "…" already has the focus: the click opens its menu without a focus event (Upload media: Create folder's
+        // name box takes the focus, and a field keeps Escape, ZA-317)
         await more.ClickAsync();
-        await SidebarTree.ChooseAsync(page, "Create folder…");
+        await SidebarTree.ChooseAsync(page, "Upload media…");
         await SidebarTree.PanelAsync(page);
         await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('[data-zauber-panel]')");
         await page.Mouse.MoveAsync(1400, 880);

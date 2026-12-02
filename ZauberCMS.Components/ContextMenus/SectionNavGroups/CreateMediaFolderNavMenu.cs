@@ -1,4 +1,5 @@
 ﻿using Blazored.Modal.Services;
+using ZauberCMS.Components.Admin.MediaSection;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using Radzen;
@@ -23,8 +24,9 @@ public class CreateMediaFolderNavMenu(IStringLocalizer<ZauberText> text) : ISect
     public Task ContextMenuAction(MenuItemEventArgs e, NavigationManager navigationManager, ContextMenuService contextMenuService,
         IModalService modalService)
     {
+        // The Create folder panel at the top level (R6.4, mock-up media/g06-a), where the old page was
         contextMenuService.Close();
-        navigationManager.NavigateTo(navigationManager.ToSiteUrl(Urls.AdminCreateMediaFolder), true);
+        MediaPanels.CreateFolder(modalService, text, null);
         return Task.CompletedTask;
     }
 }

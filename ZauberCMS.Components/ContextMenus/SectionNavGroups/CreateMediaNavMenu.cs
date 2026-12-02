@@ -1,4 +1,5 @@
 ﻿using Blazored.Modal.Services;
+using ZauberCMS.Components.Admin.MediaSection;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using Radzen;
@@ -23,8 +24,9 @@ public class CreateMediaNavMenu(IStringLocalizer<ZauberText> text) : ISectionNav
     public Task ContextMenuAction(MenuItemEventArgs e, NavigationManager navigationManager, ContextMenuService contextMenuService,
         IModalService modalService)
     {
+        // The upload panel at the top level, titled Create media (R6.4, mock-up media/g06-d), where the old page was
         contextMenuService.Close();
-        navigationManager.NavigateTo(navigationManager.ToSiteUrl(Urls.AdminCreateMedia), true);
+        MediaPanels.Upload(modalService, text, null, text["media_createMedia"]);
         return Task.CompletedTask;
     }
 }

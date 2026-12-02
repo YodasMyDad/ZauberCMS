@@ -10,73 +10,130 @@
 @using ZauberCMS.Core.Providers
 @implements IAsyncDisposable
 
-@* A form: its Save (here "Upload") is the submit, with Cancel beside it in a panel of its own (ZP-231, Roadmap D465).
-   Today's flow until R6.2 uploads on drop: the folder the files go to, the files chosen (picked-item cards with
-   Remove), the drop zone (mock-up editors/e05-d: its icon, "Choose files to upload", "or drop them here"; the file
-   input covers it, so a click opens the chooser and a drop lands on the input), what was refused, then Clear and
-   Upload. Attributes it does not declare go to the form (the media picker's tab panel role). *@
-<form @onsubmit="Save" @onsubmit:preventDefault @attributes="AdditionalAttributes">
-@* "Discard changes?" before files chosen and not saved yet are dropped (ZP-040) *@
-<UnsavedChangesGuard HasChanges="@(() => FilesToUpload.Count > 0)"/>
-@if (EnableFolderSelection || ParentFolder != null)
-{
-    <div class="zauber-upload-folder">
-        @if (EnableFolderSelection)
-        {
-            <RadzenButton Click="@(() => AddMedia())" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small"
-                          Icon="drive_file_move" Text="@L["editors_selectFolder"]"/>
-        }
-        @if (ParentFolder != null)
-        {
-            <span class="zauber-upload-where"><RadzenIcon Icon="@ParentFolder.MediaType.GetIcon()" aria-hidden="true"/>@ParentFolder.Name</span>
-        }
-    </div>
-}
+@* The upload, on drop (UI redesign R6.2; guide §6.12, §6.13; RV-5, RV-41; mock-ups screens-05-12/s07-c, s07-d, s07-g,
+   media/g06-c, g06-d, editors/e05-d; Umbraco's dropzone, media/media/collection/media-collection.element.ts:85-99):
+   files dropped or chosen upload at once, one at a time, with nothing staged, so there is no Clear and no Upload
+   button. Each file is checked first (the storage provider's CanUseFile, the size limit): one refused is listed under
+   "These files weren't added" as "name – reason", with Close, and never joins the queue; too many files at once and no
+   storage provider stay one-line alerts. The rest are the queue, "Uploading {n} files to {folder}": each row Waiting,
+   Uploading…, then Uploaded, never a percentage; a save that fails joins the refused list. When the queue is done it
+   goes, a toast says "{n} files uploaded" and ValueChanged has the new items. A drop while the queue runs is ignored.
+   Closing the panel during an upload lets the queue finish (RV-331).
+   Where the files are dropped: the drop zone (DropZone, the panels and the picker's Upload tab: the file input covers
+   it, so a click opens the chooser and a drop lands on it), or a page's own target (DropTargetId: the folder view's
+   canvas, R6.2, whose Upload button calls ChooseFilesAsync); pasting files works on either. Attributes it does not
+   declare go to its root (the media picker's tab panel role). *@
+<div @attributes="AdditionalAttributes" class="@RootClass">
+    @if (ShowFolder && (EnableFolderSelection || ParentFolder != null))
+    {
+        <div class="zauber-upload-folder">
+            @if (EnableFolderSelection)
+            {
+                <RadzenButton Click="@(() => AddMedia())" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small"
+                              Icon="drive_file_move" Text="@L["editors_selectFolder"]" Disabled="@_busy"/>
+            }
+            @if (ParentFolder != null)
+            {
+                <span class="zauber-upload-where"><RadzenIcon Icon="@ParentFolder.MediaType.GetIcon()" aria-hidden="true"/>@ParentFolder.Name</span>
+            }
+        </div>
+    }
 
-@* data-zauber-list: a removed file's neighbour gets the focus, else what follows (ZA-318, Shared/RemovalFocus.cs) *@
-@if (FilesToUpload.Any())
-{
-    <ul class="zauber-picks zauber-upload-files" data-zauber-list="">
-        @foreach (var file in FilesToUpload)
-        {
-            <li @key="file">
-                <PickedItemCard Name="@file.Name" Icon="@file.Name.ToFileType().GetIcon()" Meta="@MediaMeta.Size(file.Size, L)"
-                                Remove="@(() => RemoveMedia(file))"/>
-            </li>
-        }
-    </ul>
-}
+    @if (DropZone)
+    {
+        <div class="@(ShowClose ? "zauber-upload-zone is-boxed" : "zauber-upload-zone")">
+            <div @ref="FileDropContainer" class="@DropClass" @ondragenter="OnDragEnter" @ondragleave="OnDragLeave" @ondragover="OnDragEnter">
+                @* What the zone says is for the eye: the input over it is named with the whole sentence *@
+                <RadzenIcon Icon="upload" class="zauber-upload-drop-icon" aria-hidden="true"/>
+                <span class="zauber-upload-drop-button" aria-hidden="true"><RadzenIcon Icon="attach_file"/>@L["editors_chooseFiles"]</span>
+                <span aria-hidden="true">@L["editors_orDropThemHere"]</span>
+                @* Disabled while the queue runs: a drop then is ignored, and a new pick would make the browser's earlier
+                   files unreadable (ZA-100) *@
+                <InputFile OnChange="@OnChange" @ref="InputFile" disabled="@_busy" multiple="@(MaxAllowedFiles > 1 ? "multiple" : null)"
+                           class="zauber-upload-input" aria-label="@L["editors_dropFilesHere"]"/>
+            </div>
+        </div>
+    }
+    else
+    {
+        @* The page is the drop target and its Upload button the chooser (ChooseFilesAsync): the input is out of sight
+           and out of the tab order *@
+        <div class="zauber-visually-hidden" aria-hidden="true">
+            <InputFile OnChange="@OnChange" @ref="InputFile" disabled="@_busy" multiple="@(MaxAllowedFiles > 1 ? "multiple" : null)"
+                       tabindex="-1"/>
+        </div>
+    }
 
-<div @ref="FileDropContainer" class="@DropClass" @ondragenter="OnDragEnter" @ondragleave="OnDragLeave" @ondragover="OnDragEnter">
-    @* What the zone says is for the eye: the input over it is named with the whole sentence *@
-    <RadzenIcon Icon="upload" class="zauber-upload-drop-icon" aria-hidden="true"/>
-    <span class="zauber-upload-drop-button" aria-hidden="true"><RadzenIcon Icon="attach_file"/>@L["editors_chooseFiles"]</span>
-    <span aria-hidden="true">@L["editors_orDropThemHere"]</span>
-    @* Disabled while files are read or saved: a new pick makes the browser's earlier files unreadable (ZA-100) *@
-    <InputFile OnChange="@OnChange" @ref="InputFile" disabled="@_busy" multiple="@(MaxAllowedFiles > 1 ? "multiple" : null)"
-               class="zauber-upload-input" aria-label="@L["editors_dropFilesHere"]"/>
+    @foreach (var alert in _alerts)
+    {
+        <div class="zauber-alert zauber-alert-error" role="alert">
+            <RadzenIcon Icon="error" class="zauber-alert-icon" aria-hidden="true"/>
+            <div class="zauber-alert-body"><div class="zauber-alert-text">@alert</div></div>
+        </div>
+    }
+
+    @if (_refused.Count > 0)
+    {
+        <div class="zauber-alert zauber-alert-error zauber-upload-refused" role="alert">
+            <RadzenIcon Icon="error" class="zauber-alert-icon" aria-hidden="true"/>
+            <div class="zauber-alert-body">
+                <div class="zauber-alert-title">@L["media_filesNotAdded"]</div>
+                <ul class="zauber-upload-refused-list">
+                    @foreach (var refused in _refused)
+                    {
+                        <li>@RefusedRow(refused)</li>
+                    }
+                </ul>
+            </div>
+            <IconButton Icon="close" Size="ButtonSize.Small" Label="@L["general_close"]" class="zauber-upload-refused-close"
+                        Click="@CloseRefused"/>
+        </div>
+    }
+
+    @if (_queue.Count > 0)
+    {
+        <RadzenCard class="zauber-box" aria-busy="@(_busy ? "true" : "false")">
+            <div class="zauber-box-head">
+                <div class="zauber-box-head-text">
+                    <AdminHeading Role="AdminHeadingRole.Box" Level="@QueueHeadingLevel">@QueueTitle</AdminHeading>
+                </div>
+            </div>
+            <ul class="zauber-upload-queue-list">
+                @foreach (var file in _queue)
+                {
+                    <li @key="file">
+                        <span class="zauber-upload-queue-icon" aria-hidden="true"><RadzenIcon Icon="@file.Icon"/></span>
+                        <span class="zauber-upload-queue-text">
+                            <span class="zauber-upload-queue-name" title="@file.Name">@file.Name</span>
+                            @switch (file.State)
+                            {
+                                case UploadState.Uploaded:
+                                    <span class="zauber-upload-queue-state is-done"><RadzenIcon Icon="check_circle" aria-hidden="true"/>@L["media_uploadDone"]</span>
+                                    break;
+                                case UploadState.Uploading:
+                                    <span class="zauber-upload-queue-state"><span class="zauber-spin" aria-hidden="true"></span>@L["media_uploadBusy"]</span>
+                                    break;
+                                default:
+                                    <span class="zauber-upload-queue-state"><span class="zauber-upload-wait" aria-hidden="true"></span>@L["media_uploadWaiting"]</span>
+                                    break;
+                            }
+                        </span>
+                    </li>
+                }
+            </ul>
+        </RadzenCard>
+    }
+    @* Said once when the queue starts, politely; the toast says when it is done *@
+    <span class="zauber-visually-hidden" role="status">@_status</span>
 </div>
 
-@if (ErrorMessages.Any())
+@if (ShowClose)
 {
-    <div class="zauber-alert zauber-alert-error zauber-upload-errors" role="alert">
-        <RadzenIcon Icon="error" class="zauber-alert-icon" aria-hidden="true"/>
-        <ul class="zauber-alert-body zauber-upload-error-list">
-            @foreach (var error in ErrorMessages)
-            {
-                <li>@error.Message</li>
-            }
-        </ul>
-    </div>
+    @* Nothing is staged, so there is nothing to cancel: the panel's footer is Close only (g06-c, g06-d; RV-41) *@
+    <AdminFooterActions>
+        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_close"]" Click="@CloseAsync"/>
+    </AdminFooterActions>
 }
-
-@* The one Upload (Docs/AdminUI.md "Typography and page layout"), disabled while files are read or saved (not IsBusy:
-   Radzen's busy button shows no text, so it would have no name) and while no file is chosen (it did nothing then,
-   ZA-537), Clear beside it *@
-<AdminFooterActions SaveSubmitsForm="true" SaveText="@L["general_upload"]" SaveShortcut="false" SaveDisabled="@(_busy || FilesToUpload.Count == 0)" Cancel="@CancelCallback">
-    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Click="@Clear" Disabled="@(_busy || FilesToUpload.Count == 0)" Text="@L["general_clear"]"/>
-</AdminFooterActions>
-</form>
 
 @code {
     [Inject] public IJSRuntime JsRuntime { get; set; } = null!;
@@ -86,36 +143,83 @@
     [Inject] public AppState AppState { get; set; } = null!;
     [Inject] public TreeState TreeState { get; set; } = null!;
     [Inject] public ILogger<MultipleMediaUpload> Logger { get; set; } = null!;
-    
+
+    /// <summary>The folder the files go into; none: the top level.</summary>
     [Parameter] public Guid? ParentId { get; set; }
-    [Parameter] public int MaxAllowedFiles { get; set; } = 30; // Only allow 30 max at a time, should be setting
+
+    /// <summary>The most files one drop or pick takes (30): more are refused as one, with a line saying so.</summary>
+    [Parameter] public int MaxAllowedFiles { get; set; } = DefaultMaxAllowedFiles;
+
+    /// <summary>True to take images only (a file of another type is refused with its reason).</summary>
     [Parameter] public bool OnlyImages { get; set; }
+
+    /// <summary>True to show "Select folder", which chooses the folder the files go into (the media picker's Upload tab).</summary>
     [Parameter] public bool EnableFolderSelection { get; set; }
 
     /// <summary>
-    /// True when the upload is a side panel of its own (Upload media): Cancel beside Save closes it, asking first while
-    /// files are chosen (ZP-231, Roadmap D465). Off on a page, and inside a chooser, whose panel is not the upload's.
+    /// False to leave out the line naming the folder the files go into (and Select folder): a panel whose sub line says
+    /// where (Upload media, "In Hackney"; R6.4) and the folder view do. True (the default) shows it.
     /// </summary>
-    [Parameter] public bool ShowCancel { get; set; }
+    [Parameter] public bool ShowFolder { get; set; } = true;
+
+    /// <summary>
+    /// True (the default) to show the drop zone, whose file input takes the files; false when the page is the drop
+    /// target (<see cref="DropTargetId"/>) and its own button opens the chooser (<see cref="ChooseFilesAsync"/>).
+    /// </summary>
+    [Parameter] public bool DropZone { get; set; } = true;
+
+    /// <summary>
+    /// The id of an element of the page where files dropped (or pasted) upload here: the folder view's canvas (R6.2).
+    /// Pointer only: the keyboard's way is the page's Upload button, which calls <see cref="ChooseFilesAsync"/>.
+    /// </summary>
+    [Parameter] public string? DropTargetId { get; set; }
+
+    /// <summary>
+    /// True when the upload is a side panel of its own (Upload media, Create media): its footer is Close (RV-41), with
+    /// the drop zone in a card (g06-c). Off on a page, and inside a chooser, whose panel is not the upload's.
+    /// </summary>
+    [Parameter] public bool ShowClose { get; set; }
+
+    /// <summary>No longer read on its own: the upload's panel has Close only (<see cref="ShowClose"/>), which this sets.</summary>
+    [Obsolete("Nothing is staged, so the upload's panel has Close only: use ShowClose, which this sets.")]
+    [Parameter]
+    public bool ShowCancel { get => ShowClose; set => ShowClose = value; }
+
+    /// <summary>The heading level of the queue's title: 2 on a page, 3 in a side panel (guide §9). Default 2.</summary>
+    [Parameter] public int QueueHeadingLevel { get; set; } = 2;
 
     [CascadingParameter] private BlazoredModalInstance? BlazoredModal { get; set; }
 
-    private EventCallback<MouseEventArgs> CancelCallback => ShowCancel && BlazoredModal is { } panel
-        ? EventCallback.Factory.Create<MouseEventArgs>(this, () => panel.RequestCloseAsync())
-        : default;
+    /// <summary>Raised with the items saved once the queue is done (none when every file failed).</summary>
     [Parameter] public EventCallback<List<Media>> ValueChanged { get; set; }
+
+    /// <summary>
+    /// For a caller that saves the files itself: raised with the files that passed the checks as soon as they are
+    /// chosen, in place of saving them here (no queue is shown). Each is a temporary copy (<see cref="StagedBrowserFile"/>),
+    /// deleted once the handler returns, so read it within the call.
+    /// </summary>
     [Parameter] public EventCallback<List<IBrowserFile>> OnSave { get; set; }
+
+    /// <summary>No longer read: files upload as soon as they are chosen (R6.2), so nothing is staged.</summary>
+    [Obsolete("Files upload as soon as they are chosen (R6.2): nothing is staged, so this is not read.")]
     [Parameter] public List<IBrowserFile> FilesToUpload { get; set; } = [];
 
-    /// <summary>Other attributes, given to the form (a tab panel's role and label).</summary>
+    /// <summary>Other attributes, given to the upload's root (a tab panel's role and label).</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IDictionary<string, object>? AdditionalAttributes { get; set; }
-    
+
     [CascadingParameter] public IModalService? ModalService { get; set; }
-    
+
+    /// <summary>How many files one drop or pick takes unless <see cref="MaxAllowedFiles"/> says otherwise.</summary>
+    public const int DefaultMaxAllowedFiles = 30;
+
+    /// <summary>True while the files dropped or chosen are checked and saved: a drop then is ignored.</summary>
+    public bool IsBusy => _busy;
+
     private ElementReference FileDropContainer { get; set; }
-    private InputFile InputFile { get; set; } = null!;
+    private InputFile? InputFile { get; set; }
     private IJSObjectReference? FilePasteModule { get; set; }
     private IJSObjectReference? FilePasteFunctionReference { get; set; }
+    private IJSObjectReference? DropTargetReference { get; set; }
     private string HoverClass { get; set; } = string.Empty;
     private string DropClass => (HoverClass.Length > 0, _busy) switch
     {
@@ -123,12 +227,25 @@
         (true, false) => "zauber-upload-drop is-dragover",
         _ => "zauber-upload-drop"
     };
-    private List<ResultMessage> ErrorMessages { get; set; } = [];
+
+    private readonly List<string> _alerts = [];
+    private readonly List<RefusedFile> _refused = [];
+    private readonly List<QueuedFile> _queue = [];
+    private string? _status;
     private Media? ParentFolder { get; set; }
     private IModalReference? Modal { get; set; }
     private Guid? _loadedParentId;
     private bool _busy;
     private bool _disposed;
+    private string? _wiredTargetId;
+
+    // Its own class with a caller's (the picker's tab), never in place of it
+    private string RootClass => AdditionalAttributes?.TryGetValue("class", out var extra) == true && extra is string { Length: > 0 } more
+        ? $"zauber-upload {more}"
+        : "zauber-upload";
+
+    private string FolderName => ParentFolder?.Name ?? L["general_media"].Value;
+    private string QueueTitle => L.Plural("media_uploadQueue", _queue.Count, FolderName).Value;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -139,6 +256,7 @@
         }
 
         _loadedParentId = ParentId;
+        ParentFolder = null;
         if (ParentId != null)
         {
             var media = await MediaService.GetMediaAsync(new GetMediaParameters { Id = ParentId.Value });
@@ -151,36 +269,66 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
+        // Pasting and a page's own drop target are extras: a script that cannot load, or a component gone while it
+        // loads (a page that leaves at once), leaves the chooser working and nothing behind (ZA-576)
+        try
+        {
+            if (firstRender)
+            {
+                var module = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/ZauberCMS.Components/Editors/MultipleMediaUpload.razor.js");
+                if (_disposed)
+                {
+                    await module.DisposeAsync();
+                    return;
+                }
+
+                FilePasteModule = module;
+                if (DropZone && InputFile?.Element is { } zoneInput)
+                {
+                    var paste = await module.InvokeAsync<IJSObjectReference>("initializeFilePaste", FileDropContainer, zoneInput);
+                    if (_disposed)
+                    {
+                        await paste.InvokeVoidAsync("dispose");
+                        await paste.DisposeAsync();
+                        return;
+                    }
+
+                    FilePasteFunctionReference = paste;
+                }
+            }
+
+            // The page's target, once it and the module are there (and again if the page names another)
+            if (FilePasteModule != null && DropTargetId != _wiredTargetId && InputFile?.Element is { } input)
+            {
+                await UnwireDropTargetAsync();
+                _wiredTargetId = DropTargetId;
+                if (DropTargetId != null)
+                {
+                    DropTargetReference = await FilePasteModule.InvokeAsync<IJSObjectReference>("initializeDropTarget", DropTargetId, input);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+            Logger.LogDebug(ex, "The upload's paste or drop script did not start");
+        }
+    }
+
+    /// <summary>Opens the browser's file chooser: the keyboard's and a phone's way to upload, from the page's Upload button.</summary>
+    public async Task ChooseFilesAsync()
+    {
+        if (_busy || FilePasteModule == null || InputFile?.Element is not { } input)
         {
             return;
         }
 
-        // Pasting files is an extra: a script that cannot load, or a component gone while it loads (a page that
-        // leaves at once), leaves the chooser and the drop working and nothing behind (ZA-576)
         try
         {
-            var module = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/ZauberCMS.Components/Editors/MultipleMediaUpload.razor.js");
-            if (_disposed)
-            {
-                await module.DisposeAsync();
-                return;
-            }
-
-            FilePasteModule = module;
-            var paste = await module.InvokeAsync<IJSObjectReference>("initializeFilePaste", FileDropContainer, InputFile.Element);
-            if (_disposed)
-            {
-                await paste.InvokeVoidAsync("dispose");
-                await paste.DisposeAsync();
-                return;
-            }
-
-            FilePasteFunctionReference = paste;
+            await FilePasteModule.InvokeVoidAsync("chooseFiles", input);
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
         {
-            Logger.LogDebug(ex, "The upload's paste script did not start");
+            Logger.LogDebug(ex, "The upload's file chooser did not open");
         }
     }
 
@@ -197,35 +345,50 @@
             { nameof(MediaTree.MediaTypes), new List<MediaType> { MediaType.Folder } }
         };
 
-        Modal = ModalService?.OpenSidePanel<MediaTree>(L["editors_chooseMedia"], parameters);
+        Modal = ModalService?.OpenSidePanel<MediaTree>(L["editors_selectFolder"], parameters);
     }
-    
+
     private void OnValueChangedHandler(object value)
-    { 
+    {
         Modal?.Close();
-        
+
         if (value is Media { MediaType: MediaType.Folder } media)
         {
             ParentFolder = media;
+            _loadedParentId = media.Id;
         }
     }
-    
-    private void RemoveMedia(IBrowserFile media)
+
+    private void CloseRefused() => _refused.Clear();
+
+    private async Task CloseAsync()
     {
-        // Not during a save: the copy may be being read. The item clicked, not the first with its name.
-        if (!_busy && FilesToUpload.Remove(media))
+        if (BlazoredModal != null)
         {
-            DeleteStagedCopy(media);
+            await BlazoredModal.RequestCloseAsync();
         }
     }
+
+    // "name – reason", the name in bold (s07-d), in the translation's own order
+    private RenderFragment RefusedRow(RefusedFile refused) =>
+        EmphasisedText.Format(L["media_fileRefusedRow"].Value.Replace("{1}", refused.Reason, StringComparison.Ordinal), refused.Name);
 
     private async Task OnChange(InputFileChangeEventArgs e)
     {
-        ErrorMessages.Clear();
-
-        if ((e.FileCount + FilesToUpload.Count) > MaxAllowedFiles)
+        if (_busy)
         {
-            ErrorMessages.Add(new ResultMessage{Message = L.Plural("editors_tooManyFiles", MaxAllowedFiles), MessageType = ResultMessageType.Error});
+            return;
+        }
+
+        // A new drop clears what the last one said (R6.2)
+        _alerts.Clear();
+        _refused.Clear();
+        _status = null;
+
+        if (e.FileCount > MaxAllowedFiles)
+        {
+            _alerts.Add(L.Plural("editors_tooManyFiles", MaxAllowedFiles));
+            HoverClass = string.Empty;
             return;
         }
 
@@ -233,154 +396,178 @@
         // MediaService's text for that refusal (Core's media_noStorageProvider)
         if (ProviderService.StorageProvider is not { } storage)
         {
-            ErrorMessages.Add(new ResultMessage { Message = L["media_noStorageProvider"], MessageType = ResultMessageType.Error });
+            _alerts.Add(L["media_noStorageProvider"]);
+            HoverClass = string.Empty;
             return;
         }
 
         _busy = true;
+        HoverClass = string.Empty;
+        var staged = new List<StagedBrowserFile>();
         try
         {
             var maxBytes = (await DataService.GetGlobalSettings()).MaxUploadFileSizeInBytes;
             foreach (var file in e.GetMultipleFiles(MaxAllowedFiles))
             {
-                var result = await storage.CanUseFile(file, OnlyImages);
-                if (!result.Success)
+                var check = await storage.CanUseFile(file, OnlyImages);
+                if (!check.Success)
                 {
-                    ErrorMessages.AddRange(result.Messages.ErrorMessages());
+                    // Each reason the provider gives, after the file's name (its reasons don't name it)
+                    foreach (var message in check.Messages.ErrorMessages())
+                    {
+                        _refused.Add(new RefusedFile(file.Name, message.Message));
+                    }
+
                     continue;
                 }
 
-                // Copied now: the browser's file can't be read after the input's next change, so a second pick
-                // would break the first (ZA-100)
+                // Copied now: the browser's file can't be read after the input's next change (ZA-100)
                 try
                 {
-                    var staged = await StagedBrowserFile.CreateAsync(file, maxBytes);
-                    if (_disposed)
-                    {
-                        staged.Dispose();
-                        return;
-                    }
-
-                    FilesToUpload.Add(staged);
+                    var copy = await StagedBrowserFile.CreateAsync(file, maxBytes);
+                    staged.Add(copy);
+                    _queue.Add(new QueuedFile(copy));
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     // A browser file that went away (JSException, timeout), a temp folder that can't be written: the
                     // file is not added, the editor says why, and the circuit carries on
-                    Logger.LogWarning(ex, "Upload of {FileName} could not be staged", file.Name);
-                    ErrorMessages.Add(new ResultMessage
-                        { Message = L["editors_fileNotRead", file.Name], MessageType = ResultMessageType.Error });
+                    Logger.LogWarning(ex, "Upload of {FileName} could not be read", file.Name);
+                    _refused.Add(new RefusedFile(file.Name, L["editors_fileNotReadReason"]));
                 }
+            }
+
+            if (OnSave.HasDelegate)
+            {
+                // The caller saves them: no queue here
+                _queue.Clear();
+                if (staged.Count > 0)
+                {
+                    await OnSave.InvokeAsync(staged.Cast<IBrowserFile>().ToList());
+                }
+
+                return;
+            }
+
+            if (_queue.Count > 0)
+            {
+                _status = L.Plural("media_uploadStatus", _queue.Count, FolderName);
+                await SaveQueueAsync();
             }
         }
         finally
         {
+            foreach (var copy in staged)
+            {
+                copy.Dispose();
+            }
+
+            _queue.Clear();
             _busy = false;
-            HoverClass = string.Empty;
         }
     }
 
-    private async Task Save()
+    // One file at a time, as before (and as Umbraco's dropzone): each row Waiting, Uploading…, then Uploaded. A save
+    // that fails leaves the queue for the refused list. Runs on if the panel is closed meanwhile (RV-331): only the
+    // drawing stops
+    private async Task SaveQueueAsync()
     {
-        // A copy of the list: a pick during the save adds to the next batch, not to this loop
-        var files = FilesToUpload.ToList();
-        if (files.Count == 0 || _busy)
-        {
-            return;
-        }
+        var folder = ParentFolder;
+        // The tree's cache of the folder's children, before saving, so it reads the new ones
+        TreeState.ClearChildCache(folder?.Id);
 
-        if (OnSave.HasDelegate)
+        var saved = new List<Media>();
+        foreach (var file in _queue.ToList())
         {
-            await OnSave.InvokeAsync(FilesToUpload);
-        }
-        else
-        {
-            _busy = true;
+            file.State = UploadState.Uploading;
+            await RedrawAsync();
             try
             {
-                await SaveFilesAsync(files);
-            }
-            finally
-            {
-                foreach (var file in files)
+                var result = await MediaService.SaveMediaAsync(new SaveMediaParameters
                 {
-                    FilesToUpload.Remove(file);
-                    DeleteStagedCopy(file);
+                    FileToSave = file.File,
+                    ParentFolderId = folder?.Id
+                });
+
+                if (result is { Success: true, Entity: { } media })
+                {
+                    file.State = UploadState.Uploaded;
+                    saved.Add(media);
                 }
-
-                _busy = false;
+                else
+                {
+                    _queue.Remove(file);
+                    foreach (var message in result.Messages.Where(m => m.MessageType == ResultMessageType.Error).DefaultIfEmpty(
+                                 new ResultMessage(L["media_fileNotSaved"], ResultMessageType.Error)))
+                    {
+                        _refused.Add(RefusedFile.FromSave(file.Name, message.Message, L));
+                    }
+                }
             }
-        }
-    }
-
-    private async Task SaveFilesAsync(List<IBrowserFile> files)
-    {
-        // Clear caches BEFORE saving to ensure fresh data after save
-        if (ParentFolder != null)
-        {
-            TreeState.ClearChildCache(ParentFolder.Id);
-        }
-        else
-        {
-            // If saving to root, clear all caches
-            TreeState.ClearChildCache(null);
-        }
-
-        var savedMediaItems = new List<Media>();
-        foreach (var browserFile in files)
-        {
-            var result = await MediaService.SaveMediaAsync(new SaveMediaParameters
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                FileToSave = browserFile,
-                ParentFolderId = ParentFolder?.Id
-            });
-
-            if (!result.Success)
-            {
-                ErrorMessages.AddRange(result.Messages);
+                Logger.LogError(ex, "Upload of {FileName} failed", file.Name);
+                _queue.Remove(file);
+                _refused.Add(new RefusedFile(file.Name, L["media_fileNotSaved"]));
             }
-            else
-            {
-                savedMediaItems.Add(result.Entity!);
-            }
+
+            await RedrawAsync();
         }
 
         // Ensure parent folder stays expanded if it was expanded
-        if (ParentFolder != null && TreeState.IsNodeExpanded(ParentFolder.Id))
+        if (folder != null && TreeState.IsNodeExpanded(folder.Id))
         {
-            TreeState.NodeExpanded(ParentFolder.Id);
+            TreeState.NodeExpanded(folder.Id);
+        }
+
+        _status = null;
+        if (saved.Count > 0)
+        {
+            // None saved: the refused list says why, so no "0 files uploaded" beside it (ZA-328)
+            NotificationService.ToastSuccess(L.Plural("editors_mediaSaved", saved.Count));
         }
 
         if (ValueChanged.HasDelegate)
         {
-            await ValueChanged.InvokeAsync(savedMediaItems);
-        }
-        else if (savedMediaItems.Count > 0)
-        {
-            // None saved: the errors are listed, so no "0 Media Saved" success beside them (ZA-328)
-            NotificationService.ToastSuccess(L.Plural("editors_mediaSaved", savedMediaItems.Count));
+            await ValueChanged.InvokeAsync(saved);
         }
     }
 
-    private void Clear()
+    private async Task RedrawAsync()
     {
-        foreach (var file in FilesToUpload)
+        if (!_disposed)
         {
-            DeleteStagedCopy(file);
+            StateHasChanged();
+            // Lets the row's new state reach the browser before the next file is read
+            await Task.Yield();
         }
-
-        FilesToUpload.Clear();
     }
 
-    // Only the copies this editor made: a caller's own files in FilesToUpload are left alone
-    private static void DeleteStagedCopy(IBrowserFile file) => (file as StagedBrowserFile)?.Dispose();
+    private async Task UnwireDropTargetAsync()
+    {
+        if (DropTargetReference != null)
+        {
+            var reference = DropTargetReference;
+            DropTargetReference = null;
+            try
+            {
+                await reference.InvokeVoidAsync("dispose");
+                await reference.DisposeAsync();
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+            {
+                // The circuit has gone or the script with it: nothing is left to undo
+                Logger.LogDebug(ex, "The upload's drop target was not released");
+            }
+        }
+    }
 
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
-        Clear();
         try
         {
+            await UnwireDropTargetAsync();
             if (FilePasteFunctionReference != null)
             {
                 await FilePasteFunctionReference.InvokeVoidAsync("dispose");
@@ -395,8 +582,34 @@
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
         {
             // The circuit has gone (a navigation, a closed tab) or the script with it: nothing is left to dispose
-            Logger.LogDebug(ex, "The upload's paste script was not disposed");
+            Logger.LogDebug(ex, "The upload's paste or drop script was not disposed");
         }
     }
 
+    private enum UploadState
+    {
+        Waiting,
+        Uploading,
+        Uploaded
+    }
+
+    private sealed class QueuedFile(StagedBrowserFile file)
+    {
+        public StagedBrowserFile File { get; } = file;
+        public string Name => File.Name;
+        public string Icon { get; } = file.Name.ToFileType().GetIcon();
+        public UploadState State { get; set; } = UploadState.Waiting;
+    }
+
+    /// <summary>A file not added, and why: a row of "These files weren't added".</summary>
+    private sealed record RefusedFile(string Name, string Reason)
+    {
+        // A save's refusal from the storage provider already names the file ("name – reason", Core's
+        // media_fileRefused): the row names it once
+        public static RefusedFile FromSave(string name, string message, IStringLocalizer<ZauberText> text)
+        {
+            var named = text["media_fileRefusedRow", name, string.Empty].Value;
+            return new RefusedFile(name, message.StartsWith(named, StringComparison.Ordinal) ? message[named.Length..] : message);
+        }
+    }
 }

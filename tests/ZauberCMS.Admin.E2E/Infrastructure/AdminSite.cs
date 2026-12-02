@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Builder;
+﻿using Microsoft.AspNetCore.Builder;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Playwright;
@@ -56,6 +56,10 @@ public sealed class AdminSite : IAsyncLifetime
         builder.Configuration.AddInMemoryCollection(Settings(Root));
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.AddZauberCms();
+        // The media service as it is, but a test can make one folder's items fail to load (R6.1, R6.6)
+        builder.Services.AddScoped<ZauberCMS.Core.Media.Services.MediaService>();
+        builder.Services.AddScoped<ZauberCMS.Core.Media.Interfaces.IMediaService>(sp =>
+            new FailableMediaService(sp.GetRequiredService<ZauberCMS.Core.Media.Services.MediaService>()));
 
         _app = builder.Build();
         _app.AddZauberCms<App>();
