@@ -3,157 +3,258 @@
    the admin IP list, registration), what may be uploaded, and hold the API keys (Roadmap D70) *@
 @attribute [Authorize(Roles = Constants.Roles.AdminRoleName)]
 @layout SectionLayout
+@using ZauberCMS.Core.Membership.Middleware
 
 <PageTitle>@L["settings_globalSettings"]</PageTitle>
 
-@* Umbraco's workspace: the header, the tabs in a box, Save at the bottom (Docs/AdminUI.md "Typography and page layout") *@
-<AdminPageHeader Title="@L["settings_globalSettings"]" Icon="settings"/>
-<AdminBox>
-
-    <FormErrorSummary Validation="@_validation"/>
+@* The one editor surface (R7.1; guide §6.14; mock-ups screens-05-12/s11-a, admin/p06-a, p06-b, p06-c, p22-a): the
+   header band with the page's icon and title and its General | Media | Identity tabs, a card per tab on the canvas,
+   and the footer's breadcrumb, Ctrl S and Save. Every tab's card is drawn and the others hidden, so a refused save can
+   focus its field *@
+<div class="zauber-ws">
     <UnsavedChangesGuard HasChanges="@(() => _edited.Differ(EditedNow()))"/>
+    <div class="zauber-ws-head">
+        <div class="zauber-ws-row">
+            <span class="zauber-ws-icon" aria-hidden="true">
+                <RadzenIcon Icon="settings"/>
+            </span>
+            <div class="zauber-ws-name">
+                <div class="zauber-ws-title">
+                    <AdminHeading Role="AdminHeadingRole.Page" Level="1">@L["settings_globalSettings"]</AdminHeading>
+                </div>
+            </div>
+        </div>
+        <div class="zauber-ws-tabs">
+            <RadzenTabs id="@TabsId" class="zauber-ws-tabview" AriaLabel="@L["settings_globalSettingsTabs"]"
+                        @bind-SelectedIndex="@SelectedIndex">
+                <Tabs>
+                    <RadzenTabsItem>
+                        <Template Context="tab">
+                            @L["settings_generalTab"]
+                            <FieldErrorCount Validation="@_validation" Fields="@GeneralFields"/>
+                        </Template>
+                    </RadzenTabsItem>
+                    <RadzenTabsItem Text="@L["general_media"]"/>
+                    <RadzenTabsItem Text="@L["settings_identityTab"]"/>
+                </Tabs>
+            </RadzenTabs>
+        </div>
+    </div>
+    <div class="zauber-ws-scroll">
+        <div class="zauber-ws-inner">
+            <FormErrorSummary Validation="@_validation"/>
 
-    <RadzenTabs @bind-SelectedIndex="@SelectedIndex">
-        <Tabs>
-            <RadzenTabsItem Text="@L["settings_generalTab"]">
-                <EditorRow>
-                    <LeftColumn>
-                        <PropertyInfo Name="@L["settings_siteName"]" Description="@L["settings_siteNameDescription"]"
-                                      For="globalSettingsSiteName" DescriptionId="globalSettingsSiteNameDescription"/>
-                    </LeftColumn>
-                    <CentreColumn>
-                        <RadzenTextBox Name="globalSettingsSiteName" @bind-Value="@GlobalSettingsModel.SiteName" MaxLength="200" class="zauber-full-width"
-                                       aria-describedby="globalSettingsSiteNameDescription"/>
-                    </CentreColumn>
-                </EditorRow>
-                <EditorRow>
-                    <LeftColumn>
-                        <PropertyInfo Name="@L["settings_defaultLanguage"]" Description="@L["settings_defaultLanguageDescription"]"
-                                      For="globalSettingsDefaultLanguage" DescriptionId="globalSettingsDefaultLanguageDescription"/>
-                    </LeftColumn>
-                    <CentreColumn>
-                        <RadzenTextBox Name="globalSettingsDefaultLanguage" @bind-Value="@GlobalSettingsModel.DefaultLanguage" MaxLength="14" class="zauber-full-width"
-                                       @attributes="@_validation.InputAttributes("globalSettingsDefaultLanguage", nameof(GlobalSettingsModel.DefaultLanguage), "globalSettingsDefaultLanguageDescription")"/>
-                        <FieldMessage Validation="@_validation" For="globalSettingsDefaultLanguage" Field="@nameof(GlobalSettingsModel.DefaultLanguage)"/>
-                    </CentreColumn>
-                </EditorRow>
-                <EditorRow>
-                    <LeftColumn>
-                        <PropertyInfo Name="@L["settings_apiKeys"]" Description="@L["settings_apiKeysDescription"]"
-                                      LabelId="globalSettingsApiKeysLabel" DescriptionId="globalSettingsApiKeysDescription"/>
-                    </LeftColumn>
-                    <CentreColumn>
-                        @* Values go one way (ZA-214, Roadmap D73): a saved value is kept on the server and never sent back
-                           to the page; an empty box keeps it. The boxes and buttons are one group, named and described by
-                           the row (Roadmap D152). *@
-                        <RadzenStack Gap="var(--zauber-space-2)" role="group" aria-labelledby="globalSettingsApiKeysLabel"
+            <div role="tabpanel" aria-labelledby="@TabLabelId(0)" hidden="@(SelectedIndex != 0)">
+                <RadzenCard class="zauber-box zauber-tabcard">
+                    <div class="zauber-box-body">
+                        <EditorRow>
+                            <LeftColumn>
+                                <PropertyInfo Name="@L["settings_siteName"]" Description="@L["settings_siteNameDescription"]"
+                                              For="globalSettingsSiteName" DescriptionId="globalSettingsSiteNameDescription"/>
+                            </LeftColumn>
+                            <CentreColumn>
+                                <RadzenTextBox Name="globalSettingsSiteName" @bind-Value="@GlobalSettingsModel.SiteName" MaxLength="200" class="zauber-full-width"
+                                               aria-describedby="globalSettingsSiteNameDescription"/>
+                            </CentreColumn>
+                        </EditorRow>
+                        <EditorRow>
+                            <LeftColumn>
+                                <PropertyInfo Name="@L["settings_defaultLanguage"]" Description="@L["settings_defaultLanguageDescription"]"
+                                              For="globalSettingsDefaultLanguage" DescriptionId="globalSettingsDefaultLanguageDescription"/>
+                            </LeftColumn>
+                            <CentreColumn>
+                                <RadzenTextBox Name="globalSettingsDefaultLanguage" @bind-Value="@GlobalSettingsModel.DefaultLanguage" MaxLength="14" class="zauber-full-width"
+                                               @attributes="@_validation.InputAttributes("globalSettingsDefaultLanguage", nameof(GlobalSettingsModel.DefaultLanguage), "globalSettingsDefaultLanguageDescription")"/>
+                                <FieldMessage Validation="@_validation" For="globalSettingsDefaultLanguage" Field="@nameof(GlobalSettingsModel.DefaultLanguage)"/>
+                            </CentreColumn>
+                        </EditorRow>
+                        <EditorRow>
+                            <LeftColumn>
+                                <PropertyInfo Name="@L["settings_apiKeys"]" Description="@L["settings_apiKeysDescription"]"
+                                              LabelId="globalSettingsApiKeysLabel" DescriptionId="globalSettingsApiKeysDescription"/>
+                            </LeftColumn>
+                            <CentreColumn>
+                                @* Values go one way (ZA-214, Roadmap D73): a saved value is kept on the server and never sent back
+                                   to the page; an empty box keeps it. The key/value grid of the E11 editors (R7.1, s11-a,
+                                   editors/e11-a): captions Name and Value, each key with an outlined trash Remove, the new key
+                                   and a labelled Add last. The boxes and buttons are one group, named and described by the row
+                                   (Roadmap D152). *@
+                                <div class="zauber-apikeys" role="group" aria-labelledby="globalSettingsApiKeysLabel" data-zauber-list
                                      aria-describedby="@ApiKeysDescribedBy" data-zauber-invalid="@(_validation.IsInvalid(ApiKeysField) ? "true" : null)">
-                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
-                                <RadzenTextBox @bind-Value="@_newApiKeyName" Placeholder="@L["general_name"]" aria-label="@L["settings_newApiKeyName"]" class="zauber-full-width"
-                                               @attributes="@_validation.InputAttributes("globalSettingsNewApiKeyName", NewApiKeyField)"/>
-                                <RadzenTextBox @bind-Value="@_newApiKeyValue" Placeholder="@L["general_value"]" aria-label="@L["settings_newApiKeyValue"]" autocomplete="off" class="zauber-full-width"/>
-                                <IconButton Click="@AddApiKey" Icon="add" Label="@L["settings_addApiKey"]" ButtonStyle="ButtonStyle.Base"
-                                            Variant="Variant.Outlined" Size="ButtonSize.Small"/>
-                            </RadzenStack>
-                            <FieldMessage Validation="@_validation" For="globalSettingsNewApiKeyName" Field="@NewApiKeyField"/>
-                            @foreach (var row in _apiKeys.Rows)
-                            {
-                                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)" @key="row">
-                                    <RadzenTextBox @bind-Value="@row.Name" aria-label="@L["settings_apiKeyName"]" class="zauber-full-width"/>
-                                    <RadzenTextBox @bind-Value="@row.NewValue" autocomplete="off" class="zauber-full-width"
-                                                   Placeholder="@(row.SavedName != null ? L["settings_apiKeySavedPlaceholder"] : L["general_value"])"
-                                                   aria-label="@(L["settings_apiKeyNewValueLabel", row.Name ?? string.Empty].Value)"/>
-                                    <IconButton Click="@(() => _apiKeys.Rows.Remove(row))" Icon="remove"
-                                                Label="@(L["settings_removeApiKeyLabel", row.Name ?? string.Empty].Value)"
-                                                ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"/>
-                                </RadzenStack>
-                            }
-                            @if (_configuredApiKeyNames.Count > 0)
-                            {
-                                <p class="zauber-help">
-                                    @(L["settings_apiKeysInConfiguration", string.Join(", ", _configuredApiKeyNames)])
-                                </p>
-                            }
-                        </RadzenStack>
-                        <FieldMessage Validation="@_validation" For="globalSettingsApiKeys" Field="@ApiKeysField"/>
-                    </CentreColumn>
-                </EditorRow>
-            </RadzenTabsItem>
-            <RadzenTabsItem Text="@L["general_media"]">
-                <EditorRow>
-                    <LeftColumn>
-                        <PropertyInfo Name="@L["settings_maxUploadFileSize"]" Description="@L["settings_maxUploadFileSizeDescription"]"
-                                      For="globalSettingsMaxUploadFileSize" DescriptionId="globalSettingsMaxUploadFileSizeDescription"/>
-                    </LeftColumn>
-                    <CentreColumn>
-                        @* Radzen names a numeric by its Name unless AriaLabel is given *@
-                        <RadzenNumeric Name="globalSettingsMaxUploadFileSize" @bind-Value="@GlobalSettingsModel.MaxUploadFileSizeInBytes"
-                                       AriaLabel="@L["settings_maxUploadFileSize"]" InputAttributes="@MaxUploadFileSizeInput"/>
-                    </CentreColumn>
-                </EditorRow>
-                <EditorRow>
-                    <LeftColumn>
-                        <PropertyInfo Name="@L["settings_maxImageSize"]" Description="@L["settings_maxImageSizeDescription"]"
-                                      For="globalSettingsMaxImageSize" DescriptionId="globalSettingsMaxImageSizeDescription"/>
-                    </LeftColumn>
-                    <CentreColumn>
-                        <RadzenNumeric Name="globalSettingsMaxImageSize" @bind-Value="@GlobalSettingsModel.MaxImageSizeInPixels"
-                                       AriaLabel="@L["settings_maxImageSize"]" InputAttributes="@MaxImageSizeInput"/>
-                    </CentreColumn>
-                </EditorRow>
+                                    <div class="zauber-apikey zauber-apikey-head" aria-hidden="true">
+                                        <span>@L["general_name"]</span><span>@L["general_value"]</span><span></span>
+                                    </div>
+                                    @for (var i = 0; i < _apiKeys.Rows.Count; i++)
+                                    {
+                                        var row = _apiKeys.Rows[i];
+                                        <div class="@(i == 0 ? "zauber-apikey is-first" : "zauber-apikey")" @key="row">
+                                            <span class="zauber-apikey-label is-name" aria-hidden="true">@L["general_name"]</span>
+                                            <span class="zauber-apikey-name">
+                                                <RadzenTextBox @bind-Value="@row.Name" aria-label="@L["settings_apiKeyName"]"/>
+                                            </span>
+                                            <span class="zauber-apikey-label is-value" aria-hidden="true">@L["general_value"]</span>
+                                            <span class="zauber-apikey-value">
+                                                <RadzenTextBox @bind-Value="@row.NewValue" autocomplete="off"
+                                                               Placeholder="@(row.SavedName != null ? L["settings_apiKeySavedPlaceholder"].Value : null)"
+                                                               aria-label="@(L["settings_apiKeyNewValueLabel", row.Name ?? string.Empty].Value)"/>
+                                            </span>
+                                            <span class="zauber-apikey-action">
+                                                <IconButton Click="@(() => RemoveApiKeyAsync(row))" Icon="delete" Variant="Variant.Outlined"
+                                                            Label="@(L["settings_removeApiKeyLabel", row.Name ?? string.Empty].Value)"
+                                                            data-zauber-remove="apiKey"/>
+                                            </span>
+                                        </div>
+                                    }
+                                    @* New boxes once a key is added (ZA-1105): Radzen's boxes kept what was typed *@
+                                    <div class="@(_apiKeys.Rows.Count == 0 ? "zauber-apikey is-add is-first" : "zauber-apikey is-add")" @key="_newApiKeyVersion">
+                                        <span class="zauber-apikey-label is-name" aria-hidden="true">@L["general_name"]</span>
+                                        <span class="zauber-apikey-name" data-zauber-enter-adds @onkeydown="OnNewApiKeyKeyDown">
+                                            <RadzenTextBox @ref="_newApiKeyNameBox" @bind-Value="@_newApiKeyName" Immediate="true" aria-label="@L["settings_newApiKeyName"]"
+                                                           data-zauber-list-add="apiKey"
+                                                           @attributes="@_validation.InputAttributes("globalSettingsNewApiKeyName", NewApiKeyField)"/>
+                                        </span>
+                                        <span class="zauber-apikey-label is-value" aria-hidden="true">@L["general_value"]</span>
+                                        <span class="zauber-apikey-value" data-zauber-enter-adds @onkeydown="OnNewApiKeyKeyDown">
+                                            <RadzenTextBox @bind-Value="@_newApiKeyValue" Immediate="true" aria-label="@L["settings_newApiKeyValue"]"
+                                                           autocomplete="off"/>
+                                        </span>
+                                        <span class="zauber-apikey-action">
+                                            <RadzenButton Icon="add" Text="@L["general_add"]" aria-label="@L["settings_addApiKey"]"
+                                                          ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Click="@AddApiKey"/>
+                                        </span>
+                                    </div>
+                                </div>
+                                <FieldMessage Validation="@_validation" For="globalSettingsNewApiKeyName" Field="@NewApiKeyField"/>
+                                @if (_configuredApiKeyNames.Count > 0)
+                                {
+                                    <p class="zauber-help zauber-apikeys-note">
+                                        @(L["settings_apiKeysInConfiguration", string.Join(", ", _configuredApiKeyNames)])
+                                    </p>
+                                }
+                                <FieldMessage Validation="@_validation" For="globalSettingsApiKeys" Field="@ApiKeysField"/>
+                            </CentreColumn>
+                        </EditorRow>
+                    </div>
+                </RadzenCard>
+            </div>
 
-                <EditorRow>
-                    <LeftColumn>
-                        <PropertyInfo Name="@L["settings_allowedFileTypes"]" Description="@L["settings_allowedFileTypesDescription"]"
-                                      LabelId="globalSettingsAllowedFileTypesLabel" DescriptionId="globalSettingsAllowedFileTypesDescription"/>
-                    </LeftColumn>
-                    <CentreColumn>
-                        @* A list's box and buttons are one group named by the row *@
-                        <div role="group" aria-labelledby="globalSettingsAllowedFileTypesLabel" aria-describedby="globalSettingsAllowedFileTypesDescription">
-                            <ListEditor TItem="string" @bind-Value="@GlobalSettingsModel.AllowedFileTypes"/>
-                        </div>
-                    </CentreColumn>
-                </EditorRow>
-            </RadzenTabsItem>
-            <RadzenTabsItem Text="@L["settings_identityTab"]">
-                <EditorRow>
-                    <LeftColumn>
-                        <PropertyInfo Name="@L["settings_allowRegistration"]" Description="@L["settings_allowRegistrationDescription"]"
-                                      For="globalSettingsAllowRegistration" DescriptionId="globalSettingsAllowRegistrationDescription"/>
-                    </LeftColumn>
-                    <CentreColumn>
-                        @* A switch's description goes to its input (InputAttributes), the element that is focused *@
-                        <RadzenSwitch Name="globalSettingsAllowRegistration" @bind-Value="@GlobalSettingsModel.AllowRegistration"
-                                      InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "globalSettingsAllowRegistrationDescription" })"/>
-                    </CentreColumn>
-                </EditorRow>
-                <EditorRow>
-                    <LeftColumn>
-                        <PropertyInfo Name="@L["settings_allowedAdminIpAddresses"]" Description="@L["settings_allowedAdminIpAddressesDescription"]"
-                                      LabelId="globalSettingsAllowedAdminIpAddressesLabel" DescriptionId="globalSettingsAllowedAdminIpAddressesDescription"/>
-                    </LeftColumn>
-                    <CentreColumn>
-                        <div role="group" aria-labelledby="globalSettingsAllowedAdminIpAddressesLabel" aria-describedby="globalSettingsAllowedAdminIpAddressesDescription">
-                            <ListEditor TItem="string" @bind-Value="@GlobalSettingsModel.AllowedAdminIpAddress"/>
-                        </div>
-                    </CentreColumn>
-                </EditorRow>
-                <EditorRow>
-                    <LeftColumn>
-                        <PropertyInfo Name="@L["settings_adminEmailAddresses"]" Description="@L["settings_adminEmailAddressesDescription"]"
-                                      LabelId="globalSettingsAdminEmailAddressesLabel" DescriptionId="globalSettingsAdminEmailAddressesDescription"/>
-                    </LeftColumn>
-                    <CentreColumn>
-                        <div role="group" aria-labelledby="globalSettingsAdminEmailAddressesLabel" aria-describedby="globalSettingsAdminEmailAddressesDescription">
-                            <ListEditor TItem="string" @bind-Value="@GlobalSettingsModel.AdminEmailAddresses"/>
-                        </div>
-                    </CentreColumn>
-                </EditorRow>
-            </RadzenTabsItem>
-        </Tabs>
-    </RadzenTabs>
-    <AdminFooterActions Save="Save"/>
-</AdminBox>
+            <div role="tabpanel" aria-labelledby="@TabLabelId(1)" hidden="@(SelectedIndex != 1)">
+                <RadzenCard class="zauber-box zauber-tabcard">
+                    <div class="zauber-box-body">
+                        <EditorRow>
+                            <LeftColumn>
+                                <PropertyInfo Name="@L["settings_maxUploadFileSize"]" Description="@L["settings_maxUploadFileSizeDescription"]"
+                                              For="globalSettingsMaxUploadFileSize" DescriptionId="globalSettingsMaxUploadFileSizeDescription"/>
+                            </LeftColumn>
+                            <CentreColumn>
+                                @* As wide as the label column, its unit beside it (p06-a; B5-D1/D2: display only) *@
+                                <span class="zauber-setting-number">
+                                    @* Radzen names a numeric by its Name unless AriaLabel is given *@
+                                    <RadzenNumeric Name="globalSettingsMaxUploadFileSize" @bind-Value="@GlobalSettingsModel.MaxUploadFileSizeInBytes"
+                                                   AriaLabel="@L["settings_maxUploadFileSize"]" InputAttributes="@MaxUploadFileSizeInput"/>
+                                    <span class="zauber-setting-unit" id="globalSettingsMaxUploadFileSizeUnit">@UploadSizeUnit</span>
+                                </span>
+                            </CentreColumn>
+                        </EditorRow>
+                        <EditorRow>
+                            <LeftColumn>
+                                <PropertyInfo Name="@L["settings_maxImageSize"]" Description="@L["settings_maxImageSizeDescription"]"
+                                              For="globalSettingsMaxImageSize" DescriptionId="globalSettingsMaxImageSizeDescription"/>
+                            </LeftColumn>
+                            <CentreColumn>
+                                <span class="zauber-setting-number">
+                                    <RadzenNumeric Name="globalSettingsMaxImageSize" @bind-Value="@GlobalSettingsModel.MaxImageSizeInPixels"
+                                                   AriaLabel="@L["settings_maxImageSize"]" InputAttributes="@MaxImageSizeInput"/>
+                                    <span class="zauber-setting-unit" id="globalSettingsMaxImageSizeUnit">@L["settings_pixelsUnit"]</span>
+                                </span>
+                            </CentreColumn>
+                        </EditorRow>
+                        <EditorRow>
+                            <LeftColumn>
+                                <PropertyInfo Name="@L["settings_allowedFileTypes"]" Description="@L["settings_allowedFileTypesDescription"]"
+                                              LabelId="globalSettingsAllowedFileTypesLabel" DescriptionId="globalSettingsAllowedFileTypesDescription"/>
+                            </LeftColumn>
+                            <CentreColumn>
+                                @* A list's box and buttons are one group named by the row *@
+                                <div role="group" aria-labelledby="globalSettingsAllowedFileTypesLabel" aria-describedby="globalSettingsAllowedFileTypesDescription">
+                                    <ListEditor TItem="string" @bind-Value="@GlobalSettingsModel.AllowedFileTypes"
+                                                Placeholder="@L["settings_allowedFileTypesPlaceholder"]"/>
+                                </div>
+                            </CentreColumn>
+                        </EditorRow>
+                    </div>
+                </RadzenCard>
+            </div>
+
+            <div role="tabpanel" aria-labelledby="@TabLabelId(2)" hidden="@(SelectedIndex != 2)">
+                <RadzenCard class="zauber-box zauber-tabcard">
+                    <div class="zauber-box-body">
+                        <EditorRow>
+                            <LeftColumn>
+                                <PropertyInfo Name="@L["settings_allowRegistration"]" Description="@L["settings_allowRegistrationDescription"]"
+                                              For="globalSettingsAllowRegistration" DescriptionId="globalSettingsAllowRegistrationDescription"/>
+                            </LeftColumn>
+                            <CentreColumn>
+                                @* A switch's description goes to its input (InputAttributes), the element that is focused *@
+                                <RadzenSwitch Name="globalSettingsAllowRegistration" @bind-Value="@GlobalSettingsModel.AllowRegistration"
+                                              InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "globalSettingsAllowRegistrationDescription" })"/>
+                            </CentreColumn>
+                        </EditorRow>
+                        <EditorRow>
+                            <LeftColumn>
+                                <PropertyInfo Name="@L["settings_allowedAdminIpAddresses"]" Description="@L["settings_allowedAdminIpAddressesDescription"]"
+                                              LabelId="globalSettingsAllowedAdminIpAddressesLabel" DescriptionId="globalSettingsAllowedAdminIpAddressesDescription"/>
+                            </LeftColumn>
+                            <CentreColumn>
+                                <div role="group" aria-labelledby="globalSettingsAllowedAdminIpAddressesLabel" aria-describedby="@IpListDescribedBy">
+                                    <ListEditor TItem="string" @bind-Value="@GlobalSettingsModel.AllowedAdminIpAddress"
+                                                Placeholder="@L["settings_allowedAdminIpAddressesPlaceholder"]"/>
+                                </div>
+                                @* Said as the list changes (p22-a): the list as edited leaves out the address this admin came
+                                   from, so once saved the admin refuses it (AdminAccess.IsAllowedAddress, the middleware's own
+                                   check). The region is always there, so what comes into it is announced *@
+                                <div id="@IpWarningId" role="status" class="zauber-ip-warning">
+                                    @if (OwnAddressLeftOut is { } own)
+                                    {
+                                        <div class="zauber-alert zauber-alert-warning zauber-alert-compact">
+                                            <RadzenIcon Icon="warning" class="zauber-alert-icon" aria-hidden="true"/>
+                                            <div class="zauber-alert-body zauber-alert-text">
+                                                <strong>@L["settings_allowedAdminIpAddressesMissesYou", own]</strong>
+                                                @L["settings_allowedAdminIpAddressesMissesYouHelp"]
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </CentreColumn>
+                        </EditorRow>
+                        <EditorRow>
+                            <LeftColumn>
+                                <PropertyInfo Name="@L["settings_adminEmailAddresses"]" Description="@L["settings_adminEmailAddressesDescription"]"
+                                              LabelId="globalSettingsAdminEmailAddressesLabel" DescriptionId="globalSettingsAdminEmailAddressesDescription"/>
+                            </LeftColumn>
+                            <CentreColumn>
+                                <div role="group" aria-labelledby="globalSettingsAdminEmailAddressesLabel" aria-describedby="globalSettingsAdminEmailAddressesDescription">
+                                    <ListEditor TItem="string" @bind-Value="@GlobalSettingsModel.AdminEmailAddresses"
+                                                Placeholder="@L["settings_adminEmailAddressesPlaceholder"]"/>
+                                </div>
+                            </CentreColumn>
+                        </EditorRow>
+                    </div>
+                </RadzenCard>
+            </div>
+        </div>
+    </div>
+    <AdminFooterActions SaveAsync="@SaveAsync">
+        <Breadcrumb>
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="@NavigationManager.ToSiteUrl(Urls.AdminSettingsBaseUrl)" Text="@L["sections_settings"]"/>
+                <RadzenBreadCrumbItem>
+                    <span class="rz-label">@L["settings_globalSettings"]</span>
+                </RadzenBreadCrumbItem>
+            </RadzenBreadCrumb>
+        </Breadcrumb>
+    </AdminFooterActions>
+</div>
 
 @code {
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
@@ -161,7 +262,56 @@
     [Inject] public NotificationService NotificationService { get; set; } = null!;
     [Inject] public Microsoft.Extensions.Options.IOptions<ZauberCMS.Core.Settings.ZauberSettings> ZauberSettings { get; set; } = null!;
 
+    [Inject] public IJSRuntime JS { get; set; } = null!;
+
+    /// <summary>
+    /// The address this admin's request came from (Routes, from App's request; the admin's IP allow-list sees the same
+    /// one), for the warning when the list as edited leaves it out (R7.1, p22-a); null when it is not known.
+    /// </summary>
+    [CascadingParameter(Name = "ZauberRemoteAddress")] public string? RemoteAddress { get; set; }
+
     private int SelectedIndex { get; set; }
+
+    // The tabs in the header band, their cards on the canvas: Radzen names each tab "<tabs id>-tabpanel-<index>-label",
+    // and the card that is its panel is labelled by it
+    private const string TabsId = "globalSettingsTabs";
+    private static string TabLabelId(int index) => $"{TabsId}-tabpanel-{index}-label";
+
+    // The General tab's fields, for its error count (guide §6.4)
+    private static readonly IReadOnlyCollection<string> GeneralFields =
+        [nameof(ZauberCMS.Core.Settings.GlobalSettings.DefaultLanguage), NewApiKeyField, ApiKeysField];
+
+    private const string IpWarningId = "globalSettingsAllowedAdminIpAddressesWarning";
+
+    private string IpListDescribedBy => OwnAddressLeftOut != null
+        ? $"globalSettingsAllowedAdminIpAddressesDescription {IpWarningId}"
+        : "globalSettingsAllowedAdminIpAddressesDescription";
+
+    /// <summary>
+    /// This admin's own address while the allow-list as edited has entries and leaves it out, so that once saved the
+    /// admin would refuse it (the middleware's own check, <see cref="AdminAccess.IsAllowedAddress"/>); else null, and
+    /// null when the address is not known.
+    /// </summary>
+    internal string? OwnAddressLeftOut => OwnAddressLeftOutOf(RemoteAddress, GlobalSettingsModel.AllowedAdminIpAddress);
+
+    internal static string? OwnAddressLeftOutOf(string? remoteAddress, IReadOnlyCollection<string> allowed)
+    {
+        if (!System.Net.IPAddress.TryParse(remoteAddress, out var own) ||
+            allowed.All(string.IsNullOrWhiteSpace) || AdminAccess.IsAllowedAddress(own, allowed))
+        {
+            return null;
+        }
+
+        return (own.IsIPv4MappedToIPv6 ? own.MapToIPv4() : own).ToString();
+    }
+
+    // The upload size's unit and the size it is (p06-a: "bytes · 20 MB"); the bytes alone for less than a kilobyte
+    private string UploadSizeUnit => UploadSizeText(L, GlobalSettingsModel.MaxUploadFileSizeInBytes);
+
+    internal static string UploadSizeText(IStringLocalizer<ZauberText> text, long bytes) =>
+        bytes < 1024
+            ? text["settings_bytesUnit"].Value
+            : text["settings_bytesUnitWithSize", Humanizer.ByteSizeExtensions.Bytes(bytes).Humanize("0.#", System.Globalization.CultureInfo.CurrentCulture)].Value;
 
     // The page's messages, each under its field (Docs/AdminUI.md "Validation next to the field"); the API keys' are page-only keys
     private readonly FormValidation _validation = new();
@@ -182,6 +332,9 @@
     private List<string> _configuredApiKeyNames = [];
     private string? _newApiKeyName;
     private string? _newApiKeyValue;
+    private int _newApiKeyVersion;
+    private RadzenTextBox? _newApiKeyNameBox;
+    private bool _focusNewApiKey;
 
     // The number boxes' descriptions: RadzenNumeric gives InputAttributes to its input, its other attributes to a wrapper
     private readonly Dictionary<string, object> MaxUploadFileSizeInput = new() { ["aria-describedby"] = "globalSettingsMaxUploadFileSizeDescription" };
@@ -199,7 +352,9 @@
         Layout?.SetSection(Constants.Sections.SettingsSection);
     }
 
-    private void AddApiKey()
+    private void AddApiKey() => AddApiKey(fromBox: false);
+
+    private void AddApiKey(bool fromBox)
     {
         _validation.ClearField(NewApiKeyField);
         var problem = _apiKeys.Add(_newApiKeyName, _newApiKeyValue, L);
@@ -213,9 +368,49 @@
 
         _newApiKeyName = null;
         _newApiKeyValue = null;
+        _newApiKeyVersion++;
+        // Added with Enter in its boxes: the new name box takes the focus for the next key
+        _focusNewApiKey = fromBox;
     }
 
-    private async Task Save()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusNewApiKey || _newApiKeyNameBox is null)
+        {
+            return;
+        }
+
+        _focusNewApiKey = false;
+        try
+        {
+            await _newApiKeyNameBox.FocusAsync();
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException or InvalidOperationException)
+        {
+            // The browser is gone: there is no focus to keep
+        }
+    }
+
+    // Enter in the new key's boxes adds it, as in the list editors (admin-accessibility.js, data-zauber-enter-adds)
+    private void OnNewApiKeyKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter")
+        {
+            AddApiKey(fromBox: true);
+        }
+    }
+
+    // The focus goes to the next key's Remove, else the previous one's, else the new key's name (ZA-318)
+    private async Task RemoveApiKeyAsync(ApiKeyRow row)
+    {
+        await RemovalFocus.RememberAsync(JS);
+        _apiKeys.Rows.Remove(row);
+        StateHasChanged();
+        await RemovalFocus.RestoreAsync(JS);
+    }
+
+    // Busy while it runs, then "Saved" for 2 s when it saved (AdminFooterActions, R3.3); false when it did not
+    private async Task<bool> SaveAsync()
     {
         // Each problem under its field, on the tab that has it, the focus on the first (Roadmap D232); the form's
         // summary says why, so no toast (UI guide §6.7)
@@ -226,7 +421,7 @@
             _validation.AddFieldError(ApiKeysField, apiKeysProblem ?? L["settings_apiKeysNotSaved"].Value);
             SelectedIndex = 0;
             _validation.FocusFirstError();
-            return;
+            return false;
         }
 
         GlobalSettingsModel.ApiKeys = apiKeys;
@@ -245,7 +440,7 @@
                 _validation.AddFieldError(nameof(GlobalSettingsModel.DefaultLanguage), L["settings_defaultLanguageNotCulture"]);
                 SelectedIndex = 0;
                 _validation.FocusFirstError();
-                return;
+                return false;
             }
 
             GlobalSettingsModel.DefaultLanguage = culture.Name;
@@ -273,6 +468,8 @@
             // A save that failed for no reason the form shows: the "Not saved" toast (UI guide §6.7)
             NotificationService.ToastError(L["shared_saveRefused"], L["settings_saveError"]);
         }
+
+        return result;
     }
 
     // "Discard changes?" before the settings' unsaved edits are dropped (ZP-040): what was loaded or last saved; the

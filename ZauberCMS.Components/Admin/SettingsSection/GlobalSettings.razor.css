@@ -1,0 +1,174 @@
+/* Global settings (R7.1; mock-ups screens-05-12/s11-a, admin/p06-a, p06-b, p06-c, p22-a). The page is the one editor
+   surface (zauber-components.css); here only what is inside its rows. */
+
+/* API keys: the E11 key/value grid (editors/e11-a; the mock-ups' .zeb-kvgrid), as DictionaryEditor lays its pairs out:
+   one grid for every key, so the columns line up with the new key's and its Add; the rows are display: contents */
+.zauber-apikeys {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+    gap: var(--zauber-space-2);
+    align-items: center;
+}
+
+.zauber-apikey {
+    display: contents;
+}
+
+/* The caption row: the columns' names */
+.zauber-apikey-head > span {
+    font: var(--zauber-type-caption) var(--zauber-font-sans);
+    letter-spacing: 0.01em;
+    color: var(--zauber-color-text-secondary);
+}
+
+/* Each box's own name shows only when the keys stack (768px and below) */
+.zauber-apikey-label {
+    display: none;
+}
+
+.zauber-apikey-name ::deep .rz-textbox,
+.zauber-apikey-value ::deep .rz-textbox {
+    width: 100%;
+}
+
+.zauber-apikey-action {
+    display: inline-flex;
+}
+
+/* The new key a step under the last one */
+.zauber-apikey.is-add > .zauber-apikey-name,
+.zauber-apikey.is-add > .zauber-apikey-value,
+.zauber-apikey.is-add > .zauber-apikey-action {
+    margin-top: var(--zauber-space-2);
+}
+
+.zauber-apikey.is-add.is-first > .zauber-apikey-name,
+.zauber-apikey.is-add.is-first > .zauber-apikey-value,
+.zauber-apikey.is-add.is-first > .zauber-apikey-action {
+    margin-top: 0;
+}
+
+/* The keys the site's configuration holds, a step under the grid */
+.zauber-apikeys-note {
+    margin: var(--zauber-space-3) 0 0;
+}
+
+/* A number as wide as the label column, its unit beside it (p06-a: "bytes · 20 MB", "pixels") */
+.zauber-setting-number {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--zauber-space-3);
+    max-width: 100%;
+}
+
+.zauber-setting-number ::deep .rz-numeric {
+    width: var(--zauber-size-label-column);
+    max-width: 100%;
+}
+
+.zauber-setting-unit {
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+    white-space: nowrap;
+}
+
+/* The warning that the list leaves out your own address (p22-a), a step under the list; empty, it takes no room */
+
+.zauber-ip-warning ::deep .zauber-alert {
+    margin-top: var(--zauber-space-3);
+    align-items: flex-start;
+}
+
+.zauber-ip-warning ::deep .zauber-alert-text {
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+}
+
+.zauber-ip-warning ::deep strong {
+    font-weight: 600;
+}
+
+/* 768px and below (p06-c; editors/e11-b): each key stacks, each box under its own name, Remove beside the name (Add
+   beside the new value); a hairline between keys; a number takes the row; every box and button a 44px target */
+@media (max-width: 768px) {
+    .zauber-apikeys {
+        display: block;
+    }
+
+    .zauber-apikey {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) var(--zauber-size-touch-target);
+        grid-template-areas: "nl nl" "n x" "vl vl" "v v";
+        row-gap: var(--zauber-space-1);
+        column-gap: var(--zauber-space-2);
+        margin-top: var(--zauber-space-3);
+        padding-top: var(--zauber-space-3);
+        border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+    }
+
+    .zauber-apikey.is-first {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
+    }
+
+    .zauber-apikey.is-add {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "nl nl" "n n" "vl vl" "v x";
+    }
+
+    .zauber-apikey.is-add > .zauber-apikey-name,
+    .zauber-apikey.is-add > .zauber-apikey-value,
+    .zauber-apikey.is-add > .zauber-apikey-action {
+        margin-top: 0;
+    }
+
+    .zauber-apikey.zauber-apikey-head {
+        display: none;
+    }
+
+    .zauber-apikey-label {
+        display: block;
+        font: var(--zauber-type-caption) var(--zauber-font-sans);
+        color: var(--zauber-color-text-secondary);
+    }
+
+    .zauber-apikey-label.is-name {
+        grid-area: nl;
+    }
+
+    .zauber-apikey-name {
+        grid-area: n;
+    }
+
+    .zauber-apikey-label.is-value {
+        grid-area: vl;
+    }
+
+    .zauber-apikey-value {
+        grid-area: v;
+    }
+
+    .zauber-apikey-action {
+        grid-area: x;
+    }
+
+    .zauber-apikey-name ::deep .rz-textbox,
+    .zauber-apikey-value ::deep .rz-textbox,
+    .zauber-apikey-action ::deep .rz-button {
+        min-height: var(--zauber-size-touch-target);
+    }
+
+    .zauber-apikey-action ::deep .rz-button.rz-button-icon-only {
+        width: var(--zauber-size-touch-target);
+        min-width: var(--zauber-size-touch-target);
+    }
+
+    .zauber-setting-number {
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .zauber-setting-number ::deep .rz-numeric {
+        width: 100%;
+    }
+}

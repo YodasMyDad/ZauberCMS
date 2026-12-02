@@ -11,6 +11,8 @@
 @inject IStringLocalizer<ZauberText> L
 @using ZauberCMS.Components.Account.Shared
 
+@* The admin's own address, for the pages below: Global settings warns when its IP allow-list leaves it out (R7.1) *@
+<CascadingValue Name="ZauberRemoteAddress" Value="@RemoteAddress" IsFixed="true">
 <Router
     AppAssembly="@typeof(App).Assembly"
     AdditionalAssemblies="@ExtensionManager.GetFilteredAssemblies(null)"
@@ -38,8 +40,15 @@
         </CascadingValue>
     </Found>
 </Router>
+</CascadingValue>
 
 @code {
+    /// <summary>
+    /// The address the admin's request came from, as the admin's IP allow-list sees it (after the forwarded headers),
+    /// given by <c>App</c>; null on the site and when it is not known. Cascaded to the pages as "ZauberRemoteAddress".
+    /// </summary>
+    [Parameter] public string? RemoteAddress { get; set; }
+
     private ZauberCMS.Components.Shared.AdminErrorBoundary? _adminBoundary;
     private int _adminBoundaryKey;
 

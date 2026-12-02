@@ -21,7 +21,7 @@
     <comment>Global settings, Identity tab: setting name</comment>
   </data>
   <data name="settings_adminEmailAddressesDescription" xml:space="preserve">
-    <value>An account with one of these addresses becomes an administrator once its owner has proven the address. A social login proves it. Someone who registers with a password is emailed a link to choose the password, and using it makes the account an administrator.</value>
+    <value>An account with one of these addresses becomes an administrator once its owner has proven the address.</value>
   </data>
   <data name="settings_allowRegistration" xml:space="preserve">
     <value>Allow registration</value>
@@ -175,14 +175,14 @@
     <comment>Global settings, Media tab: setting name</comment>
   </data>
   <data name="settings_maxImageSizeDescription" xml:space="preserve">
-    <value>The widest or tallest an image can be, in pixels. Bigger images are resized where possible.</value>
+    <value>The widest or tallest an image can be. Bigger images are resized where possible.</value>
   </data>
   <data name="settings_maxUploadFileSize" xml:space="preserve">
     <value>Max upload file size</value>
     <comment>Global settings, Media tab: setting name</comment>
   </data>
   <data name="settings_maxUploadFileSizeDescription" xml:space="preserve">
-    <value>The largest file that can be uploaded, in bytes.</value>
+    <value>The largest file that can be uploaded.</value>
   </data>
   <data name="settings_newApiKeyName" xml:space="preserve">
     <value>New API key name</value>
@@ -290,5 +290,41 @@
   <data name="settings_itemDeleted" xml:space="preserve">
     <value>'{0}' deleted</value>
     <comment>Toast after a language or a dictionary item is deleted. {0} = the language or the dictionary item's key</comment>
+  </data>
+  <data name="settings_globalSettingsTabs" xml:space="preserve">
+    <value>Global settings tabs</value>
+    <comment>The accessible name of Global settings' tab list (General, Media, Identity)</comment>
+  </data>
+  <data name="settings_allowedFileTypesPlaceholder" xml:space="preserve">
+    <value>.gif</value>
+    <comment>An example in the empty box that adds a file type; an example, not an instruction</comment>
+  </data>
+  <data name="settings_allowedAdminIpAddressesPlaceholder" xml:space="preserve">
+    <value>203.0.113.7</value>
+    <comment>An example in the empty box that adds an IP address (a documentation address, RFC 5737)</comment>
+  </data>
+  <data name="settings_adminEmailAddressesPlaceholder" xml:space="preserve">
+    <value>name@example.com</value>
+    <comment>An example in the empty box that adds an email address</comment>
+  </data>
+  <data name="settings_allowedAdminIpAddressesMissesYou" xml:space="preserve">
+    <value>Your address, {0}, isn't in the list.</value>
+    <comment>Warning under the admin IP list while it leaves out the address the admin is using. {0} = that IP address</comment>
+  </data>
+  <data name="settings_allowedAdminIpAddressesMissesYouHelp" xml:space="preserve">
+    <value>Once you save, you can't open the admin from here.</value>
+    <comment>After settings_allowedAdminIpAddressesMissesYou</comment>
+  </data>
+  <data name="settings_bytesUnit" xml:space="preserve">
+    <value>bytes</value>
+    <comment>The unit beside Max upload file size, for less than a kilobyte</comment>
+  </data>
+  <data name="settings_bytesUnitWithSize" xml:space="preserve">
+    <value>bytes · {0}</value>
+    <comment>The unit beside Max upload file size. {0} = the same size in larger units, as "20 MB"</comment>
+  </data>
+  <data name="settings_pixelsUnit" xml:space="preserve">
+    <value>pixels</value>
+    <comment>The unit beside Max image size</comment>
   </data>
 </root>

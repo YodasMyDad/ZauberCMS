@@ -43,7 +43,10 @@
 <body data-enhance-nav="@(IsAdmin ? "false" : null)">
 
 <CascadingValue Value="IsAdmin">
-    <Routes @rendermode="RenderModeForPage"/>
+    @* The admin is not prerendered, so its circuit has no request of its own: the address the request came from (after
+       the forwarded headers, as the admin's IP allow-list checks it) goes with it, for Global settings' warning when the
+       list leaves it out (Roadmap R7.1) *@
+    <Routes @rendermode="RenderModeForPage" RemoteAddress="@(IsAdmin ? HttpContext?.Connection.RemoteIpAddress?.ToString() : null)"/>
 </CascadingValue>
 
 <script src="@Assets["_framework/blazor.web.js"]"></script>

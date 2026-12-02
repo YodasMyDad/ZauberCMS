@@ -50,8 +50,10 @@
 
         <div class="zauber-list-add">
             <span class="zauber-list-add-box" data-zauber-enter-adds @onkeydown="OnNewItemKeyDown">
-                <RadzenTextBox @ref="_newBox" Value="@_newItem" ValueChanged="@OnNewItemInput" Immediate="true"
-                               aria-label="@L["shared_newValue"]" aria-invalid="@NewItemInvalid"
+                @* A new box once a value is added (ZA-1105): Radzen's box keeps what was typed when its value goes back to
+                   the empty one it was drawn with, so the value added stayed in it *@
+                <RadzenTextBox @key="_newBoxVersion" @ref="_newBox" Value="@_newItem" ValueChanged="@OnNewItemInput" Immediate="true"
+                               Placeholder="@Placeholder" aria-label="@L["shared_newValue"]" aria-invalid="@NewItemInvalid"
                                aria-describedby="@Host.DescribedBy(_refusal != null ? _refusalId : null)"
                                data-zauber-list-add="listValue"/>
             </span>
@@ -79,6 +81,12 @@
     /// </summary>
     [Parameter] public bool ReadOnly { get; set; }
 
+    /// <summary>
+    /// An example of a value, shown in the new value's empty box (UI-UX guide §6.2: an example, not an instruction):
+    /// ".gif", "203.0.113.7". None when not set (Roadmap R7.1, <c>editors/e11-a</c>, <c>admin/p06-*</c>).
+    /// </summary>
+    [Parameter] public string? Placeholder { get; set; }
+
     /// <summary>The page's host of the editor this list is in, if any: its validation message marks the new value's box.</summary>
     [CascadingParameter] public DynamicContentProperty? Host { get; set; }
 
@@ -87,6 +95,7 @@
     private string _newItem = string.Empty;
     private string? _refusal;
     private bool _focusNewBox;
+    private int _newBoxVersion;
     private RadzenTextBox? _newBox;
     private readonly string _refusalId = $"zauberListRefused{Guid.NewGuid():N}";
 
@@ -103,11 +112,14 @@
     {
         if (args.Key == "Enter")
         {
-            await AddItem();
+            // The box had the focus: the new box it is replaced by takes it (ZA-1105)
+            await AddValueAsync(fromBox: true);
         }
     }
 
-    private async Task AddItem()
+    private Task AddItem() => AddValueAsync(fromBox: false);
+
+    private async Task AddValueAsync(bool fromBox)
     {
         if (ReadOnly)
         {
@@ -130,6 +142,8 @@
         }
 
         _newItem = string.Empty;
+        _newBoxVersion++;
+        _focusNewBox = fromBox;
         _refusal = null;
         Value.Add(newItem);
         await ValueChanged.InvokeAsync(Value);
