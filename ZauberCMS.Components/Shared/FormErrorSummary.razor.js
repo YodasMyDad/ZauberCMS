@@ -1,5 +1,6 @@
-// After a failed save: the focus on the first field with a message (Docs/AdminUI.md "Validation next to the field", Roadmap D232).
-// A field is an element with aria-invalid="true" (an input) or data-zauber-invalid="true" (a property editor's
+﻿// After a failed save: the focus on the first field with a message (Docs/AdminUI.md "Validation next to the field", Roadmap D232).
+// A field is an element with aria-invalid="true" (an input), data-zauber-problem="true" (a control that opens where the
+// problem is: a block row's Edit, UI redesign R4.6) or data-zauber-invalid="true" (a property editor's
 // group, whose first control takes the focus), searched in page order in the summary's workspace (the content page's
 // name is in its header band, outside the form), else its form, else its side panel. A summary's link to a field (R3.8)
 // focuses the control its message describes.
@@ -14,7 +15,7 @@ function isVisible(element) {
 function focusField(summary) {
     const root = summary.closest('.zauber-ws') ?? summary.closest('form') ?? summary.closest('[role="dialog"]') ??
         document.body;
-    for (const field of root.querySelectorAll('[aria-invalid="true"], [data-zauber-invalid="true"]')) {
+    for (const field of root.querySelectorAll('[aria-invalid="true"], [data-zauber-problem="true"], [data-zauber-invalid="true"]')) {
         if (!isVisible(field)) {
             continue;
         }

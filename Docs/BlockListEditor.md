@@ -120,8 +120,9 @@ reach has problems (`BlockPaths.ReachedAsync`); each joins the summary as the pa
 each block's label, then the field ("Page sections › Before you visit › Is the studio step-free? › Getting here ›
 Link: Link is required"; a settings field after "Settings": "Page sections › The studio › Settings › Anchor"), a link
 that opens the block panels down to the block and focuses the field (a nested list's Add for its count; a settings
-field on the Settings view). After a refused save the first row in error has the focus, on the tab that holds it. A
-block opened with problems shows them on its fields (its settings' on the Settings view's) and its tabs' counts.
+field on the Settings view). After a refused save the first row in error has the focus, on the tab that holds it
+(`data-zauber-problem` on its Edit). A block opened with problems shows them on its fields (its settings' on the
+Settings view's) and its tabs' counts; its panel's summary shows once its Done is refused.
 
 The server checks the blocks never opened (UI redesign R4.18, §4): what it finds (and a server refusal of a list inside
 a block, §12) joins the summary the same way and is kept in the page's scope as checked problems

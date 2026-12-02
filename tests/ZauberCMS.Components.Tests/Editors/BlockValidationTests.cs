@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using ZauberCMS.Components.Admin;
@@ -62,7 +62,7 @@ public class BlockValidationTests
         Assert.Contains("is-error", rows[0].ClassList);
         Assert.Equal("Contains problems", Badge(rows[0]));
         var edit = rows[0].QuerySelector("button[aria-label='Edit Q: Before you visit?']")!;
-        Assert.Equal("true", edit.GetAttribute("data-zauber-invalid"));
+        Assert.Equal("true", edit.GetAttribute("data-zauber-problem"));
         Assert.Contains(rows[0].QuerySelector(".block-list-item-error")!.Id!, edit.GetAttribute("aria-describedby")!);
 
         // Its own problems win over those inside it: one badge, its count
@@ -72,7 +72,7 @@ public class BlockValidationTests
         // A block with none is left as it is
         Assert.DoesNotContain("is-error", rows[2].ClassList);
         Assert.Null(Badge(rows[2]));
-        Assert.Null(rows[2].QuerySelector("button[aria-label='Edit Q: Parking?']")!.GetAttribute("data-zauber-invalid"));
+        Assert.Null(rows[2].QuerySelector("button[aria-label='Edit Q: Parking?']")!.GetAttribute("data-zauber-problem"));
 
         // The list counts every problem in its blocks, at any depth
         Assert.Equal("4 problems in these blocks", list.Find(".block-list-problems span").TextContent.Trim());

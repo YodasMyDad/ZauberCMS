@@ -1233,7 +1233,8 @@ the summary, so nothing is lost.
   points at (`FormValidation.MessageId(For)`), and takes its field out of the summary while it is shown.
 - `FormErrorSummary` is a live region (`role="alert"`) from the start, the danger notice with its icon; after
   `FocusFirstError()` (which `CanSave(item, validation)` calls) it moves the focus to the first
-  `[aria-invalid="true"]` or `[data-zauber-invalid="true"]` in its workspace (`.zauber-ws`), else its form, else its
+  `[aria-invalid="true"]`, `[data-zauber-problem="true"]` (a control that opens where a problem is: a block row's Edit,
+  R4.6) or `[data-zauber-invalid="true"]` in its workspace (`.zauber-ws`), else its form, else its
   side panel, else the page, and to itself when none is shown. Show the tab with the first message before
   (`SelectedIndex`); `FieldErrorCount Fields="…"` in a tab's `Template` is its count, and its `Extra` adds problems
   the tab holds that are no field of the form (the problems of the blocks its block lists hold, UI redesign R4.6).

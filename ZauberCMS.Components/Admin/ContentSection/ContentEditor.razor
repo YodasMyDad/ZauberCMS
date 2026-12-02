@@ -646,8 +646,10 @@ else if (!Loading)
         {
             <FormErrorSummary Fields="@SummaryFields" Title="@SummaryTitle" FieldChosen="@ShowField"/>
         }
-        else
+        else if (IsBlockList != true || _doneRefused)
         {
+            @* A block panel's summary once its Done was refused: opened with problems (left there, or found by the page's
+               save), its fields and tab counts say so, as bl-28 and bl-29 draw it *@
             <FormErrorSummary/>
         }
         <RecycledItemNotice Binned="@WorkingCopy!.Deleted" Restore="@RestoreCallback"/>
@@ -1296,6 +1298,7 @@ else if (!Loading)
         var valid = await ValidateService.CanSave(WorkingCopy!, _validation, notify: false);
         if (AddListCountProblems() | !valid)
         {
+            _doneRefused = true;
             ChangeView(false);
             SelectFirstInvalidTab();
             _validation.FocusFirstError();
@@ -1450,6 +1453,9 @@ else if (!Loading)
     // minimum and maximum, one left as it was only warns when the page is saved (R4.7's rule, RV-464)
     private readonly Dictionary<Guid, string?> _listValuesAtLoad = new();
     private bool _newBlock;
+
+    // A block panel's Done was refused: its summary shows from then on
+    private bool _doneRefused;
 
     // Once a block's panel has loaded: its scope knows which block it is on, so what is recorded there sits under it
     // (R4.6); the problems it was left with, or the page's save found (R4.18), show on its fields and its tab counts,

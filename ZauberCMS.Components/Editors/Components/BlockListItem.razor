@@ -118,7 +118,7 @@
                               Variant="Variant.Text" Size="ButtonSize.Small" draggable="false"
                               aria-label="@L["editors_editItem", Name]"
                               aria-describedby="@StatusIds"
-                              data-zauber-invalid="@(HasProblems ? "true" : null)"
+                              data-zauber-problem="@(HasProblems ? "true" : null)"
                               title="@L["general_edit"]"
                               Click="HandleEdit"
                               @onkeydown="@(e => HandleRowKey(e, FocusTarget.Edit))"/>
