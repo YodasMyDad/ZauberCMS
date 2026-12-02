@@ -320,4 +320,12 @@
     <value>It could not be published. Try again, or contact your administrator.</value>
     <comment>Publish with descendants (Roadmap R3.13): why a page was not published when publishing it failed with an error (written to the log)</comment>
   </data>
+  <data name="content_placeRefusedUnderPage" xml:space="preserve">
+    <value>{0} can't go under {1}, because the content type of {1} doesn't allow it</value>
+    <comment>A move, copy or restore to another place under a page whose content type doesn't list the page's type among its allowed child types (ZA-842): refused, nothing is saved; the admin shows it as the error toast's text (c10-e). {0} = the page's name; {1} = the name of the page it was to go under</comment>
+  </data>
+  <data name="content_placeRefusedTopLevel" xml:space="preserve">
+    <value>{0} can't go to the top level, because its content type isn't allowed there</value>
+    <comment>A move, copy or restore to the top level of a page whose content type isn't allowed at the root (ZA-842): refused, nothing is saved; the admin shows it as the error toast's text (c10-e). {0} = the page's name</comment>
+  </data>
 </root>

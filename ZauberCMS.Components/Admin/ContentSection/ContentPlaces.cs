@@ -8,14 +8,14 @@ namespace ZauberCMS.Components.Admin.ContentSection;
 /// Where a page can go, and what can be created where (R3.16, RV-29): the rule the Copy and Move pickers grey places out
 /// by, so a refusal comes before the button, and the content types the Create panel offers. A page type's allowed child
 /// types decide; a type that names none allows every type, as Create has always offered (<c>ListContentTypes</c>); at
-/// the top level a type must be allowed at the root.
+/// the top level a type must be allowed at the root. The content service refuses a move or copy by the same rule
+/// (<see cref="ContentType.AllowsChildContentType"/>, ZA-842, RV-240), for a panel opened before the rules changed.
 /// </summary>
 internal static class ContentPlaces
 {
     /// <summary>Whether a page of <paramref name="parentType"/> may hold a page of the type <paramref name="childTypeId"/>.</summary>
     public static bool AllowsChild(ContentType? parentType, Guid childTypeId) =>
-        parentType == null || parentType.AllowedChildContentTypes.Count == 0 ||
-        parentType.AllowedChildContentTypes.Contains(childTypeId);
+        parentType?.AllowsChildContentType(childTypeId) ?? true;
 
     /// <summary>
     /// Whether <paramref name="page"/> can be copied or moved under <paramref name="place"/>: not into itself or a page

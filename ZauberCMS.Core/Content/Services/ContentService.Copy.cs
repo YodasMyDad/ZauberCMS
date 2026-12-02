@@ -130,6 +130,18 @@ public partial class ContentService
         // URLs handed out in this copy but not saved yet, so two copies never get the same one (ZA-046)
         var reservedUrls = new HashSet<string>(StringComparer.Ordinal);
         var newParentId = parameters.CopyToTopLevel ? null : parameters.CopyTo ?? contentToCopy.ParentId;
+
+        // The copy goes only where the page's type is allowed, as a move does, in place too (Umbraco's copy checks the
+        // parent it is given); the pages below it go under copies of their own parents (ZA-842, RV-240)
+        if (!contentToCopy.IsNestedContent &&
+            await ContentPlaceRules.RefusalAsync(dbContext, text, contentToCopy.Name, contentToCopy.ContentTypeId,
+                newParentId, cancellationToken) is { } placeRefusal)
+        {
+            handlerResult.Success = false;
+            handlerResult.AddMessage(placeRefusal, ResultMessageType.Error);
+            return handlerResult;
+        }
+
         var copiedContent = await CreateCopyAsync(contentToCopy, user, newParentId);
 
         idMap[contentToCopy.Id] = copiedContent.Id;

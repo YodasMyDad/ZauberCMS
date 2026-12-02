@@ -94,6 +94,16 @@ public class ContentType : ITreeItem
     public List<Guid> AllowedChildContentTypes { get; set; } = [];
 
     /// <summary>
+    /// Whether a page of this type may hold a page of the type <paramref name="contentTypeId"/>: a type that names no
+    /// <see cref="AllowedChildContentTypes"/> takes every type, as the admin's Create offers them all there; one that
+    /// names some takes only those. The one rule a move or copy keeps in the content service and the admin's place
+    /// picker greys places out by (ZA-842, RV-240); at the top level a type must be <see cref="AllowAtRoot"/>.
+    /// </summary>
+    /// <param name="contentTypeId">The id of the child page's content type.</param>
+    public bool AllowsChildContentType(Guid contentTypeId) =>
+        AllowedChildContentTypes is not { Count: > 0 } allowed || allowed.Contains(contentTypeId);
+
+    /// <summary>
     /// Gets or sets the list of tabs associated with the content type.
     /// </summary>
     /// <remarks>
