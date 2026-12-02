@@ -169,6 +169,86 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 - Fix: each pager named after its grid, in the dashboard's rebuild. Test: axe on C01 with the best-practice rules
   reports no `landmark-unique`, seen failing first.
 
+### ZA-1280 [High/Medium] Structure's Import panel imports the file's pages too, published as the file says
+- Where: `ZauberCMS.Components/Admin/StructureSection/Dialogs/ImportContentType.razor:211`, `ZauberCMS.Core/Content/Services/ContentService.ImportExport.cs:325-340, 439-449` · Category: B (security), D27 · Since: R5.18 (p5c) · Roadmap: UI programme p5f (review-p5 structure flows, 1)
+- Issue / Trigger: a package with `RootContents` (made by `ExportContentTypeAsync(alias, includeContent: true)` or by hand) imported from Structure creates its pages at the site's root, published as the file says, with no word of them and no Content access asked: a Structure-only role can put live pages on the site.
+- Fix: the import brings in the type alone unless the caller asks for the pages (`ImportContentTypeParameters.IncludeContent`, off by default; the admin never sets it), and says the pages were left out. Test: Core and E2E, seen failing first.
+
+### ZA-1281 [Medium/Small] Move, Create folder and Import write with no Structure access check
+- Where: `MoveContentType.razor:121-152`, `MoveContentTypeContextMenu.cs`, `CreateTypeFolderPanel.razor:88-127`, `CreateContentTypeFolderContextMenu.cs`, `ImportContentType.razor:200-239` · Category: B, D27, D38 · Since: R5.7, R5.16, R5.18 · Roadmap: p5f (review-p5 structure flows, 2)
+- Issue / Trigger: a plugin page showing the Structure trees, or a user whose role loses Structure while a panel is open: Delete and Export refuse, these three still save.
+- Fix: `IBackOfficeAccessService.CanOpenSectionAsync(user, Structure)` in each panel right before the write and in the two menus before they open, with the "cannot" toast Delete and Export use. Test: bUnit, refused at the write.
+
+### ZA-1282 [Medium/Small] A package with a null list or a nameless tab passes `ContentTypePackage.Read`, then throws in the import
+- Where: `ZauberCMS.Core/Content/Models/ContentTypeExport.cs:17-36`, `ContentService.ImportExport.cs:228-325`, `Shared/Models/Tab.cs:9` · Category: C · Since: ZA-1150 · Roadmap: p5f (review-p5 structure flows, 3)
+- Issue / Trigger: `{"Type":{"Name":"X","Alias":"x","Tabs":null}}`, a tab with a null name, `"RootContents":null`: a NullReferenceException out of `ImportContentTypeAsync`, the panel's error boundary in place of its message.
+- Fix: `Read` treats null lists as empty, drops null elements, refuses a tab with no name and a property with neither alias nor name. Test: `Import_of_a_non_json_file_is_refused` with those shapes.
+
+### ZA-1283 [Medium/Small] An import's parent alias resolves to any type of that alias, so the type can land in another tree's folder
+- Where: `ContentService.ImportExport.cs:286-311` · Category: C · Since: before P5 · Roadmap: p5f (review-p5 structure flows, 4)
+- Issue / Trigger: a package whose `ParentAlias` is an element-type folder's (or a page type's) on this site: the type goes under it and shows in no Structure tree. Allowed child aliases take an element type, a composition or a folder too.
+- Fix: the parent only a folder of the package's own kind (else the top level with the warning); allowed children only page types. Test: Core.
+
+### ZA-1284 [Low/Small] An element type's delete refusal badges a page that isn't published "Published"
+- Where: `ContentService.TypeUsage.cs:70, 365`, `ContentTypeUsagePage.cs`, `ContentTypeDeleteRefusal.razor:47-48` · Category: C · Since: R5.16 (p5c) · Roadmap: p5f (review-p5 structure flows, 5)
+- Fix: `ContentTypeUsageState.NotPublished` for a page whose saved values hold the blocks and that is not published, badged "Not published". Test: Core and bUnit.
+
+### ZA-1285 [Low/Small] A second copy of the same type has the first copy's alias, so its save is refused
+- Where: `ContentTypeEditor.razor:1227-1228` · Category: C · Since: R5.7 (p5d) · Roadmap: p5f (review-p5 structure flows, 6)
+- Fix: the copy's name and alias numbered as the folder panel numbers an alias ("Copy of Article (2)", `copyOfArticle2`). Test: E2E.
+
+### ZA-1286 [Low/Small] A type page's live updates can land on another type, and make unsaved edits look saved
+- Where: `ContentTypeEditor.razor:1324-1340, 895-908, 1489-1503` · Category: D (race) · Since: R5.12 (p5d) · Roadmap: p5f (review-p5 structure flows, 7)
+- Fix: a load stamp read before each await and checked after it; a refresh remembers the page as saved only when nothing was edited while it read. Test: bUnit.
+
+### ZA-1287 [Low/Small] An update over an existing type can turn a type with pages into a folder
+- Where: `ContentService.ImportExport.cs:212`, `ContentService.ContentTypes.cs:186-194` · Category: C · Since: RV-370 · Roadmap: p5f (review-p5 structure flows, 8)
+- Fix: a save that turns a type into a folder, or a folder into a type, is refused. Test: Core.
+
+### ZA-1288 [Low/Small] Every type save re-reads an open composition's whole Used by, its block walk included
+- Where: `ContentTypeEditor.razor:1334-1337` · Category: F (performance) · Since: R5.12 (p5d) · Roadmap: p5f (review-p5 structure flows, 9)
+- Fix: read again only when the saved type uses the composition now or was listed as using it. Test: bUnit.
+
+### ZA-1289 [Medium/Small] Change alias takes an empty alias, and the property can't be given one again
+- Where: `ZauberCMS.Components/Admin/Shared/Dialogs/ChangeAlias.razor:46-48`, `PropertyEditor.razor:22, 232`, `ValidateContentType.cs:23` · Category: C · Since: P5 (RV-38) · Roadmap: p5f (review-p5 type workspace, 1)
+- Fix: Change alias refuses an alias that cleans to nothing, under the box; the type's validator refuses a property with no alias; the row's alias button is drawn when the alias is empty. Test: E2E and Core.
+
+### ZA-1290 [Low/Small] Reorder and Done reordering, and the data source's Clear, drop the keyboard focus
+- Where: `ContentTypeEditor.razor:120-135`, `ListPropertySettings.razor:113-117`, `EditorNotePropertySettings.razor:35-40` · Category: E (WCAG 2.4.3) · Roadmap: p5f (review-p5 type workspace, 2)
+- Fix: one Reorder button across both states; Clear hands the focus to the control it cleared. Test: E2E `document.activeElement`.
+
+### ZA-1291 [Low/Small] After Move to another tab the focus falls to the page and the row is on a tab not shown
+- Where: `ContentTypeEditor.razor:1683-1713`, `PropertyEditor.razor:99-100` · Category: E · Roadmap: p5f (review-p5 type workspace, 3)
+- Fix: the destination tab is shown and the row's Change tab button has an id, so the panel's close gives it the focus. Test: E2E.
+
+### ZA-1292 [Low/Small] Deleting a tab drops the focus to the page
+- Where: `ContentTypeEditor.razor:856-864, 1735-1769`, `AddTab.razor:104-108` · Category: E · Roadmap: p5f (review-p5 type workspace, 4)
+- Fix: after a tab delete the focus goes to the tab now shown, else Add tab. Test: E2E.
+
+### ZA-1293 [Low/Small] Enter in the unlocked alias box saves, and the focus falls to the page
+- Where: `ContentTypeEditor.razor:1947` · Category: E · Roadmap: p5f (review-p5 type workspace, 5)
+- Fix: the save that locks the alias hands the focus to the lock button. Test: E2E.
+
+### ZA-1294 [Low/Small] Enter in the Tags settings' new-tag box saves and closes the panel, the tag not added
+- Where: `TagPropertySettings.razor:19-27`, `Shared/TagEditor.razor:6-7` · Category: C · Roadmap: p5f (review-p5 type workspace, 6)
+- Fix: Enter in the box adds the tag (`data-zauber-enter-adds`), as the list editor's new item does. Test: E2E.
+
+### ZA-1295 [Low/Small] A double click on a property's or a tab's Delete opens two confirms
+- Where: `PropertyEditor.razor:196-201`, `ContentTypeEditor.razor` (`DeletePropertyAsync`, `DeleteTabAsync`) · Category: C · Roadmap: p5f (review-p5 type workspace, 7)
+- Fix: one removal at a time (a guard in the row and in the page). Test: bUnit.
+
+### ZA-1296 [Low/Small] On a type with one tab, Change tab opens a panel with nowhere to go
+- Where: `PropertyEditor.razor:99-100`, `ChangeTab.razor:29, 58-60` · Category: E (guide §2 rule 1) · Roadmap: p5f (review-p5 type workspace, 8)
+- Fix: Change tab left out while the type shows one tab, its slot kept. Test: bUnit.
+
+### ZA-1297 [Low/Small] The data source drop-down's `aria-describedby` names a help that isn't drawn
+- Where: `ListPropertySettings.razor:112, 118-121` · Category: E · Roadmap: p5f (review-p5 type workspace, 9)
+- Fix: one condition for both. Test: bUnit.
+
+### ZA-1298 [Low/Small] Change alias on a property has no test, nor does "Change alias stops the following"
+- Where: `PropertyEditor.razor:215-239`; `.audit/history.md` ZA-1061 · Category: G (tests) · Roadmap: p5f (review-p5 type workspace, 10)
+- Fix: E2E cases: a saved `Homepage` kept as it is, `Meta Title` typed gives `MetaTitle`; on a new property, Change alias then a rename keeps the alias set.
+
 ## Improvement proposals
 
 ### ZP-340 [Medium/Small] The snapshot suite shoots every state P2 built
