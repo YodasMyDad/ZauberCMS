@@ -344,15 +344,15 @@ public partial class ContentService
         }
 
         var pageIds = reached.Values.Select(o => o.PageId).Distinct().ToList();
-        var pages = new Dictionary<Guid, (string? Url, Guid ContentTypeId)>();
+        var pages = new Dictionary<Guid, (string? Url, Guid ContentTypeId, bool Published)>();
         foreach (var chunk in pageIds.Chunk(500))
         {
             foreach (var page in await dbContext.Contents.AsNoTracking()
                          .Where(c => chunk.Contains(c.Id))
-                         .Select(c => new { c.Id, c.Url, c.ContentTypeId })
+                         .Select(c => new { c.Id, c.Url, c.ContentTypeId, c.Published })
                          .ToListAsync(cancellationToken))
             {
-                pages[page.Id] = (page.Url, page.ContentTypeId);
+                pages[page.Id] = (page.Url, page.ContentTypeId, page.Published);
             }
         }
 
@@ -365,6 +365,8 @@ public partial class ContentService
             .Select(o => new ContentTypeUsagePage(o.PageId, o.PageName, pages.GetValueOrDefault(o.PageId).Url,
                 pages.GetValueOrDefault(o.PageId).ContentTypeId, o.Reach switch
             {
+                // A page's saved values are what the site shows only while it is published (ZA-1284)
+                BlockReach.Live when !pages.GetValueOrDefault(o.PageId).Published => ContentTypeUsageState.NotPublished,
                 BlockReach.Live => ContentTypeUsageState.Live,
                 BlockReach.Draft => ContentTypeUsageState.Draft,
                 _ => ContentTypeUsageState.RecycleBin

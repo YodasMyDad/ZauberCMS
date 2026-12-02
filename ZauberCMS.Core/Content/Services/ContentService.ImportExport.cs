@@ -7,6 +7,7 @@ using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Data;
 using ZauberCMS.Core.Extensions;
+using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Plugins;
 using ZauberCMS.Core.Settings;
 using ZauberCMS.Core.Shared.Models;
@@ -17,7 +18,7 @@ using System.Text.Json;
 
 namespace ZauberCMS.Core.Content.Services;
 
-// Exporting a content type (optionally with its content) as JSON, and importing it.
+// Exporting a content type (optionally with its content) as JSON, and importing it (its content only when asked).
 public partial class ContentService
 {
     public async Task<string?> ExportContentTypeAsync(string alias, bool includeContent = false,
@@ -281,11 +282,13 @@ public partial class ContentService
             propMap.TryAdd(key, property.Id);
         }
 
-        // Map AllowedChildContentTypeAliases to Ids
+        // Map AllowedChildContentTypeAliases to Ids: a page type only, as the Structure view offers (an element type,
+        // a composition or a folder of that alias is not one a page can be created as, ZA-1283)
         contentType.AllowedChildContentTypes = new List<Guid>();
         foreach (var childAlias in export.AllowedChildContentTypeAliases)
         {
-            var child = await dbContext.ContentTypes.FirstOrDefaultAsync(x => x.Alias == childAlias, cancellationToken);
+            var child = await dbContext.ContentTypes.FirstOrDefaultAsync(x => x.Alias == childAlias && !x.IsElementType &&
+                !x.IsComposition && !x.IsFolder, cancellationToken);
             if (child != null)
             {
                 contentType.AllowedChildContentTypes.Add(child.Id);
@@ -296,10 +299,12 @@ public partial class ContentService
             }
         }
 
-        // Map ParentAlias to Id
+        // Map ParentAlias to Id: a folder of the type's own tree only, as each Structure tree loads one kind. A folder of
+        // that alias in another tree, or a type that isn't a folder, would hide the type from every tree (ZA-1283)
         if (!string.IsNullOrEmpty(export.ParentAlias))
         {
-            var parent = await dbContext.ContentTypes.FirstOrDefaultAsync(x => x.Alias == export.ParentAlias, cancellationToken);
+            var parent = await dbContext.ContentTypes.FirstOrDefaultAsync(x => x.Alias == export.ParentAlias && x.IsFolder &&
+                x.IsElementType == export.IsElementType && x.IsComposition == export.IsComposition, cancellationToken);
             if (parent != null)
             {
                 contentType.ParentId = parent.Id;
@@ -322,7 +327,16 @@ public partial class ContentService
         var contentWarnings = new HandlerResult<ContentType>();
         var importedContent = new List<Models.Content>();
         var importedUrls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (contentType.IsElementType && package.RootContents.Count > 0)
+        if (!parameters.IncludeContent)
+        {
+            // The type alone unless the caller asks for its pages, as Umbraco's document type import brings in no
+            // content: the admin's import panel never asks, so Structure can't create pages (ZA-1280, RV-450)
+            if (package.PageCount() is var leftOut and > 0)
+            {
+                contentWarnings.AddMessage(text.Plural("content_importPagesLeftOut", leftOut), ResultMessageType.Warning);
+            }
+        }
+        else if (contentType.IsElementType && package.RootContents.Count > 0)
         {
             contentWarnings.AddMessage(text["content_importBlocksSkipped"], ResultMessageType.Warning);
         }

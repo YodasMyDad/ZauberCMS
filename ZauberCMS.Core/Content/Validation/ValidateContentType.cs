@@ -25,6 +25,14 @@ public class ValidateContentType(IStringLocalizer<ZauberText> text) : IValidate<
             validateResult.AddFieldError(ValidationFields.PropertyName(property.Id), text["content_propertyNameRequired"]);
         }
 
+        // A property with a name but no alias (Change alias emptied, or a name an alias can't be made from): its values
+        // are read by the alias, so it is refused under its name, where the alias is shown (ZA-1289)
+        foreach (var property in item.ContentProperties.Where(x => !x.Name.IsNullOrWhiteSpace() && x.Alias.IsNullOrWhiteSpace() &&
+                                                                   (item.IsComposition || !x.IsFromComposition)))
+        {
+            validateResult.AddFieldError(ValidationFields.PropertyName(property.Id), text["content_propertyAliasRequired"]);
+        }
+
         // A pattern .NET cannot read would refuse every page of the type: refused here, under its property (D270).
         // A composition's properties shown on the type are the composition's to correct
         PropertyPatterns.AddInvalidPatternErrors(validateResult,

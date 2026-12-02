@@ -77,6 +77,24 @@ public class FieldValidationTests : IAsyncLifetime
             result.FieldErrors.Select(x => x.Field));
     }
 
+    // ZA-1289: Change alias took an empty alias (or one that cleans to nothing) and the type saved it, the property's
+    // values then read by no alias; a name an alias can't be made from ("!!!") left it empty too
+    [Fact]
+    public async Task ZA1289_a_property_with_a_name_and_no_alias_is_refused_under_its_name()
+    {
+        var noAlias = new PropertyType { Name = "Teaser", Alias = "" };
+        var spaces = new PropertyType { Name = "!!!", Alias = "  " };
+        var named = new PropertyType { Name = "Title", Alias = "title" };
+        var fromComposition = new PropertyType { Name = "Heading", Alias = "", IsFromComposition = true };
+        var type = new ContentType { Name = "Article", ContentProperties = [noAlias, spaces, named, fromComposition] };
+
+        var result = await new ValidateContentType(TestText.Localizer).Validate(type);
+
+        Assert.Equal([ValidationFields.PropertyName(noAlias.Id), ValidationFields.PropertyName(spaces.Id)],
+            result.FieldErrors.Select(x => x.Field));
+        Assert.All(result.FieldErrors, e => Assert.Equal("Enter an alias for this property", e.Message));
+    }
+
     [Fact]
     public async Task ZA451_a_compositions_unnamed_property_does_not_refuse_the_types_save()
     {

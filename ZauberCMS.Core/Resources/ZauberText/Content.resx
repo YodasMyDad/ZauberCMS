@@ -386,6 +386,22 @@
     <value>'{0}' has content, so it can't change whether it is an element type.</value>
     <comment>A type save refused: Is element type was turned on or off while pages (or, for an element type, blocks) of the type exist (R5.17, types/t34-a). {0} = the type</comment>
   </data>
+  <data name="content_importPagesLeftOut_one" xml:space="preserve">
+    <value>The file's page wasn't imported: an import brings in the type alone.</value>
+    <comment>Plural form. Content type import, a warning (UI redesign p5f, ZA-1280): the package holds pages, and the caller did not ask for them (ImportContentTypeParameters.IncludeContent; Structure's import panel never does), so only the type was imported. {0} = how many pages (not shown in English). English's one is only 1, so it leaves the number out; where your language's one has other numbers too, write {0}</comment>
+  </data>
+  <data name="content_importPagesLeftOut_other" xml:space="preserve">
+    <value>The file's {0} pages weren't imported: an import brings in the type alone.</value>
+    <comment>Plural form. Content type import, a warning (UI redesign p5f, ZA-1280): the package holds pages, and the caller did not ask for them, so only the type was imported. {0} = how many pages</comment>
+  </data>
+  <data name="content_folderKindCannotChange" xml:space="preserve">
+    <value>'{0}' can't change between a folder and a type.</value>
+    <comment>A type save refused (UI redesign p5f, ZA-1287): it would turn a type into a folder or a folder into a type (an import over an existing alias, or code). {0} = the type or folder</comment>
+  </data>
+  <data name="content_propertyAliasRequired" xml:space="preserve">
+    <value>Enter an alias for this property</value>
+    <comment>Validation of a content type (UI redesign p5f, ZA-1289): a property with no alias, under its name; views and code read its value by the alias</comment>
+  </data>
   <data name="content_pasteUnreadable" xml:space="preserve">
     <value>The copy of '{0}' can't be read. Copy the block again.</value>
     <comment>A paste of a copied block refused (UI redesign R4.9): the clipboard entry has no block in it. {0} = the copied block's label</comment>

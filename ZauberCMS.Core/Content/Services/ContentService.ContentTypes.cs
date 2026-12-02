@@ -193,6 +193,16 @@ public partial class ContentService
                 return handlerResult;
             }
 
+            // A type never becomes a folder, nor a folder a type, as Umbraco keeps them apart (an entity container is not a
+            // content type): a type's pages would belong to a folder, a folder's types sit in a type (ZA-1287). Only an
+            // import over an existing alias, or code, could ask for it
+            if (contentType.IsFolder != parameters.ContentType.IsFolder)
+            {
+                handlerResult.AddMessage(text["content_folderKindCannotChange", contentType.Name ?? string.Empty],
+                    ResultMessageType.Error);
+                return handlerResult;
+            }
+
             // What the change does to the values already stored is staged with it, from the type as stored: renamed
             // properties keep their values (RB.2); a property or composition taken off takes its values, the blocks
             // they held and their tag links with it (RB.5, COMP-3). A dry run stops here, nothing saved

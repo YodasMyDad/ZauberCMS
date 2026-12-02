@@ -100,6 +100,14 @@ public class ContentTypeUsageTests : IAsyncLifetime
         SetValue(aboutDraft, "blocks", Ids(aboutBlock));
         Assert.True((await _build.SaveTreeAsync(aboutDraft, [aboutBlock], draftOnly: true)).Success);
 
+        // Spring sale holds one in its saved values and was never published: not shown on the site (ZA-1284: it was
+        // given as Live, and badged "Published")
+        var springBlock = await _build.NewAsync(card, "Spring block");
+        var spring = await _build.NewAsync(pageType, "Spring sale", ("blocks", Ids(springBlock)));
+        spring.Url = "spring-sale";
+        spring.Published = false;
+        await _build.SaveTreeOkAsync(spring, springBlock);
+
         // Archive is in the recycle bin
         var archiveBlock = await _build.NewAsync(card, "Archive block");
         var archive = await _build.NewAsync(pageType, "Archive", ("blocks", Ids(archiveBlock)));
@@ -116,6 +124,7 @@ public class ContentTypeUsageTests : IAsyncLifetime
         Assert.Equal(
             [
                 (careers.Id, "Careers", "careers", ContentTypeUsageState.Live),
+                (spring.Id, "Spring sale", "spring-sale", ContentTypeUsageState.NotPublished),
                 (about.Id, "About", "about", ContentTypeUsageState.Draft),
                 (archive.Id, "Archive", (string?)null, ContentTypeUsageState.RecycleBin)
             ],

@@ -340,7 +340,7 @@ public class ContentDataTests : IAsyncLifetime
             }
         ];
 
-        var imported = await WithContentService(s => s.ImportContentTypeAsync(JsonSerializer.Serialize(package), Ct));
+        var imported = await WithContentService(s => s.ImportContentTypeAsync(new ImportContentTypeParameters { Json = JsonSerializer.Serialize(package), IncludeContent = true }, Ct));
 
         Assert.True(imported.Success, TestSite.Describe(imported.Messages));
         var pages = await _site.QueryDatabaseAsync(db => db.Contents.AsNoTracking()
@@ -372,7 +372,7 @@ public class ContentDataTests : IAsyncLifetime
             new ContentExport { Name = "First", Url = "first", Published = true, SortOrder = 0 }
         ];
 
-        var imported = await WithContentService(s => s.ImportContentTypeAsync(JsonSerializer.Serialize(package), Ct));
+        var imported = await WithContentService(s => s.ImportContentTypeAsync(new ImportContentTypeParameters { Json = JsonSerializer.Serialize(package), IncludeContent = true }, Ct));
 
         Assert.True(imported.Success, TestSite.Describe(imported.Messages));
         var roots = await _site.QueryDatabaseAsync(db => db.Contents.AsNoTracking()
@@ -422,7 +422,7 @@ public class ContentDataTests : IAsyncLifetime
         package.Type.Name = "Imported Article";
         package.RootContents = [new ContentExport { Name = "Article one", Url = "article-one", Published = true }];
 
-        var imported = await WithContentService(s => s.ImportContentTypeAsync(JsonSerializer.Serialize(package), Ct));
+        var imported = await WithContentService(s => s.ImportContentTypeAsync(new ImportContentTypeParameters { Json = JsonSerializer.Serialize(package), IncludeContent = true }, Ct));
 
         Assert.True(imported.Success, TestSite.Describe(imported.Messages));
         var alias = imported.Entity!.Alias;
@@ -440,7 +440,7 @@ public class ContentDataTests : IAsyncLifetime
         package.Type.Alias = "za434ElementImported";
         package.RootContents = [new ContentExport { Name = "A block", Url = "", Published = true }];
 
-        var imported = await WithContentService(s => s.ImportContentTypeAsync(JsonSerializer.Serialize(package), Ct));
+        var imported = await WithContentService(s => s.ImportContentTypeAsync(new ImportContentTypeParameters { Json = JsonSerializer.Serialize(package), IncludeContent = true }, Ct));
 
         Assert.True(imported.Success, TestSite.Describe(imported.Messages));
         Assert.Contains(imported.Messages, m => m.MessageType == ResultMessageType.Warning &&

@@ -320,7 +320,10 @@ public class ColumnLengthTests : IAsyncLifetime
     {
         using var scope = _site.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<IContentService>()
-            .ImportContentTypeAsync(JsonSerializer.Serialize(package), Ct);
+            .ImportContentTypeAsync(new ZauberCMS.Core.Content.Parameters.ImportContentTypeParameters
+            {
+                Json = JsonSerializer.Serialize(package), IncludeContent = true
+            }, Ct);
     }
 
     private Task<bool> TypeStoredAsync(string alias) =>

@@ -47,6 +47,10 @@
                     case ContentTypeUsageState.Live:
                         <RadzenBadge BadgeStyle="BadgeStyle.Success" Shade="Shade.Lighter" class="zauber-status-badge"><span class="zauber-dot" aria-hidden="true"></span>@L["content_statusPublished"]</RadzenBadge>
                         break;
+                    case ContentTypeUsageState.NotPublished:
+                        @* Its saved values hold them, but the site doesn't show it (ZA-1284), as the Info view badges it *@
+                        <RadzenBadge BadgeStyle="BadgeStyle.Base" Shade="Shade.Lighter" class="zauber-status-badge zauber-badge-neutral">@L["content_statusNotPublished"]</RadzenBadge>
+                        break;
                     case ContentTypeUsageState.Draft:
                         <RadzenBadge BadgeStyle="BadgeStyle.Warning" Shade="Shade.Lighter" class="zauber-status-badge"><span class="zauber-dot" aria-hidden="true"></span>@L["content_versionStatusDraft"]</RadzenBadge>
                         break;

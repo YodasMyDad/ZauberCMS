@@ -22,4 +22,14 @@ public class ImportContentTypeParameters
     /// so a property renamed on the site since the package was made counts as one the package does not have.
     /// </summary>
     public bool AllowRemovals { get; set; }
+
+    /// <summary>
+    /// Whether the package's pages (<see cref="Models.ContentTypePackage.RootContents"/>, written by
+    /// <c>ExportContentTypeAsync(alias, includeContent: true)</c>) are imported with the type. Off by default: the type
+    /// is imported alone, as Umbraco's document type import brings in the type and never content, and the result says
+    /// how many pages were left out (a warning, <c>content_importPagesLeftOut</c>). The admin's import panel never sets
+    /// it, so a user who may open Structure can't create pages through it (UI redesign p5f, ZA-1280, RV-450). Code that
+    /// imports a site's pages with their type sets it; the caller checks the user may create content (Roadmap D27).
+    /// </summary>
+    public bool IncludeContent { get; set; }
 }
