@@ -9,6 +9,7 @@ using ZauberCMS.Core.Shared;
 using ZauberCMS.Core.Shared.Models;
 using ZauberCMS.Core.Tests.Infrastructure;
 using MediaItem = ZauberCMS.Core.Media.Models.Media;
+using ContentItemModel = ZauberCMS.Core.Content.Models.Content;
 
 namespace ZauberCMS.Core.Tests.Media;
 
@@ -328,6 +329,49 @@ public class MediaRecycleBinTests : IAsyncLifetime
         Assert.Equal(file.Id, usage.MediaId);
         Assert.Equal(page.Id, usage.ItemId);
     }
+
+    [Fact]
+    public async Task Usage_inside_a_block_names_the_page_that_holds_it_once()
+    {
+        // UI redesign R6.3 (RV-40): a use inside a block, however deep, is its page's, as Umbraco's references name the
+        // document; the page's own use and its blocks' are one row. A block no page holds any more is no use
+        var file = await AddMediaAsync("used.png", MediaType.Image);
+        var pageType = await _site.CreateContentTypeAsync("page");
+        var blockType = await _site.CreateContentTypeAsync("block", isElementType: true);
+        var page = await _site.CreateContentAsync(pageType, "Holds the blocks");
+        var binnedPage = await _site.CreateContentAsync(pageType, "In the bin");
+        var outer = Block(blockType, "Outer", page.Id);
+        var inner = Block(blockType, "Inner", outer.Id);
+        var inBinnedPage = Block(blockType, "Binned page's", binnedPage.Id);
+        var orphan = Block(blockType, "Nobody's", Guid.NewGuid());
+        var picked = $"[\"{file.Id}\"]";
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            db.Contents.AddRange(outer, inner, inBinnedPage, orphan);
+            db.ContentPropertyValues.Add(PropertyValue(page.Id, picked));
+            db.ContentPropertyValues.Add(PropertyValue(outer.Id, picked));
+            db.ContentPropertyValues.Add(PropertyValue(inner.Id, picked));
+            db.ContentPropertyValues.Add(PropertyValue(inBinnedPage.Id, picked));
+            db.ContentPropertyValues.Add(PropertyValue(orphan.Id, picked));
+            await db.Contents.Where(c => c.Id == binnedPage.Id)
+                .ExecuteUpdateAsync(c => c.SetProperty(x => x.Deleted, true), TestContext.Current.CancellationToken);
+            return await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        });
+
+        var usages = await WithServiceAsync(s => s.GetMediaUsageAsync(new GetMediaUsageParameters { MediaIds = [file.Id] }));
+
+        Assert.Equal(2, usages.Count);
+        var held = Assert.Single(usages, u => u.ItemId == page.Id);
+        Assert.Equal(("Holds the blocks", false, MediaUsageSource.Content), (held.ItemName, held.ItemInRecycleBin, held.Source));
+        var binned = Assert.Single(usages, u => u.ItemId == binnedPage.Id);
+        Assert.Equal(("In the bin", true), (binned.ItemName, binned.ItemInRecycleBin));
+    }
+
+    private static ContentItemModel Block(ContentType type, string name, Guid heldBy) => new()
+    {
+        Name = name, ContentTypeId = type.Id, ContentTypeAlias = type.Alias, IsNestedContent = true,
+        RelatedContentId = heldBy, Published = true
+    };
 
     private static ContentPropertyValue PropertyValue(Guid contentId, string value) =>
         new() { ContentId = contentId, Alias = "body", ContentTypePropertyId = Guid.NewGuid(), Value = value };

@@ -86,7 +86,7 @@
     <value>Unable to update, as no media with that ID exists</value>
   </data>
   <data name="media_urlRequired" xml:space="preserve">
-    <value>Choose a file</value>
+    <value>Choose a file for this item.</value>
   </data>
   <data name="media_useDeleteToRecycle" xml:space="preserve">
     <value>Use Delete to move media to the recycle bin; the save left it where it is</value>

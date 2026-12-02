@@ -479,8 +479,11 @@ public class MediaService(
     }
 
     /// <summary>
-    /// Finds the content (pages and blocks) and members whose property values contain a media item's id or URL: a
-    /// media picker stores the id, rich text the URL. Drafts of published pages (UnpublishedContent) are not searched.
+    /// Finds the pages and members whose property values contain a media item's id or URL: a media picker stores the
+    /// id, rich text the URL. A use inside a block names the page that holds the block (followed up through
+    /// <c>RelatedContentId</c>, however deep), once per page, as Umbraco's references name the document (UI redesign
+    /// R6.3, RV-40); a block no page holds any more is no use. Drafts of published pages (UnpublishedContent) are not
+    /// searched.
     /// </summary>
     public async Task<List<Models.MediaUsage>> GetMediaUsageAsync(GetMediaUsageParameters parameters, CancellationToken cancellationToken = default)
     {
@@ -540,15 +543,51 @@ public class MediaService(
 
             var contentRows = await dbContext.ContentPropertyValues.AsNoTracking()
                 .Where(ContainsAny<ContentPropertyValue>(v => v.Value, chunkTokens))
-                .Select(v => new { v.ContentId, v.Value, v.Content!.Name, v.Content.Deleted })
+                .Select(v => new
+                {
+                    v.ContentId, v.Value, v.Content!.Name, v.Content.Deleted, v.Content.IsNestedContent,
+                    v.Content.RelatedContentId
+                })
                 .ToListAsync(cancellationToken);
+
+            // A block's use is its page's (R6.3): the pages above the blocks found, and their names and states
+            var blocks = contentRows.Where(r => r.IsNestedContent).GroupBy(r => r.ContentId)
+                .ToDictionary(g => g.Key, g => g.First().RelatedContentId);
+            var pageOfBlock = blocks.Count == 0
+                ? new Dictionary<Guid, Guid>()
+                : await global::ZauberCMS.Core.Content.Services.ContentService.ClimbToPagesAsync(dbContext, blocks, cancellationToken);
+            var pageIds = pageOfBlock.Values.Distinct().ToList();
+            var pages = new Dictionary<Guid, (string? Name, bool Deleted)>();
+            foreach (var pageChunk in pageIds.Chunk(500))
+            {
+                foreach (var page in await dbContext.Contents.AsNoTracking()
+                             .Where(c => pageChunk.Contains(c.Id))
+                             .Select(c => new { c.Id, c.Name, c.Deleted })
+                             .ToListAsync(cancellationToken))
+                {
+                    pages[page.Id] = (page.Name, page.Deleted);
+                }
+            }
+
             foreach (var row in contentRows)
             {
+                var (itemId, name, deleted) = (row.ContentId, row.Name, row.Deleted);
+                if (row.IsNestedContent)
+                {
+                    if (!pageOfBlock.TryGetValue(row.ContentId, out var pageId) || !pages.TryGetValue(pageId, out var page))
+                    {
+                        // No page holds the block any more: nothing on the site shows it
+                        continue;
+                    }
+
+                    (itemId, name, deleted) = (pageId, page.Name, page.Deleted);
+                }
+
                 foreach (var (mediaId, token) in chunk.Where(t => row.Value.Contains(t.Token, StringComparison.Ordinal)))
                 {
-                    if (seen.Add((mediaId, Models.MediaUsageSource.Content, row.ContentId)))
+                    if (seen.Add((mediaId, Models.MediaUsageSource.Content, itemId)))
                     {
-                        usages.Add(new Models.MediaUsage(mediaId, Models.MediaUsageSource.Content, row.ContentId, row.Name, row.Deleted));
+                        usages.Add(new Models.MediaUsage(mediaId, Models.MediaUsageSource.Content, itemId, name, deleted));
                     }
                 }
             }
