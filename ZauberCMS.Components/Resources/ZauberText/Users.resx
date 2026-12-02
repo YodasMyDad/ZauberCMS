@@ -21,8 +21,8 @@
     <comment>Role page: button that adds a tab</comment>
   </data>
   <data name="users_addTabFirst" xml:space="preserve">
-    <value>You need to add a tab</value>
-    <comment>Role page: shown when a property is added before the role has a tab</comment>
+    <value>Add a tab first, then add properties to it.</value>
+    <comment>Role page: in the tab row, in Add property's place while the role has no tab of its own (R7.8, p04-f)</comment>
   </data>
   <data name="users_adminRoleSections" xml:space="preserve">
     <value>Administrators can open every section of the admin, including sections added later.</value>
@@ -133,8 +133,8 @@
     <comment>User page: notification after the password was set</comment>
   </data>
   <data name="users_roleSectionsHelp" xml:space="preserve">
-    <value>Members of this role can open these sections of the admin. With none ticked, the role gives no access to the admin.</value>
-    <comment>Role page, "Sections" box: above the sections to tick</comment>
+    <value>Users in this role can open these sections of the admin. With none ticked, the role gives no access to the admin.</value>
+    <comment>Role page: the help under the Sections label (R7.8, p04-f)</comment>
   </data>
   <data name="users_rolesUpdated" xml:space="preserve">
     <value>Roles updated</value>

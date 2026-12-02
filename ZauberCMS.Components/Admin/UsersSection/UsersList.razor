@@ -1,4 +1,4 @@
-﻿@using ZauberCMS.Core.Membership.Parameters
+@using ZauberCMS.Core.Membership.Parameters
 @using ZauberCMS.Core.Membership.Models
 @using ZauberCMS.Core.Sections.Interfaces
 @using Microsoft.AspNetCore.Components.Authorization
@@ -416,14 +416,13 @@ else
 
     private string UserUrl(User row) => NavigationManager.ToSiteUrl($"{Urls.AdminUsersEdit}/{row.Id}");
 
-    /// <summary>A person keeps one of four tones, chosen by who they are (the mock-ups' c1–c3 and the default), as the
-    /// versions' avatars (ContentVersions).</summary>
-    internal static string AvatarClass(User user) => ((user.Id.GetHashCode() & int.MaxValue) % 4) switch
+    /// <summary>A person keeps one of the mock-ups' three tints (c1–c3, s09-b), chosen by who they are, as the versions'
+    /// avatars choose theirs (ContentVersions).</summary>
+    internal static string AvatarClass(User user) => ((user.Id.GetHashCode() & int.MaxValue) % 3) switch
     {
-        1 => "zauber-avatar is-small is-accent",
-        2 => "zauber-avatar is-small is-positive",
-        3 => "zauber-avatar is-small is-warning",
-        _ => "zauber-avatar is-small"
+        1 => "zauber-avatar is-small is-positive",
+        2 => "zauber-avatar is-small is-warning",
+        _ => "zauber-avatar is-small is-accent"
     };
 
     // At 390: "clara@whitfield.co · Today, 08:40" (p10-c)

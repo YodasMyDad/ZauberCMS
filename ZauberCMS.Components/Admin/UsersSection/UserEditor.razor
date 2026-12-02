@@ -1,4 +1,4 @@
-﻿@using System.Security.Claims
+@using System.Security.Claims
 @using Microsoft.AspNetCore.Components.Authorization
 @using ZauberCMS.Components.Admin.UsersSection.Dialogs
 @using ZauberCMS.Core.Membership.Models
@@ -328,7 +328,8 @@ else if (Access != null && User != null)
 
     private static readonly IReadOnlyCollection<string> AccountFields = [nameof(User.Email)];
 
-    // The account: the email address, then the admin language when the user opens the admin (p04-b, p11-a, p11-e)
+    // The account: the email address, then the admin language when the user opens the admin (p04-b, p11-a, p11-e): the one
+    // surface's group card, a hairline between its rows (RV-356)
     private RenderFragment AccountCard => @<RadzenCard class="zauber-box zauber-tabcard" aria-label="@L["users_accountTab"]">
         <div class="zauber-box-body">
             <EditorRow>

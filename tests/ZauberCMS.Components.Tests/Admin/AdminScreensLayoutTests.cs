@@ -64,7 +64,6 @@ public class AdminScreensLayoutTests
 
     [Theory]
     [InlineData("StructureSection/ContentTypeEditor.razor")]
-    [InlineData("UsersSection/RoleEditor.razor")]
     public void D390_an_editor_s_header_is_inside_its_form_so_enter_in_the_name_box_saves(string page)
     {
         var source = File.ReadAllText(Path.Combine(RepositoryRoot(), "ZauberCMS.Components", "Admin", page));

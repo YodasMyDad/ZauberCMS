@@ -20,191 +20,124 @@
 @* The browser title names the role being edited (ZP-024) *@
 <PageTitle>@(Role?.Name is { Length: > 0 } name ? L["users_rolePageTitle", name] : RoleId == null ? L["users_createRole"] : L["users_updateRole"])</PageTitle>
 
-@if (Access is { Allowed: false })
+@* A role's page (UI redesign R7.8, I04; guide §6.14, §7.10; mock-ups admin/p02-a, p02-b, p04-f, p04-g, p12-a…p12-e;
+   RV-42): the one editor surface. The band: Back, the role's icon (a button that chooses it; shield_person until one
+   is chosen), the name, then the role's Actions (the Users tree's items for its node: Delete, a plugin's; Admin has
+   none). Its tabs in the band: Sections first (which sections of the admin the role's users open, today's checkbox
+   list with each section's name: ISection has no icon, B5-U1), then the role's own tabs (member properties, B5-U2);
+   Add tab, Edit tab and Add property at the right of the tab row, the last two only on a role tab, and "Add a tab
+   first, then add properties to it." in Add property's place while the role has no tab of its own. The footer: Users /
+   name, Ctrl S, Save. A role that isn't there, and one the editor may not change (D68), are said in place (RV-27). *@
+@if (_notFound)
 {
-    <AdminPageHeader Title="@L["users_updateRole"]" Icon="person_add"/>
-    @* Someone who may open Users, on a role they are not in or the Admin role (Roadmap D68) *@
-    <TailwindAlert Type="ZauberCMS.Core.Shared.Models.AlertType.Warning" Title="@L["users_cannotChangeRole"]"
-                   DefaultMessage="@Access.Reason"/>
+    <div class="zauber-ws">
+        <div class="zauber-ws-scroll">
+            <AdminPageState Icon="search_off" Title="@L["membership_roleNotFound"]" Text="@L["users_roleNotFoundText"]"
+                            ActionText="@L["users_goToUsers"]" ActionUrl="@NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl)"/>
+        </div>
+    </div>
+}
+else if (Access is { Allowed: false })
+{
+    @* Someone who may open Users, on a role they are not in or the Admin role (Roadmap D68; p12-c) *@
+    <div class="zauber-ws">
+        <div class="zauber-ws-scroll">
+            <AdminPageState Icon="lock_person" Title="@L["users_cannotChangeRole"]" Text="@Access.Reason"
+                            ActionText="@L["users_goToUsers"]" ActionUrl="@NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl)"/>
+        </div>
+    </div>
 }
 else if (Access != null && Role != null)
 {
-    @* Umbraco's workspace (Docs/AdminUI.md "Typography and page layout"): the icon and name in the page's header with
-       the page's tools at the end of its row, the sections and the tabs in a box, Save at the bottom. All in the form,
-       so Enter in the name box saves and its message shows under it; the summary first, as before *@
-    <EditForm Model="Role" OnSubmit="Save">
+    @* The form is the workspace: Enter in the name box saves, and the footer's Save is its submit button (D390, R3.7) *@
+    <EditForm Model="Role" OnSubmit="Save" class="zauber-ws">
         @* Messages under their fields, how many on each tab, and a summary (Roadmap D232) *@
         <CascadingValue Value="@_validation" IsFixed="true">
-        <FormErrorSummary/>
-        <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
-        @* A new role's title says so (ZA-547) *@
-        <AdminPageHeader Title="@(Role.Name is { Length: > 0 } headerName ? headerName : RoleId == null ? L["users_createRole"] : L["users_updateRole"])">
-            <TitleContent>
-                <RadzenStack Gap="var(--zauber-space-2)" class="zauber-full-width">
-                    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
-                                 AlignItems="AlignItems.Center" class="zauber-full-width" Gap="var(--zauber-space-1)">
-                        <button type="button" class="zauber-plain-button zauber-type-icon zauber-icon-chooser"
-                                aria-label="@L["general_chooseIcon"]" title="@L["general_chooseIcon"]" @onclick="@(SelectIcon)">
-                            <RadzenIcon Icon="@(Role.Icon.IsNullOrWhiteSpace() ? "add" : Role.Icon)" class="zauber-icon-muted"/>
-                        </button>
-                        <RadzenTextBox class="zauber-full-width" Name="Name" Placeholder="@L["general_name"]" @bind-Value="@Role.Name"
-                                       aria-label="@L["general_name"]" ReadOnly="@IsAdminRole"
-                                       @bind-Value:after="@(() => _validation.ClearField(nameof(Role.Name)))"
-                                       @attributes="@_validation.InputAttributes("Name", nameof(Role.Name))"/>
-                    </RadzenStack>
+            <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
+            <div class="zauber-ws-head">
+                <AdminHeading Role="AdminHeadingRole.Page" Level="1" class="zauber-visually-hidden">@PageHeading</AdminHeading>
+                <div class="zauber-ws-row">
+                    <IconButton Icon="arrow_back" Label="@L["content_backTo", L["sections_users"]]" Click="@GoBack"/>
+                    @* The role's icon, a button that chooses another (Umbraco's user group icon; a new role shows
+                       shield_person, RV-42) *@
+                    <button type="button" class="zauber-ws-icon" aria-label="@L["users_chooseIcon"]" title="@L["users_chooseIcon"]"
+                            @onclick="@SelectIcon">
+                        <RadzenIcon Icon="@RoleIcon" aria-hidden="true"/>
+                    </button>
+                    <div class="zauber-ws-name">
+                        @* The Admin role keeps its name (D66, D68): read-only, and its tooltip says why *@
+                        <span class="zauber-ws-name-box" title="@(IsAdminRole ? L["membership_adminRoleCannotBeRenamed", Constants.Roles.AdminRoleName].Value : Role.Name)">
+                            <RadzenTextBox @ref="_nameBox" class="zauber-name-input" Name="Name" @bind-Value="@Role.Name"
+                                           aria-label="@L["general_name"]" ReadOnly="@IsAdminRole"
+                                           @bind-Value:after="@(() => _validation.ClearField(nameof(Role.Name)))"
+                                           @attributes="@_validation.InputAttributes("Name", nameof(Role.Name))"/>
+                        </span>
+                    </div>
+                    @if (RoleId != null)
+                    {
+                        @* The Users tree's context menus for the stored role, a plugin's too (ZP-230, D441): Delete, on every
+                           role but Admin (ZP-280, D473). One per role: whether it has items is read when it is first
+                           drawn, and the page shows another role in place when the tree opens it. With none (Admin) no Actions slot
+                           is drawn, so the row keeps its own end gap (M0.9) *@
+                        <EntityActionsMenu LoadItem="@LoadStoredRoleAsync" @key="RoleId" TreeAlias="@Constants.Sections.Trees.UsersTree"
+                                           Section="@Constants.Sections.UsersSection" class="zauber-ws-actions"/>
+                    }
+                </div>
+                <div class="zauber-ws-message">
                     <FieldMessage For="Name" Field="@nameof(Role.Name)"/>
-                </RadzenStack>
-            </TitleContent>
-            <Actions>
-                @* Gets the focus when the tab's last property is deleted (PropertyEditor, ZA-318) *@
-                <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["users_addProperty"]" Click="@(AddProperty)" data-zauber-list-add="property"/>
-                <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["users_addTab"]" Click="@(() => AddEditTab(null))"/>
-                @if (TabIndex.Count > 1 && TabIndex.TryGetValue(SelectedTabIndex, out var selectedTab) && !selectedTab.IsSystemTab)
-                {
-                    <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["users_editTab"]" Click="@(() => AddEditTab(TabIndex[SelectedTabIndex]))"/>
-                }
-                @* The Users tree's context menus for the stored role, a plugin's too, as the content page has them
-                   (ZP-230, Roadmap D441): Delete among them, on every role but Admin (ZP-280, D473) *@
-                @if (RoleId != null)
-                {
-                    @* One per role: whether it has items for the role is read when it is first drawn (the Admin role
-                       has none), and the page shows another role in place when the tree opens it *@
-                    <EntityActionsMenu LoadItem="@LoadStoredRoleAsync" @key="RoleId" TreeAlias="@Constants.Sections.Trees.UsersTree"
-                                       Section="@Constants.Sections.UsersSection"/>
-                }
-            </Actions>
-        </AdminPageHeader>
-        <AdminBox>
-            @* Which sections of the admin the role's members may open (Roadmap D38, D66): every discovered ISection,
-               plugins' included. A section the person editing cannot open themselves cannot be given (D68). The box is
-               the checkboxes' group (a fieldset named by its legend); its help and the caption that explains the
-               disabled ones describe it (Roadmap D152): Radzen's list has no attribute per checkbox. *@
-            @* The space under the box is RoleEditor.razor.css's (R1.6: was Radzen's rz-mb-6) *@
-            <div class="zauber-role-sections">
-                <RadzenFieldset aria-describedby="@SectionsDescribedBy">
-                    @* The legend in the box-title role (zauber-components.css): it read as body text, 16px/400 *@
-                    <HeaderTemplate>
-                        <span class="zauber-box-title">@L["users_sections"]</span>
-                    </HeaderTemplate>
-                    <ChildContent>
-                    @if (IsAdminRole)
-                    {
-                        <p class="zauber-help">
-                            @L["users_adminRoleSections"]
-                        </p>
-                    }
-                    else if (IsStartingRole)
-                    {
-                        @* Everyone who registers gets it (Zauber:NewUserStartingRole), so it opens nothing (D71) *@
-                        <p class="zauber-help">
-                            @L["users_startingRoleSections"]
-                        </p>
-                    }
-                    else
-                    {
-                        <p class="zauber-help zauber-role-sections-help" id="roleSectionsHelp">
-                            @L["users_roleSectionsHelp"]
-                        </p>
-                        <RadzenCheckBoxList TValue="string" Data="@SectionOptions" @bind-Value="@AllowedSections"
-                                            TextProperty="@nameof(SectionOption.Name)"
-                                            ValueProperty="@nameof(SectionOption.Alias)"
-                                            DisabledProperty="@nameof(SectionOption.Disabled)"
-                                            Orientation="Orientation.Horizontal"/>
-                        @if (SectionOptions.Any(x => x.Disabled))
+                </div>
+                <div class="zauber-ws-tabs">
+                    @TabBar
+                    <div class="zauber-ws-tools">
+                        @if (SelectedRoleTab == null && RoleTabs.Count == 0)
                         {
-                            <p class="zauber-help zauber-role-sections-limit" id="roleSectionsLimit">@L["users_onlyYourSections"]</p>
+                            @* Instead of Add property, which has nowhere to go yet (RV-42; replaces a toast) *@
+                            <span class="zauber-users-hint">@L["users_addTabFirst"]</span>
                         }
-                    }
-                    </ChildContent>
-                </RadzenFieldset>
+                        <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="add" Text="@L["users_addTab"]"
+                                      Click="@(() => AddEditTab(null))"/>
+                        @if (SelectedRoleTab is { } selected)
+                        {
+                            <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="edit" Text="@L["users_editTab"]"
+                                          Click="@(() => AddEditTab(selected))"/>
+                            @* Gets the focus when the tab's last property is deleted (PropertyEditor, ZA-318) *@
+                            <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="add" Text="@L["users_addProperty"]"
+                                          Click="@AddProperty" data-zauber-list-add="property"/>
+                        }
+                    </div>
+                </div>
             </div>
-            @if (Role.Tabs.Count > 0)
-            {
-                <RadzenTabs @ref="Tabs" RenderMode="TabRenderMode.Client" Change="@(i => TabChange(i))" SelectedIndex="@SelectedTabIndex">
-                    <Tabs>
-                        @{
-                            var orderedTabsList = GetTabsInOrder();
-                        }
-                        @for (var i = 0; i < orderedTabsList.Count; i++)
-                        {
-                            var tab = orderedTabsList[i];
-                            TabIndex.TryAdd(i, tab);
-
-                            if (tab.IsSystemTab)
-                            {
-                                @* No system tab yet on Roles *@
-                            }
-                            else
-                            {
-                                <RadzenTabsItem>
-                                    <Template Context="tabContext">
-                                        @tab.Name
-                                        <FieldErrorCount Fields="@PropertyNameFields(tab)"/>
-                                    </Template>
-                                    <ChildContent>
-                                        <RadzenStack Gap="var(--zauber-space-4)">
-                                            @{
-                                                var tabProperties = Role.Properties
-                                                    .Where(x => x.TabId == tab.Id)
-                                                    .OrderBy(x => x.SortOrder)
-                                                    .ToList();
-                                            }
-                                            @if (tabProperties.Any())
-                                            {
-                                                @foreach (var property in tabProperties)
-                                                {
-                                                    @* A property whose editor is gone (a plugin removed) threw here and the page failed (ZA-457) *@
-                                                    if (!ContentProperties.TryGetValue(property.Component ?? string.Empty, out var contentProperty))
-                                                    {
-                                                        <TailwindAlert Type="ZauberCMS.Core.Shared.Models.AlertType.Warning"
-                                                                       Title="@L["structure_editorNotFound", property.Component ?? string.Empty]"/>
-                                                        <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Icon="delete"
-                                                                      Text="@L["structure_deleteThisProperty"]"
-                                                                      Click="@(() => DeleteProperty(property))"/>
-                                                        continue;
-                                                    }
-
-                                                    <PropertyEditor @key="property.Id" Property="property"
-                                                                    ContentProperty="@contentProperty"
-                                                                    OnSortUp="@(prop => SortProperty(prop, false))"
-                                                                    OnSortDown="@(prop => SortProperty(prop, true))"
-                                                                    OnDelete="@(prop => DeleteProperty(prop))"
-                                                                    OnChangeTab="@(async (prop) => await ChangeTab(prop))"
-                                                                    OnSettings="@(async (prop) => await Settings(prop))"
-                                                                    SlugHelper="@_slugHelper"/>
-                                                }
-                                            }
-                                            else
-                                            {
-                                                <p class="zauber-help">@L["users_emptyTab"]</p>
-                                                <p class="zauber-help">@L["users_emptyTabHint"]</p>
-                                                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="var(--zauber-space-2)">
-                                                    <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="add"
-                                                                  Text="@L["users_addProperty"]" Click="@AddProperty"/>
-                                                    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
-                                                                  Text="@L["users_deleteThisTab"]"
-                                                                  Click="@(() => DeleteTab(tab))"/>
-                                                </RadzenStack>
-                                            }
-                                        </RadzenStack>
-                                    </ChildContent>
-                                </RadzenTabsItem>
-                            }
-                        }
-                    </Tabs>
-                </RadzenTabs>
-                @* Where Up/Down put a property, for a screen reader (the focus stays on the button, ZA-458) *@
-                <div class="zauber-visually-hidden" role="status" aria-live="polite" aria-atomic="true">@_moveAnnouncement</div>
-            }
+            <div class="zauber-ws-scroll">
+                <div class="zauber-ws-inner">
+                    <FormErrorSummary/>
+                    <div role="tabpanel" aria-labelledby="@TabLabelId(0)" hidden="@(SelectedTabIndex != 0)">
+                        @SectionsCard
+                    </div>
+                    @for (var i = 0; i < RoleTabs.Count; i++)
+                    {
+                        var tab = RoleTabs[i];
+                        var index = i + 1;
+                        <div role="tabpanel" aria-labelledby="@TabLabelId(index)" hidden="@(index != SelectedTabIndex)">
+                            @TabCard(tab)
+                        </div>
+                    }
+                    @* Where Up/Down put a property, for a screen reader (the focus stays on the button, ZA-458) *@
+                    <div class="zauber-visually-hidden" role="status" aria-live="polite" aria-atomic="true">@_moveAnnouncement</div>
+                </div>
+            </div>
             @* The form's submit button is the footer's Save (the primary role, guide §6.1): Ctrl S presses it (R3.7) *@
-            <AdminFooterActions SaveSubmitsForm="true"/>
-        </AdminBox>
+            <AdminFooterActions SaveSubmitsForm="true">
+                <Breadcrumb>
+                    <RadzenBreadCrumb>
+                        <RadzenBreadCrumbItem Path="@NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl)" Text="@L["sections_users"]"/>
+                        <RadzenBreadCrumbItem>
+                            <span class="rz-label" title="@CrumbName">@CrumbName</span>
+                        </RadzenBreadCrumbItem>
+                    </RadzenBreadCrumb>
+                </Breadcrumb>
+            </AdminFooterActions>
         </CascadingValue>
     </EditForm>
-}
-else if (Access != null)
-{
-    <AdminPageHeader Title="@L["users_updateRole"]" Icon="person_add"/>
 }
 
 
@@ -214,42 +147,20 @@ else if (Access != null)
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
     [Inject] public AppState AppState { get; set; } = null!;
     [Inject] public ValidateService<Role> ValidateService { get; set; } = null!;
-
-    // The page's messages, each under its field (Docs/AdminUI.md "Validation next to the field")
-    private readonly FormValidation _validation = new();
-
-    // A property's name and its validation (a pattern .NET cannot read, D270): the messages a tab counts
-    private List<string> PropertyNameFields(Tab tab) => Role?.Properties
-        .Where(x => x.TabId == tab.Id)
-        .SelectMany(x => new[] { ValidationFields.PropertyName(x.Id), ValidationFields.PropertyValidation(x.Id) })
-        .ToList() ?? [];
-
-    // The tab of the first property with a message is shown, so the focus can go to it
-    private void SelectFirstInvalidTab()
-    {
-        foreach (var (index, tab) in TabIndex.OrderBy(x => x.Key))
-        {
-            if (!tab.IsSystemTab && _validation.IsInvalid(PropertyNameFields(tab)))
-            {
-                SelectedTabIndex = index;
-                return;
-            }
-        }
-    }
-
     [Inject] public IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [Inject] public Microsoft.Extensions.Options.IOptions<ZauberCMS.Core.Settings.ZauberSettings> ZauberSettings { get; set; } = null!;
-    [Inject] public DialogService ConfirmService { get; set; } = null!;
+
+    // The page's messages, each under its field (Docs/AdminUI.md "Validation next to the field")
+    private readonly FormValidation _validation = new();
 
     [Parameter] public Guid? RoleId { get; set; }
 
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
 
     private Role? Role { get; set; } = new();
-    private Dictionary<int, Tab> TabIndex { get; set; } = new();
+    // Sections is tab 0; the role's own tabs follow from 1
     private int SelectedTabIndex { get; set; }
-    private RadzenTabs Tabs { get; set; } = null!;
     private Dictionary<string, IContentProperty> ContentProperties { get; set; } = [];
     private AuthenticationState AuthState { get; set; } = null!;
     // Null until the role is loaded: nothing is shown and nothing can be changed
@@ -260,12 +171,54 @@ else if (Access != null)
     private bool IsAdminRole { get; set; }
     // The role new registrations get: no sections (D71)
     private bool IsStartingRole { get; set; }
+    private bool _notFound;
+    private string? _savedName;
+    private RadzenTextBox? _nameBox;
+    private bool _focusName;
 
     private sealed record SectionOption(string Alias, string Name, bool Disabled);
+
+    /// <summary>
+    /// The role's own tabs, in their order: not the hidden system tab every role has (<c>Role.Tabs</c> starts with
+    /// it), so a role with no tab of its own has none (ZA-1123: the page tested <c>Tabs.Count &gt; 0</c>, always true).
+    /// </summary>
+    internal static List<Tab> OwnTabs(Role role) => role.Tabs.Where(x => !x.IsSystemTab).OrderBy(x => x.SortOrder).ToList();
+
+    private List<Tab> RoleTabs => Role == null ? [] : OwnTabs(Role);
+
+    // The role tab shown, if one is (not Sections)
+    private Tab? SelectedRoleTab => SelectedTabIndex > 0 && SelectedTabIndex <= RoleTabs.Count ? RoleTabs[SelectedTabIndex - 1] : null;
+
+    private string RoleIcon => string.IsNullOrWhiteSpace(Role?.Icon) ? "shield_person" : Role.Icon;
+
+    // The page's h1 and the breadcrumb's last name: the role's saved name, "Create role" for a new one (p12-a)
+    private string PageHeading => _savedName is { Length: > 0 } name ? name : RoleId == null ? L["users_createRole"].Value : L["users_updateRole"].Value;
+
+    private string CrumbName => RoleId == null && string.IsNullOrWhiteSpace(Role?.Name) ? L["users_createRole"].Value : Role?.Name ?? string.Empty;
 
     // The ids of the texts that describe the section checkboxes: the help, and the caption when some are disabled
     private string? SectionsDescribedBy => IsAdminRole || IsStartingRole ? null
         : SectionOptions.Any(x => x.Disabled) ? "roleSectionsHelp roleSectionsLimit" : "roleSectionsHelp";
+
+    // A property's name and its validation (a pattern .NET cannot read, D270): the messages a tab counts
+    private List<string> PropertyNameFields(Tab tab) => Role?.Properties
+        .Where(x => x.TabId == tab.Id)
+        .SelectMany(x => new[] { ValidationFields.PropertyName(x.Id), ValidationFields.PropertyValidation(x.Id) })
+        .ToList() ?? [];
+
+    // The tab of the first property with a message is shown, so the focus can go to it
+    private void SelectFirstInvalidTab()
+    {
+        var tabs = RoleTabs;
+        for (var i = 0; i < tabs.Count; i++)
+        {
+            if (_validation.IsInvalid(PropertyNameFields(tabs[i])))
+            {
+                SelectedTabIndex = i + 1;
+                return;
+            }
+        }
+    }
 
     protected override void OnInitialized()
     {
@@ -326,9 +279,9 @@ else if (Access != null)
         LoadedRoleId = RoleId;
         // Another role is loading: nothing of it can be lost until it is shown (ZA-413)
         _edited.Forget();
-        // Another role in the same page: the tabs are this role's, from the first tab (ZA-208)
-        TabIndex.Clear();
+        // Another role in the same page: from its first tab, Sections (ZA-208)
         SelectedTabIndex = 0;
+        _notFound = false;
 
         AuthState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         Access = await BackOfficeAccess.CanEditRoleAsync(AuthState.User, RoleId ?? Guid.Empty);
@@ -343,23 +296,26 @@ else if (Access != null)
             Role = await MembershipService.GetRoleAsync(new GetRoleParameters { Id = RoleId.Value });
             if (Role == null)
             {
-                // Gone (deleted, or a stale address): said, and back to the section, as the content type page does
-                // (ZA-549, ZA-453); the page was empty
-                _missing = L["membership_roleNotFound"];
+                // Gone (deleted, or a stale address): said in place at its address, with the way to Users; no toast
+                // and no redirect (RV-27, as p11-c)
+                _notFound = true;
                 return;
             }
 
-            IsAdminRole = string.Equals(Role?.Name, Constants.Roles.AdminRoleName, StringComparison.Ordinal);
+            IsAdminRole = string.Equals(Role.Name, Constants.Roles.AdminRoleName, StringComparison.Ordinal);
         }
         else
         {
+            // A new role: its name box takes the focus (p12-a)
             Role = new Role();
             IsAdminRole = false;
+            _focusName = true;
         }
 
-        IsStartingRole = Role != null && string.Equals(Role.Name,
+        _savedName = Role.Name;
+        IsStartingRole = string.Equals(Role.Name,
             ZauberSettings.Value.NewUserStartingRole ?? Constants.Roles.StandardRoleName, StringComparison.OrdinalIgnoreCase);
-        AllowedSections = Role?.GetAllowedSections() ?? [];
+        AllowedSections = Role.GetAllowedSections();
         var editorIsAdmin = AuthState.User.IsInRole(Constants.Roles.AdminRoleName);
         SectionOptions = [];
         foreach (var section in BackOfficeAccess.GetAllSections())
@@ -369,14 +325,150 @@ else if (Access != null)
         }
 
         InitializeTabsAndSortOrders();
-        // Indexed now, not first while the tabs are drawn under the header: its Edit tab showed only after a re-render
-        if (Role != null)
-        {
-            IndexTabs();
-        }
-
         _edited.Remember(EditedNow());
     }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusName && _nameBox != null)
+        {
+            _focusName = false;
+            try
+            {
+                await _nameBox.Element.FocusAsync();
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException)
+            {
+                // The page is gone, or not in the browser yet: the name box is still the band's first field
+            }
+        }
+    }
+
+    private void GoBack() => NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl));
+
+    // ---- The tabs and their cards ----
+
+    // Radzen names each tab "<tabs id>-tabpanel-<index>-label": the card that is the tab's panel is labelled by it
+    private readonly string _tabsId = $"roleTabs{Guid.NewGuid():N}";
+    private string TabLabelId(int index) => $"{_tabsId}-tabpanel-{index}-label";
+
+    // Sections, then the role's own tabs, underline tabs in the band with each one's error count (guide §6.4); the cards
+    // are on the canvas under it, so the tabs hold no content of their own
+    private RenderFragment TabBar => @<RadzenTabs id="@_tabsId" class="zauber-ws-tabview" AriaLabel="@L["users_tabsOn", Role?.Name ?? string.Empty]"
+        Change="@(i => SelectedTabIndex = i)" SelectedIndex="@SelectedTabIndex">
+        <Tabs>
+            <RadzenTabsItem>
+                <Template Context="tabContext">@L["users_sections"]</Template>
+            </RadzenTabsItem>
+            @foreach (var tab in RoleTabs)
+            {
+                <RadzenTabsItem>
+                    <Template Context="tabContext">
+                        @tab.Name
+                        <FieldErrorCount Fields="@PropertyNameFields(tab)"/>
+                    </Template>
+                </RadzenTabsItem>
+            }
+        </Tabs>
+    </RadzenTabs>;
+
+    // Which sections of the admin the role's users may open (Roadmap D38, D66): every discovered ISection, plugins'
+    // included, as Radzen's horizontal checkbox list with each section's name (p04-f). A section the person editing
+    // cannot open themselves cannot be given (D68). The Admin role opens every section, and the starting role none:
+    // each says so instead (p04-g; D71)
+    private RenderFragment SectionsCard => @<RadzenCard class="zauber-box zauber-tabcard" aria-label="@L["users_sections"]">
+        <div class="zauber-box-body">
+            <EditorRow>
+                <LeftColumn>
+                    @if (IsAdminRole || IsStartingRole)
+                    {
+                        <PropertyInfo Name="@L["users_sections"]"/>
+                    }
+                    else
+                    {
+                        <PropertyInfo Name="@L["users_sections"]" LabelId="roleSectionsLabel" Description="@L["users_roleSectionsHelp"]"
+                                      DescriptionId="roleSectionsHelp"/>
+                    }
+                </LeftColumn>
+                <CentreColumn>
+                    @if (IsAdminRole)
+                    {
+                        <p class="zauber-users-sections-note">@L["users_adminRoleSections"]</p>
+                    }
+                    else if (IsStartingRole)
+                    {
+                        @* Everyone who registers gets it (Zauber:NewUserStartingRole), so it opens nothing (D71) *@
+                        <p class="zauber-users-sections-note">@L["users_startingRoleSections"]</p>
+                    }
+                    else
+                    {
+                        @* One group named "Sections", described by the help and the caption that explains the disabled ones
+                           (Roadmap D152): Radzen's list has no attribute per checkbox *@
+                        <div role="group" aria-labelledby="roleSectionsLabel" aria-describedby="@SectionsDescribedBy">
+                            <RadzenCheckBoxList TValue="string" Data="@SectionOptions" @bind-Value="@AllowedSections"
+                                                TextProperty="@nameof(SectionOption.Name)"
+                                                ValueProperty="@nameof(SectionOption.Alias)"
+                                                DisabledProperty="@nameof(SectionOption.Disabled)"
+                                                Orientation="Orientation.Horizontal" class="zauber-users-sections"/>
+                        </div>
+                        @if (SectionOptions.Any(x => x.Disabled))
+                        {
+                            <p class="zauber-help zauber-users-sections-limit" id="roleSectionsLimit">@L["users_onlyYourSections"]</p>
+                        }
+                    }
+                </CentreColumn>
+            </EditorRow>
+        </div>
+    </RadzenCard>;
+
+    // A role tab: its properties, each the type editor's property row (PropertyEditor); an empty tab says so, with Add
+    // property and Delete this tab (p02-a, p02-b)
+    private RenderFragment TabCard(Tab tab) => @<RadzenCard class="zauber-box zauber-tabcard">
+        @{
+            var tabProperties = Role!.Properties.Where(x => x.TabId == tab.Id).OrderBy(x => x.SortOrder).ToList();
+        }
+        @if (tabProperties.Count == 0)
+        {
+            <div class="zauber-empty">
+                <span class="zauber-empty-tile" aria-hidden="true"><RadzenIcon Icon="tab"/></span>
+                <AdminHeading Role="AdminHeadingRole.Box" Level="2">@L["users_emptyTab"]</AdminHeading>
+                <p class="zauber-empty-text">@L["users_emptyTabHint"]</p>
+                <div class="zauber-empty-actions">
+                    <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="add"
+                                  Text="@L["users_addProperty"]" Click="@AddProperty"/>
+                    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
+                                  Text="@L["users_deleteThisTab"]" Click="@(() => DeleteTab(tab))"/>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="zauber-box-body">
+                @foreach (var property in tabProperties)
+                {
+                    @* A property whose editor is gone (a plugin removed) threw here and the page failed (ZA-457) *@
+                    if (!ContentProperties.TryGetValue(property.Component ?? string.Empty, out var contentProperty))
+                    {
+                        <TailwindAlert Type="ZauberCMS.Core.Shared.Models.AlertType.Warning"
+                                       Title="@L["structure_editorNotFound", property.Component ?? string.Empty]"/>
+                        <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Icon="delete"
+                                      Text="@L["structure_deleteThisProperty"]"
+                                      Click="@(() => DeleteProperty(property))"/>
+                        continue;
+                    }
+
+                    <PropertyEditor @key="property.Id" Property="property"
+                                    ContentProperty="@contentProperty"
+                                    OnSortUp="@(prop => SortProperty(prop, false))"
+                                    OnSortDown="@(prop => SortProperty(prop, true))"
+                                    OnDelete="@(prop => DeleteProperty(prop))"
+                                    OnChangeTab="@(async prop => await ChangeTab(prop))"
+                                    OnSettings="@(async prop => await Settings(prop))"
+                                    SlugHelper="@_slugHelper"/>
+                }
+            </div>
+        }
+    </RadzenCard>;
 
     private async Task SelectIcon()
     {
@@ -394,35 +486,26 @@ else if (Access != null)
         UseCamelCase = true
     });
 
-    private void TabChange(int i)
-    {
-        SelectedTabIndex = i;
-    }
-
     private void InitializeTabsAndSortOrders()
     {
-        if (Role != null)
+        if (Role == null)
         {
-            // Now reset sort orders to be correct
-            foreach (var tab in Role.Tabs.Where(x => !x.IsSystemTab))
-            {
-                var contentProperties = Role.Properties
-                    .Where(x => x.TabId == tab.Id)
-                    .OrderBy(x => x.SortOrder)
-                    .ToList();
+            return;
+        }
 
-                for (var i = 0; i < contentProperties.Count; i++)
-                {
-                    var contentProperty = contentProperties[i];
-                    contentProperty.SortOrder = i + 1;
-                }
+        // Each tab's properties numbered from 1 in their order
+        foreach (var tab in OwnTabs(Role))
+        {
+            var contentProperties = Role.Properties
+                .Where(x => x.TabId == tab.Id)
+                .OrderBy(x => x.SortOrder)
+                .ToList();
+
+            for (var i = 0; i < contentProperties.Count; i++)
+            {
+                contentProperties[i].SortOrder = i + 1;
             }
         }
-    }
-
-    private List<Tab> GetTabsInOrder()
-    {
-        return Role!.Tabs.OrderBy(x => x.SortOrder).ToList();
     }
 
     private void SortProperty(PropertyType property, bool moveDown)
@@ -437,7 +520,6 @@ else if (Access != null)
 
         if (!moveDown && index > 0)
         {
-            // Moving up
             var previousProperty = propertiesInSameTab[index - 1];
             previousProperty.SortOrder++;
             property.SortOrder--;
@@ -445,7 +527,6 @@ else if (Access != null)
         }
         else if (moveDown && index < propertiesInSameTab.Count - 1)
         {
-            // Moving down
             var nextProperty = propertiesInSameTab[index + 1];
             nextProperty.SortOrder--;
             property.SortOrder++;
@@ -458,8 +539,6 @@ else if (Access != null)
             _moveAnnouncement = TabPropertyOrder.MovedAnnouncement(L, property,
                 propertiesInSameTab.OrderBy(p => p.SortOrder).ToList(), _moveAnnouncement);
         }
-
-        Tabs.Reload();
     }
 
     private string _moveAnnouncement = string.Empty;
@@ -469,10 +548,9 @@ else if (Access != null)
         // A removed property's message is about nothing on the page any more (ZA-386)
         _validation.ClearField(ValidationFields.PropertyName(property.Id));
         _validation.ClearField(ValidationFields.PropertyValidation(property.Id));
-        // Remove the specified property from the list
         Role!.Properties.Remove(property);
 
-        // Get properties in the same tab and re-adjust their sort orders
+        // The tab's other properties numbered again from 1
         var propertiesInSameTab = Role.Properties
             .Where(p => p.TabId == property.TabId)
             .OrderBy(p => p.SortOrder)
@@ -482,9 +560,6 @@ else if (Access != null)
         {
             propertiesInSameTab[i].SortOrder = i + 1;
         }
-
-        // Reload Tabs and update state
-        Tabs.Reload();
     }
 
     private async Task ChangeTab(PropertyType property)
@@ -492,18 +567,12 @@ else if (Access != null)
         var dialog = DialogService.OpenSidePanel<ChangeTab>(L["shared_changeTab"],
             new Dictionary<string, object>
             {
-                {
-                    nameof(StructureSection.Dialogs.ChangeTab.Tabs), Role!.Tabs
-                        .Where(x => !x.IsSystemTab)
-                        .OrderBy(x => x.SortOrder)
-                        .ToList()
-                }
+                { nameof(StructureSection.Dialogs.ChangeTab.Tabs), OwnTabs(Role!) }
             });
         var result = await dialog.Result;
         if (result is { Confirmed: true, Data: Guid newTabId })
         {
             property.TabId = newTabId;
-            Tabs.Reload();
         }
     }
 
@@ -523,23 +592,9 @@ else if (Access != null)
 
     private void DeleteTab(Tab tab)
     {
-        // Remove the specified tab from the list of tabs
+        // An empty tab: nothing in it is lost. The tab before it is shown, Sections when it was the first
         Role!.Tabs.Remove(tab);
-        IndexTabs();
-    }
-
-    // The tabs by their place, and the tab shown kept among them: a deleted last tab that was shown left the index
-    // past the end, and the header's Edit tab threw (ZA-543; the content type page's ZA-483)
-    private void IndexTabs()
-    {
-        TabIndex.Clear();
-        var tabs = GetTabsInOrder();
-        for (var index = 0; index < tabs.Count; index++)
-        {
-            TabIndex.TryAdd(index, tabs[index]);
-        }
-
-        SelectedTabIndex = Math.Clamp(SelectedTabIndex, 0, Math.Max(0, TabIndex.Count - 1));
+        SelectedTabIndex = Math.Clamp(SelectedTabIndex - 1, 0, RoleTabs.Count);
     }
 
     private async Task Save()
@@ -561,33 +616,33 @@ else if (Access != null)
         if (!await ValidateService.CanSave(Role!, _validation, notify: false))
         {
             SelectFirstInvalidTab();
+            return;
+        }
+
+        var isNew = RoleId == null;
+        var result = await MembershipService.SaveRoleAsync(new SaveRoleParameters { Role = Role });
+        if (result.Success)
+        {
+            _edited.Remember(EditedNow());
+            _savedName = Role?.Name;
+            NotificationService.ToastSuccess(L["users_saved", Role?.Name ?? string.Empty]);
+            // The Users tree lists a new role and a new name (it showed them only after a reload, ZA-621)
+            await AppState.NotifyUserChanged(null, AuthState.User.Identity?.Name ?? string.Empty);
         }
         else
         {
-            var isNew = RoleId == null;
-            var saveContentTypeCommand = new SaveRoleParameters { Role = Role };
-            var result = await MembershipService.SaveRoleAsync(saveContentTypeCommand);
-            if (result.Success)
-            {
-                _edited.Remember(EditedNow());
-                NotificationService.ToastSuccess(L["users_saved", Role?.Name ?? string.Empty]);
-                // The Users tree lists a new role and a new name (it showed them only after a reload, ZA-621)
-                await AppState.NotifyUserChanged(null, AuthState.User.Identity?.Name ?? string.Empty);
-            }
-            else
-            {
-                // A reason about the name under it; the others, which the form does not show, in the "Not saved"
-                // toast (D232, UI guide §6.7)
-                var others = _validation.Add(result.Messages).ToList();
-                _validation.FocusFirstError();
-                NotificationService.ToastNotSaved(_validation, others, L);
-            }
+            // A reason about the name under it; the others, which the form does not show, in the "Not saved"
+            // toast (D232, UI guide §6.7)
+            var others = _validation.Add(result.Messages).ToList();
+            SelectFirstInvalidTab();
+            _validation.FocusFirstError();
+            NotificationService.ToastNotSaved(_validation, others, L);
+        }
 
-            if (result is { Success: true, Entity: not null } && isNew &&
-                !AuthState.User.IsInRole(Constants.Roles.AdminRoleName))
-            {
-                await JoinNewRoleAsync(result.Entity);
-            }
+        if (result is { Success: true, Entity: not null } && isNew &&
+            !AuthState.User.IsInRole(Constants.Roles.AdminRoleName))
+        {
+            await JoinNewRoleAsync(result.Entity);
         }
     }
 
@@ -624,75 +679,53 @@ else if (Access != null)
 
     private async Task AddEditTab(Tab? tab)
     {
-        var dialog = DialogService.OpenSidePanel<AddTab>(tab == null ? L["users_addTab"] : L["users_updateTab", tab.Name ?? string.Empty],
+        var dialog = DialogService.OpenSidePanel<AddTab>(tab == null ? L["users_addTab"] : L["users_updateTab", tab.Name],
             new Dictionary<string, object>
             {
                 { nameof(AddTab.Tab), tab! },
-                { nameof(AddTab.DefaultSortOrder), Role!.Tabs.Count(x => !x.IsSystemTab) + 1 }
+                { nameof(AddTab.DefaultSortOrder), RoleTabs.Count + 1 }
             });
         var result = await dialog.Result;
-        if (result is { Confirmed: true, Data: Tab newTab })
+        if (result is not { Confirmed: true, Data: Tab newTab } || newTab.Name.IsNullOrWhiteSpace())
         {
-            if (!newTab.Name.IsNullOrWhiteSpace())
-            {
-                if (tab != null)
-                {
-                    // Find and update the tab
-                    var index = Role.Tabs.IndexOf(tab);
-                    if (index != -1)
-                    {
-                        Role.Tabs[index] = newTab;
-                    }
-                }
-                else
-                {
-                    // Add the new tab to the list of tabs
-                    Role.Tabs.Add(newTab);
-                }
+            return;
+        }
 
-                IndexTabs();
+        if (tab != null)
+        {
+            var index = Role!.Tabs.IndexOf(tab);
+            if (index != -1)
+            {
+                Role.Tabs[index] = newTab;
             }
+        }
+        else
+        {
+            // A new tab is shown, ready for its properties (p02-b)
+            Role!.Tabs.Add(newTab);
+            SelectedTabIndex = RoleTabs.IndexOf(newTab) + 1;
         }
     }
 
     private async Task AddProperty()
     {
-        if (Role!.Tabs.All(x => x.IsSystemTab))
+        if (SelectedRoleTab is not { } tabToAddTo)
         {
-            NotificationService.ToastInfo(L["users_addTabFirst"]);
-        }
-        else
-        {
-            var dialog = DialogService.OpenSidePanel<ListContentTypeProperties>(L["users_addProperty"]);
-            var result = await dialog.Result;
-            if (result is { Confirmed: true, Data: IContentProperty property })
-            {
-                var tabToAddTo = TabIndex[SelectedTabIndex];
-                Role.Properties.Add(new PropertyType
-                {
-                    Component = property.GetType().FullName ?? string.Empty,
-                    SortOrder = Role.Properties.Count + 1,
-                    TabId = tabToAddTo.Id
-                });
-                Tabs.Reload();
-            }
-        }
-    }
-
-    // An item that is not there: said and left once the page is drawn. A navigation in the circuit's first render
-    // (the address opened or reloaded) loads the browser's page again, and the notification went with it (ZA-592)
-    private string? _missing;
-
-    protected override void OnAfterRender(bool firstRender)
-    {
-        if (_missing is not { } message)
-        {
+            // Not offered without a role tab shown (the hint says to add a tab first)
             return;
         }
 
-        _missing = null;
-        NotificationService.ToastError(message);
-        NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl), replace: true);
+        var dialog = DialogService.OpenSidePanel<ListContentTypeProperties>(L["users_addProperty"]);
+        var result = await dialog.Result;
+        if (result is { Confirmed: true, Data: IContentProperty property })
+        {
+            Role!.Properties.Add(new PropertyType
+            {
+                Component = property.GetType().FullName ?? string.Empty,
+                SortOrder = Role.Properties.Count(x => x.TabId == tabToAddTo.Id) + 1,
+                TabId = tabToAddTo.Id
+            });
+        }
     }
 
     /// <summary>

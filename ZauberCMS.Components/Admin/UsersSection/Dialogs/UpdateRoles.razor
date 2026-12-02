@@ -19,7 +19,7 @@
                 <PropertyInfo Name="@L["general_roles"]" LabelId="updateRolesLabel"/>
             </LeftColumn>
             <CentreColumn>
-                <div role="group" aria-labelledby="updateRolesLabel" aria-describedby="@RolesDescribedBy"
+                <div role="group" class="zauber-users-roles" aria-labelledby="updateRolesLabel" aria-describedby="@RolesDescribedBy"
                      data-zauber-invalid="@(_validation.IsInvalid(RolesField) ? "true" : null)">
                     @* A role you could not give (D68: one you are not in, or Admin, unless you are an administrator) can be
                        neither ticked nor unticked here *@

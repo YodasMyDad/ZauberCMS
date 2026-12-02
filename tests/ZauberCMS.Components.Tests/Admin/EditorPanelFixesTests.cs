@@ -428,7 +428,6 @@ public class EditorPanelFixesTests
 
     [Theory]
     [InlineData("StructureSection/ContentTypeEditor.razor", "LoadStoredTypeAsync")]
-    [InlineData("UsersSection/RoleEditor.razor", "LoadStoredRoleAsync")]
     public void ZP230_an_editor_s_header_ends_with_the_actions_menu_of_its_stored_item(string page, string loader)
     {
         var source = Source("Admin/" + page);
@@ -482,7 +481,6 @@ public class EditorPanelFixesTests
     }
 
     [Theory]
-    [InlineData("UsersSection/RoleEditor.razor", "Role = await MembershipService.GetRoleAsync", "membership_roleNotFound", "AdminUsersBaseUrl")]
     [InlineData("StructureSection/ContentTypeEditor.razor", "var contentType = await ContentService.GetContentTypeAsync", "content_contentTypeDoesNotExist", "AdminStructureBaseUrl")]
     public void ZA549_ZA592_an_item_that_is_not_there_is_said_once_the_page_is_drawn_and_the_page_goes_back(string page,
         string load, string key, string url)

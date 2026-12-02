@@ -655,6 +655,18 @@ stored roles, so a site's own access service counts; a member never sees the adm
 Ctrl S hint and Save. A user who isn't there, and one the signed-in user may not change (D68), are said in place
 (`AdminPageState`) with Go to Users, not a toast and a redirect.
 
+**A role's page** (`RoleEditor.razor`, R7.8, I04; the one editor surface): the form is the workspace. The band: Back to
+Users, the role's icon as a button that chooses another (`shield_person` until one is chosen), the name box (the
+Admin role's is read-only, its tooltip saying why; a new role's takes the focus) and the role's Actions (the Users
+tree's items for its node; Admin has none, so no Actions slot). The tabs in the band: Sections first, then the role's
+own tabs (`RoleEditor.OwnTabs`: not the hidden system tab every role has, ZA-1123); at the right of the tab row Add
+tab, and Edit tab and Add property while a role tab is shown; while the role has no tab of its own, "Add a tab first,
+then add properties to it." in Add property's place. Sections is one row: the label with its help, then a checkbox per
+discovered `ISection` by its name, the ones the editor can't open disabled with "You can only give sections you can
+open yourself." (D68); the Admin role says it opens every section, the starting role that it opens none (D71). A role
+tab's card holds its properties (`PropertyEditor`); an empty one says so with Add property and Delete this tab. A
+role that isn't there, and one the editor may not change (D68), are said in place with Go to Users.
+
 ## Errors in the admin (D32)
 
 One exception in an editor, dashboard or plugin no longer ends the circuit. `ZauberCMS.Components.Shared.AdminErrorBoundary`

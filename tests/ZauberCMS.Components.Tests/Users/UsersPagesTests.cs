@@ -15,6 +15,7 @@ using ZauberCMS.Core.Membership.Models;
 using ZauberCMS.Core.Sections.Interfaces;
 using ZauberCMS.Core.Sections.Models;
 using ZauberCMS.Core.Shared;
+using ZauberCMS.Core.Shared.Models;
 
 namespace ZauberCMS.Components.Tests.Users;
 
@@ -31,7 +32,8 @@ public class UsersPagesTests
 
     public static TheoryData<string, string> Editors => new()
     {
-        { "Admin/UsersSection/UserEditor.razor", "LoadStoredUserAsync" }
+        { "Admin/UsersSection/UserEditor.razor", "LoadStoredUserAsync" },
+        { "Admin/UsersSection/RoleEditor.razor", "LoadStoredRoleAsync" }
     };
 
     [Theory]
@@ -58,13 +60,15 @@ public class UsersPagesTests
     public void R7_7_the_band_ends_with_the_actions_menu_of_the_stored_item(string page, string loader)
     {
         var source = EditorPanelFixesTests.Source(page);
+        var menu = Regex.Match(source, $"<EntityActionsMenu LoadItem=\"@{loader}\"[^>]*/>", RegexOptions.Singleline).Value;
         var actions = Regex.Match(source, "<div class=\"zauber-ws-actions\">(?<body>.*?)</div>", RegexOptions.Singleline).Groups["body"].Value;
 
-        // At the end of the band's tools (Umbraco's workspace entity actions, ZP-230); Delete is its item, never a
-        // button of the page's own (ZP-280)
-        var menu = actions.IndexOf($"<EntityActionsMenu LoadItem=\"@{loader}\"", StringComparison.Ordinal);
-        Assert.True(menu >= 0, $"{page}: no Actions menu in the band");
-        Assert.DoesNotContain("<RadzenButton", actions[menu..], StringComparison.Ordinal);
+        // At the end of the band's tools (Umbraco's workspace entity actions, ZP-230): last in the Actions slot, or the
+        // slot itself when the page has no other tool (then a role with no items draws no slot); Delete is its item,
+        // never a button of the page's own (ZP-280)
+        Assert.True(menu.Length > 0, $"{page}: no Actions menu in the band");
+        Assert.True(actions.TrimEnd().EndsWith(menu, StringComparison.Ordinal) || menu.Contains("class=\"zauber-ws-actions\"", StringComparison.Ordinal),
+            $"{page}: the Actions menu is not the band's last tool");
         Assert.DoesNotContain("ButtonStyle.Danger", actions, StringComparison.Ordinal);
     }
 
@@ -143,6 +147,52 @@ public class UsersPagesTests
         Assert.Equal(user.Id.ToString(), principal.FindFirst(ClaimTypes.NameIdentifier)?.Value);
         Assert.True(UserEditor.IsSignedInUser(principal, user.Id));
         Assert.False(UserEditor.IsSignedInUser(principal, Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void ZA1123_a_role_s_own_tabs_leave_out_the_hidden_system_tab()
+    {
+        var role = new Role { Name = "Editor" };
+
+        // Every role starts with the hidden system tab: "has tabs" was always true (Role.Tabs.Count > 0)
+        Assert.Single(role.Tabs);
+        Assert.Empty(RoleEditor.OwnTabs(role));
+        role.Tabs.Add(new Tab { Name = "Preferences", SortOrder = 2 });
+        role.Tabs.Add(new Tab { Name = "Profile", SortOrder = 1 });
+        Assert.Equal(["Profile", "Preferences"], RoleEditor.OwnTabs(role).Select(t => t.Name));
+    }
+
+    [Fact]
+    public void R7_8_the_role_page_has_sections_as_its_first_tab_and_the_tab_tools_in_the_tab_row()
+    {
+        var source = EditorPanelFixesTests.Source("Admin/UsersSection/RoleEditor.razor");
+        var tabs = source[source.IndexOf("<div class=\"zauber-ws-tabs\">", StringComparison.Ordinal)..];
+        tabs = tabs[..tabs.IndexOf("<div class=\"zauber-ws-scroll\">", StringComparison.Ordinal)];
+
+        // Sections is the first tab (it left the box), the role's own tabs follow
+        Assert.Matches(@"<RadzenTabsItem>\s*<Template Context=""tabContext"">@L\[""users_sections""\]</Template>\s*</RadzenTabsItem>\s*@foreach \(var tab in RoleTabs\)", source);
+        // The hint in Add property's place while the role has no tab of its own, not a toast; Edit tab and Add property
+        // only on a role tab
+        Assert.Contains("@L[\"users_addTabFirst\"]", tabs, StringComparison.Ordinal);
+        Assert.DoesNotContain("ToastInfo(L[\"users_addTabFirst\"])", source, StringComparison.Ordinal);
+        Assert.Matches(@"@if \(SelectedRoleTab is \{ \} selected\)\s*\{[^}]*users_editTab[^}]*users_addProperty", tabs);
+        // A new role shows shield_person, with no placeholder in its name box (guide §6.2)
+        Assert.Contains("\"shield_person\" : Role.Icon", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("Placeholder=", source[..source.IndexOf("@code", StringComparison.Ordinal)], StringComparison.Ordinal);
+        // The Admin role's name is read-only, its tooltip saying why
+        Assert.Contains("IsAdminRole ? L[\"membership_adminRoleCannotBeRenamed\", Constants.Roles.AdminRoleName].Value", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void R7_8_a_role_that_is_not_there_or_may_not_be_changed_is_said_in_place()
+    {
+        var source = EditorPanelFixesTests.Source("Admin/UsersSection/RoleEditor.razor");
+
+        Assert.Matches(@"Role = await MembershipService\.GetRoleAsync[^;]*;\s*if \(Role == null\)\s*\{[^}]*_notFound = true;", source);
+        Assert.Contains("<AdminPageState Icon=\"search_off\" Title=\"@L[\"membership_roleNotFound\"]\"", source, StringComparison.Ordinal);
+        Assert.Contains("Title=\"@L[\"users_cannotChangeRole\"]\" Text=\"@Access.Reason\"", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("OnAfterRender(bool", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("ToastError(message)", source, StringComparison.Ordinal);
     }
 
     private sealed class SignedIn(Guid userId) : AuthenticationStateProvider

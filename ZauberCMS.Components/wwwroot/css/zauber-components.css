@@ -6369,3 +6369,97 @@ button.zauber-tree-load-more {
     flex-wrap: wrap;
   }
 }
+
+/* The role's icon in the band is a button that chooses another (zauber-surface.css button.zauber-ws-icon) */
+button.zauber-ws-icon {
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.zauber-ws-icon:hover {
+  box-shadow: inset 0 0 0 var(--rz-border-width) var(--zauber-color-accent);
+}
+
+button.zauber-ws-icon:focus-visible {
+  outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+  outline-offset: var(--zauber-focus-offset);
+}
+
+/* Tools that act on the tabs (Add tab, Edit tab, Add property) at the right end of the tab row (zauber-surface.css
+   .zauber-ws-tools; guide §6.14) */
+.zauber-ws-tabs:has(> .zauber-ws-tools) {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  padding-inline-end: var(--zauber-space-6);
+}
+
+.zauber-ws-tabs:has(> .zauber-ws-tools) > .rz-tabview {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.zauber-ws-tools {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--zauber-space-2);
+  padding-block: calc(var(--zauber-space-1) + var(--zauber-space-1) / 2);
+}
+
+/* "Add a tab first, then add properties to it." before Add tab (p04-f) */
+.zauber-users-hint {
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+/* The Admin and starting roles' sentence in the row's editor column (p04-g), level with the label */
+.zauber-users-sections-note {
+  margin: 0;
+  padding-top: var(--zauber-space-2);
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  color: var(--zauber-color-text);
+}
+
+/* The section checkboxes in a row that wraps (p04-f, p12-d), level with the label; why some are disabled under them */
+.zauber-users-sections {
+  flex-wrap: wrap;
+  column-gap: var(--zauber-space-6);
+  row-gap: var(--zauber-space-3);
+  padding-top: var(--zauber-space-2);
+}
+
+.zauber-users-sections-limit {
+  margin: var(--zauber-space-3) 0 0;
+}
+
+@media (max-width: 768px) {
+  .zauber-ws-tabs:has(> .zauber-ws-tools) {
+    flex-wrap: wrap;
+    padding-inline-end: var(--zauber-space-3);
+  }
+
+  .zauber-ws-tools {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .zauber-ws-tools .rz-button {
+    flex: 1 1 auto;
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-users-hint {
+    flex-basis: 100%;
+  }
+
+  /* Each checkbox's label is a 44px target (p12-d); the box keeps its size */
+  .zauber-users-sections .rz-chkbox-label,
+  .zauber-users-roles .rz-chkbox-label {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--zauber-size-touch-target);
+  }
+}
