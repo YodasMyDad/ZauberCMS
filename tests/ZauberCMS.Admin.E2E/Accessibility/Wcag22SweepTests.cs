@@ -41,6 +41,20 @@ public class Wcag22SweepTests(AdminSite site)
             await page.Locator("[data-zauber-info-card=history] .zauber-history").WaitForAsync();
             await AdminPage.WaitForLoadedAsync(page);
         }),
+        new("Home Info view", d => $"/admin/content/updatecontent/{d.HomeId}", async (page, _) =>
+        {
+            await WaitContentWorkspaceAsync(page, null!);
+            await page.Locator(".zauber-viewbar").GetByRole(AriaRole.Radio, new() { Name = "Info" }).ClickAsync();
+            await page.Locator("[data-zauber-info-card=links] .zauber-link-row").First.WaitForAsync();
+            await AdminPage.WaitForLoadedAsync(page);
+        }),
+        new("Unpublished content list", _ => "/admin/content", async (page, _) =>
+        {
+            await WaitDashboardAsync(page, null!);
+            await page.Locator("[data-zauber-unpublished-card]").GetByRole(AriaRole.Button, new() { Name = "Show the list" }).ClickAsync();
+            await page.Locator("[data-zauber-panel] .zauber-unpub-link:visible").First.WaitForAsync();
+            await AdminPage.WaitForLoadedAsync(page);
+        }),
         new("Block list + side panel", d => $"/admin/content/updatecontent/{d.HomeId}", async (page, _) =>
         {
             await WaitContentWorkspaceAsync(page, null!);
@@ -302,15 +316,25 @@ public class Wcag22SweepTests(AdminSite site)
                 {
                     failures.Add($"[Desktop 1440] {target.Name}:\n  " + string.Join("\n  ", small));
                 }
+
+                // ZA-1554: root "/" link in .zauber-link-row .rz-link must reserve >=24px min-width even when no domain is set
+                if (target.Name == "Home Info view")
+                {
+                    var minW = await page.EvaluateAsync<double>("() => { const a = document.querySelector('.zauber-link-row .rz-link'); return a ? parseFloat(getComputedStyle(a).minWidth) || 0 : -1; }");
+                    if (minW < 24)
+                    {
+                        failures.Add($"[Desktop 1440] Home Info view: .zauber-link-row .rz-link min-width={minW}px (need >=24px for root '/' URL)");
+                    }
+                }
             }
         }
 
         // Mobile 390x844: >= 44x44 across representative screens
         var mobileNames = new HashSet<string>(StringComparer.Ordinal)
         {
-            "Content dashboard", "Content workspace", "Block list + side panel", "Type editor",
-            "Media folder", "Global settings", "Languages", "Users list", "User editor",
-            "Recycle bin", "Account Login", "Admin 404"
+            "Content dashboard", "Content workspace", "Home Info view", "Unpublished content list",
+            "Block list + side panel", "Type editor", "Media folder", "Global settings", "Languages",
+            "Users list", "User editor", "Recycle bin", "Account Login", "Admin 404"
         };
 
         await using (var adminCtx = await site.NewContextAsync(390, 844, signedIn: true))
@@ -336,6 +360,39 @@ public class Wcag22SweepTests(AdminSite site)
                 if (small.Length > 0)
                 {
                     failures.Add($"[Mobile 390] {target.Name}:\n  " + string.Join("\n  ", small));
+                }
+
+                // ZA-1553: 44px mobile hit targets on stacked list names, recycle bin links, and dashboard titles
+                // must use min-height (not line-height: 44px, which inflates wrapped text and title-to-meta spacing).
+                var inflatedLineHeights = await page.EvaluateAsync<string[]>("""
+                    () => {
+                      const sels = '.zauber-list-row-text .zauber-list-name, .zauber-list-stack .zauber-plain-button, .zauber-dash-row-name, .zauber-bin-link';
+                      const bad = [];
+                      for (const el of document.querySelectorAll(sels)) {
+                        const s = getComputedStyle(el);
+                        if (s.display === 'none' || s.visibility === 'hidden') continue;
+                        const r = el.getBoundingClientRect();
+                        if (r.width <= 0 || r.height <= 0) continue;
+                        const lh = parseFloat(s.lineHeight);
+                        if (!Number.isNaN(lh) && lh > 28) {
+                          bad.push(`${el.tagName.toLowerCase()}.${el.className} line-height=${Math.round(lh)}px`);
+                        }
+                      }
+                      return bad.slice(0, 5);
+                    }
+                    """);
+                if (inflatedLineHeights.Length > 0)
+                {
+                    failures.Add($"[Mobile 390] {target.Name} inflated line-height (ZA-1553):\n  " + string.Join("\n  ", inflatedLineHeights));
+                }
+
+                if (target.Name == "Home Info view")
+                {
+                    var minW = await page.EvaluateAsync<double>("() => { const a = document.querySelector('.zauber-link-row .rz-link'); return a ? parseFloat(getComputedStyle(a).minWidth) || 0 : -1; }");
+                    if (minW < 44)
+                    {
+                        failures.Add($"[Mobile 390] Home Info view: .zauber-link-row .rz-link min-width={minW}px (need >=44px for root '/' URL)");
+                    }
                 }
             }
 

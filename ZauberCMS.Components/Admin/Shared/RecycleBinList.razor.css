@@ -267,8 +267,10 @@
     }
 
     .zauber-bin-link {
+        display: inline-flex;
+        align-items: center;
         min-height: var(--zauber-size-touch-target);
-        line-height: var(--zauber-size-touch-target);
+        line-height: var(--rz-body-line-height);
     }
 
     .zauber-bin-sub {
