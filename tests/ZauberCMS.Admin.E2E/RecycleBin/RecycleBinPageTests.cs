@@ -1,4 +1,5 @@
 using Microsoft.Playwright;
+using ZauberCMS.Admin.E2E.Accessibility;
 using ZauberCMS.Admin.E2E.Infrastructure;
 using ZauberCMS.Admin.E2E.Trees;
 
@@ -46,6 +47,8 @@ public class RecycleBinPageTests(AdminSite site)
             // No Actions: the sample has no plugin items for the bin's top level
             await Assertions.Expect(page.Locator(".zauber-ws-actions [data-zauber-actions]")).ToHaveCountAsync(0);
 
+            await AssertNoAxeViolationsAsync(page);
+
             // Name and Last updated, no sorting; the most recently binned first
             await Assertions.Expect(page.Locator(".zauber-bin-table thead th")).ToHaveTextAsync(["Name", "Last updated", "Actions"]);
             await Assertions.Expect(page.Locator(".zauber-bin-table thead button")).ToHaveCountAsync(0);
@@ -73,6 +76,11 @@ public class RecycleBinPageTests(AdminSite site)
             await Assertions.Expect(menu.Locator(".zauber-menu-sep")).ToHaveCountAsync(1);
             await Assertions.Expect(menu.Locator(".zauber-menu-item--danger")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("Delete"));
             await Assertions.Expect(BinPage.Row(page, lime.Name!).Locator(".zauber-bin-act button")).ToHaveAttributeAsync("aria-expanded", "true");
+            // Once Radzen's popup has finished showing (it fades in), as TreeAccessibilityTests waits
+            await page.WaitForFunctionAsync(
+                "() => !document.querySelector('.rz-context-menu')?.closest('.rz-tooltip, [id]')?.getAnimations({ subtree: true }).some(a => a.playState === 'running')");
+            await page.WaitForTimeoutAsync(300);
+            await AssertNoAxeViolationsAsync(page);
 
             // Restore under Materials, which is in the bin: asked where (p08-b), restored under Legal
             await SidebarTree.ChooseAsync(page, "Restore");
@@ -107,6 +115,7 @@ public class RecycleBinPageTests(AdminSite site)
                 "e => getComputedStyle(e).borderTopWidth"));
             await Assertions.Expect(page.Locator(".zauber-ws-actions")).ToHaveCountAsync(0);
             await Assertions.Expect(link.Locator(".zauber-count")).ToHaveCountAsync(0);
+            await AssertNoAxeViolationsAsync(page);
             Assert.Null(await BinPage.StoredAsync(site, party.Id));
             Assert.Null(await BinPage.StoredAsync(site, materials.Id));
             Assert.Null(await BinPage.StoredAsync(site, hemp.Id));
@@ -161,6 +170,8 @@ public class RecycleBinPageTests(AdminSite site)
             await confirm.Locator(".zauber-dlg-btns button").Nth(1).ClickAsync();
             await Assertions.Expect(BinPage.Row(page, single.Name!)).ToHaveCountAsync(0);
             Assert.Null(await BinPage.StoredAsync(site, single.Id));
+            // The focus goes to a neighbouring row's "…", not to the page (guide §9: after a delete, the next item)
+            await Assertions.Expect(page.Locator(".zauber-bin-act button:focus")).ToHaveCountAsync(1);
             await Assertions.Expect(page.Locator(".zauber-toasts .zauber-toast-title").Last).ToHaveTextAsync("'Old careers page' deleted");
             await AdminPage.AssertNoErrorAsync(page);
         }
@@ -278,6 +289,17 @@ public class RecycleBinPageTests(AdminSite site)
             await BinPage.DeleteAsync(site, item.Id);
         }
     }
+
+    /// <summary>No axe violation (WCAG 2.2 AA) on the page.</summary>
+    internal static async Task AssertNoAxeViolationsAsync(IPage page) => AssertNone(await AxeReport.RunAsync(page));
+
+    /// <summary>No axe violation in one part of the page (a content page's notice or panel: its rich text editor's
+    /// "Headings" button is ZA-654, open, R3.18's).</summary>
+    internal static async Task AssertNoAxeViolationsAsync(ILocator part) => AssertNone(await AxeReport.RunAsync(part));
+
+    private static void AssertNone(List<AxeViolation> violations) =>
+        Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations.Select(v =>
+            $"{v.Rule} ({v.Impact}): {v.Help} " + string.Join(" | ", v.Nodes.Select(n => $"{n.Target} {n.Html}")))));
 
     // In the Restore panel: Legal (under Home) chosen, then Restore
     internal static async Task RestoreToLegalAsync(IPage page, ILocator panel)

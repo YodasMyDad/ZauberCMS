@@ -31,6 +31,7 @@ public class ContentRestoreFlowTests(AdminSite site)
             await Assertions.Expect(notice.Locator(".zauber-alert-text")).ToHaveTextAsync(
                 "It can't be changed here. Restore it to edit it again.");
             Assert.Contains("zauber-alert-warning", await notice.GetAttributeAsync("class") ?? "");
+            await RecycleBinPageTests.AssertNoAxeViolationsAsync(notice);
             // The page is the bin's while it is in it: the link at the sidebar's foot is current
             await Assertions.Expect(BinPage.Link(page)).ToHaveAttributeAsync("aria-current", "page");
 
@@ -72,6 +73,7 @@ public class ContentRestoreFlowTests(AdminSite site)
                 "Hempcrete in practice was in Materials, which is in the recycle bin. Choose where to restore it.");
             await Assertions.Expect(lede.Locator("strong")).ToHaveTextAsync(["Hempcrete in practice", "Materials"]);
             await Assertions.Expect(panel.Locator(".zauber-restore-status")).ToHaveAttributeAsync("role", "status");
+            await RecycleBinPageTests.AssertNoAxeViolationsAsync(panel);
             await RecycleBinPageTests.RestoreToLegalAsync(page, panel);
 
             await BinPage.WaitUntilAsync(async () => await BinPage.StoredAsync(site, article.Id) is { Deleted: false } live &&
