@@ -229,7 +229,11 @@ does on load; a colour in a `style` is written in the sanitiser's form (`rgba(â€
   "Sort by" Name, A to Z or Z to A (ZA-571, ZP-281, D463, D464; the content Sort panel's `SortRows`). Both panels are
   forms with Cancel beside Save (D465); read-only (`NavigationItemEditor.ReadOnly`, a page in the recycle bin) the
   item panel shows the item to read and Close.
-- The upload's Save and Clear are disabled with no file chosen (ZA-537).
+- The upload's Upload (its submit; "Save" before R3.17) and Clear are disabled with no file chosen (ZA-537). The upload
+  (`MultipleMediaUpload`, mock-up `editors/e05-d`'s look; R6.2 makes it upload on drop): the folder row (Select
+  folder, then the folder), the files chosen as picked-item cards with their size and Remove, the drop zone (the file
+  input laid over it, unseen, so a click opens the chooser and a drop lands on it; named "Choose files to upload or
+  drop them here") and what was refused in one alert. Attributes it does not declare go to its form.
 - The icon chooser (`ListMaterialIconsDialog`) matches its search in any case, names that start with it first and
   then those that contain it, a space standing for the names' underscore; it draws 200 icons at a time with "Show
   more" and says how many it found to a screen reader (ZA-538).
@@ -273,6 +277,17 @@ the value and settings types are in Core (`ZauberCMS.Core.Media.Models`), so a v
   so it is turned as its EXIF orientation says (the fractions are of the image as shown, as the site cuts it). The script only follows the pointer; the keys are
   handled in the component, and `admin-accessibility.js` keeps the arrow and `+`/`-` keys from scrolling the page and
   Escape on a crop's area from closing the side panel the editor is in, from the first render (ZA-751).
+- **Layout and states** (R3.17, mock-ups `editors/e06-a`, `e06-b`): inline in the row, the image's name with Change
+  image and Remove image, then the image and, in a column of the label column's width beside it (Umbraco's
+  image-cropper-field `#main`, `#side`; under it at 768px and below), the crop cards. "Centre the focal point" ("Use
+  the media item's focal point" with one inherited) is there only once the focal point has moved, and "Follow the
+  focal point" only for an area chosen by hand (Umbraco shows its reset only then); pressing one gives the focus to
+  the focal point or the area. With no image: "No image chosen." and Choose image as the dashed placeholder
+  (`PickerAddButton`), its danger edge in error. An image no longer in the library: the warning alert
+  (`editors_imageCropperMissing`), the stored address, Change image and Remove image (described by the warning) and a
+  tile where the image was; no stage and no crops. Read-only: the name, the image with its focal point and the crop
+  cards to read (disabled); no help, numbers or buttons. Choose and Change image open the media picker's panel
+  (`MediaTreeWithUpload`) with "For {property}" under its title.
 - The editor needs no `Scripts`/`Styles` entry: its module is imported from `_content/ZauberCMS.Components/` and its
   CSS is in the package's scoped stylesheet.
 - Three parameters let other screens use it on an image they give (D252, D253): `FixedImage` (no choosing, changing or
@@ -287,8 +302,9 @@ Umbraco's Media Picker 3 "local crops": a picked image can carry its own focal p
 - **Settings** (`MediaPickerSettings`, which extends Core's `MediaPickerCropSettings`): besides the maximum and the
   media kinds, "Focal point per item" (`EnableLocalFocalPoint`) and the crops of each picked image (`Crops`, the
   Image Cropper's list, with its checks: a refused save shows each message under its crop's box). Either one gives each picked image a crop button (`Editors/Components/MediaPickerItemCrops.razor`,
-  an `IconButton` named "Focal point and crops of {name}", in `PickerItem`'s new `Actions` slot) that opens a side
-  panel (`MediaPickerCropPanel.razor`, "Crops: {name}") with the Image Cropper's editor on that image: the media
+  an `IconButton` named "Focal point and crops of {name}", the first of the picked-item card's actions) that opens a
+  side panel (`MediaPickerCropPanel.razor`, "Crops: {name}", "For {property}"; mock-up `editors/e05-c`: one card) with
+  the Image Cropper's editor on that image: the media
   item's own focal point (D252) is shown and followed while the pick has none; "Done" or the panel's close ends it.
   Each change goes to the picker's value at once, as the cropper's changes do (a block's panel keeps or drops them
   with the block). Only an image the crop step can cut (JPEG, PNG, WebP, GIF, BMP) has the button.
