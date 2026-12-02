@@ -2068,7 +2068,7 @@ skeleton shimmer (`zauber-theme.css`, `zauber-components.css`, `BlazoredModalIns
 and SortableJS instances). Radzen's own keyboard and screen-reader support is used where it exists (trees, menus, the
 context menu, tabs, grids, drop-downs, Radzen's dialogs); the rules below cover what ZauberCMS and plugins build
 round it. All the text they add (`aria-label`, `title`, captions) is localised like any other (`L["…"]`). Checked end
-to end by `Wcag22SweepTests`, `MotionTests` and `KeyboardJourneyTests` (zero axe-core WCAG 2.2 AA violations).
+to end by `Wcag22SweepTests`, `DarkThemeSweepTests`, `MotionTests` and `KeyboardJourneyTests` (zero axe-core WCAG 2.2 AA violations).
 
 - **Icon-only buttons have a name (D151).** Use `<IconButton Icon="delete" Label="@L["general_delete"]" Click="…"/>`
   (`Shared/IconButton.razor`): the label is the button's `aria-label` and its tooltip. It takes RadzenButton's
@@ -2120,9 +2120,10 @@ to end by `Wcag22SweepTests`, `MotionTests` and `KeyboardJourneyTests` (zero axe
 - **Side panels keep the focus (D154).** `OpenSidePanel` (the vendored modal) moves the focus into the panel when it
   opens (the panel is a dialog named by its title), keeps Tab and Shift+Tab inside the top panel, closes the top
   panel on Escape as its close button does, and puts the focus back on what opened it when it closes. Escape is the
-  control's first: an open drop-down, date picker or menu closes; a field being typed in (a text box, text area,
-  editable text, a code or rich-text editor) keeps it, so typing is never dropped by one key (most panels have no
-  unsaved-changes guard to ask first, D201); a panel that hides its close button is not closed by Escape. Closing a
+  control's first: an open drop-down, date picker or menu closes; an editable field being typed in (a text box, text
+  area, editable text, a code or rich-text editor) keeps it, so typing is never dropped by one key (most panels have no
+  unsaved-changes guard to ask first, D201; a read-only input or textarea cannot be typed in, so Escape still closes
+  the panel, ZA-1509); a panel that hides its close button is not closed by Escape. Closing a
   panel whose editor has an `UnsavedChangesGuard` with changes asks "Discard unsaved changes?" first ("Unsaved changes"
   above). This works from the moment the panel is drawn (ZA-740): the script takes the panel as it appears (its id and
   keys are on its dialog), keeps the focus a closing menu gives back to its button meanwhile, closes it on an Escape
