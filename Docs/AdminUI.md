@@ -551,9 +551,15 @@ Each tab is a card; each property is `Admin/Shared/PropertyEditor.razor` on the 
 editor's actions column (`.zauber-prop.has-actions.zauber-type-prop`): its name edited inline, its alias under it (a
 button that opens Change alias), its description; the editor's chip (icon, sentence-case name, full alias); Value
 required, Full width and Validation; then Move up and Move down (off on the tab's first and last row, RV-312), Settings
-(left out, its slot kept, when the editor's `SettingsComponent` is null), Change tab and Delete. A composition's row on a
-type's page is read only, with "From {composition}" in place of the actions. A new property's alias follows its name
-until the type is saved with it (`AliasFollowsName`), and Change alias stops the following. **Deletes ask first**, in
+(left out, its slot kept, when the editor's `SettingsComponent` is null), Change tab (left out, its slot kept, while
+the type shows one tab: `PropertyEditor.CanChangeTab`, RV-452) and Delete. A composition's row on a type's page is read
+only, with "From {composition}" in place of the actions. A new property's alias follows its name until the type is saved
+with it (`AliasFollowsName`), and Change alias stops the following. Change alias refuses an alias that cleans to nothing,
+under its box, and the type's validator a named property with no alias (`content_propertyAliasRequired`); a row with no
+alias shows "Change alias" to give it one (ZA-1289). One removal at a time: a second Delete while a confirm is on its
+way does nothing (ZA-1295). The focus stays with the keyboard: Reorder and Done reordering are one button; Move to
+another tab shows the tab the row went to and gives the focus back to its Change tab; after a tab's delete the focus
+goes to the tab now shown, else Add tab; Enter in the unlocked alias box saves with the focus on the lock (ZA-1290–ZA-1293). **Deletes ask first**, in
 red: a property, with what saving deletes (RB.5's dry run, `SaveContentTypeParameters.ImpactOnly`, run on the stored
 type without it: values and the pages they are on, the blocks they held; RV-313); a tab, from the empty tab's "Delete
 this tab" or the Edit tab panel's Delete tab (at the footer's start, `AdminFooterActions.StartContent`; not on a
@@ -589,7 +595,8 @@ properties and tabs as saved, keeping its own unsaved edits (COMP-12).
 
 **Create, copy and folders (R5.7; mock-ups `types/t30-a`…`t30-f`; RV-402).** A new content type, element type or
 composition opens with one "Content" tab, so Add property works at once. Copy… opens an unsaved copy, "Copy of {name}",
-its alias made from that name and following it until the first save. Create folder… (a folder's "…", each caption's
+its alias made from that name and following it until the first save; when that alias is taken, "Copy of {name} (2)",
+"(3)"… (`structure_copyOfNumbered`, RV-451). Create folder… (a folder's "…", each caption's
 "…" and "+") opens `Dialogs/CreateTypeFolderPanel` through `StructurePanels.CreateFolder`: one Name row, the folder made
 in that tree (its alias from the name, a number added when another type has it), the trees reloaded with its parent
 opened; the `Urls.AdminStructureCreateFolder*` addresses still open the folder page, which shows Details only.
@@ -607,11 +614,16 @@ panel) lists "The top level" and then the folders of the item's own tree only (`
 folder's own subtree greyed out (`ContentTypeTree.Selectable`), and saves the move itself when Move is pressed.
 `ExportContentTypeContextMenu` (every type, not a folder) downloads `{alias}.json`, the type without its pages
 (`ExportContentTypeAsync`), through `wwwroot/js/admin-download.js`, with no dialog or toast; it checks Structure access
-first. Import… is an `ISectionNavGroupAction` on each Structure caption (`ImportTypeNavMenu`: General part, so not on
+first. Move and Create folder… check it before their panels open, and the Move, Create folder and Import panels again
+right before they save (a role may lose Structure while a panel is open; ZA-1281), each refusal the "Action failed"
+toast. Import… is an `ISectionNavGroupAction` on each Structure caption (`ImportTypeNavMenu`: General part, so not on
 "+") that opens `ImportContentType`: a drop zone over an `InputFile` (`.json`), the file read as it is chosen
 (`ContentTypePackage.Read`) and shown as a card, Import unavailable until then; a type the site has is refused in the
 panel with a link to it (the service's `content_importAliasExists`), warnings keep the panel open with Close, and with
-none it closes with a toast. A plugin adds its own import or export the same way: an `ITreeContextMenu` on the
+none it closes with a toast. The panel imports the type alone: a file's pages are never imported from Structure (it
+leaves `ImportContentTypeParameters.IncludeContent` off), and its report says how many were left out (ZA-1280, RV-450).
+An element type's refusal badges a page whose saved values hold the blocks and that is not published "Not published"
+(`ContentTypeUsageState.NotPublished`, RV-454). A plugin adds its own import or export the same way: an `ITreeContextMenu` on the
 Structure trees or an `ISectionNavGroupAction` on a caption.
 
 **A tab shared with a composition (Roadmap D275, D300, D350).** A content type's tab and a composition's tab of the same

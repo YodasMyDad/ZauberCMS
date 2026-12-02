@@ -10,6 +10,7 @@ one line at the top of the run log.
 ## Run log
 
 UI programme P7x (2026-12-02, lane p7x on `ui-p7x`, RV-430–RV-436; not an audit run): the after-P7 comparison with the approved mock-ups (`pairs-p7`): ZA-1240 (the snapshot suite's users list at 768px and below), ZA-1243…ZA-1257 (the pairs' defects), and the lead's items ZA-1241, ZA-1242 (a role property's panels) and ZA-1258 (a confirm took a moved-on focus back to Cancel: the SEO redirect test's flake), each fixed with its regression test. Used: ZA-1240…ZA-1258, RV-430…RV-436 (ZA-1259 and RV-437…RV-439 unused, skipped, not to be filled).
+UI programme p5f (2026-12-02, lane p5f on `ui-p5f`, RV-450–RV-455; not an audit run): the P5 review's fixes, ZA-1280…ZA-1298 (the import's pages, access at the write, null shapes, parent kinds, the unpublished badge, the second copy, live reads, the folder flip, Used by reads, the empty alias, the type page's focus, Enter in the tags, one confirm, Change tab with one tab, a describedby, Change alias's tests), and ZA-1299, the after-P5 comparison with the approved mock-ups (`pairs-p5`), its (a)s in part (the rest open in `report.md`). Used: ZA-1280…ZA-1299, RV-450…RV-455 (RV-456…RV-459 unused, skipped, not to be filled).
 UI programme p7f (2026-12-02, lane p7f on `ui-p7f`, RV-410–RV-415; not an audit run): the P7 review's fixes, ZA-1210…ZA-1220 (the D68 check asked again at the write, the users list's stale role and Show more, Delete on a role you may delete, the users' paging test, the sitemaps' repeated root, Show more after an edit or a delete, the SEO Stop's focus, the confirm's alert, AdminUI.md) and ZA-1221 (a flaky axe run, the same as ZA-1207), each with its regression test. Used: ZA-1210…ZA-1221, RV-410…RV-415 (ZA-1222…ZA-1229 and RV-416…RV-419 unused, skipped, not to be filled).
 UI programme p6b (2026-12-02, lane p6b on `ui-p6b`, RV-380–RV-385; not an audit run): R6.3, the media item workspace, and R6.4's last part (the old Create folder addresses). ZA-1166 (a media use inside a block named the block) fixed with its test; ZA-1165 (a view bar keeps the first Tab) found and left open in `report.md` (its fix is shared by every workspace). A fresh review of the lane's diff found its own slips (Details removed while Info showed, Info given the unsaved item, the focus after Remove, a binned image with no file, the "first 100" line at exactly 100, a block no page holds dropped), fixed in `dc0cacb9` with tests. Used: ZA-1165, ZA-1166, RV-380…RV-385 (ZA-1167…ZA-1179 and RV-386…RV-389 unused, skipped, not to be filled).
 UI programme p5d (2026-12-02, lane p5d on `ui-p5d`, RV-400–RV-404; not an audit run): R5.6, R5.7, R5.12 and R5.16's last part, the type page's Structure and Settings views, a composition's Used by, create, copy and folders. ZA-1195 and ZA-1196 (lane p5a's two leftovers) recorded and fixed, each with a regression test seen failing first. Used: ZA-1195, ZA-1196, RV-400…RV-404 (ZA-1197…ZA-1204 unused, skipped, not to be filled).
@@ -202,6 +203,92 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     `ConfirmTests.ZA1258_a_focus_moved_on_before_the_confirm_s_script_comes_stays_where_it_is` (the script's request
     held until after the Tab; failed before); SeoTests run several times beside other E2E classes, passed.
     `dc2ef827`.
+- **UI programme p5f (2026-12-02, the P5 review's fixes and the P5 pairs: ZA-1280…ZA-1299; on `ui-p5f`).** Not an
+  audit run. The fresh review of P5 (`review-p5/structure-flows-findings.md`, `type-workspace-findings.md`, read at
+  `8c57ae11`): all nineteen findings confirmed in the code and recorded (`cfbec7fb`), then fixed, each with a regression
+  test seen failing without its fix (a temporary mutation, or the sources reverted), except where said. The decisions
+  are RV-450–RV-455 in `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P5f"), the row in
+  `Docs/ui-ux/UI-UX-GUIDE.md` §17 (tests run).
+  - **ZA-1280 (High)**: Structure's import imported a package's pages too, published as the file said, with no word of
+    them and no Content access asked. The import brings in the type alone unless `ImportContentTypeParameters.IncludeContent`
+    is set (the panel never sets it) and says how many pages it left out (RV-450: Umbraco's import creates types, never
+    content; no starter kit or installer imports a package, so the page import stays for code, opt-in). Tests:
+    `ContentTypeImportExportTests.ZA1280_an_import_brings_in_the_type_alone_unless_asked_for_its_pages`, E2E
+    `TypeFlowsTests.ZA1280_import_brings_in_the_type_alone_and_says_the_pages_were_left_out`. `c282605f`.
+  - **ZA-1281 (Medium)**: Move, Create folder and Import wrote with no Structure access check. Each panel asks right
+    before its save, the Move and Create folder menus before they open (as Delete and Export). Tests:
+    `StructureReviewFixesTests.ZA1281_*` (4: the menus refuse; each panel allowed as it opened, refused at the write,
+    nothing written). `0689e604`.
+  - **ZA-1282 (Medium)**: a package with a `null` list or a nameless tab passed `ContentTypePackage.Read` and threw in
+    the import. `Read` reads null lists as empty, drops nulls, refuses a tab with no name and a property with neither
+    alias nor name. Tests: `Import_of_a_non_json_file_is_refused` (3 more shapes),
+    `ZA1282_a_package_with_null_lists_imports_without_throwing` (2). `c282605f`.
+  - **ZA-1283 (Medium)**: an import's parent alias matched any type, so a type could land in another tree's folder (or
+    under a page type) and show in no tree; allowed children took any kind. The parent is a folder of the package's own
+    kind, allowed children page types only. Test: `ZA1283_an_import_goes_only_into_a_folder_of_its_own_kind`. `c282605f`.
+  - **ZA-1284 (Low)**: the element type's delete refusal badged a page that is not published "Published".
+    `ContentTypeUsageState.NotPublished`, badged "Not published" (RV-454). Test:
+    `ContentTypeUsageTests.Element_type_usage_names_its_pages_with_their_state` (an unpublished page added). `c282605f`.
+  - **ZA-1285 (Low)**: a second copy of a type had the first's alias, so its save was refused. Numbered: "Copy of
+    Article (2)" (RV-451). Test: `TypeFlowsTests.ZA1285_a_second_copy_of_a_type_is_numbered_and_saves`. `bac29761`.
+  - **ZA-1286 (Low)**: the type page's live reads (Used by, the compositions) landed on another type opened meanwhile,
+    and a composition refresh remembered an edit made while it read as saved. A load stamp is checked after each await,
+    and clean is read again right before it is remembered. Tests:
+    `StructureReviewFixesTests.ZA1286_a_used_by_read_that_ends_after_another_composition_opened_is_not_shown_there`,
+    `ZA1286_an_edit_made_while_a_composition_is_read_again_is_not_remembered_as_saved`. `bac29761`.
+  - **ZA-1287 (Low)**: an update over an existing alias could turn a type with pages into a folder. A save that changes
+    `IsFolder` is refused (RV-453). Test: `ZA1287_a_type_never_becomes_a_folder`. `c282605f`.
+  - **ZA-1288 (Low)**: every type save re-read an open composition's whole Used by. Only for a type that uses it now or
+    was listed. Test: `ZA1288_a_compositions_used_by_is_read_again_only_for_a_type_that_uses_it_or_was_listed`. `bac29761`.
+  - **ZA-1289 (Medium)**: Change alias took an empty alias (or one that cleans to nothing); the property then had no
+    alias and no button to give it one. Refused under the box; the validator refuses a named property with no alias;
+    the row shows "Change alias" when it has none. Tests:
+    `FieldValidationTests.ZA1289_a_property_with_a_name_and_no_alias_is_refused_under_its_name`, E2E
+    `TypeEditorTests.ZA1289_change_alias_keeps_cleans_and_refuses_an_empty_alias`. `c282605f`, `bac29761`.
+  - **ZA-1290 (Low)**: Reorder and Done reordering were two buttons, and the data source's and the note colour's Clear
+    went as they cleared: the focus fell to the page. One Reorder button; Clear focuses the control it cleared. Tests:
+    `TypeEditorTests.ZA1290_reorder_and_done_reordering_keep_the_focus`,
+    `ZA1290_clear_hands_the_focus_to_the_data_source_it_cleared` (`document.activeElement` after a key press). `bac29761`.
+  - **ZA-1291 (Low)**: after Move to another tab the focus fell to the page and the row was on a hidden tab. That tab is
+    shown and Change tab has an id the panel's close finds. Test:
+    `ZA1291_move_to_another_tab_shows_it_and_the_focus_comes_back`. `bac29761`.
+  - **ZA-1292 (Low)**: a tab's delete dropped the focus. It goes to the tab now shown, else Add tab (from the Edit tab
+    panel with tabs left, the panel gives it back to Edit tab). Test:
+    `ZA1292_deleting_a_tab_moves_the_focus_to_the_tab_shown_or_add_tab`. `bac29761`.
+  - **ZA-1293 (Low)**: Enter in the unlocked alias box saved and dropped the focus. The lock button takes it. Test:
+    `ZA1293_enter_in_the_unlocked_alias_box_leaves_the_focus_on_the_lock`. `bac29761`. **Added at the lead's request**
+    (no ZA number was left in the lane's range, so it is recorded here): the whole E2E run on `rework-2026` at
+    `4bc91588` failed `TypeEditorTests.ZA1195_enter_in_the_unlocked_alias_box_saves` once under load (stored "ast").
+    Both causes were real. The test's race: the box still had the focus while that Enter's save ran (its render not
+    back), so the test's next edit and Enter landed during the save, the Enter ignored as a save runs (by design: the
+    footer shows it busy); the test now waits for the save to finish. The editor's: a name, alias or description typed
+    while a save ran was remembered as saved, so the page looked clean and leaving dropped it without asking; it now
+    stays unsaved when it differs from what the save stored. Test:
+    `StructureReviewFixesTests.ZA1293_a_name_typed_while_the_save_runs_stays_unsaved` (the save held at the service;
+    fails without the fix).
+  - **ZA-1294 (Low)**: Enter in the Tags settings' new-tag box saved and closed the panel, the tag not added. Enter
+    adds it (`data-zauber-enter-adds`). Test: `ZA1294_enter_in_the_new_tag_box_adds_the_tag_and_keeps_the_panel`. `bac29761`.
+  - **ZA-1295 (Low)**: a double click on a property's or tab's Delete could open two confirms. One removal at a time (a
+    guard in the row and in the page). **Test downgraded:** neither harness overlaps the second click with the dry run
+    (a bUnit test with a held read, and the E2E `ZA1295_a_double_click_on_delete_opens_one_confirm`, both pass on the
+    base), so the E2E test stays as a check, not a regression test; the guard stays as defence. `bac29761`.
+  - **ZA-1296 (Low)**: on a type with one tab, Change tab opened a panel with nowhere to go (dead UI). Left out, its slot
+    kept (RV-452, `PropertyEditor.CanChangeTab`). Test: in `ZA1291_…` (a one-tab type has no Change tab). `bac29761`.
+  - **ZA-1297 (Low)**: the data source drop-down named a help id that is not drawn when a source has no description.
+    One condition for both. Test:
+    `StructureReviewFixesTests.ZA1297_the_data_source_is_described_by_its_help_only_when_the_help_is_drawn`. `bac29761`.
+  - **ZA-1298 (Low)**: Change alias had no test (ZA-1061's property half), nor did "Change alias stops the following".
+    Tests: `ZA1289_…` (kept as it is; `Meta Title` gives `MetaTitle`),
+    `ZA1298_change_alias_on_a_new_property_stops_it_following_its_name`: tests of behaviour already there, so they pass
+    on the base and fail under the review's mutation. `bac29761`.
+  - **ZA-1299 (Medium, in part)**: the after-P5 pairs (`C:/Projects/ZauberCMS-artifacts/pairs-p5`, 141 pairs, four
+    reviewers). Fixed (`afbbbe94`; tests `TypeEditorTests.ZA1299_*`, 5, each failed on the base): the alias lock at 24px
+    (the band as drawn) and the unlocked box 128px; the list boxes' filter with its edge; the Templates card's line; the
+    block label in the code face; Is element type read only across its field; the tab panels' and a composition's row
+    sort order as the short stepper; Move to another tab's lede; Change alias's notice tone; the reorder hint; the
+    confirms' names in bold and listed "A, B and C", the composition removal's `link_off` and one closing line; settings
+    fields at their drawn width; date-only Min and Max dates; full stops on three source descriptions. The rest is open
+    in `report.md` (ZA-1299).
 
 - **UI programme p7f (2026-12-02, the P7 review's fixes: ZA-1210…ZA-1221; on `ui-p7f`).** Not an audit run. The
   fresh review of P7 (`review-p7/users-findings.md`, `settings-seo-findings.md`): all eleven findings checked in the

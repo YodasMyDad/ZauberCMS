@@ -8087,6 +8087,51 @@ pasted into any Block List that allows its type, on that page or another. How it
     `editors_clearClipboardText`, `editors_copiedBlocks`; Core `Content.resx` `content_pasteUnreadable`,
     `content_pasteTypeDeleted`, `content_pasteNestedTypeDeleted`, `content_pasteNotAllowed`, `content_pasteListFull_one`,
     `content_pasteListFull_other`, `content_pasteNestedList`. None removed.
+### UI redesign P5f — the P5 review's fixes and the P5 pairs (ZA-1280–ZA-1299, `Docs/ui-ux/ROADMAP.md`)
+
+The fresh review of P5 found nineteen defects (ZA-1280–ZA-1298); the comparison of every P5 screen with its approved
+mock-up found more, recorded together as ZA-1299. The decisions are RV-450–RV-455 in `Docs/ui-ux/ROADMAP.md`, the
+findings and their tests in `.audit/history.md`, the behaviour in [AdminUI.md](AdminUI.md) "Delete, Move, Export and
+Import" and [Services.md](Services.md) "Content types".
+
+- **Release notes (D18):**
+  - **Behaviour change (High, ZA-1280):** `IContentService.ImportContentTypeAsync` imports the type alone unless the
+    new `ImportContentTypeParameters.IncludeContent` is set; a package's pages (`ExportContentTypeAsync(alias,
+    includeContent: true)`) were imported too, published as the file said, and Structure's import panel did so for a
+    user who may not open Content. Left out, the result's warning says how many (`content_importPagesLeftOut`). The
+    `string` overload follows the default, so a site's code that imported a package's pages sets `IncludeContent`
+    (RV-450). The panel never sets it.
+  - **Behaviour change:** an import's parent folder is one of the type's own kind only (else the top level, with the
+    warning), and its allowed children page types only (ZA-1283). A type save that turns a type into a folder or a
+    folder into a type is refused (`content_folderKindCannotChange`, ZA-1287; RV-453). `ContentTypePackage.Read` reads
+    a list the file gives as `null` as empty and refuses a tab with no name or a property with neither alias nor name
+    (ZA-1282).
+  - **New public members:** `ImportContentTypeParameters.IncludeContent`; `ContentTypeUsageState.NotPublished` (a
+    page whose saved values hold an element type's blocks and that is not published; it was `Live`, ZA-1284, RV-454);
+    `PropertyEditor.CanChangeTab` (default true; the type page leaves Change tab out while it shows one tab, ZA-1296,
+    RV-452). `MoveContentTypeContextMenu` and `CreateContentTypeFolderContextMenu` take the access service, the
+    authentication state and the notifications in their constructors (discovered, so a site sees no change).
+  - **Behaviour change (ZA-1281):** Move, Create folder and Import ask whether the user may open Structure right
+    before they save, and the Move and Create folder menus before they open, as Delete and Export did; refused, the
+    "Action failed" toast says why (`structure_cannotMoveContentType`, `_cannotCreateTypeFolder`,
+    `_cannotImportContentType`).
+  - **Behaviour change (ZA-1289):** Change alias refuses an alias that cleans to nothing, and the type's validator a
+    property with a name and no alias (`content_propertyAliasRequired`); a row with no alias shows "Change alias".
+  - A second copy of a type is "Copy of Article (2)" (`structure_copyOfNumbered`), so it saves (ZA-1285, RV-451).
+  - The type page's keyboard: Reorder keeps the focus as it turns into Done reordering, Move to another tab shows
+    that tab and gives the focus back, a tab's delete moves it to the tab shown (else Add tab), Enter in the unlocked
+    alias box leaves it on the lock, a name, alias or description typed while a save runs stays unsaved (it was taken for saved), a double click on Delete opens one confirm; Enter in the Tags settings' new-tag box
+    adds the tag (ZA-1290–ZA-1295, ZA-1297).
+  - The P5 pairs (ZA-1299): the type page's lock and alias box at their drawn size, the list boxes' filter with its
+    edge, the Templates card's line (`structure_templatesCardHelp`), the block label in the code face, the tab panels'
+    stepper, the confirms' names in bold and listed "A, B and C" (`structure_listAnd`), the composition removal's
+    `link_off` and one closing line, Change alias's notice in the default tone, settings fields at the width their
+    value needs (`.zauber-field-choice`, `-medium`, `-compact`, `-short`), date-only Min and Max dates, the reorder
+    hint's "Up and Down buttons", full stops on the data sources' descriptions.
+  - **Text keys added:** `content_importPagesLeftOut_one`/`_other`, `content_folderKindCannotChange`,
+    `content_propertyAliasRequired`, `structure_cannotMoveContentType`, `structure_cannotCreateTypeFolder`,
+    `structure_cannotImportContentType`, `structure_copyOfNumbered`, `structure_templatesCardHelp`,
+    `structure_listAnd`. None removed; `structure_reorderHint` and three data source descriptions reworded.
 
 ## Open questions for the owner
 

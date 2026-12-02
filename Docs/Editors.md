@@ -200,9 +200,11 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   (default: `GetItems`); a source that queries a database implements `GetItemsAsync` (Phase 10). The settings'
   Data view (R5.5, `f10-j`, `f10-j-b`) is Manual data (the items: a name editors see and the value stored, Remove on
   each, the new item and Add item last; an item with no name is left out on Save) or Datasource (the site's sources
-  by name, with Clear and the source's `Description`). It opens on what is saved, and saving Manual data drops the
+  by name, with Clear, which hands the focus back to the drop-down, and the source's `Description`, which describes the
+  drop-down only when the source has one; ZA-1290, ZA-1297). It opens on what is saved, and saving Manual data drops the
   data source, which the editors read first, so the typed items are what they list. The Tags settings' site tags are
-  in a card of their own marked "Saved at once": `TagEditor` saves each change at once, for the whole site.
+  in a card of their own marked "Saved at once": `TagEditor` saves each change at once, for the whole site; Enter in
+  its new-tag box adds the tag and never sends the settings form (`data-zauber-enter-adds`, ZA-1294).
 - Rich-text toolbar extensions: `Editors/ToolbarItems/`.
 - Block lists: [BlockListEditor.md](BlockListEditor.md); copy and paste (the row's Copy to clipboard, the catalogue's
   Clipboard tab, Paste by Add block, the replaceable `IBlockClipboardStore`) are §13 there; the list's settings (block types with their settings types,

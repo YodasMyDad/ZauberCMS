@@ -336,9 +336,16 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   properties whose editor has an `ITagReferenceProvider` (discovered; the built-in one reads `ZauberCMS.Tags`). A draft
   leaves them; a permanent delete removes them; a tag id that no longer exists is skipped. An item whose type has no
   tag property keeps links set through `ITagService.SaveTagItemAsync`. Property editors don't write to the database.
-- Content type import refuses a package whose alias a type on the site has (`content_importAliasExists`, naming the
-  type and its group; R5.18, RV-370), and a file that isn't a package (`ContentTypePackage.Read` returns null:
-  not JSON, another shape, a type with neither name nor alias; `content_importInvalidJson`, ZA-1150). Its warnings
+- Content type import brings in the type alone unless `ImportContentTypeParameters.IncludeContent` is set (the
+  `string` overload follows the default): a package's pages are imported only by a caller that asks, and one that does
+  not is told how many were left out (`content_importPagesLeftOut`; the admin never asks, ZA-1280, RV-450). It refuses a
+  package whose alias a type on the site has (`content_importAliasExists`, naming the type and its group; R5.18, RV-370),
+  and a file that isn't a package (`ContentTypePackage.Read` returns null: not JSON, another shape, a type with neither
+  name nor alias, a tab with no name, a property with neither alias nor name; a list given as `null` is read as empty;
+  `content_importInvalidJson`, ZA-1150, ZA-1282). Its parent is a folder of the type's own kind only (a content type's
+  in Content types, an element type's in Element types, a composition's in Compositions), else the top level with the
+  warning, and its allowed children page types only (ZA-1283). A type save that turns a type into a folder or a folder
+  into a type is refused (`content_folderKindCannotChange`, ZA-1287, RV-453). Its warnings
   (a composition, child type or folder the site lacks) name the imported type.
 - With `ImportContentTypeParameters.UpdateExisting`, an import over an existing alias keeps the ids of the tabs and properties it already has (matched by
   alias), so stored values stay attached; a property the type has and the package does not is taken off, and its

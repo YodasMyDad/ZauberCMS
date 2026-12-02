@@ -4,6 +4,7 @@ Last full run: 5668365 (2026-11-25, full) · Last changed run: 7df8775c+wt (2026
 Build: PASS · Warnings: 0 (warnings are errors since Phase 11b) · Vulnerable packages: 0 · Outdated majors: the .NET 11 set moved in Phase 12 (D4)
 Next free IDs: ZA-752, ZP-341, D508 (the UI programme's register goes on at RV-100; D505–D507 are the UI programme's P1 theme, 2026-12-01; D501–D504 are Phase 12, .NET 11, 2026-11-29; D500 is the existing-site installer, `ada1c299`). Phase 10ui-3 used D400…D406 (D407…D409, ZA-550…ZA-559 and ZP-240…ZP-249 unused, skipped, not to be filled). (merged: ZA-350…ZA-399 by the five parallel parts 10m, 10n, 10o, 10p, 10q; ZA-400…ZA-409 by 10r, ZA-410…ZA-419 by 10s, ZA-420…ZA-429 by 10t, ZA-430…ZA-439 by 10u, ZA-440…ZA-449 by 10v, ZA-450…ZA-459 by 10w, ZA-460…ZA-469 by 10x, ZA-470…ZA-479 by 10y, ZA-480…ZA-489 by 10z, ZA-490…ZA-499 by 10y-2, ZA-500…ZA-509 by 10z-2, ZA-510…ZA-519 by 10ui-1, ZA-520…ZA-529 by 10ui-2a, ZA-530…ZA-539 by 10ui-2b, ZA-540…ZA-549 by 10ui-2c, ZA-560…ZA-569 by 10y-3, ZA-570…ZA-579 by 10ui-2d, ZA-580…ZA-589 by 10ui-2e, ZA-590…ZA-599 by 10ui-2f, ZA-600…ZA-609 by 10ui-2g, ZA-610…ZA-619 by 10ui-2h, ZA-620…ZA-629 by 10ui-2i, ZA-630…ZA-639 by 10ui-2j, ZA-640…ZA-649 by 10ui-2k; ZP-090…ZP-099 by 10r, ZP-100…ZP-109 by 10s, ZP-110…ZP-119 by 10t, ZP-120…ZP-129 by 10u, ZP-130…ZP-139 by 10v, ZP-140…ZP-149 by 10w, ZP-150…ZP-159 by 10x, ZP-160…ZP-169 by 10y, ZP-170…ZP-179 by 10z, ZP-180…ZP-189 by 10y-2, ZP-190…ZP-199 by 10z-2, ZP-200…ZP-209 by 10ui-1, ZP-210…ZP-219 by 10ui-2a, ZP-220…ZP-229 by 10ui-2b, ZP-230…ZP-239 by 10ui-2c, ZP-250…ZP-259 by 10y-3, ZP-260…ZP-269 by 10ui-2d, ZP-270…ZP-279 by 10ui-2e, ZP-280…ZP-289 by 10ui-2f, ZP-290…ZP-299 by 10ui-2g, ZP-300…ZP-309 by 10ui-2h, ZP-310…ZP-319 by 10ui-2i, ZP-320…ZP-329 by 10ui-2j, ZP-330…ZP-339 by 10ui-2k; D330…D339 by 10z, D340…D349 by 10y-2, D350…D359 by 10z-2, D360…D369 by 10ui-1, D370…D379 by 10ui-2a, D380…D389 by 10ui-2b, D390…D399 by 10ui-2c, D410…D419 by 10y-3, D420…D429 by 10ui-2d, D430…D439 by 10ui-2e, D440…D449 by 10ui-2f, D450…D459 by 10ui-2g, D460…D469 by 10ui-2h, D470…D479 by 10ui-2i, D480…D489 by 10ui-2j, D490…D499 by 10ui-2k) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l), ZA-350, ZA-351 (Phase 10m), ZA-360…ZA-369 (Phase 10n), ZA-370…ZA-379 (Phase 10o; ZA-371 dropped), ZA-380…ZA-387 (Phase 10p), ZA-390…ZA-397 (Phase 10q), ZA-400…ZA-409 (Phase 10r), ZA-410…ZA-417 (Phase 10s), ZA-420…ZA-429 (Phase 10t), ZA-430…ZA-439 (Phase 10u), ZA-440, ZA-441 (Phase 10v), ZA-450…ZA-459 (Phase 10w), ZA-460, ZA-461 (Phase 10x), ZA-470…ZA-473 (Phase 10y), ZA-480…ZA-486 (Phase 10z), ZA-490…ZA-492 (Phase 10y-2), ZA-510…ZA-519 (Phase 10ui-1), ZA-520…ZA-525 (Phase 10ui-2a), ZA-530…ZA-539 (Phase 10ui-2b), ZA-540…ZA-549 (Phase 10ui-2c), ZA-560…ZA-562 (Phase 10y-3), ZA-570…ZA-577 (Phase 10ui-2d), ZA-580…ZA-588 (Phase 10ui-2e), ZA-590…ZA-598 (Phase 10ui-2f), ZA-600…ZA-603 (Phase 10ui-2g), ZA-610…ZA-612 (Phase 10ui-2h), ZA-620…ZA-622 (Phase 10ui-2i), ZA-640 (Phase 10ui-2k), ZA-650…ZA-701 (UI programme P0, PB and P1), ZA-702…ZA-751 (UI programme P2) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349, ZA-352…ZA-359, ZA-388, ZA-389, ZA-398, ZA-399, ZA-418, ZA-419, ZA-442…ZA-449, ZA-462…ZA-469, ZA-474…ZA-479, ZA-487…ZA-489, ZA-493…ZA-499, ZA-500…ZA-509, ZA-526…ZA-529, ZA-563…ZA-569, ZA-578, ZA-579, ZA-589, ZA-599, ZA-604…ZA-609, ZA-613…ZA-619, ZA-623…ZA-639, ZA-641…ZA-649, ZA-550…ZA-559 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i; ZP-022, ZP-024, ZP-026 adopted and built in Phase 10m, ZP-025 in Phase 10n, ZP-021 in Phase 10o, ZP-023 in Phase 10p, ZP-020 in Phase 10q), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l), ZP-040, ZP-041 (Phase 10m; ZP-040 adopted and built in Phase 10s, ZP-041 in Phase 10u), ZP-070…ZP-072 (Phase 10p; adopted and built in Phase 10t), ZP-080, ZP-081 (Phase 10q; adopted and built in Phase 10r), ZP-120 (Phase 10u; adopted in part and built in Phase 10x), ZP-140, ZP-141 (Phase 10w; adopted and built in Phase 10z), ZP-160 (Phase 10y; adopted and built in Phase 10y-2), ZP-170 (Phase 10z; adopted and built in Phase 10z-2), ZP-180, ZP-181 (Phase 10y-2; adopted and built in Phase 10y-3), ZP-210, ZP-211 (Phase 10ui-2a; ZP-210 adopted and built in Phase 10ui-3, ZP-211 adopted and built in Phase 10ui-2d), ZP-230…ZP-232 (Phase 10ui-2c; ZP-232 adopted and built in Phase 10ui-2e, ZP-230 and ZP-231 in Phase 10ui-2f), ZP-260…ZP-262 (Phase 10ui-2d; ZP-260 adopted and built in Phase 10ui-2h, ZP-261 adopted and built in it, ZP-262 adopted and built in Phase 10ui-2i), ZP-270 (Phase 10ui-2e; adopted and built in Phase 10ui-2g), ZP-280 (Phase 10ui-2f; adopted and built in Phase 10ui-2i), ZP-281 (Phase 10ui-2f; adopted and built in Phase 10ui-2h), ZP-290 (Phase 10ui-2g; adopted and built in Phase 10ui-2j), ZP-340 (UI programme P2, open); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029, ZP-042…ZP-049, ZP-050…ZP-059, ZP-060…ZP-069, ZP-073…ZP-079, ZP-090…ZP-099 (Phase 10r, none used), ZP-100…ZP-109 (Phase 10s, none used), ZP-110…ZP-119 (Phase 10t, none used), ZP-121…ZP-129 (Phase 10u), ZP-130…ZP-139 (Phase 10v, none used), ZP-142…ZP-149 (Phase 10w), ZP-150…ZP-159 (Phase 10x, none used), ZP-161…ZP-169 (Phase 10y), ZP-171…ZP-179 (Phase 10z), ZP-182…ZP-189 (Phase 10y-2), ZP-190…ZP-199 (Phase 10z-2, none used), ZP-200…ZP-209 (Phase 10ui-1, none used), ZP-212…ZP-219 (Phase 10ui-2a), ZP-220…ZP-229 (Phase 10ui-2b, none used), ZP-233…ZP-239 (Phase 10ui-2c), ZP-240…ZP-249 (Phase 10ui-3, none used), ZP-250…ZP-259 (Phase 10y-3, none used), ZP-263…ZP-269 (Phase 10ui-2d), ZP-271…ZP-279 (Phase 10ui-2e), ZP-282…ZP-289 (Phase 10ui-2f), ZP-291…ZP-299 (Phase 10ui-2g), ZP-300…ZP-309 (Phase 10ui-2h, none used), ZP-310…ZP-319 (Phase 10ui-2i, none used), ZP-320…ZP-329 (Phase 10ui-2j, none used), ZP-330…ZP-339 (Phase 10ui-2k, none used)
 After UI programme P7x (2026-12-02, lane p7x on `ui-p7x`, RV-430–RV-436; not an audit run): the after-P7 comparison with the approved mock-ups (`pairs-p7`) and the lead's two extra items. ZA-1240…ZA-1258 found and fixed in the lane, each with its regression test (moved straight to history.md). Used: ZA-1240…ZA-1258, RV-430…RV-436 (ZA-1259 and RV-437…RV-439 unused, skipped, not to be filled).
+After UI programme p5f (2026-12-02, on `ui-p5f`, RV-450–RV-455; not an audit run): the P5 review's ZA-1280…ZA-1298 recorded (`cfbec7fb`), then fixed, each with its regression test (ZA-1295's downgraded, see history); ZA-1299, the after-P5 pairs (`pairs-p5`), fixed in part and open for the rest. Used: ZA-1280…ZA-1299, RV-450…RV-455 (RV-456…RV-459 unused, skipped, not to be filled).
 After UI programme P3x (2026-12-02, on `ui-p3x`, RV-280–RV-286; not an audit run): the after-P3 comparison with the approved mock-ups (`pairs-p3`): ZA-1005…ZA-1018 recorded (`13242edf`), then fixed, each with its regression test; its five notes decided the Umbraco way (RV-280–RV-284). Used: ZA-1005…ZA-1018, RV-280…RV-286 (ZA-1019…ZA-1024 and RV-287…RV-289 unused, skipped, not to be filled).
 After UI programme P3s (2026-12-02, on `ui-p3s`, RV-255–RV-259; not an audit run): R3.17's follow-up and the toast copy pass. ZA-868 (a required List, Dictionary or component picker passed empty), ZA-940 (a navigation row left selected), ZA-941 (a page item stored as `home`, not `/home`) and ZA-781 (toast wording, with a guard over the calls) fixed, each with its regression test; ZA-942 decided the Umbraco way, the label stays above SEO's tabs ([history.md](history.md)). No new findings. Used: RV-255…RV-259 (ZA-950…ZA-959 and RV-260…RV-264 unused).
 After UI programme P3h (2026-12-01, on `ui-p3h`, RV-190–RV-199; not an audit run): R3.17 for E07–E14 and R3.18, the property editors E07–E14 and the rich text toolbar and its panels. ZA-654 fixed; ZA-860…ZA-867 and ZA-869 found and fixed, each with its regression test ([history.md](history.md)); ZA-868 (Medium) open. Used: ZA-860…ZA-869, RV-190…RV-199.
@@ -72,7 +73,7 @@ After Roadmap Phase 11 (audit, 2026-11-27): Build PASS · Warnings: 0 · Vulnera
 | --- | --- | --- | --- |
 | Critical | 0 | 0 | 0 |
 | High | 0 | 5 | 5 (ZA-661, ZA-662, ZA-671, ZA-673, ZA-675) |
-| Medium | 0 | 29 | 29 |
+| Medium | 1 (ZA-1299) | 29 | 29 |
 | Low | 3 (ZA-472, ZA-713, ZA-1165) | 68 | 66 |
 
 Proposals: one open, ZP-340 (UI programme P2: the snapshot screens still missing). ZP-210 (Phase 10ui-2a: one link
@@ -169,85 +170,10 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 - Fix: each pager named after its grid, in the dashboard's rebuild. Test: axe on C01 with the best-practice rules
   reports no `landmark-unique`, seen failing first.
 
-### ZA-1280 [High/Medium] Structure's Import panel imports the file's pages too, published as the file says
-- Where: `ZauberCMS.Components/Admin/StructureSection/Dialogs/ImportContentType.razor:211`, `ZauberCMS.Core/Content/Services/ContentService.ImportExport.cs:325-340, 439-449` · Category: B (security), D27 · Since: R5.18 (p5c) · Roadmap: UI programme p5f (review-p5 structure flows, 1)
-- Issue / Trigger: a package with `RootContents` (made by `ExportContentTypeAsync(alias, includeContent: true)` or by hand) imported from Structure creates its pages at the site's root, published as the file says, with no word of them and no Content access asked: a Structure-only role can put live pages on the site.
-- Fix: the import brings in the type alone unless the caller asks for the pages (`ImportContentTypeParameters.IncludeContent`, off by default; the admin never sets it), and says the pages were left out. Test: Core and E2E, seen failing first.
-
-### ZA-1281 [Medium/Small] Move, Create folder and Import write with no Structure access check
-- Where: `MoveContentType.razor:121-152`, `MoveContentTypeContextMenu.cs`, `CreateTypeFolderPanel.razor:88-127`, `CreateContentTypeFolderContextMenu.cs`, `ImportContentType.razor:200-239` · Category: B, D27, D38 · Since: R5.7, R5.16, R5.18 · Roadmap: p5f (review-p5 structure flows, 2)
-- Issue / Trigger: a plugin page showing the Structure trees, or a user whose role loses Structure while a panel is open: Delete and Export refuse, these three still save.
-- Fix: `IBackOfficeAccessService.CanOpenSectionAsync(user, Structure)` in each panel right before the write and in the two menus before they open, with the "cannot" toast Delete and Export use. Test: bUnit, refused at the write.
-
-### ZA-1282 [Medium/Small] A package with a null list or a nameless tab passes `ContentTypePackage.Read`, then throws in the import
-- Where: `ZauberCMS.Core/Content/Models/ContentTypeExport.cs:17-36`, `ContentService.ImportExport.cs:228-325`, `Shared/Models/Tab.cs:9` · Category: C · Since: ZA-1150 · Roadmap: p5f (review-p5 structure flows, 3)
-- Issue / Trigger: `{"Type":{"Name":"X","Alias":"x","Tabs":null}}`, a tab with a null name, `"RootContents":null`: a NullReferenceException out of `ImportContentTypeAsync`, the panel's error boundary in place of its message.
-- Fix: `Read` treats null lists as empty, drops null elements, refuses a tab with no name and a property with neither alias nor name. Test: `Import_of_a_non_json_file_is_refused` with those shapes.
-
-### ZA-1283 [Medium/Small] An import's parent alias resolves to any type of that alias, so the type can land in another tree's folder
-- Where: `ContentService.ImportExport.cs:286-311` · Category: C · Since: before P5 · Roadmap: p5f (review-p5 structure flows, 4)
-- Issue / Trigger: a package whose `ParentAlias` is an element-type folder's (or a page type's) on this site: the type goes under it and shows in no Structure tree. Allowed child aliases take an element type, a composition or a folder too.
-- Fix: the parent only a folder of the package's own kind (else the top level with the warning); allowed children only page types. Test: Core.
-
-### ZA-1284 [Low/Small] An element type's delete refusal badges a page that isn't published "Published"
-- Where: `ContentService.TypeUsage.cs:70, 365`, `ContentTypeUsagePage.cs`, `ContentTypeDeleteRefusal.razor:47-48` · Category: C · Since: R5.16 (p5c) · Roadmap: p5f (review-p5 structure flows, 5)
-- Fix: `ContentTypeUsageState.NotPublished` for a page whose saved values hold the blocks and that is not published, badged "Not published". Test: Core and bUnit.
-
-### ZA-1285 [Low/Small] A second copy of the same type has the first copy's alias, so its save is refused
-- Where: `ContentTypeEditor.razor:1227-1228` · Category: C · Since: R5.7 (p5d) · Roadmap: p5f (review-p5 structure flows, 6)
-- Fix: the copy's name and alias numbered as the folder panel numbers an alias ("Copy of Article (2)", `copyOfArticle2`). Test: E2E.
-
-### ZA-1286 [Low/Small] A type page's live updates can land on another type, and make unsaved edits look saved
-- Where: `ContentTypeEditor.razor:1324-1340, 895-908, 1489-1503` · Category: D (race) · Since: R5.12 (p5d) · Roadmap: p5f (review-p5 structure flows, 7)
-- Fix: a load stamp read before each await and checked after it; a refresh remembers the page as saved only when nothing was edited while it read. Test: bUnit.
-
-### ZA-1287 [Low/Small] An update over an existing type can turn a type with pages into a folder
-- Where: `ContentService.ImportExport.cs:212`, `ContentService.ContentTypes.cs:186-194` · Category: C · Since: RV-370 · Roadmap: p5f (review-p5 structure flows, 8)
-- Fix: a save that turns a type into a folder, or a folder into a type, is refused. Test: Core.
-
-### ZA-1288 [Low/Small] Every type save re-reads an open composition's whole Used by, its block walk included
-- Where: `ContentTypeEditor.razor:1334-1337` · Category: F (performance) · Since: R5.12 (p5d) · Roadmap: p5f (review-p5 structure flows, 9)
-- Fix: read again only when the saved type uses the composition now or was listed as using it. Test: bUnit.
-
-### ZA-1289 [Medium/Small] Change alias takes an empty alias, and the property can't be given one again
-- Where: `ZauberCMS.Components/Admin/Shared/Dialogs/ChangeAlias.razor:46-48`, `PropertyEditor.razor:22, 232`, `ValidateContentType.cs:23` · Category: C · Since: P5 (RV-38) · Roadmap: p5f (review-p5 type workspace, 1)
-- Fix: Change alias refuses an alias that cleans to nothing, under the box; the type's validator refuses a property with no alias; the row's alias button is drawn when the alias is empty. Test: E2E and Core.
-
-### ZA-1290 [Low/Small] Reorder and Done reordering, and the data source's Clear, drop the keyboard focus
-- Where: `ContentTypeEditor.razor:120-135`, `ListPropertySettings.razor:113-117`, `EditorNotePropertySettings.razor:35-40` · Category: E (WCAG 2.4.3) · Roadmap: p5f (review-p5 type workspace, 2)
-- Fix: one Reorder button across both states; Clear hands the focus to the control it cleared. Test: E2E `document.activeElement`.
-
-### ZA-1291 [Low/Small] After Move to another tab the focus falls to the page and the row is on a tab not shown
-- Where: `ContentTypeEditor.razor:1683-1713`, `PropertyEditor.razor:99-100` · Category: E · Roadmap: p5f (review-p5 type workspace, 3)
-- Fix: the destination tab is shown and the row's Change tab button has an id, so the panel's close gives it the focus. Test: E2E.
-
-### ZA-1292 [Low/Small] Deleting a tab drops the focus to the page
-- Where: `ContentTypeEditor.razor:856-864, 1735-1769`, `AddTab.razor:104-108` · Category: E · Roadmap: p5f (review-p5 type workspace, 4)
-- Fix: after a tab delete the focus goes to the tab now shown, else Add tab. Test: E2E.
-
-### ZA-1293 [Low/Small] Enter in the unlocked alias box saves, and the focus falls to the page
-- Where: `ContentTypeEditor.razor:1947` · Category: E · Roadmap: p5f (review-p5 type workspace, 5)
-- Fix: the save that locks the alias hands the focus to the lock button. Test: E2E.
-
-### ZA-1294 [Low/Small] Enter in the Tags settings' new-tag box saves and closes the panel, the tag not added
-- Where: `TagPropertySettings.razor:19-27`, `Shared/TagEditor.razor:6-7` · Category: C · Roadmap: p5f (review-p5 type workspace, 6)
-- Fix: Enter in the box adds the tag (`data-zauber-enter-adds`), as the list editor's new item does. Test: E2E.
-
-### ZA-1295 [Low/Small] A double click on a property's or a tab's Delete opens two confirms
-- Where: `PropertyEditor.razor:196-201`, `ContentTypeEditor.razor` (`DeletePropertyAsync`, `DeleteTabAsync`) · Category: C · Roadmap: p5f (review-p5 type workspace, 7)
-- Fix: one removal at a time (a guard in the row and in the page). Test: bUnit.
-
-### ZA-1296 [Low/Small] On a type with one tab, Change tab opens a panel with nowhere to go
-- Where: `PropertyEditor.razor:99-100`, `ChangeTab.razor:29, 58-60` · Category: E (guide §2 rule 1) · Roadmap: p5f (review-p5 type workspace, 8)
-- Fix: Change tab left out while the type shows one tab, its slot kept. Test: bUnit.
-
-### ZA-1297 [Low/Small] The data source drop-down's `aria-describedby` names a help that isn't drawn
-- Where: `ListPropertySettings.razor:112, 118-121` · Category: E · Roadmap: p5f (review-p5 type workspace, 9)
-- Fix: one condition for both. Test: bUnit.
-
-### ZA-1298 [Low/Small] Change alias on a property has no test, nor does "Change alias stops the following"
-- Where: `PropertyEditor.razor:215-239`; `.audit/history.md` ZA-1061 · Category: G (tests) · Roadmap: p5f (review-p5 type workspace, 10)
-- Fix: E2E cases: a saved `Homepage` kept as it is, `Meta Title` typed gives `MetaTitle`; on a new property, Change alias then a rename keeps the alias set.
+### ZA-1299 [Medium/Medium] The after-P5 pairs: what lane p5f left open
+- Where: `C:/Projects/ZauberCMS-artifacts/pairs-p5/README.md` (the verdicts, with each (a)'s place in the code) · Category: E (guide §2, §4.8, §6) · Since: P5 · Roadmap: UI programme P9 (`Docs/ui-ux/ROADMAP.md`), or a lane the lead names
+- Issue / Trigger: lane p5f fixed the type page's, its confirms' and the settings fields' (a)s (`afbbbe94`, history). Left: the editor picker's tile 32px at 768 and below (`t10-b`); a clash between two compositions said with `content_propertyAliasUsedByComposition`, not `content_propertyAliasUsedByTwoTypes` (`t35-c`, Core `ContentService.ContentTypes.cs` the clash message); the alias-exists message under the alias in the name column, not a full row (`t35-d`); the description box 54px at 768 and below (`t10-a`); the vertical checkbox lists off the label's line, 38px a row (`f10-a`, `f10-k`); the colour swatches' size, frame and remove disc (`f10-d`); the editor note's height rule (dead scoped CSS), its toolbar and colour Clear (`f10-f`); each crop on its own card (`f10-h`); the rich text settings' tight rows and line (`f10-n`); the validation panel's "Required message" and "Pattern message" labels (`t03-b`); Change alias's "Was {alias}" not in the code face (`t03-c`); the Preview image label and the block label help's wording (`t07-b`); a composition's row sort order with no visible label (`t08-a`); Chromium's own clear button in the editor picker's search box (`t02-b`, `ItemChooser.razor.css`). Shared with every screen (the lead's or P9's): a text box's focus has no 2px ring at a 2px offset (guide §4.8; `zauber-theme.css` sets no `--rz-input-focus-outline`); the footer's last crumb has no `aria-current="page"` and is drawn at 400 (type, content, media, settings and role pages); the 390 confirm sheet keeps `radius-xl`; the first sidebar caption 12px high (lane p7x's ZA-1249).
+- Fix: each as its pair says, with a regression test that reads the drawn value (as `TypeEditorTests.ZA1299_*`).
 
 ## Improvement proposals
 
