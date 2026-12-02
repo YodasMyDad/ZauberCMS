@@ -1,6 +1,8 @@
 ﻿@using Microsoft.Extensions.Logging
 @using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Core.Media.Models
+@using ZauberCMS.Core.Content.Interfaces
+@using Microsoft.Extensions.DependencyInjection
 @implements IAsyncDisposable
 @if (ElementTypesOnly == true)
 {
@@ -10,7 +12,24 @@
        area, then its icon, name and description; group headings only when a listed type sits in a folder (the rest
        under "Other", last), else one grid. Only the allowed types are listed, none disabled. The arrows move between
        the cards (ListContentTypes.razor.js), Enter or a click chooses one: the panel closes with its id, and the list
-       opens the new block. *@
+       opens the new block. With copies on the clipboard that the list can take, the catalogue has two tabs in its header
+       band, Create new and Clipboard (R4.9, bl-02x, bl-06; RV-467): the copies are BlockClipboardView's, and Paste closes
+       the panel with the copy. *@
+    @if (HasClipboard)
+    {
+        <div class="zauber-ws-tabs zauber-catalogue-tabs">
+            <RadzenTabs id="@_tabsId" class="zauber-ws-tabview" AriaLabel="@L["editors_catalogueAddFrom"]"
+                        SelectedIndex="@_tab" Change="@(i => _tab = i)">
+                <Tabs>
+                    <RadzenTabsItem Text="@L["editors_catalogueCreateNew"]"/>
+                    <RadzenTabsItem Text="@L["editors_clipboard"]"/>
+                </Tabs>
+            </RadzenTabs>
+        </div>
+    }
+
+    <div role="@(HasClipboard ? "tabpanel" : null)" aria-labelledby="@(HasClipboard ? TabLabelId(0) : null)"
+         hidden="@(HasClipboard && _tab != 0)" class="zauber-catalogue-panel">
     <div class="zauber-catalogue" @ref="_root">
         <div class="zauber-catalogue-search">
             <RadzenIcon Icon="search" class="zauber-catalogue-search-icon" aria-hidden="true"/>
@@ -64,12 +83,24 @@
             </div>
         }
     </div>
+    </div>
+
+    @if (HasClipboard)
+    {
+        <div role="tabpanel" aria-labelledby="@TabLabelId(1)" hidden="@(_tab != 1)" class="zauber-catalogue-panel">
+            <BlockClipboardView Entries="@_clipboard" ContentTypes="@ClipboardTypes" ListName="@ListName"
+                                LeftOut="@ClipboardLeftOut" AutoFocus="@StartOnClipboard"
+                                OnPaste="@PasteAsync" OnRemove="@RemoveCopyAsync" OnClear="@ClearClipboardAsync"/>
+        </div>
+    }
 
     @if (InPanel)
     {
-        @* The panel's footer (bl-02): the keys at the start, Close at the end *@
+        @* The panel's footer (bl-02): the keys at the start (the cards' keys: not on the Clipboard tab), Close at the end *@
         <AdminFooterActions>
             <StartContent>
+                @if (_tab == 0)
+                {
                 <span class="zauber-catalogue-hint">
                     <RadzenIcon Icon="keyboard" aria-hidden="true"/>
                     <kbd class="zauber-kbd">@L["editors_catalogueHintMoveKeys"]</kbd>
@@ -77,6 +108,7 @@
                     <kbd class="zauber-kbd">@L["editors_catalogueHintAddKey"]</kbd>
                     <span>@L["editors_catalogueHintAdd"]</span>
                 </span>
+                }
             </StartContent>
             <ChildContent>
                 <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_close"]"
@@ -118,6 +150,33 @@ else
     [Parameter] public string? PageName { get; set; }
 
     [CascadingParameter] public BlazoredModalInstance? Panel { get; set; }
+
+    /// <summary>
+    /// The copies on the user's clipboard the list can take, newest first (UI redesign R4.9): with any, the catalogue
+    /// has its Create new and Clipboard tabs, and a copy's Paste closes the panel with it (<c>ModalResult.Ok(entry)</c>).
+    /// </summary>
+    [Parameter] public IReadOnlyList<BlockClipboardEntry>? ClipboardEntries { get; set; }
+
+    /// <summary>True when the clipboard also holds copies the list does not allow: the Clipboard tab says so.</summary>
+    [Parameter] public bool ClipboardLeftOut { get; set; }
+
+    /// <summary>Opens on the Clipboard tab (the list's Paste, bl-09x), its first copy's Paste focused.</summary>
+    [Parameter] public bool StartOnClipboard { get; set; }
+
+    [Inject] public IServiceProvider ServiceProvider { get; set; } = null!;
+    [Inject] public DialogService DialogService { get; set; } = null!;
+
+    private List<BlockClipboardEntry> _clipboard = [];
+    private int _tab;
+    private bool _focusSearch;
+    private readonly string _tabsId = $"zauberCatalogueTabs{Guid.NewGuid():N}";
+
+    private bool HasClipboard => _clipboard.Count > 0;
+
+    // The id Radzen gives a tab's label, which names the panel under it (as the content editor's tabs do)
+    private string TabLabelId(int index) => $"{_tabsId}-tabpanel-{index}-label";
+
+    private Dictionary<Guid, ContentType> ClipboardTypes => _types.ToDictionary(t => t.Id);
 
     private List<ContentType> _types = [];
     private Dictionary<Guid, string> _folders = new();
@@ -177,6 +236,9 @@ else
 
     protected override void OnInitialized()
     {
+        _clipboard = ClipboardEntries?.ToList() ?? [];
+        _tab = StartOnClipboard && HasClipboard ? 1 : 0;
+
         // Its own panel on a page: the page first in its breadcrumb (bl-02); Back and the close button close it
         if (InPanel && !string.IsNullOrWhiteSpace(PageName))
         {
@@ -339,15 +401,80 @@ else
 
     private Task CloseAsync() => Panel?.CancelAsync() ?? Task.CompletedTask;
 
+    // A copy's Paste (bl-06): the panel closes with the copy, and the list pastes it where the catalogue was opened
+    private async Task PasteAsync(BlockClipboardEntry entry)
+    {
+        if (_choosing || Panel == null) return;
+        _choosing = true;
+        try
+        {
+            await Panel.CloseAsync(ModalResult.Ok(entry));
+        }
+        finally
+        {
+            _choosing = false;
+        }
+    }
+
+    // A copy's × (RV-469): it goes at once; with none left the tabs go and the search has the focus
+    private async Task RemoveCopyAsync(BlockClipboardEntry entry)
+    {
+        if (ServiceProvider.GetService<IBlockClipboardStore>() is { } store)
+        {
+            await store.RemoveAsync([entry.Id]);
+        }
+
+        _clipboard.RemoveAll(e => e.Id == entry.Id);
+        LeaveEmptyClipboard();
+    }
+
+    // Clear clipboard (RV-469): asks first, then removes the copies the tab lists, never the ones it leaves out
+    private async Task ClearClipboardAsync()
+    {
+        var confirmed = await DialogService.ConfirmAsync(new AdminConfirmOptions
+        {
+            Title = L["editors_clearClipboardTitle"],
+            Text = L["editors_clearClipboardText"],
+            ConfirmText = L["general_clear"],
+            Danger = true,
+            Icon = "delete_sweep"
+        });
+        if (!confirmed) return;
+        if (ServiceProvider.GetService<IBlockClipboardStore>() is { } store)
+        {
+            await store.RemoveAsync(_clipboard.Select(e => e.Id).ToList());
+        }
+
+        _clipboard.Clear();
+        LeaveEmptyClipboard();
+    }
+
+    private void LeaveEmptyClipboard()
+    {
+        if (HasClipboard) return;
+        _tab = 0;
+        _focusSearch = true;
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_focusSearch)
+        {
+            _focusSearch = false;
+            await FocusSearchAsync();
+        }
+
         if (!firstRender || ElementTypesOnly != true || _disposed)
         {
             return;
         }
 
-        // The search first (bl-14: focused on open), then the arrows' script
-        await FocusSearchAsync();
+        // The search first (bl-14: focused on open; on the Clipboard tab its first Paste), then the arrows' script
+        if (_tab == 0)
+        {
+            await FocusSearchAsync();
+        }
+
         try
         {
             var script = await JsRuntime.InvokeAsync<IJSObjectReference>("import",

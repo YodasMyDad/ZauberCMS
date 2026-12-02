@@ -35,6 +35,9 @@ internal sealed class AdminUiStartup : IStartupPlugin
         services.TryAddScoped<ZauberCMS.Components.Admin.ContentSection.UnsavedContentState>();
         // The pages a tree's or the Actions menu's item is running on, for their editor (ZA-725)
         services.TryAddScoped<ZauberCMS.Components.Admin.ContentSection.ContentActionsInProgress>();
+        // The user's copied blocks, in the browser (UI redesign R4.9, RV-466); a site may keep them its own way
+        services.TryAddScoped<ZauberCMS.Core.Content.Interfaces.IBlockClipboardStore,
+            ZauberCMS.Components.Editors.Models.BrowserBlockClipboardStore>();
         // The admin's light or dark theme is kept in a cookie, so a full page load keeps it (ZA-319)
         services.AddRadzenCookieThemeService(options =>
         {

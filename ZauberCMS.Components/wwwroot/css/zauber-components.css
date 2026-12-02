@@ -7697,3 +7697,28 @@ button.zauber-ws-icon:focus-visible {
     min-height: var(--zauber-size-touch-target);
   }
 }
+
+/* ---- The block clipboard (UI redesign R4.9; mock-ups blocklist/bl-02x, bl-06; RV-467): the catalogue's Create new |
+   Clipboard tabs sit in the panel's white header band, under its title with no line between, as a block panel's tabs
+   do (.zauber-block-tabs) ---- */
+.zauber-panel-body > .zauber-catalogue-tabs {
+  margin: calc(var(--zauber-space-5) * -1) calc(var(--zauber-space-6) * -1) var(--zauber-space-5);
+  padding-inline: var(--zauber-space-6);
+  background: var(--zauber-color-surface);
+  border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-panel-body > .zauber-catalogue-tabs .rz-tabview-nav {
+  border-bottom: 0;
+}
+
+.zauber-panel-frame:has(.zauber-panel-body > .zauber-catalogue-tabs) .zauber-panel-head {
+  border-bottom-color: transparent;
+}
+
+@media (max-width: 768px) {
+  .zauber-panel-body > .zauber-catalogue-tabs {
+    margin: calc(var(--zauber-space-3) * -1) calc(var(--zauber-space-3) * -1) var(--zauber-space-3);
+    padding-inline: var(--zauber-space-3);
+  }
+}

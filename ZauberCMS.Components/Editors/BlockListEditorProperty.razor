@@ -7,6 +7,8 @@
 @using ZauberCMS.Core.Content.Mapping
 @using ZauberCMS.Core.Content.Models
 @using ZauberCMS.Core.Plugins
+@using ZauberCMS.Core.Shared.Models
+@using Microsoft.Extensions.DependencyInjection
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 @implements IAsyncDisposable
 @implements IBlockListOpener
@@ -81,6 +83,7 @@
                                    OnEdit="OpenBlockAtAsync"
                                    ShowSettings="@(SettingsTypeOf(item) != null)"
                                    OnSettings="OpenSettingsAtAsync"
+                                   OnCopy="@(ReadOnly || !ClipboardOn ? default : EventCallback.Factory.Create<int>(this, CopyBlockAsync))"
                                    OnDelete="HandleDelete"
                                    OnMoveUp="@(index => HandleMove(index, -1))"
                                    OnMoveDown="@(index => HandleMove(index, 1))"
@@ -153,6 +156,13 @@
             <div class="block-list-add">
                 <RadzenButton @ref="_addButton" Icon="add" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
                               Text="@AddLabel" Click="@(() => AddBlockAtAsync(State.Items.Count))"/>
+                @* Paste beside Add block (R4.9, bl-09x; RV-467), only while a copy on the clipboard can go here: the
+                   catalogue on its Clipboard tab, the copy pasted at the end *@
+                @if (CanPaste)
+                {
+                    <RadzenButton Icon="content_paste" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
+                                  Text="@L["editors_paste"]" Click="@PasteAtEndAsync"/>
+                }
                 @if (SettingsModel.MinBlocks is > 0 and var min)
                 {
                     <span class="block-list-min">@L["editors_blockAtLeast", min]</span>
@@ -225,6 +235,7 @@
     [Inject] public IBlockLabelService BlockLabelService { get; set; } = null!;
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
     [Inject] public IJSRuntime JsRuntime { get; set; } = null!;
+    [Inject] public IServiceProvider ServiceProvider { get; set; } = null!;
 
     private BlockListState State { get; set; } = new();
     private BlockListEditorSettingsModel SettingsModel { get; set; } = new();
@@ -855,6 +866,18 @@
             await _scriptStart;
         }
 
+        // The clipboard is read in the browser, so once the list is drawn; then kept by the store's changes (R4.9)
+        if (!ReadOnly && !_clipboardWatched && !_disposed && ClipboardOn)
+        {
+            _clipboardWatched = true;
+            BlockClipboardStore!.Changed += OnClipboardChanged;
+            await RefreshClipboardAsync();
+            if (_clipboard.Count > 0)
+            {
+                StateHasChanged();
+            }
+        }
+
         if (_pendingFocus is not { } focus) return;
         _pendingFocus = null;
 
@@ -922,12 +945,176 @@
             return;
         }
 
+        // A copy chosen on the catalogue's Clipboard tab is pasted at that place (R4.9)
         var place = Math.Clamp(insertIndex, 0, State.Items.Count);
-        var type = await ChooseBlockTypeAsync(place);
-        if (type != null)
+        switch (await ChooseBlockTypeAsync(place, onClipboard: false))
         {
-            await OpenContentEditor(null, place, type);
+            case BlockClipboardEntry copy:
+                await PasteAtAsync(place, copy);
+                break;
+            case ContentType type:
+                await OpenContentEditor(null, place, type);
+                break;
         }
+    }
+
+    // ---- Copy and paste (R4.9; bl-01x, bl-02x, bl-06, bl-09x; RV-465-RV-469) ----
+
+    // The user's copies, as last read; the ones the list can take decide its Paste and the catalogue's tabs
+    private IReadOnlyList<BlockClipboardEntry> _clipboard = [];
+    private bool _clipboardWatched;
+    private IBlockClipboardStore? _clipboardStore;
+
+    // The clipboard's services: a host without them (a site that took them out, a test) shows no Copy and no Paste
+    private IBlockClipboardService? BlockClipboardService => ServiceProvider.GetService<IBlockClipboardService>();
+    private IBlockClipboardStore? BlockClipboardStore => _clipboardStore ??= ServiceProvider.GetService<IBlockClipboardStore>();
+    private bool ClipboardOn => BlockClipboardStore != null && BlockClipboardService != null;
+
+    /// <summary>The copies whose block type the list allows (Umbraco lists only those, RV-467), newest first.</summary>
+    private List<BlockClipboardEntry> FittingCopies()
+    {
+        if (_clipboard.Count == 0) return [];
+        var allowed = AllowedTypes().Select(t => t.Id).ToHashSet();
+        return _clipboard.Where(e => allowed.Contains(e.ContentTypeId)).ToList();
+    }
+
+    /// <summary>Whether the list's Paste shows: a block can be added here and a copy can go here.</summary>
+    private bool CanPaste => CanAdd && ClipboardOn && Scope != null && FittingCopies().Count > 0;
+
+    private async Task RefreshClipboardAsync()
+    {
+        try
+        {
+            _clipboard = BlockClipboardStore is { } store ? await store.GetEntriesAsync() : [];
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A store of a site's own that failed: nothing to paste, the rest of the list works
+            Logger.LogWarning(ex, "The block clipboard could not be read");
+            _clipboard = [];
+        }
+    }
+
+    // Another list (or the catalogue) changed the clipboard: Paste shows or goes
+    private void OnClipboardChanged(object? sender, EventArgs e) =>
+        _ = InvokeAsync(async () =>
+        {
+            if (_disposed) return;
+            await RefreshClipboardAsync();
+            StateHasChanged();
+        });
+
+    /// <summary>The edit's unsaved blocks as this list sees them, the nearest scope's first.</summary>
+    private List<Content> ScopeDrafts()
+    {
+        var drafts = new List<Content>();
+        for (var scope = Scope; scope != null; scope = scope.Parent)
+        {
+            drafts.AddRange(scope.Drafts);
+        }
+
+        return drafts;
+    }
+
+    /// <summary>
+    /// The row menu's Copy to clipboard (bl-01x): the block as shown, its settings row and the blocks inside it, kept in
+    /// the user's clipboard; a toast says so, or why not.
+    /// </summary>
+    private async Task CopyBlockAsync(int index)
+    {
+        if (ReadOnly || index < 0 || index >= State.Items.Count ||
+            BlockClipboardService is not { } service || BlockClipboardStore is not { } store) return;
+        var block = State.Items[index];
+        var label = LabelOf(index);
+        var copied = await service.CopyBlockAsync(new CopyBlockParameters
+        {
+            Block = block,
+            SettingsId = _listValue.SettingsIdOf(block.Id),
+            Drafts = ScopeDrafts(),
+            Label = label,
+            SourceName = Scope?.Root.ItemName?.Invoke()
+        });
+        if (!copied.Success || copied.Entity == null)
+        {
+            NotificationService.ToastError(L["editors_blockNotCopied", label],
+                copied.Messages.FirstOrDefault(m => m.MessageType == ResultMessageType.Error)?.Message);
+            return;
+        }
+
+        if (!await store.AddAsync(copied.Entity))
+        {
+            NotificationService.ToastError(L["editors_blockNotCopied", label], L["editors_blockNotCopiedText"]);
+            return;
+        }
+
+        var typeName = State.ContentTypes.GetValueOrDefault(block.ContentTypeId)?.Name ?? string.Empty;
+        NotificationService.ToastSuccess(L["editors_blockCopied", label], L["editors_blockCopiedText", typeName]);
+    }
+
+    /// <summary>Paste beside Add block (bl-09x): the catalogue on its Clipboard tab; the copy goes at the end.</summary>
+    private async Task PasteAtEndAsync()
+    {
+        if (!CanPaste || ModalService == null) return;
+        var place = State.Items.Count;
+        switch (await ChooseBlockTypeAsync(place, onClipboard: true))
+        {
+            case BlockClipboardEntry copy:
+                await PasteAtAsync(place, copy);
+                break;
+            case ContentType type:
+                await OpenContentEditor(null, place, type);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Pastes <paramref name="copy"/> at <paramref name="place"/>: Core checks it whole against the list's rules and the
+    /// limits and gives it new ids (RV-468); its blocks are kept as this editor's unsaved blocks and its id goes in the
+    /// list's value, so the page's save stores them. A refusal is a toast with its reason, and nothing changes.
+    /// </summary>
+    private async Task PasteAtAsync(int place, BlockClipboardEntry copy)
+    {
+        if (Scope == null || Scope.IsClosed || BlockClipboardService is not { } service) return;
+        var pasted = await service.PasteBlockAsync(new PasteBlockParameters
+        {
+            Entry = copy,
+            ListSettings = Settings,
+            ListName = ListName,
+            ListCount = State.Items.Count,
+            Level = Scope.Depth + 1,
+            OwnerId = Content?.Id,
+            Drafts = ScopeDrafts()
+        });
+        if (!pasted.Success || pasted.Entity == null)
+        {
+            NotificationService.ToastError(L["editors_blockNotPasted", copy.Label],
+                pasted.Messages.FirstOrDefault(m => m.MessageType == ResultMessageType.Error)?.Message);
+            _pendingFocus = (null, BlockListItem.FocusTarget.Edit);
+            StateHasChanged();
+            return;
+        }
+
+        // The list may have filled while it was checked, or the page reloaded: then nothing is pasted
+        if (!CanAdd || Scope.IsClosed) return;
+        foreach (var block in pasted.Entity.Blocks)
+        {
+            Scope.SetDraft(block);
+        }
+
+        var added = pasted.Entity.Block;
+        if (State.ContentTypes.TryGetValue(added.ContentTypeId, out var type))
+        {
+            added.ContentTypeAlias = type.Alias;
+        }
+
+        _listValue = new BlockListValue(_listValue.Entries.Append(new BlockListEntry(added.Id, pasted.Entity.Settings?.Id)));
+        State = State.AddItem(added, Math.Clamp(place, 0, State.Items.Count));
+        _pendingFocus = (added.Id, BlockListItem.FocusTarget.Edit);
+        await NotifyChanges();
+        await RefreshLabelsAsync(x => x.Id == added.Id || LabelShowsPlace(x));
+        var position = State.Items.FindIndex(x => x.Id == added.Id);
+        Announce(L["editors_blockPasted", LabelOf(position), position + 1, State.Items.Count]);
+        StateHasChanged();
     }
 
     /// <summary>
@@ -944,10 +1131,10 @@
     /// The new block's type (R4.3, bl-02, RV-35): the one the list allows, without asking, else the one chosen in the
     /// catalogue, its own side panel titled "Add block" with where the block goes; null when it was closed.
     /// </summary>
-    private async Task<ContentType?> ChooseBlockTypeAsync(int place)
+    private async Task<object?> ChooseBlockTypeAsync(int place, bool onClipboard)
     {
         var allowed = AllowedTypes();
-        if (allowed.Count == 1)
+        if (allowed.Count == 1 && !onClipboard)
         {
             return allowed[0];
         }
@@ -966,8 +1153,29 @@
             parameters.Add(nameof(ListContentTypes.AllowedElementTypeIds), SettingsModel.AllowedElementTypeIds.ToList());
         }
 
+        // The copies the list can take, read again as the catalogue opens (R4.9, RV-467): its Clipboard tab
+        await RefreshClipboardAsync();
+        var copies = FittingCopies();
+        if (copies.Count > 0 && Scope != null && ClipboardOn)
+        {
+            parameters.Add(nameof(ListContentTypes.ClipboardEntries), copies);
+            parameters.Add(nameof(ListContentTypes.ClipboardLeftOut), copies.Count < _clipboard.Count);
+            parameters.Add(nameof(ListContentTypes.StartOnClipboard), onClipboard);
+        }
+        else if (onClipboard)
+        {
+            // Nothing left to paste (taken off in another window): the Paste button goes
+            StateHasChanged();
+            return null;
+        }
+
         var result = await ModalService!.OpenSidePanel<ListContentTypes>(L["editors_addBlock"], CatalogueSubtitle(place),
             "add", parameters).Result;
+        if (result is { Confirmed: true, Data: BlockClipboardEntry chosen })
+        {
+            return chosen;
+        }
+
         if (result is not { Confirmed: true, Data: Guid typeId })
         {
             return null;
@@ -1411,6 +1619,11 @@
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        if (_clipboardWatched && _clipboardStore != null)
+        {
+            _clipboardStore.Changed -= OnClipboardChanged;
+        }
+
         UnregisterOpener();
         if (_script == null) return;
         try

@@ -226,3 +226,8 @@
     flex: none;
     color: var(--zauber-color-danger-text);
 }
+
+/* Paste beside Add block (R4.9, bl-09x): the row wraps on a narrow screen rather than overflow */
+.block-list-add {
+    flex-wrap: wrap;
+}

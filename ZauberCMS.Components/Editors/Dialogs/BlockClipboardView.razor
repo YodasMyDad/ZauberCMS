@@ -1,0 +1,118 @@
+@using Microsoft.Extensions.Logging
+@using ZauberCMS.Core.Content.Models
+
+@* The catalogue's Clipboard tab (UI redesign R4.9; mock-up blocklist/bl-06; RV-467, RV-469): what pasting does, the copies
+   the list can take, each its type's icon, its label, "{type} · from {page}" (no counts), Paste and a remove ×; a line
+   when some copies are left out; Clear clipboard with where the copies are kept. The catalogue owns the copies: Paste,
+   remove and Clear are its callbacks. *@
+<div class="zauber-clipboard">
+    <p class="zauber-clipboard-help">@L["editors_clipboardHelp"]</p>
+    @if (Entries.Count > 0)
+    {
+        <ul class="zauber-clipboard-list" aria-label="@L["editors_copiedBlocks"]">
+            @foreach (var entry in Entries)
+            {
+                var type = ContentTypes.GetValueOrDefault(entry.ContentTypeId);
+                <li @key="entry.Id" class="zauber-clipboard-entry">
+                    <span class="zauber-clipboard-icon" aria-hidden="true"><RadzenIcon Icon="@(type?.Icon ?? "widgets")"/></span>
+                    <span class="zauber-clipboard-text">
+                        <span class="zauber-clipboard-label zauber-truncate" title="@entry.Label">@entry.Label</span>
+                        <span class="zauber-clipboard-meta">@Meta(entry, type)</span>
+                    </span>
+                    <RadzenButton @ref="_pasteButtons[entry.Id]" Icon="content_paste" Text="@L["editors_paste"]"
+                                  ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
+                                  aria-label="@L["editors_pasteBlockFor", entry.Label]"
+                                  Click="@(() => OnPaste.InvokeAsync(entry))"/>
+                    <RadzenButton Icon="close" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
+                                  aria-label="@L["editors_clipboardRemove", entry.Label]" title="@L["editors_clipboardRemove", entry.Label]"
+                                  Click="@(() => RemoveAsync(entry))"/>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (LeftOut)
+    {
+        <p class="zauber-clipboard-note">@L["editors_clipboardLeftOut", ListName ?? string.Empty]</p>
+    }
+
+    @if (Entries.Count > 0)
+    {
+        <div class="zauber-clipboard-foot">
+            <RadzenButton Icon="delete_sweep" Text="@L["editors_clearClipboard"]" ButtonStyle="ButtonStyle.Base"
+                          Variant="Variant.Text" Size="ButtonSize.Small" Click="@(() => OnClear.InvokeAsync())"/>
+            <span>@L["editors_clipboardKept"]</span>
+        </div>
+    }
+
+    <div class="zauber-visually-hidden" role="status" aria-live="polite" aria-atomic="true">@_announcement</div>
+</div>
+
+@code {
+    /// <summary>The copies the list can take, newest first.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<BlockClipboardEntry> Entries { get; set; } = [];
+
+    /// <summary>The element types, for each copy's icon and type name.</summary>
+    [Parameter] public IReadOnlyDictionary<Guid, ContentType> ContentTypes { get; set; } = new Dictionary<Guid, ContentType>();
+
+    /// <summary>The list's name, for the left-out line.</summary>
+    [Parameter] public string? ListName { get; set; }
+
+    /// <summary>True when the clipboard holds copies the list does not allow: a line says they are not listed.</summary>
+    [Parameter] public bool LeftOut { get; set; }
+
+    /// <summary>A copy's Paste.</summary>
+    [Parameter] public EventCallback<BlockClipboardEntry> OnPaste { get; set; }
+
+    /// <summary>A copy's ×: it goes from the clipboard.</summary>
+    [Parameter] public EventCallback<BlockClipboardEntry> OnRemove { get; set; }
+
+    /// <summary>Clear clipboard: the catalogue asks first.</summary>
+    [Parameter] public EventCallback OnClear { get; set; }
+
+    /// <summary>The first copy's Paste takes the focus when the tab is shown first (Paste by Add block).</summary>
+    [Parameter] public bool AutoFocus { get; set; }
+
+    [Inject] public ILogger<BlockClipboardView> Logger { get; set; } = null!;
+
+    private readonly Dictionary<Guid, RadzenButton> _pasteButtons = new();
+    private Guid? _focus;
+    private string _announcement = string.Empty;
+
+    private string Meta(BlockClipboardEntry entry, ContentType? type)
+    {
+        var typeName = type?.Name ?? string.Empty;
+        return string.IsNullOrWhiteSpace(entry.SourceName) ? typeName : L["editors_clipboardEntryMeta", typeName, entry.SourceName];
+    }
+
+    // A copy's ×: the focus goes to the next copy's Paste, else the one before (none left, the catalogue moves it)
+    private async Task RemoveAsync(BlockClipboardEntry entry)
+    {
+        var index = Entries.ToList().FindIndex(e => e.Id == entry.Id);
+        _focus = index + 1 < Entries.Count ? Entries[index + 1].Id : index > 0 ? Entries[index - 1].Id : null;
+        _announcement = L["editors_clipboardRemoved", entry.Label];
+        await OnRemove.InvokeAsync(entry);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        foreach (var gone in _pasteButtons.Keys.Where(id => Entries.All(e => e.Id != id)).ToList())
+        {
+            _pasteButtons.Remove(gone);
+        }
+
+        var target = _focus ?? (firstRender && AutoFocus ? Entries.FirstOrDefault()?.Id : null);
+        _focus = null;
+        if (target is { } id && _pasteButtons.TryGetValue(id, out var button))
+        {
+            try
+            {
+                await button.Element.FocusAsync();
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+            {
+                Logger.LogDebug(ex, "The copy's Paste was not focused");
+            }
+        }
+    }
+}

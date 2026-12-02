@@ -1701,6 +1701,94 @@
     <value>Block view</value>
     <comment>The name of a block panel's Content | Settings switch (UI redesign R4.10d, bl-20): a block whose type has a settings type</comment>
   </data>
+  <data name="editors_copyToClipboard" xml:space="preserve">
+    <value>Copy to clipboard</value>
+    <comment>A block row's ⋮ menu item (UI redesign R4.9, the block clipboard, bl-01x): copies the block, its settings and the blocks inside it to the user's clipboard</comment>
+  </data>
+  <data name="editors_blockCopied" xml:space="preserve">
+    <value>'{0}' copied</value>
+    <comment>Toast title after a block was copied (UI redesign R4.9, the block clipboard). {0} = the block's label</comment>
+  </data>
+  <data name="editors_blockCopiedText" xml:space="preserve">
+    <value>Paste it with Add block in any list that allows {0}.</value>
+    <comment>Toast text after a block was copied (UI redesign R4.9, the block clipboard). {0} = the block's type</comment>
+  </data>
+  <data name="editors_blockNotCopied" xml:space="preserve">
+    <value>'{0}' not copied</value>
+    <comment>Toast title when a block could not be copied (UI redesign R4.9, the block clipboard). {0} = the block's label</comment>
+  </data>
+  <data name="editors_blockNotCopiedText" xml:space="preserve">
+    <value>The browser has no room for it: remove some copies from the clipboard and copy it again.</value>
+    <comment>Toast text when the browser's storage could not keep a copy (UI redesign R4.9, the block clipboard, RV-466)</comment>
+  </data>
+  <data name="editors_blockNotPasted" xml:space="preserve">
+    <value>'{0}' not pasted</value>
+    <comment>Toast title when a paste was refused (UI redesign R4.9, the block clipboard, RV-468); its text is the reason. {0} = the copied block's label</comment>
+  </data>
+  <data name="editors_blockPasted" xml:space="preserve">
+    <value>{0} pasted at position {1} of {2}</value>
+    <comment>Said to screen readers after a paste (UI redesign R4.9, the block clipboard). {0} = the block's label; {1} = its position; {2} = how many blocks the list holds</comment>
+  </data>
+  <data name="editors_paste" xml:space="preserve">
+    <value>Paste</value>
+    <comment>The button beside Add block that opens the catalogue's Clipboard tab, and each copy's Paste (UI redesign R4.9, the block clipboard, bl-06, bl-09x)</comment>
+  </data>
+  <data name="editors_pasteBlockFor" xml:space="preserve">
+    <value>Paste {0}</value>
+    <comment>The accessible name of a copy's Paste button in the Clipboard tab (UI redesign R4.9, the block clipboard, bl-06). {0} = the copied block's label</comment>
+  </data>
+  <data name="editors_catalogueAddFrom" xml:space="preserve">
+    <value>Add from</value>
+    <comment>The name of the catalogue's tabs, Create new and Clipboard (UI redesign R4.9, the block clipboard, bl-02x)</comment>
+  </data>
+  <data name="editors_catalogueCreateNew" xml:space="preserve">
+    <value>Create new</value>
+    <comment>The catalogue's tab of block types (UI redesign R4.9, the block clipboard, bl-02x)</comment>
+  </data>
+  <data name="editors_clipboard" xml:space="preserve">
+    <value>Clipboard</value>
+    <comment>The catalogue's tab of copied blocks (UI redesign R4.9, the block clipboard, bl-06)</comment>
+  </data>
+  <data name="editors_clipboardHelp" xml:space="preserve">
+    <value>Pasting adds a copy, with the blocks inside it and its settings. The block it was copied from stays as it is.</value>
+    <comment>The line at the top of the Clipboard tab (UI redesign R4.9, the block clipboard, bl-06)</comment>
+  </data>
+  <data name="editors_clipboardEntryMeta" xml:space="preserve">
+    <value>{0} · from {1}</value>
+    <comment>A copy's meta line in the Clipboard tab (UI redesign R4.9, the block clipboard, bl-06). {0} = its block type; {1} = the page it was copied from</comment>
+  </data>
+  <data name="editors_clipboardLeftOut" xml:space="preserve">
+    <value>Copied blocks of a type {0} doesn’t allow aren’t listed.</value>
+    <comment>Under the Clipboard tab's copies when some are left out (UI redesign R4.9, the block clipboard, bl-06, RV-467). {0} = the list's name</comment>
+  </data>
+  <data name="editors_clipboardKept" xml:space="preserve">
+    <value>Kept in this browser, for you only.</value>
+    <comment>Beside Clear clipboard (UI redesign R4.9, the block clipboard, bl-06, RV-466)</comment>
+  </data>
+  <data name="editors_clipboardRemove" xml:space="preserve">
+    <value>Remove '{0}' from the clipboard</value>
+    <comment>The accessible name and tooltip of a copy's × (UI redesign R4.9, the block clipboard, bl-06, RV-469). {0} = the copied block's label</comment>
+  </data>
+  <data name="editors_clipboardRemoved" xml:space="preserve">
+    <value>{0} removed from the clipboard</value>
+    <comment>Said to screen readers after a copy was removed (UI redesign R4.9, the block clipboard, RV-469). {0} = the copied block's label</comment>
+  </data>
+  <data name="editors_clearClipboard" xml:space="preserve">
+    <value>Clear clipboard</value>
+    <comment>The Clipboard tab's button that removes the copies it lists (UI redesign R4.9, the block clipboard, bl-06, RV-469)</comment>
+  </data>
+  <data name="editors_clearClipboardTitle" xml:space="preserve">
+    <value>Clear the clipboard?</value>
+    <comment>The confirm before Clear clipboard (UI redesign R4.9, the block clipboard, RV-469)</comment>
+  </data>
+  <data name="editors_clearClipboardText" xml:space="preserve">
+    <value>The copies listed here are removed from this browser. The blocks they were copied from stay as they are.</value>
+    <comment>The confirm's text before Clear clipboard (UI redesign R4.9, the block clipboard, RV-469)</comment>
+  </data>
+  <data name="editors_copiedBlocks" xml:space="preserve">
+    <value>Copied blocks</value>
+    <comment>The accessible name of the Clipboard tab's list (UI redesign R4.9, the block clipboard, bl-06)</comment>
+  </data>
   <data name="editors_blockContainsProblems" xml:space="preserve">
     <value>Contains problems</value>
     <comment>Badge on a block's row, and the end of an open block's child row, when a block inside it (at any depth) has problems (UI redesign R4.6, guide §8.7, bl-07, bl-27)</comment>

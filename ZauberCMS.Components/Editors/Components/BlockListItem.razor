@@ -220,6 +220,9 @@
 
     [Parameter] public EventCallback<int> OnEdit { get; set; }
     [Parameter] public EventCallback<int> OnSettings { get; set; }
+
+    /// <summary>The ⋮ menu's "Copy to clipboard" (UI redesign R4.9, bl-01x): shown when set.</summary>
+    [Parameter] public EventCallback<int> OnCopy { get; set; }
     [Parameter] public EventCallback<int> OnDelete { get; set; }
     [Parameter] public EventCallback<int> OnMoveUp { get; set; }
     [Parameter] public EventCallback<int> OnMoveDown { get; set; }
@@ -294,8 +297,8 @@
             .Where(id => id != null)) is { Length: > 0 } ids ? ids : null;
     private string BodyId => $"blockBody{Content.Id:N}";
 
-    /// <summary>The ⋮ menu's items (RV-35): Edit, Settings (with a settings view), Move up (not the first), Move down
-    /// (not the last), Delete…; no "Move to position…" and no Copy (B1 deferred).</summary>
+    /// <summary>The ⋮ menu's items (RV-35, RV-467): Edit, Settings (with a settings view), Copy to clipboard, Move up
+    /// (not the first), Move down (not the last), Delete…; no "Move to position…".</summary>
     internal IReadOnlyList<(string Text, string Icon, ContextMenuGroup Group, Func<Task> Run)> MenuItems()
     {
         var items = new List<(string Text, string Icon, ContextMenuGroup Group, Func<Task> Run)>
@@ -305,6 +308,11 @@
         if (HasSettings)
         {
             items.Add((L["general_settings"], "tune", ContextMenuGroup.Create, HandleSettings));
+        }
+
+        if (OnCopy.HasDelegate && !ReadOnly)
+        {
+            items.Add((L["editors_copyToClipboard"], "content_copy", ContextMenuGroup.Create, () => OnCopy.InvokeAsync(Index)));
         }
 
         if (OnMoveUp.HasDelegate && Index > 0)

@@ -1,0 +1,95 @@
+/* The catalogue's Clipboard tab (UI redesign R4.9; mock-up blocklist/bl-06, .zclip): what pasting does, then one card
+   per copy (the block row's look: the type's icon on its tile, the label over the meta line, Paste and ×), then the
+   left-out line and Clear clipboard. Token values only */
+.zauber-clipboard-help,
+.zauber-clipboard-note {
+    margin: 0;
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-clipboard-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--zauber-space-2);
+    margin: var(--zauber-space-4) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.zauber-clipboard-entry {
+    display: flex;
+    align-items: center;
+    gap: var(--zauber-space-3);
+    padding: var(--zauber-space-2) var(--zauber-space-3);
+    border: var(--rz-border-width) solid var(--zauber-color-divider);
+    border-radius: var(--zauber-radius-lg);
+    background-color: var(--zauber-color-surface);
+}
+
+.zauber-clipboard-entry:hover {
+    border-color: var(--zauber-color-border-control);
+}
+
+.zauber-clipboard-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--zauber-size-control-md);
+    height: var(--zauber-size-control-md);
+    border-radius: var(--zauber-radius-md);
+    background-color: var(--zauber-color-surface-hover);
+    color: var(--zauber-color-text-secondary);
+    --rz-icon-size: var(--zauber-size-icon);
+}
+
+.zauber-clipboard-text {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: calc(var(--zauber-space-1) / 2);
+    min-width: 0;
+}
+
+.zauber-clipboard-label {
+    max-width: 100%;
+    font: var(--zauber-type-label) var(--zauber-font-sans);
+    color: var(--zauber-color-text-title);
+}
+
+.zauber-clipboard-meta {
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-clipboard-note {
+    margin-top: var(--zauber-space-3);
+}
+
+.zauber-clipboard-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--zauber-space-2);
+    margin-top: var(--zauber-space-4);
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+}
+
+/* At 768px and below every target is 44px (guide §10) */
+@media (max-width: 768px) {
+    .zauber-clipboard-entry ::deep .rz-button {
+        min-height: var(--zauber-size-touch-target);
+        min-width: var(--zauber-size-touch-target);
+    }
+
+    .zauber-clipboard-foot ::deep .rz-button {
+        min-height: var(--zauber-size-touch-target);
+    }
+}
+
+/* The tab's column may narrow with the panel: its labels are cut, never the panel widened */
+.zauber-clipboard {
+    min-width: 0;
+}

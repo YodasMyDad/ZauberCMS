@@ -203,3 +203,8 @@
         display: none;
     }
 }
+
+/* A tab's panel (Create new, Clipboard; R4.9, bl-02x): it may narrow with the panel, as the catalogue does */
+.zauber-catalogue-panel {
+    min-width: 0;
+}

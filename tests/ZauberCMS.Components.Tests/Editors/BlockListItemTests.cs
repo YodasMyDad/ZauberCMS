@@ -75,4 +75,29 @@ public class BlockListItemTests
         Assert.Single(row.FindAll(".block-list-item-preview"));
         Assert.Equal("false", row.Find(".block-list-item").GetAttribute("draggable"));
     }
+
+    [Fact]
+    public void Copy_to_clipboard_in_the_menu_only_when_the_list_copies()
+    {
+        using var context = new AdminTestContext();
+
+        // The list copies (R4.9, bl-01x): after Edit and Settings, before the moves and Delete
+        var copies = context.Render<BlockListItem>(p => p
+            .Add(x => x.Content, BlockListKeyboardTests.Block(BlockListKeyboardTests.FaqTypeId, "The studio", null))
+            .Add(x => x.ContentType, BlockListKeyboardTests.FaqType)
+            .Add(x => x.Index, 0)
+            .Add(x => x.Count, 2)
+            .Add(x => x.ShowSettings, true)
+            .Add(x => x.OnEdit, _ => { })
+            .Add(x => x.OnSettings, _ => { })
+            .Add(x => x.OnCopy, _ => { })
+            .Add(x => x.OnMoveDown, _ => { })
+            .Add(x => x.OnDelete, _ => { }));
+        Assert.Equal(["Edit", "Settings", "Copy to clipboard", "Move down", "Delete…"],
+            copies.Instance.MenuItems().Select(i => i.Text));
+
+        // A list with no clipboard (or read-only): no Copy, never a dead item
+        var without = Row(context, showSettings: false, canOpenSettings: false);
+        Assert.DoesNotContain("Copy to clipboard", without.Instance.MenuItems().Select(i => i.Text));
+    }
 }
