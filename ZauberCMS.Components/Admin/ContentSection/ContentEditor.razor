@@ -75,7 +75,11 @@ else if (!IsPage && HasWorkspace)
                 {
                     <div hidden="@ShowsSettings">@TabCards</div>
                     <div hidden="@(!ShowsSettings)">
-                        <CascadingValue Value="@_settingsForm.Validation" IsFixed="true">@TabCardsOf(_settingsForm)</CascadingValue>
+                        @* The settings' own summary: a refused Done puts the focus on their first field in error *@
+                        <CascadingValue Value="@_settingsForm.Validation" IsFixed="true">
+                            <FormErrorSummary/>
+                            @TabCardsOf(_settingsForm)
+                        </CascadingValue>
                     </div>
                 }
                 else
@@ -264,7 +268,7 @@ else if (!Loading)
     // so two underlines never stack), built as the page's Content | Info; read-only keeps it (bl-23, R4.8). At 768px and
     // below it has a row of its own (bl-26)
     private RenderFragment ViewSwitch => @<RadzenSelectBar TValue="bool" Value="@_showSettings"
-        ValueChanged="@((bool settings) => ChangeView(settings))" class="zauber-viewbar zauber-block-views"
+        ValueChanged="@((bool settings) => ChangeView(settings))" class="zauber-viewbar"
         AriaLabel="@L["editors_blockView"]">
         <Items>
             <RadzenSelectBarItem Value="false" Icon="edit_document" Text="@L["general_content"]"/>

@@ -55,13 +55,6 @@ internal sealed class ContentPropertyForm(FormValidation validation, string idPr
         .Select(x => ValidationFields.PropertyValue(x.Id))
         .ToList();
 
-    /// <summary>True when one of the form's fields has the validation key <paramref name="field"/>.</summary>
-    public bool HasField(string field) => Properties.Exists(p => ValidationFields.PropertyValue(p.Id) == field);
-
-    /// <summary>The property whose field has the validation key <paramref name="field"/>, or null.</summary>
-    public PropertyType? PropertyOf(string field) =>
-        Properties.FirstOrDefault(p => ValidationFields.PropertyValue(p.Id) == field);
-
     /// <summary>
     /// Reads <paramref name="type"/>'s tabs and properties with its compositions', and gives <paramref name="item"/> a
     /// value for each property it shows (none for one the type no longer has).

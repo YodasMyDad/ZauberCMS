@@ -107,6 +107,13 @@ public class BlockSettingsTests(AdminSite site)
             await list.GetByRole(AriaRole.Button, new() { Name = "Edit The studio", Exact = true }).ClickAsync();
             var panel = await LevelAsync(page);
             await panel.GetByRole(AriaRole.Textbox, new() { Name = "Title", Exact = true }).FillAsync("The studio upstairs");
+
+            // Done checks the block, then its settings: the panel stays, on its Settings view, the field focused (RV-421)
+            await panel.Locator(".zauber-footer-actions").GetByRole(AriaRole.Button, new() { Name = "Done", Exact = true }).ClickAsync();
+            var views = panel.GetByRole(AriaRole.Radiogroup, new() { Name = "Block view", Exact = true });
+            await Assertions.Expect(Radio(views, "Settings")).ToHaveAttributeAsync("aria-checked", "true");
+            await Assertions.Expect(panel.GetByRole(AriaRole.Textbox, new() { Name = "Anchor", Exact = true })).ToBeFocusedAsync();
+            await Assertions.Expect(page.Locator(Panels)).ToHaveCountAsync(1);
             await panel.Locator(".bm-close").ClickAsync();
             await page.Locator(".rz-dialog").GetByRole(AriaRole.Button, new() { Name = "Keep changes", Exact = true }).ClickAsync();
             await Assertions.Expect(page.Locator(Panels)).ToHaveCountAsync(0);
@@ -122,7 +129,7 @@ public class BlockSettingsTests(AdminSite site)
             await Assertions.Expect(page.Locator(".zauber-form-errors")).ToContainTextAsync("Anchor is required");
             await link.ClickAsync();
             panel = await LevelAsync(page);
-            var views = panel.GetByRole(AriaRole.Radiogroup, new() { Name = "Block view", Exact = true });
+            views = panel.GetByRole(AriaRole.Radiogroup, new() { Name = "Block view", Exact = true });
             await Assertions.Expect(Radio(views, "Settings")).ToHaveAttributeAsync("aria-checked", "true");
             await Assertions.Expect(panel.GetByRole(AriaRole.Textbox, new() { Name = "Anchor", Exact = true })).ToBeFocusedAsync();
             await AdminPage.AssertNoErrorAsync(page);
