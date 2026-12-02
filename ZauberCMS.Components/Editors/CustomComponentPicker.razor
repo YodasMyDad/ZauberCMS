@@ -7,16 +7,24 @@
 @using ZauberCMS.Components.Editors.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-@* Read-only (D460), the choices are shown as text: Radzen's chips keep their remove button under ReadOnly *@
-<RadzenDropDown
-                Data="@Items"
-                @bind-Value="@SelectedValues"
-                Change="@(_ => OnChange())"
-                TextProperty="Name"
-                ValueProperty="Value"
-                ReadOnly="@ReadOnly"
-                Multiple="true" AllowClear="true" Placeholder="@L["editors_selectComponents"]" Chips="@(!ReadOnly)" class="zauber-full-width"
-                aria-label="@Host.InputName(L["editors_selectComponents"])"/>
+@* E13 (UI redesign R3.17, editors/e13-a): a multiple drop-down with chips and Clear of every ICustomContentComponent the
+   site has, by its name; in error the 2px danger edge (aria-invalid, a combo box has it) and the message under it *@
+@if (ReadOnly)
+{
+    @* Read-only (D460, guide §6.2): the choices as text; Radzen's chips keep their remove button under ReadOnly *@
+    <div class="zauber-ro">@string.Join(", ", ChosenNames)</div>
+}
+else
+{
+    <RadzenDropDown Data="@Items"
+                    @bind-Value="@SelectedValues"
+                    Change="@(_ => OnChange())"
+                    TextProperty="Name"
+                    ValueProperty="Value"
+                    Multiple="true" AllowClear="true" Placeholder="@L["editors_selectComponents"]" Chips="true" class="zauber-full-width zauber-chips"
+                    aria-label="@Host.InputName(L["editors_selectComponents"])" aria-invalid="@Host?.AriaInvalid"
+                    aria-describedby="@Host.DescribedBy()"/>
+}
 
 @code {
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
@@ -57,6 +65,11 @@
     public bool FullWidth { get; set; }
     
     private IEnumerable<string> SelectedValues { get; set; } = [];
+
+    // The chosen components' names, in the order chosen; one the site no longer has is left out, as the list does
+    private IEnumerable<string> ChosenNames => SelectedValues
+        .Select(value => Items.FirstOrDefault(item => item.Value == value)?.Name)
+        .OfType<string>();
     private List<DataListItem> Items { get; set; } = [];
     
     protected override Task OnInitializedAsync()
