@@ -162,8 +162,8 @@
 
     protected override void OnInitialized()
     {
-        // The list reloads when the page is saved, restored or changed elsewhere (no Refresh, RV-25)
-        AppState.OnContentSaved += HandleContentSaved;
+        // The list reloads when the page is saved, restored or changed elsewhere (no Refresh, RV-25): a save raises
+        // OnContentChanged too (AppState.NotifyContentSaved), so that one alone, or every save loaded it twice (ZA-973)
         AppState.OnContentChanged += HandleContentChanged;
     }
 
@@ -178,13 +178,10 @@
 
     public void Dispose()
     {
-        AppState.OnContentSaved -= HandleContentSaved;
         AppState.OnContentChanged -= HandleContentChanged;
     }
 
     // Events come from every admin circuit, on the publisher's thread: only this item's, on this circuit (ZA-080)
-    private Task HandleContentSaved(Content? content, string username) => ReloadIfOwnAsync(content);
-
     private Task HandleContentChanged(Content? content, string username) => ReloadIfOwnAsync(content);
 
     private Task ReloadIfOwnAsync(Content? content)
