@@ -1,0 +1,7 @@
+/* The Sitemaps list (UI redesign R7.5; mock-up admin/p25-a). The list itself is the shared one (zauber-components.css
+   .zauber-list-*). Token values only. */
+
+/* A sitemap's file, "/sitemap.xml", in the system monospace at the small size */
+.zauber-seo-file {
+    font: var(--zauber-type-small) var(--zauber-font-mono);
+}

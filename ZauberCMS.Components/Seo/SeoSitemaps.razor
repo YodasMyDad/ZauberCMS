@@ -1,4 +1,6 @@
-﻿@using ZauberCMS.Components.Seo.Dialogs
+﻿@using Microsoft.Extensions.Logging
+@using ZauberCMS.Components.Admin.ContentSection
+@using ZauberCMS.Components.Seo.Dialogs
 @using ZauberCMS.Components.Seo.Models
 @using ZauberCMS.Components.Seo.Startup
 @using ZauberCMS.Core.Shared.Models
@@ -9,103 +11,211 @@
 
 @layout SectionLayout
 
-<PageTitle>@L["seo_sitemapsTitle"]</PageTitle>
+<PageTitle>@L["seo_sitemaps"]</PageTitle>
 
-@* Umbraco's section view: the page's title and its Create in one header, the list in a box (Docs/AdminUI.md
-   "Typography and page layout") *@
-<AdminPageHeader Title="@L["seo_sitemapsTitle"]" Icon="account_tree">
-    <Actions>
-        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["seo_addSitemap"]" Click="@(args => AddNewSitemap())" data-zauber-list-add="sitemap"/>
-    </Actions>
-</AdminPageHeader>
+@* The Sitemaps page (UI redesign R7.5, H09; mock-ups admin/p25-a, p25-d; RV-43, RV-46): the title, the node's name
+   "Sitemaps", and Create sitemap in the header; the list: Name (the control that opens the sitemap), Website root and
+   File, and a row "…" with Delete, asked first with our confirm; no sorting and no pages (a site has a sitemap a
+   website root at most). No sitemaps: the empty state. At 768px and below a stacked list. *@
+<div class="zauber-ws">
+    <div class="zauber-ws-head">
+        <div class="zauber-ws-row">
+            <span class="zauber-ws-icon" title="@L["seo_sitemaps"]">
+                <RadzenIcon Icon="account_tree" aria-hidden="true"/>
+            </span>
+            <div class="zauber-ws-name">
+                <div class="zauber-ws-title">
+                    <AdminHeading Role="AdminHeadingRole.Page" Level="1">@L["seo_sitemaps"]</AdminHeading>
+                </div>
+            </div>
+            <div class="zauber-ws-actions">
+                <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="add" Text="@L["seo_addSitemap"]"
+                              id="@CreateId" Click="@AddNewSitemap" data-zauber-list-add="sitemap"/>
+            </div>
+        </div>
+    </div>
+    <div class="zauber-ws-scroll no-foot">
+        <div class="zauber-ws-inner wide">
+            <AdminLoadRegion Name="@L["seo_sitemaps"]" Loading="@_loading" Failed="@_failed" OnRetry="@ReloadAsync">
+                <Skeleton>
+                    <div class="zauber-list">
+                        @for (var i = 0; i < 2; i++)
+                        {
+                            <div class="zauber-list-skeleton"><RadzenSkeleton class="zauber-skel"/></div>
+                        }
+                    </div>
+                </Skeleton>
+                <ChildContent>
+                    @if (Sitemaps.Count == 0)
+                    {
+                        <div class="zauber-list" data-zauber-sitemaps-empty="">
+                            <AdminEmptyState Icon="account_tree" Title="@L["seo_sitemapsEmpty"]" Text="@L["seo_sitemapsEmptyHelp"]"/>
+                        </div>
+                    }
+                    else
+                    {
+                        @* The table, 769px and up *@
+                        <div class="zauber-list zauber-list-wide">
+                            <table class="zauber-list-table" aria-label="@L["seo_sitemaps"]">
+                                <thead>
+                                <tr>
+                                    <th scope="col">@L["general_name"]</th>
+                                    <th scope="col">@L["seo_websiteRoot"]</th>
+                                    <th scope="col">@L["seo_file"]</th>
+                                    <th scope="col" class="zauber-list-actions"><span class="zauber-visually-hidden">@L["general_actions"]</span></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                @foreach (var sitemap in Sitemaps)
+                                {
+                                    <tr @key="sitemap.RootContentId" data-zauber-sitemap-row="@sitemap.RootContentId">
+                                        <td>@OpenButton(sitemap, WideOpenId(sitemap.RootContentId))</td>
+                                        <td class="zauber-list-meta">@sitemap.RootContent?.Name</td>
+                                        <td class="zauber-list-meta"><span class="zauber-seo-file">@FileText(sitemap)</span></td>
+                                        <td class="zauber-list-actions">@RowMenu(sitemap, WideMoreId(sitemap.RootContentId))</td>
+                                    </tr>
+                                }
+                                </tbody>
+                            </table>
+                        </div>
 
-<AdminBox>
-    @* Named with the page's title; a row's name is the control that opens it (Roadmap D432, ZP-232) *@
-    <RadzenDataGrid AriaLabel="@L["seo_sitemapsTitle"]" AllowFiltering="false"
-                    AllowPaging="false"
-                    PageSize="100"
-                    AllowSorting="false"
-                    LoadData="@LoadData"
-                    Data="@Sitemaps"
-                    SelectionMode="DataGridSelectionMode.Single"
-                    RowSelect="@((SeoSitemap value) => OnRowSelect(value))">
-        <Columns>
-            <RadzenDataGridColumn Property="RootContentId" Title="@L["general_content"]">
-                <Template Context="data">
-                    @data.RootContent?.Name
-                </Template>
-            </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="Name" Title="@L["seo_fileName"]">
-                <Template Context="data">
-                    <GridRowName Name="@data.Name" Id="@($"sitemapOpen-{data.RootContentId}")" OnClick="@(() => OnRowSelect(data))"/>
-                </Template>
-            </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="FileName" Title="@L["seo_filePath"]">
-                <Template Context="data">
-                    @($"/{data.FileName}.xml")
-                </Template>
-            </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="FileName" Title="@L["general_delete"]" Width="calc(var(--zauber-space-1) * 22)" TextAlign="TextAlign.Center">
-                <Template Context="data">
-                    @* The click stays with the button: the row's own click opened the edit panel of what it deleted (ZA-544) *@
-                    <span @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
-                        @* Asks first, with the sitemap's name (ZA-545);
-                           the id finds the next row's Delete for the focus once the rows are drawn again *@
-                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
-                                      aria-label="@L["shared_deleteNamed", data.Name ?? string.Empty]"
-                                      id="@($"sitemapDelete-{data.RootContentId}")" data-zauber-remove="sitemap" Click="@(() => Delete(data))"/>
-                    </span>
-                </Template>
-            </RadzenDataGridColumn>
-        </Columns>
-    </RadzenDataGrid>
-</AdminBox>
+                        @* The stacked list, 768px and below: the name, then its website root and file *@
+                        <div class="zauber-list zauber-list-narrow">
+                            <ul class="zauber-list-stack" aria-label="@L["seo_sitemaps"]">
+                                @foreach (var sitemap in Sitemaps)
+                                {
+                                    <li @key="sitemap.RootContentId">
+                                        <span class="zauber-list-row-text">
+                                            @OpenButton(sitemap, NarrowOpenId(sitemap.RootContentId))
+                                            <span class="zauber-list-meta">@sitemap.RootContent?.Name · <span class="zauber-seo-file">@FileText(sitemap)</span></span>
+                                        </span>
+                                        @RowMenu(sitemap, NarrowMoreId(sitemap.RootContentId))
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                </ChildContent>
+            </AdminLoadRegion>
+        </div>
+    </div>
+</div>
 
 @code {
     [Inject] NotificationService NotificationService { get; set; } = null!;
-    [Inject] public IModalService DialogService { get; set; } = null!;
-    [Inject] public DialogService ConfirmService { get; set; } = null!;
+    [CascadingParameter] public IModalService ModalService { get; set; } = null!;
+    [Inject] public DialogService DialogService { get; set; } = null!;
     [Inject] public IJSRuntime JS { get; set; } = null!;
     [Inject] SitemapGeneratorService SitemapGenerator { get; set; } = null!;
+    [Inject] public ILogger<SeoSitemaps> Logger { get; set; } = null!;
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
     private List<SeoSitemap> Sitemaps { get; set; } = [];
+    private bool _loading = true;
+    private bool _failed;
 
-    async Task LoadData(LoadDataArgs args)
+    private const string CreateId = "seoCreateSitemap";
+
+    private static string WideOpenId(Guid id) => $"sitemapOpen-{id}";
+    private static string NarrowOpenId(Guid id) => $"sitemapOpenNarrow-{id}";
+    private static string WideMoreId(Guid id) => $"sitemapMore-{id}";
+    private static string NarrowMoreId(Guid id) => $"sitemapMoreNarrow-{id}";
+
+    private static string FileText(SeoSitemap sitemap) => $"/{sitemap.FileName}.xml";
+
+    private async Task LoadData()
     {
-        // What is stored now, not this server's cached copy (ZA-587)
-        // One that cannot be read shows none; a change then says so and changes nothing
-        Sitemaps = await SeoSitemapList.ReadAsync(DataService) ?? [];
-        foreach (var seoSitemap in Sitemaps)
+        _failed = false;
+        _loading = true;
+        try
         {
-            seoSitemap.RootContent = await ContentService.GetContent(seoSitemap.RootContentId);
+            // What is stored now, not this server's cached copy (ZA-587)
+            // One that cannot be read shows none; a change then says so and changes nothing
+            var sitemaps = await SeoSitemapList.ReadAsync(DataService) ?? [];
+            foreach (var seoSitemap in sitemaps)
+            {
+                seoSitemap.RootContent = await ContentService.GetContent(seoSitemap.RootContentId);
+            }
+
+            Sitemaps = sitemaps;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "The sitemaps could not be loaded");
+            _failed = true;
+        }
+        finally
+        {
+            _loading = false;
         }
     }
+
+    private Task ReloadAsync() => LoadData();
 
     protected override async Task OnInitializedAsync()
     {
         Layout?.SetSection(Constants.Sections.SettingsSection);
-        await LoadData(new LoadDataArgs());
+        await LoadData();
     }
 
-    private async Task Delete(SeoSitemap sitemap)
+    // The name is the control that opens the sitemap (Roadmap D432): a button, as it opens a side panel; the focus
+    // comes back to it once the panel has closed and the list is drawn again
+    private RenderFragment OpenButton(SeoSitemap sitemap, string id) =>
+        @<button type="button" class="zauber-plain-button zauber-list-name" id="@id"
+                 @onclick="@(() => OpenFromRowAsync(sitemap, id))">@(string.IsNullOrWhiteSpace(sitemap.Name) ? L["shared_noName"] : sitemap.Name)</button>;
+
+    // The row's "…": Delete, in a menu titled with the sitemap's name (RV-46)
+    private RenderFragment RowMenu(SeoSitemap sitemap, string id) =>
+        @<ContentInfoRowMenu Title="@(sitemap.Name ?? string.Empty)" Label="@L["general_actionsFor", sitemap.Name ?? string.Empty]"
+                             Items="@RowActions(sitemap)" id="@id" data-zauber-sitemap-more="@sitemap.RootContentId"/>;
+
+    private IReadOnlyList<(string Text, string Icon, bool Destructive, Func<Task> Run)> RowActions(SeoSitemap sitemap) =>
+    [
+        (L["general_delete"].Value, "delete", true, () => DeleteAsync(sitemap))
+    ];
+
+    /// <summary>The confirm before a sitemap is deleted: its question, with its name (ZA-545), and its title,
+    /// "Delete 'Sitemap'?".</summary>
+    internal static (string Question, string Title) DeleteQuestion(IStringLocalizer<ZauberText> text, string? name) =>
+        (text["seo_deleteSitemapConfirm", name ?? string.Empty].Value, text["seo_deleteSitemapTitle", name ?? string.Empty].Value);
+
+    // Delete asks first with our confirm (guide §6.6): the sitemap named, a red Delete, the focus on Cancel. Once it is
+    // gone the focus goes to the next row's "…", else the one before, else Create sitemap (guide §9)
+    private async Task DeleteAsync(SeoSitemap sitemap)
     {
-        // Before the question takes the focus: it goes to the next row's Delete once the row is gone (D216)
-        await RemovalFocus.RememberAsync(JS);
         var (question, title) = DeleteQuestion(L, sitemap.Name);
-        var confirmed = await ConfirmService.Confirm(question, title,
-            new ConfirmOptions { OkButtonText = L["general_delete"], CancelButtonText = L["general_cancel"] });
-        if (confirmed == true)
+        var confirmed = await DialogService.ConfirmAsync(new AdminConfirmOptions
         {
-            await ShowSavedAsync(await SeoSitemapList.DeleteAsync(DataService, L, sitemap.RootContentId));
-            StateHasChanged();
+            Title = title,
+            Text = question,
+            ConfirmText = L["general_delete"],
+            CancelText = L["general_cancel"],
+            Danger = true,
+            Icon = "delete_forever",
+            IconTone = AdminConfirmTone.Danger
+        });
+        if (!confirmed)
+        {
+            return;
         }
 
-        await RemovalFocus.RestoreAsync(JS);
+        var index = Sitemaps.FindIndex(x => x.RootContentId == sitemap.RootContentId);
+        await ShowSavedAsync(await SeoSitemapList.DeleteAsync(DataService, L, sitemap.RootContentId));
+        StateHasChanged();
+        await SeoListFocus.KeepAsync(JS, FocusAfterDelete(index));
     }
 
-    /// <summary>The question before a sitemap is deleted, with its name (ZA-545), and its title.</summary>
-    internal static (string Question, string Title) DeleteQuestion(IStringLocalizer<ZauberText> text, string? name) =>
-        (text["seo_deleteSitemapConfirm", name ?? string.Empty].Value, text["shared_deleteNamed", name ?? string.Empty].Value);
+    // The control that takes the focus once a row has gone: the "…" of the row now in its place, else of the row before
+    // it, else Create sitemap; both lists' (one is shown)
+    private IEnumerable<string> FocusAfterDelete(int index)
+    {
+        if (index >= 0 && Sitemaps.Count > 0)
+        {
+            var next = Sitemaps[Math.Min(index, Sitemaps.Count - 1)];
+            return [WideMoreId(next.RootContentId), NarrowMoreId(next.RootContentId)];
+        }
+
+        return [CreateId];
+    }
 
     // Each change is applied to the stored list, not to this page's copy, so another admin's change since the page
     // loaded stays (ZA-587, Roadmap D452); the list then shows what is stored
@@ -123,12 +233,12 @@
             NotificationService.ToastMessages(saveResult.Messages, L);
         }
 
-        await LoadData(new LoadDataArgs());
+        await LoadData();
     }
 
     private async Task AddNewSitemap()
     {
-        var sitemapDialog = DialogService.OpenSidePanel<NewSitemap>(L["seo_addNewSitemap"],
+        var sitemapDialog = ModalService.OpenSidePanel<NewSitemap>(L["seo_addNewSitemap"], null, "account_tree",
             new Dictionary<string, object>
             {
                 { nameof(NewSitemap.TakenRootContentIds), Sitemaps.Select(x => x.RootContentId).ToList() },
@@ -142,33 +252,37 @@
         }
     }
 
-    private async Task OnRowSelect(object value)
+    private async Task OpenFromRowAsync(SeoSitemap selectedRow, string id)
     {
-        if (value is SeoSitemap selectedRow)
+        await OpenEditorAsync(selectedRow);
+        await RemovalFocus.KeepAsync(JS, id);
+    }
+
+    private async Task OpenEditorAsync(SeoSitemap selectedRow)
+    {
+        // A copy: the panel edits what it is given, and a cancelled edit stayed in the list, to be written by the
+        // next save (a root another sitemap has included, ZA-427)
+        var editing = new SeoSitemap
         {
-            // A copy: the panel edits what it is given, and a cancelled edit stayed in the list, to be written by the
-            // next save (a root another sitemap has included, ZA-427)
-            var editing = new SeoSitemap
+            Name = selectedRow.Name, Domain = selectedRow.Domain, FileName = selectedRow.FileName,
+            RootContentId = selectedRow.RootContentId, RootContent = selectedRow.RootContent,
+            ContentTypeIds = [.. selectedRow.ContentTypeIds]
+        };
+        // "Edit sitemap" with its name under the title (p25-b's edit)
+        var sitemapDialog = ModalService.OpenSidePanel<NewSitemap>(L["seo_editSitemapTitle"], selectedRow.Name,
+            "account_tree",
+            new Dictionary<string, object>
             {
-                Name = selectedRow.Name, Domain = selectedRow.Domain, FileName = selectedRow.FileName,
-                RootContentId = selectedRow.RootContentId, RootContent = selectedRow.RootContent,
-                ContentTypeIds = [.. selectedRow.ContentTypeIds]
-            };
-            var sitemapDialog = DialogService.OpenSidePanel<NewSitemap>(
-                L["seo_editSitemap", selectedRow.Name ?? string.Empty],
-                new Dictionary<string, object>
-                {
-                    { nameof(NewSitemap.SeoSitemap), editing },
-                    { nameof(NewSitemap.TakenRootContentIds), Sitemaps.Where(x => !ReferenceEquals(x, selectedRow)).Select(x => x.RootContentId).ToList() },
-                    { nameof(NewSitemap.TakenFileNames), Sitemaps.Where(x => !ReferenceEquals(x, selectedRow)).Select(x => x.FileName ?? string.Empty).ToList() }
-                });
-            var sitemapDialogResult = await sitemapDialog.Result;
-            // The panel edits a copy (ZA-427), so a close that discards its edits leaves the row as it was (ZP-040)
-            if (sitemapDialogResult is { Confirmed: true, Data: SeoSitemap sitemap })
-            {
-                // The edited sitemap replaces the one chosen (by the root it was opened with), whatever its root is now
-                await ShowSavedAsync(await SeoSitemapList.ReplaceAsync(DataService, L, selectedRow, sitemap));
-            }
+                { nameof(NewSitemap.SeoSitemap), editing },
+                { nameof(NewSitemap.TakenRootContentIds), Sitemaps.Where(x => !ReferenceEquals(x, selectedRow)).Select(x => x.RootContentId).ToList() },
+                { nameof(NewSitemap.TakenFileNames), Sitemaps.Where(x => !ReferenceEquals(x, selectedRow)).Select(x => x.FileName ?? string.Empty).ToList() }
+            });
+        var sitemapDialogResult = await sitemapDialog.Result;
+        // The panel edits a copy (ZA-427), so a close that discards its edits leaves the row as it was (ZP-040)
+        if (sitemapDialogResult is { Confirmed: true, Data: SeoSitemap sitemap })
+        {
+            // The edited sitemap replaces the one chosen (by the root it was opened with), whatever its root is now
+            await ShowSavedAsync(await SeoSitemapList.ReplaceAsync(DataService, L, selectedRow, sitemap));
         }
     }
 

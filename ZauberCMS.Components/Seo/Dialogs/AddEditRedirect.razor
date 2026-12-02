@@ -2,71 +2,80 @@
 @using ZauberCMS.Core.Seo.Models
 @using ZauberCMS.Core.Seo.Parameters
 
-@* A form, so Enter in a box saves as Save does; Cancel beside it (ZP-231, Roadmap D443) *@
+@* The redirect's side panel (UI redesign R7.5, H08; mock-ups admin/p24-b, p24-c, p24-d; RV-43): "Create redirect", or
+   "Edit redirect" with the From URL under it, opened with Open. One card of rows: Domain, From URL (required), Regular
+   expression (its note and link while it is on), To URL (required) and Permanent redirect; the addresses in the
+   system monospace. A form, so Enter in a box saves as Save does; Cancel beside it (ZP-231, Roadmap D443). Each
+   problem is said under its field with the summary above the card, never as a toast: a redirect that would go round
+   in circles is refused under To URL (seo_redirectLoop, p24-d). *@
 <form @onsubmit="Save" @onsubmit:preventDefault>
 <FormErrorSummary Validation="@_validation"/>
 <UnsavedChangesGuard HasChanges="@(() => _edited.Differ(EditedNow()))"/>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["seo_domain"]" Description="@L["seo_redirectDomainDescription"]" For="redirectDomain"/>
-    </LeftColumn>
-    <CentreColumn>
-        @* Named here: Radzen names a drop-down without one by its chosen value, the domain's id (ZA-261) *@
-        <RadzenDropDown TValue="Guid" @bind-Value="@SelectedDomainId" Data="@Domains" TextProperty="Text" ValueProperty="Id" class="zauber-full-width"
-                        Name="redirectDomain" aria-label="@L["seo_domain"]" />
-    </CentreColumn>
-</EditorRow>
+<AdminBox class="zauber-tabcard" Body="AdminBoxBody.Rows" aria-label="@L["seo_redirect"]">
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["seo_domain"]" Description="@L["seo_redirectDomainDescription"]" For="redirectDomain"/>
+        </LeftColumn>
+        <CentreColumn>
+            @* Named here: Radzen names a drop-down without one by its chosen value, the domain's id (ZA-261) *@
+            <RadzenDropDown TValue="Guid" @bind-Value="@SelectedDomainId" Data="@Domains" TextProperty="Text" ValueProperty="Id" class="zauber-full-width"
+                            Name="redirectDomain" aria-label="@L["seo_domain"]" />
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["seo_fromUrl"]" Description="@L["seo_fromUrlDescription"]" For="redirectFromUrl" />
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenTextBox @bind-Value="@Redirect.FromUrl" class="zauber-full-width" Name="redirectFromUrl"
-                       @bind-Value:after="@(() => _validation.ClearField(nameof(SeoRedirect.FromUrl)))"
-                       @attributes="@_validation.InputAttributes("redirectFromUrl", nameof(SeoRedirect.FromUrl))"/>
-        <FieldMessage Validation="@_validation" For="redirectFromUrl" Field="@nameof(SeoRedirect.FromUrl)"/>
-    </CentreColumn>
-</EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["seo_fromUrl"]" Description="@L["seo_fromUrlDescription"]" For="redirectFromUrl"
+                          DescriptionId="redirectFromUrlHelp" Required="true"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenTextBox @bind-Value="@Redirect.FromUrl" class="zauber-full-width zauber-redirect-address" Name="redirectFromUrl"
+                           @bind-Value:after="@(() => _validation.ClearField(nameof(SeoRedirect.FromUrl)))"
+                           @attributes="@_validation.InputAttributes("redirectFromUrl", nameof(SeoRedirect.FromUrl), "redirectFromUrlHelp")"/>
+            <FieldMessage Validation="@_validation" For="redirectFromUrl" Field="@nameof(SeoRedirect.FromUrl)"/>
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["seo_regularExpression"]" Description="@L["seo_regularExpressionDescription"]" For="redirectIsRegex" />
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenSwitch @bind-Value="@IsRegex" Name="redirectIsRegex" />
-        @if (IsRegex)
-        {
-            @* The link in the theme's link colour, rz-link (ZA-542: the browser's blue on the dark theme's panel; ZA-708: the
-               accent fill, rz-color-primary, was 3.4:1 there) *@
-            <p class="zauber-help zauber-redirect-regex-help">
-                @L["seo_regexCaseIgnored"] <a href="https://regex101.com/" target="_blank" rel="noopener noreferrer" class="rz-link">@L["seo_regexTestFirst"]</a>
-            </p>
-        }
-    </CentreColumn>
-</EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["seo_regularExpression"]" Description="@L["seo_regularExpressionDescription"]" For="redirectIsRegex" />
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenSwitch @bind-Value="@IsRegex" Name="redirectIsRegex" />
+            @if (IsRegex)
+            {
+                @* The link in the theme's link colour, rz-link (ZA-542: the browser's blue on the dark theme's panel; ZA-708: the
+                   accent fill, rz-color-primary, was 3.4:1 there) *@
+                <p class="zauber-help zauber-redirect-regex-help">
+                    @L["seo_regexCaseIgnored"] <a href="https://regex101.com/" target="_blank" rel="noopener noreferrer" class="rz-link">@L["seo_regexTestFirst"]</a>
+                </p>
+            }
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["seo_toUrl"]" Description="@L["seo_toUrlDescription"]" For="redirectToUrl" />
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenTextBox @bind-Value="@Redirect.ToUrl" class="zauber-full-width" Name="redirectToUrl"
-                       @bind-Value:after="@(() => _validation.ClearField(nameof(SeoRedirect.ToUrl)))"
-                       @attributes="@_validation.InputAttributes("redirectToUrl", nameof(SeoRedirect.ToUrl))"/>
-        <FieldMessage Validation="@_validation" For="redirectToUrl" Field="@nameof(SeoRedirect.ToUrl)"/>
-    </CentreColumn>
-</EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["seo_toUrl"]" Description="@L["seo_toUrlDescription"]" For="redirectToUrl"
+                          DescriptionId="redirectToUrlHelp" Required="true"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenTextBox @bind-Value="@Redirect.ToUrl" class="zauber-full-width zauber-redirect-address" Name="redirectToUrl"
+                           @bind-Value:after="@(() => _validation.ClearField(nameof(SeoRedirect.ToUrl)))"
+                           @attributes="@_validation.InputAttributes("redirectToUrl", nameof(SeoRedirect.ToUrl), "redirectToUrlHelp")"/>
+            <FieldMessage Validation="@_validation" For="redirectToUrl" Field="@nameof(SeoRedirect.ToUrl)"/>
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["seo_permanentRedirect"]" Description="@L["seo_permanentRedirectDescription"]" For="redirectIsPermanent" />
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenSwitch @bind-Value="@Redirect.IsPermanent" Name="redirectIsPermanent" />
-    </CentreColumn>
-</EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["seo_permanentRedirect"]" Description="@L["seo_permanentRedirectDescription"]" For="redirectIsPermanent" />
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenSwitch @bind-Value="@Redirect.IsPermanent" Name="redirectIsPermanent" />
+        </CentreColumn>
+    </EditorRow>
+</AdminBox>
 
 <AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
 </form>
@@ -76,6 +85,24 @@
     [Parameter] public SeoRedirect Redirect { get; set; } = new();
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
     [Inject] public NotificationService NotificationService { get; set; } = null!;
+
+    /// <summary>
+    /// Opens the panel (p24-b, p24-c): "Create redirect" for a new one (<paramref name="redirect"/> null), else "Edit
+    /// redirect" with its From URL under the title, editing a copy (a cancelled edit leaves the redirect as it was,
+    /// ZA-427). Its result is the saved redirect; the redirects page and the content workspace's Info view open it.
+    /// </summary>
+    internal static IModalReference Open(IModalService modalService, IStringLocalizer<ZauberText> text, SeoRedirect? redirect)
+    {
+        var parameters = new Dictionary<string, object>();
+        if (redirect != null)
+        {
+            parameters.Add(nameof(Redirect), ZauberCMS.Core.Seo.Mapping.SeoRedirectMappingExtensions.MapToNew(redirect));
+        }
+
+        return redirect == null
+            ? modalService.OpenSidePanel<AddEditRedirect>(text["seo_createRedirect"], null, "undo", parameters)
+            : modalService.OpenSidePanel<AddEditRedirect>(text["seo_editRedirect"], redirect.FromUrl, "undo", parameters);
+    }
 
     // The panel's messages, each under its field (Docs/AdminUI.md "Validation next to the field")
     private readonly FormValidation _validation = new();
@@ -90,11 +117,11 @@
     {
         IsRegex = ZauberCMS.Core.Seo.RedirectRules.IsRegex(Redirect);
         SelectedDomainId = Redirect.DomainId ?? Guid.Empty;
-        var domains = await ContentService.QueryDomainAsync(new QueryDomainParameters 
+        var domains = await ContentService.QueryDomainAsync(new QueryDomainParameters
         {
             AmountPerPage = 1000
         });
-        
+
         Domains = domains.Items
             .Where(x => !x.Url.IsNullOrWhiteSpace())
             .Select(x => new DomainChoice
@@ -102,7 +129,7 @@
             Text = x.Url!,
             Id = x.Id
         }).ToList();
-        
+
         Domains.Insert(0, new DomainChoice{Text = L["seo_anyDomain"].Value, Id = Guid.Empty });
         _edited.Remember(EditedNow());
     }
@@ -113,7 +140,7 @@
     {
         SelectedDomainId, Redirect.FromUrl, Redirect.ToUrl, Redirect.Name, Redirect.IsPermanent, IsRegex
     };
-        
+
     private bool _saving;
 
     private async Task Save()
@@ -218,5 +245,5 @@
         public string Text { get; set; } = string.Empty;
         public Guid Id { get; set; }
     }
-    
+
 }

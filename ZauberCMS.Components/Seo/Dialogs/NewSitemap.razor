@@ -3,75 +3,104 @@
 @using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Components.Seo.Models
 
-@* A form, so Enter in a box saves as Save does; Cancel beside it, Save once a root page is chosen (ZP-231, Roadmap
-   D443) *@
+@* The sitemap's side panel (UI redesign R7.5, H09; mock-ups admin/p25-b, p25-c; RV-43): "Create sitemap", or "Edit
+   sitemap" with its name under the title. One card of rows: Website root (required; a root page, the content
+   picker), then, once a root is chosen, Domain (the site's address, with a warning while it is localhost), Name
+   (required; the file is named after it, shown as it is typed) and Content types (required; page types only, today's
+   list box). Save waits for a root page, saying so beside it (p25-c; guide §2.1). A form, so Enter in a box saves as
+   Save does; Cancel beside it (ZP-231, Roadmap D443). Each problem is said under its field, with the summary above
+   the card, never as a toast. *@
 <form @onsubmit="OnPropertySelected" @onsubmit:preventDefault>
+<FormErrorSummary Validation="@_validation"/>
 <UnsavedChangesGuard HasChanges="@(() => _edited.Differ(EditedNow()))"/>
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["seo_selectWebsiteRoot"]" Description="@L["seo_selectWebsiteRootDescription"]" />
-    </LeftColumn>
-    <CentreColumn>
-        <ContentPickerProperty
-            Value="@SelectedRootContentIdAsString"
-            Settings="@(JsonSerializer.Serialize(new ContentPickerSettings { MaxAllowed = 1, OnlyRootContent = true }))"
-            ValueChanged="@(e => ContentSelected(e))"/>
-    </CentreColumn>
-</EditorRow>
-
-@if (SelectedRootContentIdAsString != null)
-{
-    <FormErrorSummary Validation="@_validation"/>
-
+<AdminBox class="zauber-tabcard" Body="AdminBoxBody.Rows" aria-label="@L["seo_sitemap"]">
     <EditorRow>
         <LeftColumn>
-            <PropertyInfo Name="@L["seo_domain"]" Description="@L["seo_sitemapDomainDescription"]" For="sitemapDomain" />
+            <PropertyInfo Name="@L["seo_selectWebsiteRoot"]" Description="@L["seo_selectWebsiteRootDescription"]"
+                          LabelId="sitemapRootLabel" DescriptionId="sitemapRootHelp" Required="true"/>
         </LeftColumn>
         <CentreColumn>
-            <RadzenTextBox @bind-Value="@SeoSitemap!.Domain" class="zauber-full-width" Name="sitemapDomain" />
-        </CentreColumn>
-    </EditorRow>
-    
-    <EditorRow>
-        <LeftColumn>
-            <PropertyInfo Name="@L["general_name"]" Description="@L["seo_sitemapNameDescription"]" For="Name" />
-        </LeftColumn>
-        <CentreColumn>
-            <RadzenTextBox Name="Name" @bind-Value="@SeoSitemap!.Name" class="zauber-full-width"
-                           @attributes="@_validation.InputAttributes("Name", nameof(SeoSitemap.Name))"/>
-            <FieldMessage Validation="@_validation" For="Name" Field="@nameof(SeoSitemap.Name)"/>
+            @* The picker's controls are one group, named by the row's label and described by its help (ZA-318) *@
+            <div role="group" aria-labelledby="sitemapRootLabel" aria-describedby="sitemapRootHelp">
+                <ContentPickerProperty
+                    Value="@SelectedRootContentIdAsString"
+                    Settings="@(JsonSerializer.Serialize(new ContentPickerSettings { MaxAllowed = 1, OnlyRootContent = true }))"
+                    ValueChanged="@(e => ContentSelected(e))"/>
+            </div>
         </CentreColumn>
     </EditorRow>
 
-    <EditorRow>
-        <LeftColumn>
-            <PropertyInfo Name="@L["seo_contentTypes"]" Description="@L["seo_contentTypesDescription"]" />
-        </LeftColumn>
-        <CentreColumn>
-            <RadzenListBox @bind-Value="@SeoSitemap!.ContentTypeIds"
-                           Data="@ContentTypes"
-                           FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                           FilterOperator="StringFilterOperator.StartsWith"
-                           AllowFiltering="true"
-                           TextProperty="Name"
-                           ValueProperty="Id"
-                           Multiple="true"
-                           SelectAllText="@L["shared_selectAll"]"
-                           AllowClear="true"
-                           Placeholder="@L["seo_selectContentTypes"]" class="zauber-listbox"
-                           aria-label="@L["seo_contentTypes"]"
-                           @attributes="@_validation.InputAttributes("sitemapContentTypes", nameof(SeoSitemap.ContentTypeIds))"/>
-            <FieldMessage Validation="@_validation" For="sitemapContentTypes" Field="@nameof(SeoSitemap.ContentTypeIds)"/>
-        </CentreColumn>
-    </EditorRow>
-}
+    @if (SelectedRootContentIdAsString != null)
+    {
+        <EditorRow>
+            <LeftColumn>
+                <PropertyInfo Name="@L["seo_domain"]" Description="@L["seo_sitemapDomainDescription"]" For="sitemapDomain"
+                              DescriptionId="sitemapDomainHelp"/>
+            </LeftColumn>
+            <CentreColumn>
+                <RadzenTextBox @bind-Value="@SeoSitemap!.Domain" Immediate="true" class="zauber-full-width"
+                               Name="sitemapDomain" inputmode="url"
+                               aria-describedby="@(DomainIsLocal ? "sitemapDomainHelp sitemapDomainWarning" : "sitemapDomainHelp")"/>
+                @* The live region is always there, so a screen reader hears the warning when it appears *@
+                <div role="status">
+                    @if (DomainIsLocal)
+                    {
+                        <TailwindAlert Type="ZauberCMS.Core.Shared.Models.AlertType.Warning" Compact="true" id="sitemapDomainWarning"
+                                       Title="@L["seo_sitemapDomainLocalWarning"]" class="zauber-sitemap-domain-warning"/>
+                    }
+                </div>
+            </CentreColumn>
+        </EditorRow>
 
-<AdminFooterActions SaveSubmitsForm="true" SaveDisabled="@(SelectedRootContentIdAsString == null)" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+        <EditorRow>
+            <LeftColumn>
+                <PropertyInfo Name="@L["general_name"]" Description="@NameDescription" For="sitemapName"
+                              DescriptionId="sitemapNameHelp" Required="true"/>
+            </LeftColumn>
+            <CentreColumn>
+                <RadzenTextBox Name="sitemapName" @bind-Value="@SeoSitemap!.Name" Immediate="true" class="zauber-full-width"
+                               @bind-Value:after="@(() => _validation.ClearField(nameof(SeoSitemap.Name)))"
+                               @attributes="@_validation.InputAttributes("sitemapName", nameof(SeoSitemap.Name), "sitemapNameHelp")"/>
+                <FieldMessage Validation="@_validation" For="sitemapName" Field="@nameof(SeoSitemap.Name)"/>
+            </CentreColumn>
+        </EditorRow>
+
+        <EditorRow>
+            <LeftColumn>
+                <PropertyInfo Name="@L["seo_contentTypes"]" Description="@L["seo_contentTypesDescription"]"
+                              LabelId="sitemapContentTypesLabel" Required="true"/>
+            </LeftColumn>
+            <CentreColumn>
+                <RadzenListBox @bind-Value="@SeoSitemap!.ContentTypeIds"
+                               Data="@ContentTypes"
+                               FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                               FilterOperator="StringFilterOperator.StartsWith"
+                               AllowFiltering="true"
+                               TextProperty="Name"
+                               ValueProperty="Id"
+                               Multiple="true"
+                               SelectAllText="@L["shared_selectAll"]"
+                               AllowClear="true"
+                               Placeholder="@L["seo_selectContentTypes"]" class="zauber-listbox"
+                               aria-label="@L["seo_contentTypes"]"
+                               Change="@(() => _validation.ClearField(nameof(SeoSitemap.ContentTypeIds)))"
+                               @attributes="@_validation.InputAttributes("sitemapContentTypes", nameof(SeoSitemap.ContentTypeIds))"/>
+                <FieldMessage Validation="@_validation" For="sitemapContentTypes" Field="@nameof(SeoSitemap.ContentTypeIds)"/>
+            </CentreColumn>
+        </EditorRow>
+    }
+</AdminBox>
+
+@* Cancel, then Save, which waits for a website root and says why beside it (p25-c; guide §2.1) *@
+<AdminFooterActions SaveSubmitsForm="true" SaveDisabled="@(SelectedRootContentIdAsString == null)" Cancel="@(() => BlazoredModal.RequestCloseAsync())">
+    @if (SelectedRootContentIdAsString == null)
+    {
+        <span class="zauber-help zauber-sitemap-why" id="sitemapSaveWhy">@L["seo_chooseRootFirst"]</span>
+    }
+</AdminFooterActions>
 </form>
 
 @code {
-    [Inject] NotificationService NotificationService { get; set; } = null!;
-
     // The panel's messages, each under its field (Docs/AdminUI.md "Validation next to the field")
     private readonly FormValidation _validation = new();
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
@@ -89,6 +118,16 @@
     [Parameter] public IReadOnlyCollection<string> TakenFileNames { get; set; } = [];
     private string? SelectedRootContentIdAsString { get; set; }
     private List<ContentType> ContentTypes { get; set; } = [];
+
+    // A sitemap on localhost lists addresses no search engine can follow: said under the box, as it is typed (it was a
+    // toast after Save)
+    private bool DomainIsLocal => SeoSitemap?.Domain?.Contains("localhost", StringComparison.OrdinalIgnoreCase) == true;
+
+    // "The file is named after it: /sitemap.xml.", as the name is typed; before it makes a file name, the line alone
+    private string NameDescription => SeoSitemapList.FileNameOf(SeoSitemap?.Name) is { Length: > 0 } fileName &&
+                                      fileName.Any(char.IsAsciiLetterOrDigit)
+        ? L["seo_sitemapNameDescription", fileName]
+        : L["seo_sitemapNameDescriptionEmpty"];
 
     private async Task ContentSelected(string e)
     {
@@ -108,7 +147,7 @@
             SeoSitemap.RootContent = null;
         }
     }
-    
+
     protected override async Task OnInitializedAsync()
     {
         if (SeoSitemap != null)
@@ -123,11 +162,16 @@
                 Domain = NavigationManager.BaseUri.TrimEnd('/')
             };
         }
-        
+
         var contentTypes = await ContentService.QueryContentTypesAsync(new QueryContentTypesParameters { OrderBy = GetContentTypesOrderBy.Name, AmountPerPage = 1000});
-        ContentTypes = contentTypes.Items.ToList();
+        ContentTypes = PageTypes(contentTypes.Items).ToList();
         _edited.Remember(EditedNow());
     }
+
+    /// <summary>The types a sitemap can list: page types, not element types (blocks), compositions or folders, none of
+    /// which is a page with an address (ZA-1183; a sitemap lists pages).</summary>
+    internal static IEnumerable<ContentType> PageTypes(IEnumerable<ContentType> types) =>
+        types.Where(t => t is { IsElementType: false, IsComposition: false, IsFolder: false });
 
     // "Discard changes?" before the panel's edits are dropped (ZP-040)
     private readonly EditedValues _edited = new();
@@ -174,10 +218,6 @@
         }
         else
         {
-            if (SeoSitemap.Domain?.Contains("localhost", StringComparison.CurrentCultureIgnoreCase) == true)
-            {
-                NotificationService.ToastWarning(L["seo_sitemapDomainIsLocal"], L["seo_sitemapDomainIsLocalText"]);
-            }
             await BlazoredModal.CloseAsync(ModalResult.Ok(SeoSitemap));
         }
     }

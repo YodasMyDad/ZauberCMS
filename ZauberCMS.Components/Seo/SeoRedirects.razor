@@ -1,213 +1,499 @@
 @attribute [Route(Urls.AdminSeoRedirects)]
 @attribute [ZauberCMS.Core.Sections.Authorization.AuthorizeSection(ZauberCMS.Core.Constants.Sections.SettingsSection)]
+@using System.Globalization
+@using Microsoft.Extensions.Logging
+@using ZauberCMS.Components.Admin.ContentSection
 @using ZauberCMS.Components.Seo.Dialogs
 @using ZauberCMS.Core.Seo.Models
 @using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Core.Seo.Parameters
-@using ZauberCMS.Core.Data.Parameters
 @using ZauberCMS.Core
+@implements IDisposable
 
 @layout SectionLayout
 
 <PageTitle>@L["seo_redirects"]</PageTitle>
 
-@* Umbraco's section view: the page's title and its Create in one header, the list in a box (Docs/AdminUI.md
-   "Typography and page layout") *@
-<AdminPageHeader Title="@L["seo_redirects"]" Icon="undo">
-    <Actions>
-        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["seo_createRedirect"]" Click="@(() => OpenEditor(null))" data-zauber-list-add="redirect"/>
-    </Actions>
-</AdminPageHeader>
-
-<AdminBox>
-    @* Named with the page's title; a row's From URL is the control that opens it (Roadmap D432, ZP-232) *@
-    <RadzenDataGrid @ref="Grid" AriaLabel="@L["seo_redirects"]" AllowFiltering="true"
-                    FilterPopupRenderMode="PopupRenderMode.Initial"
-                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                    AllowPaging="true"
-                    PageSize="@AmountPerPage"
-                    AllowSorting="true"
-                    LoadData="@LoadData"
-                    IsLoading="@IsLoading"
-                    Count="@Count"
-                    Data="@SeoRedirectsList"
-                    SelectionMode="DataGridSelectionMode.Single"
-                    RowSelect="@((SeoRedirect value) => OnRowSelect(value))"
-                    PagerHorizontalAlign="HorizontalAlign.Center">
-        @*@bind-Value="@SelectedContent"*@
-        <Columns>
-            <RadzenDataGridColumn Property="DomainId" Title="@L["seo_domain"]">
-                <Template Context="data">
-                    @if (data.DomainId.HasValue)
-                    {
-                        if (Domains.TryGetValue(data.DomainId.Value, out var domain))
+@* The SEO redirects page (UI redesign R7.5, H08; mock-ups admin/p24-a, p24-e, p24-f, p24-g; RV-43, RV-46): the title
+   and Create redirect in the header; on the canvas one toolbar filter on the From URL (Umbraco's redirect search) and
+   the list: Domain, From URL (the control that opens the redirect), an arrow and the To URL (cut with an ellipsis, the
+   whole address in its title), Match, Type ("Permanent (301)", "Temporary (302)") and Last updated, newest first, and
+   a row "…" with Delete, asked first with our confirm. 20 rows a page with the pager; at 768px and below a stacked
+   list with "Show N more". No redirects: the empty state; no match: the no-match state with Clear filter. *@
+<div class="zauber-ws">
+    <div class="zauber-ws-head">
+        <div class="zauber-ws-row">
+            <span class="zauber-ws-icon" title="@L["seo_redirects"]">
+                <RadzenIcon Icon="undo" aria-hidden="true"/>
+            </span>
+            <div class="zauber-ws-name">
+                <div class="zauber-ws-title">
+                    <AdminHeading Role="AdminHeadingRole.Page" Level="1">@L["seo_redirects"]</AdminHeading>
+                </div>
+            </div>
+            <div class="zauber-ws-actions">
+                <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="add" Text="@L["seo_createRedirect"]"
+                              id="@CreateId" Click="@(() => OpenEditorAsync(null))" data-zauber-list-add="redirect"/>
+            </div>
+        </div>
+    </div>
+    <div class="zauber-ws-scroll no-foot">
+        <div class="zauber-ws-inner wide">
+            @if (_all.Count > 0 || !string.IsNullOrEmpty(_filter))
+            {
+                <div class="zauber-list-toolbar">
+                    <span class="zauber-list-search">
+                        <RadzenIcon Icon="search" aria-hidden="true"/>
+                        <RadzenTextBox Value="@_filter" @oninput="OnFilterInput" Placeholder="@L["seo_redirectsFilter"]"
+                                       aria-label="@L["seo_redirectsFilterLabel"]" class="zauber-full-width" data-zauber-redirects-filter=""/>
+                    </span>
+                </div>
+            }
+            <AdminLoadRegion Name="@L["seo_redirects"]" Loading="@_loading" Failed="@_failed" OnRetry="@ReloadAsync">
+                <Skeleton>
+                    <div class="zauber-list">
+                        @for (var i = 0; i < 5; i++)
                         {
-                            @domain.Url
+                            <div class="zauber-list-skeleton"><RadzenSkeleton class="zauber-skel"/></div>
                         }
+                    </div>
+                </Skeleton>
+                <ChildContent>
+                    @if (_rows.Count == 0)
+                    {
+                        <div class="zauber-list" data-zauber-redirects-empty="">
+                            @if (string.IsNullOrWhiteSpace(_appliedFilter))
+                            {
+                                <AdminEmptyState Icon="undo" Title="@L["seo_redirectsEmpty"]" Text="@L["seo_redirectsEmptyHelp"]"/>
+                            }
+                            else
+                            {
+                                <AdminEmptyState Icon="search_off" Title="@L["seo_redirectsNoMatches", _appliedFilter]"
+                                                 Text="@L["seo_redirectsNoMatchesHelp"]"
+                                                 SecondaryActionText="@L["shared_clearFilter"]" OnSecondaryAction="@ClearFilter"/>
+                            }
+                        </div>
                     }
                     else
                     {
-                        @L["seo_anyDomain"]
+                        @* The table, 769px and up *@
+                        <div class="zauber-list zauber-list-wide">
+                            <table class="zauber-list-table zauber-seo-redirects" aria-label="@L["seo_redirects"]">
+                                <thead>
+                                <tr>
+                                    @SortHeader(RedirectOrder.Domain, L["seo_domain"], "is-fit")
+                                    @SortHeader(RedirectOrder.From, L["seo_fromUrl"], "is-fit")
+                                    @SortHeader(RedirectOrder.To, L["seo_toUrl"], "is-clip")
+                                    <th scope="col" class="is-fit">@L["seo_match"]</th>
+                                    @SortHeader(RedirectOrder.Type, L["seo_redirectType"], "is-fit")
+                                    @SortHeader(RedirectOrder.Updated, L["general_lastUpdated"], "is-fit")
+                                    <th scope="col" class="zauber-list-actions"><span class="zauber-visually-hidden">@L["general_actions"]</span></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                @foreach (var row in _rows)
+                                {
+                                    <tr @key="row.Id" data-zauber-redirect-row="@row.Id">
+                                        <td class="zauber-list-meta is-fit">@DomainText(row)</td>
+                                        <td class="is-fit">@OpenButton(row, WideOpenId(row.Id))</td>
+                                        <td class="zauber-list-meta is-clip" title="@row.ToUrl">
+                                            <RadzenIcon Icon="arrow_forward" class="zauber-seo-to-arrow" aria-hidden="true"/>
+                                            <span class="zauber-seo-path">@row.ToUrl</span>
+                                        </td>
+                                        <td class="zauber-list-meta is-fit">@MatchText(row)</td>
+                                        <td class="zauber-list-meta is-fit">@TypeText(row)</td>
+                                        <td class="zauber-list-meta is-fit">@When(L, row.DateUpdated)</td>
+                                        <td class="zauber-list-actions">@RowMenu(row, WideMoreId(row.Id))</td>
+                                    </tr>
+                                }
+                                </tbody>
+                            </table>
+                            @if (_total > PageSize)
+                            {
+                                <nav class="zauber-list-pager" aria-label="@L["shared_pages"]">
+                                    <span>@L["shared_pagerRange", _skip + 1, _skip + _rows.Count, _total]</span>
+                                    <span class="zauber-list-pages">
+                                        <IconButton Icon="chevron_left" Size="ButtonSize.Small" Label="@L["shared_previousPage"]"
+                                                    Disabled="@(_skip == 0)" Click="@(() => GoToPage(CurrentPage - 1))"/>
+                                        @foreach (var number in PageNumbers)
+                                        {
+                                            var pageNumber = number;
+                                            <button type="button" class="zauber-list-page" aria-label="@L["shared_pageNumber", pageNumber]"
+                                                    aria-current="@(pageNumber == CurrentPage ? "page" : null)"
+                                                    @onclick="@(() => GoToPage(pageNumber))">@pageNumber</button>
+                                        }
+                                        <IconButton Icon="chevron_right" Size="ButtonSize.Small" Label="@L["shared_nextPage"]"
+                                                    Disabled="@(_skip + _rows.Count >= _total)" Click="@(() => GoToPage(CurrentPage + 1))"/>
+                                    </span>
+                                </nav>
+                            }
+                        </div>
+
+                        @* The stacked list, 768px and below (p24-g): the From URL, then the arrow and To URL, then the type,
+                           and the match and the domain when they say something *@
+                        <div class="zauber-list zauber-list-narrow">
+                            <ul class="zauber-list-stack" aria-label="@L["seo_redirects"]">
+                                @foreach (var row in _rows)
+                                {
+                                    <li @key="row.Id">
+                                        <span class="zauber-list-row-text">
+                                            @OpenButton(row, NarrowOpenId(row.Id))
+                                            <span class="zauber-list-meta zauber-seo-flags">
+                                                <span class="zauber-seo-to">
+                                                    <RadzenIcon Icon="arrow_forward" class="zauber-seo-to-arrow" aria-hidden="true"/>
+                                                    <span class="zauber-seo-to-url">@row.ToUrl</span>
+                                                </span>
+                                                <span>@NarrowMeta(row)</span>
+                                            </span>
+                                        </span>
+                                        @RowMenu(row, NarrowMoreId(row.Id))
+                                    </li>
+                                }
+                            </ul>
+                            @if (_total > _skip + _rows.Count)
+                            {
+                                <div class="zauber-list-more">
+                                    <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Icon="expand_more"
+                                                  Text="@ShowMoreText" Click="@ShowMore"/>
+                                </div>
+                            }
+                        </div>
                     }
-                </Template>
-            </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="FromUrl" Title="@L["seo_fromUrl"]">
-                <Template Context="data">
-                    <GridRowName Name="@data.FromUrl" Id="@($"redirectOpen-{data.Id}")" OnClick="@(() => OpenEditor(data))"/>
-                </Template>
-            </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="IsRegex" Title="@L["seo_match"]" Sortable="false" Filterable="false">
-                <Template Context="data">
-                    @(ZauberCMS.Core.Seo.RedirectRules.IsRegex(data) ? L["seo_matchRegex"] : L["seo_matchExact"])
-                </Template>
-            </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="ToUrl" Title="@L["seo_toUrl"]">
-                <Template Context="data">
-                    @data.ToUrl
-                </Template>
-            </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="IsPermanent" Title="@L["seo_redirectType"]">
-                <Template Context="data">
-                    @(data.IsPermanent ? "301" : "302")
-                </Template>
-            </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="DateUpdated" Title="@L["general_lastUpdated"]">
-                <Template Context="data">
-                    @data.DateUpdated.Humanize()
-                </Template>
-            </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["general_delete"]" Width="calc(var(--zauber-space-1) * 22)" TextAlign="TextAlign.Center">
-                <Template Context="data">
-                    @* The click stays with the button: the row's own click opened the edit panel of what it deleted (ZA-544) *@
-                    <span @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
-                        @* Asks first, with where it redirects from and to (ZA-545);
-                           the id finds the next row's Delete for the focus once the rows are drawn again *@
-                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
-                                      aria-label="@L["shared_deleteNamed", data.FromUrl ?? string.Empty]"
-                                      id="@($"redirectDelete-{data.Id}")" data-zauber-remove="redirect" Click="@(() => Delete(data))"/>
-                    </span>
-                </Template>
-            </RadzenDataGridColumn>
-        </Columns>
-    </RadzenDataGrid>
-</AdminBox>
+                </ChildContent>
+            </AdminLoadRegion>
+        </div>
+    </div>
+</div>
 
 @code {
     [CascadingParameter] IModalService ModalService { get; set; } = null!;
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
     [Inject] public NotificationService NotificationService { get; set; } = null!;
-    [Inject] public DialogService ConfirmService { get; set; } = null!;
+    [Inject] public DialogService DialogService { get; set; } = null!;
     [Inject] public IJSRuntime JS { get; set; } = null!;
-    
-    // A page at a time, as the other lists: with none set every redirect was read and drawn at once (ZA-549)
-    private int AmountPerPage { get; set; } = 20;
-    private int Count { get; set; } 
-    private bool IsLoading { get; set; } = false;
-    private IEnumerable<SeoRedirect> SeoRedirectsList { get; set; } = [];
-    private Dictionary<Guid, Domain> Domains { get; set; } = [];
-    private RadzenDataGrid<SeoRedirect> Grid { get; set; } = null!;
-    
+    [Inject] public ILogger<SeoRedirects> Logger { get; set; } = null!;
+
+    /// <summary>How many rows a page shows: 20, as the list view (C09).</summary>
+    internal const int PageSize = 20;
+
+    private const string CreateId = "seoCreateRedirect";
+
+    /// <summary>The columns the list sorts by (Match does not).</summary>
+    internal enum RedirectOrder { Domain, From, To, Type, Updated }
+
+    // Every redirect, as stored: a site has tens or hundreds, all of which the redirect middleware reads too; the
+    // filter, the order and the pages are made from them here on the server (RV-390)
+    private List<SeoRedirect> _all = [];
+    private Dictionary<Guid, string> _domains = [];
+    private List<SeoRedirect> _rows = [];
+    private int _total;
+    private int _skip;
+    private bool _loading = true;
+    private bool _failed;
+    private string _filter = string.Empty;
+    private string _appliedFilter = string.Empty;
+    private RedirectOrder _order = RedirectOrder.Updated;
+    private bool _descending = true;
+    private CancellationTokenSource? _filterDelay;
+
+    private int CurrentPage => _skip / PageSize + 1;
+
+    // Up to seven page numbers round the current one
+    private IEnumerable<int> PageNumbers
+    {
+        get
+        {
+            var pages = (_total + PageSize - 1) / PageSize;
+            var first = Math.Max(1, Math.Min(CurrentPage - 3, pages - 6));
+            return Enumerable.Range(first, Math.Min(7, pages));
+        }
+    }
+
+    private string ShowMoreText
+    {
+        get
+        {
+            var notShown = _total - (_skip + _rows.Count);
+            return L.Plural("shared_treeShowMore", Math.Min(PageSize, notShown), L.Plural("shared_treeNotShown", notShown).Value).Value;
+        }
+    }
+
+    // Each row's controls by id: the open button and the "…", in the table and in the stacked list (one is shown)
+    private static string WideOpenId(Guid id) => $"redirectOpen-{id}";
+    private static string NarrowOpenId(Guid id) => $"redirectOpenNarrow-{id}";
+    private static string WideMoreId(Guid id) => $"redirectMore-{id}";
+    private static string NarrowMoreId(Guid id) => $"redirectMoreNarrow-{id}";
+
     protected override async Task OnInitializedAsync()
     {
-        await LoadData(new LoadDataArgs {Top = AmountPerPage});
         Layout?.SetSection(Constants.Sections.SettingsSection);
-        var domains = await ContentService.QueryDomainAsync(new QueryDomainParameters{AmountPerPage = 100});
-        Domains = domains.Items.ToDictionary(x => x.Id, x => x);
+        await LoadAsync();
     }
-    
-    async Task LoadData(LoadDataArgs args)
+
+    private Task ReloadAsync() => LoadAsync();
+
+    // The stored redirects and the domains they name, then the page shown
+    private async Task LoadAsync()
     {
-        IsLoading = true;
-
-        await Task.Yield();
-
-        var command = new DataGridParameters<SeoRedirect>();
-        
-        if (args.Top != null && args.Top != 0)
+        _failed = false;
+        _loading = true;
+        try
         {
-            command.Take = args.Top.Value;
+            var domains = await ContentService.QueryDomainAsync(new QueryDomainParameters { AmountPerPage = 1000 });
+            _domains = domains.Items.Where(d => !string.IsNullOrWhiteSpace(d.Url)).ToDictionary(d => d.Id, d => d.Url!);
+            _all = await SeoService.QueryRedirectsAsync(new QueryRedirectsParameters
+            {
+                Cached = false,
+                OrderBy = GetSeoRedirectOrderBy.DateUpdatedDescending
+            });
+            Apply(_skip);
         }
-
-        if (args.Skip != null)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            command.Skip = args.Skip.Value;
+            Logger.LogError(ex, "The SEO redirects could not be loaded");
+            _failed = true;
         }
-
-        // Filter via the Where method
-        if (!string.IsNullOrEmpty(args.Filter))
+        finally
         {
-            // Filter via the Where method
-            command.Filter = args.Filter;
-        }
-
-        // Sort via the OrderBy method
-        command.OrderBy = !string.IsNullOrEmpty(args.OrderBy) ? args.OrderBy : "DateUpdated desc";
-
-        var result = await DataService.GetDataGridAsync(command);
-        Count = result.Count;
-        SeoRedirectsList = result.Items;
-
-        IsLoading = false;
-    }
-    
-    private async Task OnRowSelect(object value)
-    {
-        if (value is SeoRedirect selectedRow)
-        {
-            await OpenEditor(selectedRow);
+            _loading = false;
         }
     }
 
-    private async Task OpenEditor(SeoRedirect? seoRedirect)
+    /// <summary>The redirects the filter keeps (the From URL holds it, any letter case), in the order chosen; the id after
+    /// the column, so rows with the same value keep one order from page to page.</summary>
+    internal static List<SeoRedirect> Arrange(IEnumerable<SeoRedirect> redirects, string? filter, RedirectOrder order,
+        bool descending, IReadOnlyDictionary<Guid, string> domains, string anyDomain)
     {
-        var parameters = new Dictionary<string, object>();
-        
-        if (seoRedirect != null)
+        var kept = string.IsNullOrWhiteSpace(filter)
+            ? redirects
+            : redirects.Where(r => r.FromUrl?.Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase) == true);
+        Func<SeoRedirect, object?> key = order switch
         {
-            // A copy: the panel edits what it is given, and a cancelled edit showed in the list (ZA-427)
-            parameters.Add(nameof(AddEditRedirect.Redirect), ZauberCMS.Core.Seo.Mapping.SeoRedirectMappingExtensions.MapToNew(seoRedirect));
+            RedirectOrder.Domain => r => DomainOf(r, domains, anyDomain),
+            RedirectOrder.From => r => r.FromUrl,
+            RedirectOrder.To => r => r.ToUrl,
+            RedirectOrder.Type => r => r.IsPermanent,
+            _ => r => r.DateUpdated
+        };
+        var comparer = Comparer<object?>.Create((a, b) => a is string x && b is string y
+            ? string.Compare(x, y, StringComparison.OrdinalIgnoreCase)
+            : Comparer<object?>.Default.Compare(a, b));
+        var sorted = descending ? kept.OrderByDescending(key, comparer) : kept.OrderBy(key, comparer);
+        return sorted.ThenBy(r => r.Id).ToList();
+    }
+
+    private void Apply(int skip)
+    {
+        var arranged = Arrange(_all, _appliedFilter, _order, _descending, _domains, L["seo_anyDomain"]);
+        _total = arranged.Count;
+        // The page shown emptied (its last row deleted): the last page there is now
+        if (skip >= _total && _total > 0)
+        {
+            skip = (_total - 1) / PageSize * PageSize;
         }
 
-        // An edit names the redirect it opens (D207)
-        var modal = ModalService.OpenSidePanel<AddEditRedirect>(seoRedirect == null ? L["seo_createRedirect"] : L["seo_editRedirectOf", seoRedirect.FromUrl ?? string.Empty], parameters);
+        _skip = Math.Max(0, skip);
+        _rows = arranged.Skip(_skip).Take(PageSize).ToList();
+    }
+
+    private void GoToPage(int page) => Apply(Math.Max(0, (page - 1) * PageSize));
+
+    private void ShowMore()
+    {
+        var arranged = Arrange(_all, _appliedFilter, _order, _descending, _domains, L["seo_anyDomain"]);
+        var shown = _rows.Select(r => r.Id).ToHashSet();
+        _rows.AddRange(arranged.Skip(_skip + _rows.Count).Take(PageSize).Where(r => shown.Add(r.Id)));
+    }
+
+    private void Sort(RedirectOrder column)
+    {
+        // A new column starts newest (dates) or A to Z (text); the same one again turns round
+        _descending = _order == column ? !_descending : column == RedirectOrder.Updated;
+        _order = column;
+        Apply(0);
+    }
+
+    private RenderFragment SortHeader(RedirectOrder column, string text, string css) =>
+        @<th scope="col" class="@css" aria-sort="@SortState(column)">
+            <button type="button" class="zauber-list-sort" @onclick="@(() => Sort(column))">
+                @text
+                <RadzenIcon Icon="@SortIcon(column)" aria-hidden="true"/>
+            </button>
+        </th>;
+
+    private string? SortState(RedirectOrder column) =>
+        _order != column ? null : _descending ? "descending" : "ascending";
+
+    private string SortIcon(RedirectOrder column) =>
+        _order != column ? "unfold_more" : _descending ? "arrow_downward" : "arrow_upward";
+
+    // Filtered as it is typed, 500 ms after the last key, as Umbraco's collection filter waits
+    // (core/collection/components/collection-filter-field.element.ts:18)
+    private async Task OnFilterInput(ChangeEventArgs e)
+    {
+        _filter = e.Value?.ToString() ?? string.Empty;
+        _filterDelay?.Cancel();
+        _filterDelay = new CancellationTokenSource();
+        var token = _filterDelay.Token;
+        try
+        {
+            await Task.Delay(500, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        _appliedFilter = _filter.Trim();
+        Apply(0);
+    }
+
+    private void ClearFilter()
+    {
+        _filter = string.Empty;
+        _appliedFilter = string.Empty;
+        Apply(0);
+    }
+
+    private static string DomainOf(SeoRedirect redirect, IReadOnlyDictionary<Guid, string> domains, string anyDomain) =>
+        redirect.DomainId is not { } id ? anyDomain : domains.TryGetValue(id, out var url) ? url : string.Empty;
+
+    private string DomainText(SeoRedirect redirect) => DomainOf(redirect, _domains, L["seo_anyDomain"]);
+
+    private string MatchText(SeoRedirect redirect) =>
+        ZauberCMS.Core.Seo.RedirectRules.IsRegex(redirect) ? L["seo_matchRegex"] : L["seo_matchExact"];
+
+    private string TypeText(SeoRedirect redirect) =>
+        redirect.IsPermanent ? L["seo_permanent301"] : L["seo_temporary302"];
+
+    // At 768px and below: the type, then the match when it is a regular expression and the domain when it is one
+    private string NarrowMeta(SeoRedirect redirect)
+    {
+        var parts = new List<string> { TypeText(redirect) };
+        if (ZauberCMS.Core.Seo.RedirectRules.IsRegex(redirect))
+        {
+            parts.Add(L["seo_matchRegex"]);
+        }
+
+        if (redirect.DomainId != null && DomainText(redirect) is { Length: > 0 } domain)
+        {
+            parts.Add(domain);
+        }
+
+        return string.Join(" · ", parts);
+    }
+
+    /// <summary>
+    /// Last updated as the Settings lists write a date (R7.4): "Today, 08:57", "Yesterday, 17:40", else
+    /// "29 Nov 2026, 14:02", in the server's time and the admin's culture.
+    /// </summary>
+    internal static string When(IStringLocalizer<ZauberText> text, DateTime utc) => When(text, utc, DateTime.Now);
+
+    internal static string When(IStringLocalizer<ZauberText> text, DateTime utc, DateTime now)
+    {
+        var local = DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime();
+        var time = local.ToString("HH:mm", CultureInfo.CurrentCulture);
+        if (local.Date == now.Date)
+        {
+            return text["seo_dateToday", time];
+        }
+
+        return local.Date == now.Date.AddDays(-1)
+            ? text["seo_dateYesterday", time]
+            : local.ToString("d MMM yyyy, HH:mm", CultureInfo.CurrentCulture);
+    }
+
+    // The From URL is the control that opens the redirect (Roadmap D432): a button, as it opens a side panel; the focus
+    // comes back to it once the panel has closed and the list is drawn again
+    private RenderFragment OpenButton(SeoRedirect row, string id) =>
+        @<button type="button" class="zauber-plain-button zauber-list-name zauber-seo-path" id="@id" title="@row.FromUrl"
+                 @onclick="@(() => OpenFromRowAsync(row, id))">@(string.IsNullOrWhiteSpace(row.FromUrl) ? L["shared_noName"] : row.FromUrl)</button>;
+
+    // The row's "…": Delete, in a menu titled with the From URL (RV-46; Umbraco's entity actions column)
+    private RenderFragment RowMenu(SeoRedirect row, string id) =>
+        @<ContentInfoRowMenu Title="@(row.FromUrl ?? string.Empty)" Label="@L["general_actionsFor", row.FromUrl ?? string.Empty]"
+                             Items="@RowActions(row)" id="@id" data-zauber-redirect-more="@row.Id"/>;
+
+    private IReadOnlyList<(string Text, string Icon, bool Destructive, Func<Task> Run)> RowActions(SeoRedirect row) =>
+    [
+        (L["general_delete"].Value, "delete", true, () => DeleteAsync(row))
+    ];
+
+    private async Task OpenFromRowAsync(SeoRedirect row, string id)
+    {
+        await OpenEditorAsync(row);
+        await RemovalFocus.KeepAsync(JS, id);
+    }
+
+    private async Task OpenEditorAsync(SeoRedirect? seoRedirect)
+    {
+        var modal = AddEditRedirect.Open(ModalService, L, seoRedirect);
         var result = await modal.Result;
         if (result is { Confirmed: true, Data: SeoRedirect })
         {
             // The panel saved it, and stays open while the save is refused (ZA-420)
             NotificationService.ToastSuccess(L["seo_redirectSaved"]);
-            await Grid.Reload();
+            await LoadAsync();
+            StateHasChanged();
         }
     }
-    
-    private async Task Delete(SeoRedirect redirect)
-    {
-        // Before the question takes the focus: it goes to the next row's Delete once the row is gone (D216)
-        await RemovalFocus.RememberAsync(JS);
-        var (question, title) = DeleteQuestion(L, redirect);
-        var confirmed = await ConfirmService.Confirm(question, title,
-            new ConfirmOptions { OkButtonText = L["general_delete"], CancelButtonText = L["general_cancel"] });
-        if (confirmed == true)
-        {
-            var deleteRedirectResult = await SeoService.DeleteRedirectAsync(new DeleteRedirectParameters { Id = redirect.Id });
-            if (!deleteRedirectResult.Success)
-            {
-                NotificationService.ToastMessages(deleteRedirectResult.Messages, L);
-            }
-            else
-            {
-                await Grid.Reload();
-                NotificationService.ToastSuccess(L["seo_redirectDeleted"]);
-                StateHasChanged();
-            }
-        }
 
-        await RemovalFocus.RestoreAsync(JS);
-    }
-
-    /// <summary>The question before a redirect is deleted, with where it redirects from and to (ZA-545), and its
-    /// title.</summary>
+    /// <summary>The confirm before a redirect is deleted: its question, with where it redirects from and to (ZA-545), and
+    /// its title, "Delete '/about-us'?" (p24-e).</summary>
     internal static (string Question, string Title) DeleteQuestion(IStringLocalizer<ZauberText> text, SeoRedirect redirect) =>
         (text["seo_deleteRedirectConfirm", redirect.FromUrl ?? string.Empty, redirect.ToUrl ?? string.Empty].Value,
-            text["shared_deleteNamed", redirect.FromUrl ?? string.Empty].Value);
+            text["seo_deleteRedirectTitle", redirect.FromUrl ?? string.Empty].Value);
 
+    // Delete asks first with our confirm (guide §6.6): the redirect named, a red Delete, the focus on Cancel. Once it is
+    // gone the focus goes to the next row's "…", else the one before, else Create redirect (guide §9)
+    private async Task DeleteAsync(SeoRedirect redirect)
+    {
+        var (question, title) = DeleteQuestion(L, redirect);
+        var confirmed = await DialogService.ConfirmAsync(new AdminConfirmOptions
+        {
+            Title = title,
+            Text = question,
+            ConfirmText = L["general_delete"],
+            CancelText = L["general_cancel"],
+            Danger = true,
+            Icon = "delete_forever",
+            IconTone = AdminConfirmTone.Danger
+        });
+        if (!confirmed)
+        {
+            return;
+        }
+
+        var index = _rows.FindIndex(r => r.Id == redirect.Id);
+        var result = await SeoService.DeleteRedirectAsync(new DeleteRedirectParameters { Id = redirect.Id });
+        if (!result.Success)
+        {
+            NotificationService.ToastMessages(result.Messages, L);
+            return;
+        }
+
+        NotificationService.ToastSuccess(L["seo_redirectDeleted"]);
+        await LoadAsync();
+        StateHasChanged();
+        await SeoListFocus.KeepAsync(JS, FocusAfterDelete(index));
+    }
+
+    // The control that takes the focus once a row has gone: the "…" of the row now in its place, else of the row before
+    // it, else Create redirect; both lists' (one is shown, and the script takes the one that can be focused)
+    private IEnumerable<string> FocusAfterDelete(int index)
+    {
+        if (index >= 0 && _rows.Count > 0)
+        {
+            var next = _rows[Math.Min(index, _rows.Count - 1)];
+            return [WideMoreId(next.Id), NarrowMoreId(next.Id)];
+        }
+
+        return [CreateId];
+    }
+
+    public void Dispose()
+    {
+        _filterDelay?.Cancel();
+        _filterDelay?.Dispose();
+    }
 }

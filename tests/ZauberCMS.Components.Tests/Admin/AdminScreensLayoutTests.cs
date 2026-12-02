@@ -47,8 +47,8 @@ public class AdminScreensLayoutTests
         // A span the keyboard could not reach, named by its glyph; blazor.web.js closes the bar from the class
         Assert.Matches("<button type=\"button\" class=\"dismiss[^\"]*\" aria-label=\"@L\\[\"general_close\"\\]\"", layout);
         Assert.DoesNotContain("<span class=\"dismiss\">", layout, StringComparison.Ordinal);
-        // No page size read every redirect and drew it at once
-        Assert.Matches(@"int AmountPerPage \{ get; set; \} = [1-9]\d*;", redirects);
+        // No page size read every redirect and drew it at once (the list pages its rows, R7.5)
+        Assert.Matches(@"const int PageSize = [1-9]\d*;", redirects);
     }
 
     [Fact]

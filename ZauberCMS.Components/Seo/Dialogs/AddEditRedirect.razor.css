@@ -2,3 +2,8 @@
 .zauber-redirect-regex-help {
     margin-top: var(--zauber-space-2);
 }
+
+/* The From URL and To URL in the system monospace (p24-b: paths and patterns, guide §4.3 font-mono) */
+::deep .zauber-redirect-address {
+    font-family: var(--zauber-font-mono);
+}

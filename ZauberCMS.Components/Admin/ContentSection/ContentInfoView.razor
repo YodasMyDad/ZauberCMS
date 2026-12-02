@@ -440,12 +440,8 @@
     // no longer points here leaves the list
     private async Task EditRedirectAsync(SeoRedirect redirect)
     {
-        var parameters = new Dictionary<string, object>
-        {
-            // A copy: the panel edits what it is given (ZA-427)
-            { nameof(AddEditRedirect.Redirect), ZauberCMS.Core.Seo.Mapping.SeoRedirectMappingExtensions.MapToNew(redirect) }
-        };
-        var modal = ModalService.OpenSidePanel<AddEditRedirect>(L["seo_editRedirectOf", redirect.FromUrl ?? string.Empty], parameters);
+        // "Edit redirect" with the From URL under it, on a copy (ZA-427), as the redirects page opens it (R7.5, p24-c)
+        var modal = AddEditRedirect.Open(ModalService, L, redirect);
         var result = await modal.Result;
         if (result is { Confirmed: true, Data: SeoRedirect })
         {

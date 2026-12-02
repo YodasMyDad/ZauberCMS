@@ -1,0 +1,50 @@
+/* The SEO redirects list (UI redesign R7.5; mock-ups admin/p24-a, p24-g; the mock-ups' zauber-settings.css "zset-to",
+   "zset-clip", "zset-fit"). The list itself is the shared one (zauber-components.css .zauber-list-*). Token values
+   only. */
+
+/* The columns take what their text needs, so the To URL gets the rest; a long To URL ends in an ellipsis (the whole
+   address in the cell's title), so the table keeps its width */
+.zauber-seo-redirects th.is-fit,
+.zauber-seo-redirects td.is-fit {
+    width: 1%;
+}
+
+.zauber-seo-redirects th.is-clip,
+.zauber-seo-redirects td.is-clip {
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* A path or an address in the system monospace, at the small size (a From URL in the name's weight and colour) */
+.zauber-seo-path {
+    font: var(--zauber-type-small) var(--zauber-font-mono);
+}
+
+.zauber-list-name.zauber-seo-path {
+    font-weight: 500;
+    max-width: 100%;
+}
+
+/* The arrow between the From URL and the To URL (Umbraco's redirect table) */
+::deep .zauber-seo-to-arrow {
+    font-size: var(--zauber-size-icon-sm);
+    vertical-align: calc(var(--zauber-space-1) * -1);
+    color: var(--zauber-color-text-tertiary);
+}
+
+/* The stacked list (768px and below, p24-g): the To URL, then the type, the match and the domain, each on its line */
+.zauber-seo-flags {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--zauber-space-1) / 2);
+}
+
+.zauber-list-row-text .zauber-seo-flags {
+    white-space: normal;
+}
+
+/* The To URL in the text's own font there, broken anywhere so the arrow keeps its line (p24-g) */
+.zauber-seo-to-url {
+    word-break: break-all;
+}

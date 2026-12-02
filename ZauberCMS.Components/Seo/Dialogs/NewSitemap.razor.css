@@ -1,0 +1,11 @@
+/* The sitemap panel (UI redesign R7.5; mock-ups admin/p25-b, p25-c). Token values only. */
+
+/* The localhost warning under the Domain box */
+::deep .zauber-sitemap-domain-warning {
+    margin-top: var(--zauber-space-2);
+}
+
+/* Why Save waits, beside it in the footer (p25-c; guide §2.1: a disabled button says why) */
+.zauber-sitemap-why {
+    margin: 0;
+}
