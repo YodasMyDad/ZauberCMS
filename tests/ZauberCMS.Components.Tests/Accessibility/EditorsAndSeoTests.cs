@@ -12,7 +12,9 @@ using ZauberCMS.Components.Tests.Shared;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Extensions;
+using ZauberCMS.Core.Media.Interfaces;
 using ZauberCMS.Core.Media.Models;
+using ZauberCMS.Core.Media.Services;
 using ZauberCMS.Core.Plugins;
 using ZauberCMS.Core.Shared.Models;
 
@@ -281,6 +283,8 @@ public class EditorsAndSeoTests
     {
         services.AddRadzenComponents();
         services.AddSingleton<ExtensionManager>();
+        // The media picker in the SEO editor writes its thumbnails through the site's writer of image addresses
+        services.AddSingleton<IImageUrlGenerator, ImageResizeUrlGenerator>();
         services.AddSingleton(Fake<IModalService>.Create((method, _) =>
             throw new InvalidOperationException($"{method.Name} was not expected")));
         services.AddSingleton(Fake<IHttpClientFactory>.Create((method, _) =>

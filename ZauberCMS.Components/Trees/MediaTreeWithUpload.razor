@@ -1,54 +1,64 @@
 ﻿@using ZauberCMS.Core.Media.Models
-<EditorRow>
-    <CentreColumn>
-            <RadzenTabs @bind-SelectedIndex="@SelectedIndex" Change="@OnTabChanged">
-                <Tabs>
-                    <RadzenTabsItem Text="@L["general_media"]">
-                        <MediaTree @ref="MediaTreeRef" ValueChanged="OnValueChangedHandler" DisableContextMenu="@(true)"/>                
-                    </RadzenTabsItem>
-                    <RadzenTabsItem Text="@L["general_upload"]">
-                        <MultipleMediaUpload EnableFolderSelection="true" ParentId="@SelectedFolderId"/>
-                    </RadzenTabsItem>
-                </Tabs>
-            </RadzenTabs>
-    </CentreColumn>
-</EditorRow>
+@* The media picker's and the Image Cropper's panel (mock-up editors/e05-i, R3.17; R6.6 replaces it with the grid):
+   the Media and Upload tabs, then the selected tab's part. Media is the tree in a card, where one click picks (the
+   item goes to ValueChanged); Upload is today's upload into the folder chosen, whose new files are in the tree when
+   Media is chosen again. Each part is the body's own child, so its footer is the panel's: Close on Media, the
+   upload's Clear and Upload on Upload. The tabs hold no content of their own (the workspace's zauber-ws-tabview);
+   each part is the tab panel its tab labels. *@
+<RadzenTabs id="@_tabsId" class="zauber-ws-tabview" AriaLabel="@L["editors_chooseMedia"]" @bind-SelectedIndex="@SelectedIndex">
+    <Tabs>
+        <RadzenTabsItem Text="@L["general_media"]"/>
+        <RadzenTabsItem Text="@L["general_upload"]"/>
+    </Tabs>
+</RadzenTabs>
+@if (SelectedIndex == 0)
+{
+    @* Made again each time Media is chosen, so it shows what the Upload tab added *@
+    <RadzenCard class="zauber-picker-box zauber-picker-tree" role="tabpanel" aria-labelledby="@TabLabelId(0)">
+        <MediaTree ValueChanged="OnValueChangedHandler" DisableContextMenu="@(true)"/>
+    </RadzenCard>
+    <AdminFooterActions>
+        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_close"]" Click="@CloseAsync"/>
+    </AdminFooterActions>
+}
+else
+{
+    <MultipleMediaUpload EnableFolderSelection="true" ParentId="@SelectedFolderId" role="tabpanel"
+                         aria-labelledby="@TabLabelId(1)"/>
+}
 
 @code {
     [Parameter] public EventCallback<object> ValueChanged { get; set; }
 
+    [CascadingParameter] private BlazoredModalInstance? Panel { get; set; }
+
     private int SelectedIndex { get; set; }
-    private int PreviousSelectedIndex { get; set; } = -1;
-    private Guid? SelectedMediaId { get; set; }
-    private Guid? SelectedFolderId { get; set; }
-    private MediaTree? MediaTreeRef { get; set; }
-    
+
+    /// <summary>The folder the Upload tab uploads into: the one last clicked in the tree, or the clicked file's.</summary>
+    internal Guid? SelectedFolderId { get; private set; }
+
+    // Radzen names each tab "<tabs id>-tabpanel-<index>-label": the part that is the tab's panel is labelled by it
+    private readonly string _tabsId = $"mediaPickerTabs{Guid.NewGuid():N}";
+    private string TabLabelId(int index) => $"{_tabsId}-tabpanel-{index}-label";
+
     private async Task OnValueChangedHandler(object value)
     {
+        // The folder clicked (a folder the picker does not take stays open), else the clicked file's: the Upload tab
+        // uploads there. It was never set: the tab always uploaded to the top level (ZA-854)
         if (value is Media media)
         {
-            // Get the media, see if it's a folder
-            SelectedFolderId = media?.MediaType == MediaType.Folder ? SelectedMediaId : null;
+            SelectedFolderId = media.MediaType == MediaType.Folder ? media.Id : media.ParentId;
         }
-        
-        // This is actually the media id, so we
+
         await ValueChanged.InvokeAsync(value);
     }
-    
-    private async Task OnTabChanged()
+
+    // Close as the header's close does: nothing picked, the panel goes
+    private async Task CloseAsync()
     {
-        // If we're switching to the Media tab (index 0) from another tab
-        if (SelectedIndex == 0 && PreviousSelectedIndex != 0 && PreviousSelectedIndex != -1)
+        if (Panel != null)
         {
-            // Refresh the media tree
-            if (MediaTreeRef != null)
-            {
-                await MediaTreeRef.RefreshData();
-            }
+            await Panel.RequestCloseAsync();
         }
-        
-        PreviousSelectedIndex = SelectedIndex;
     }
-
-
 }

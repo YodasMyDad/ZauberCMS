@@ -1,8 +1,9 @@
 ﻿@using ImageResize.Core.Configuration
 @using ZauberCMS.Core.Media.Models
 @* A picked image's own focal point and crops (Roadmap D253, Umbraco's Media Picker 3 "local crops"): a button by the
-   pick that opens them in a side panel (MediaPickerCropPanel). The picker shows it when its settings give picks crops
-   or a focal point of their own. *@
+   pick that opens them in a side panel (MediaPickerCropPanel, mock-up editors/e05-c: "Crops: {name}", "For {property}").
+   The picker shows it first among the card's actions when its settings give picks crops or a focal point of their
+   own. *@
 
 <IconButton Icon="crop" Size="ButtonSize.Small" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base"
             Label="@L["editors_mediaPickerEditCrops", Media.Name ?? string.Empty]" Click="@Open"/>
@@ -21,6 +22,9 @@
 
     /// <summary>Raised after each change of the pick, so the picker stores its value.</summary>
     [Parameter] public EventCallback PickChanged { get; set; }
+
+    /// <summary>The picker's property name: the panel's subtitle says "For {name}". None: no subtitle.</summary>
+    [Parameter] public string? PropertyName { get; set; }
 
     // An image the crop step can cut: by its file, as the Image Cropper takes one (a WebP uploaded before v5 is stored
     // as Unknown; an SVG or TIFF, stored as Image, cannot be cut)
@@ -51,6 +55,7 @@
             { nameof(MediaPickerCropPanel.PickChanged), PickChanged }
         };
 
-        ModalService?.OpenSidePanel<MediaPickerCropPanel>(L["editors_mediaPickerCropsTitle", Media.Name ?? string.Empty], parameters);
+        ModalService?.OpenSidePanel<MediaPickerCropPanel>(L["editors_mediaPickerCropsTitle", Media.Name ?? string.Empty],
+            string.IsNullOrWhiteSpace(PropertyName) ? null : L["editors_pickerPanelFor", PropertyName].Value, "crop", parameters);
     }
 }

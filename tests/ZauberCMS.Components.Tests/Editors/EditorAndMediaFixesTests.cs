@@ -295,8 +295,8 @@ public class EditorAndMediaFixesTests
             AddUploadServices(services);
         });
 
-        // Save did nothing with no file; Clear too
-        var save = SingleButton(html, "Save");
+        // Upload (R3.17: "Upload", not "Save", mock-up editors/e05-d) did nothing with no file; Clear too
+        var save = SingleButton(html, "Upload");
         Assert.Contains("disabled", save, StringComparison.Ordinal);
         Assert.Contains("disabled", SingleButton(html, "Clear"), StringComparison.Ordinal);
     }
@@ -310,7 +310,7 @@ public class EditorAndMediaFixesTests
                 [nameof(MultipleMediaUpload.FilesToUpload)] = new List<Microsoft.AspNetCore.Components.Forms.IBrowserFile> { new ChosenFile() }
             });
 
-        Assert.DoesNotContain("disabled", SingleButton(html, "Save"), StringComparison.Ordinal);
+        Assert.DoesNotContain("disabled", SingleButton(html, "Upload"), StringComparison.Ordinal);
     }
 
     private static void AddUploadServices(IServiceCollection services)

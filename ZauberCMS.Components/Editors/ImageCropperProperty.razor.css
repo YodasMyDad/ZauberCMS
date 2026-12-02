@@ -1,9 +1,11 @@
-/* The Image Cropper (Roadmap D244): the image with its focal point or a crop's area over it, and the crops' cards.
-   The text is in the admin's roles (zauber-label, zauber-help, zauber-meta in the markup) and the colours are the
-   theme's; the focal point, the crop's area and its mask are white and black on any picture, in either theme.
-   Where the focal point, the crop's area and a card's picture sit changes with the image and the pointer: the markup
-   (and the script, while dragging) sets them as the custom properties --zc-cropper-focal-*, --zc-cropper-crop-* and
-   --zc-cropper-preview-*, read here */
+/* The Image Cropper (Roadmap D244; guide §7.6, mock-ups editors/e06-a, e06-b): the image's name and its buttons, then
+   the image with its focal point or a crop's area over it, and the crops as cards in a column of the label column's
+   width beside it (Umbraco's image-cropper-field #main and #side), under it at 768px and below. The text is in the
+   admin's roles (zauber-label, zauber-help, zauber-meta in the markup) and the colours are the theme's; the focal
+   point, the crop's area and its mask are white and black on any picture, in either theme. Where the focal point, the
+   crop's area and a card's picture sit changes with the image and the pointer: the markup (and the script, while
+   dragging) sets them as the custom properties --zc-cropper-focal-*, --zc-cropper-crop-* and --zc-cropper-preview-*,
+   read here */
 .zauber-cropper-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -12,8 +14,23 @@
     margin-bottom: var(--zauber-space-2);
 }
 
+/* One line, cut with an ellipsis (whole in its tooltip): a stored address can be long */
 .zauber-cropper-name {
-    overflow-wrap: anywhere;
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-inline-end: var(--zauber-space-2);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--zauber-color-text-title);
+}
+
+/* The image and the crops beside it, in the label column's width */
+.zauber-cropper-layout.has-crops {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--zauber-size-label-column);
+    gap: var(--zauber-space-5);
+    align-items: start;
 }
 
 .zauber-cropper-stage {
@@ -22,21 +39,24 @@
     max-width: 100%;
     line-height: 0;
     overflow: hidden;
+    vertical-align: top;
+    border-radius: var(--zauber-radius-sm);
     touch-action: none;
     user-select: none;
     cursor: crosshair;
-    background: var(--rz-base);
+    background: var(--zauber-color-surface-hover);
 }
 
-.zauber-cropper-stage[data-mode="crop"] {
+.zauber-cropper-stage[data-mode="crop"],
+.zauber-cropper-stage[data-mode="readonly"] {
     cursor: default;
 }
 
-/* Eight 64px steps high at most */
+/* At most 400px high: six and a quarter 64px steps */
 .zauber-cropper-image {
     display: block;
     max-width: 100%;
-    max-height: calc(var(--zauber-space-10) * 8);
+    max-height: calc(var(--zauber-space-10) * 6.25);
     width: auto;
     height: auto;
     pointer-events: none;
@@ -55,6 +75,10 @@
     background: color-mix(in srgb, var(--rz-black) 25%, transparent);
     box-shadow: 0 0 0 calc(var(--rz-border-width) * 2) color-mix(in srgb, var(--rz-black) 70%, transparent);
     cursor: move;
+}
+
+.zauber-cropper-stage[data-mode="readonly"] .zauber-cropper-focal {
+    cursor: default;
 }
 
 .zauber-cropper-box {
@@ -78,11 +102,15 @@
     cursor: move;
 }
 
-/* Over a picture the ring is a step thicker than the admin's, so it shows on any image */
+/* Over a picture the ring is a step thicker than the admin's, so it shows on any image; its border turns the accent */
 .zauber-cropper-focal:focus-visible,
 .zauber-cropper-move:focus-visible {
     outline: calc(var(--zauber-focus-width) + var(--rz-border-width)) solid var(--zauber-color-focus);
     outline-offset: var(--zauber-focus-offset);
+}
+
+.zauber-cropper-focal:focus-visible {
+    border-color: var(--zauber-color-focus);
 }
 
 .zauber-cropper-handle {
@@ -100,8 +128,14 @@
     margin: var(--zauber-space-2) 0 0;
 }
 
-.zauber-cropper-editing {
-    margin: var(--zauber-space-3) 0 0;
+/* "Crops" over the cards, "Crop hero" over a crop's numbers */
+.zauber-cropper-heading {
+    margin: 0 0 var(--zauber-space-2);
+    color: var(--zauber-color-text-title);
+}
+
+.zauber-cropper-heading.is-editing {
+    margin: var(--zauber-space-4) 0 0;
 }
 
 .zauber-cropper-fields {
@@ -125,36 +159,55 @@
 
 .zauber-cropper-crops {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--zauber-space-3);
-    margin: var(--zauber-space-2) 0 0;
+    flex-direction: column;
+    gap: var(--zauber-space-2);
+    margin: 0;
     padding: 0;
     list-style: none;
 }
 
-/* A crop's card: 160px wide (two and a half 64px steps) */
+/* A crop's card: its picture in a 64px column, then its alias, size and whether it follows the focal point */
 .zauber-cropper-crop {
-    display: flex;
-    flex-direction: column;
-    gap: var(--zauber-space-1);
-    width: calc(var(--zauber-space-10) * 2.5);
-    padding: var(--zauber-space-2);
-    border: var(--rz-border-width) solid var(--rz-base-300);
-    border-radius: var(--zauber-radius-sm);
+    display: grid;
+    grid-template-columns: var(--zauber-space-10) minmax(0, 1fr);
+    gap: calc(var(--zauber-space-1) / 2) var(--zauber-space-3);
+    align-items: center;
+    width: 100%;
+    padding: calc(var(--zauber-space-2) - var(--rz-border-width));
+    border: var(--rz-border-width) solid var(--zauber-color-divider);
+    border-radius: var(--zauber-radius-md);
+    background: var(--zauber-color-surface);
+    text-align: start;
+    cursor: pointer;
+}
+
+.zauber-cropper-crop:hover:not(:disabled) {
+    background: var(--zauber-color-surface-hover);
 }
 
 .zauber-cropper-crop[aria-pressed="true"] {
-    border-color: var(--rz-primary);
-    box-shadow: 0 0 0 var(--rz-border-width) var(--rz-primary);
+    border-color: var(--zauber-color-accent);
+    box-shadow: 0 0 0 var(--rz-border-width) var(--zauber-color-accent);
 }
 
+/* Read-only: to read, on surface-alt with no border (guide §6.2) */
+.zauber-cropper-crop:disabled {
+    border-color: transparent;
+    background: var(--zauber-color-surface-alt);
+    cursor: default;
+}
+
+/* The crop's shape, as wide as the column or as high as it is wide, whichever fits */
 .zauber-cropper-preview {
     position: relative;
     display: block;
-    width: 100%;
+    grid-row: 1 / span 3;
+    justify-self: center;
+    width: min(var(--zauber-space-10), calc(var(--zauber-space-10) * var(--zc-cropper-crop-ratio)));
     aspect-ratio: var(--zc-cropper-crop-ratio);
     overflow: hidden;
-    background: var(--rz-base);
+    border-radius: var(--zauber-radius-sm);
+    background: var(--zauber-color-surface-hover);
 }
 
 .zauber-cropper-preview img {
@@ -169,4 +222,44 @@
 
 .zauber-cropper-crop-alias {
     overflow-wrap: anywhere;
+    color: var(--zauber-color-text-title);
+}
+
+/* No image chosen: the line, then Choose image as the dashed placeholder */
+.zauber-cropper-empty {
+    display: flex;
+    flex-direction: column;
+    gap: var(--zauber-space-2);
+}
+
+/* Where the image was (e06-b): a 3:2 tile, dashed, with the broken image's icon */
+.zauber-cropper-missing {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(var(--zauber-size-label-column) - var(--zauber-space-10));
+    aspect-ratio: 3 / 2;
+    border: var(--rz-border-width) dashed var(--zauber-color-border-control);
+    border-radius: var(--zauber-radius-sm);
+    background: var(--zauber-color-surface-alt);
+    color: var(--zauber-color-text-tertiary);
+}
+
+.zauber-cropper-missing ::deep .rzi {
+    font-size: var(--zauber-size-icon-lg);
+}
+
+/* At 768px and below the crops are under the image, and every target is 44px (guide §10) */
+@media (max-width: 768px) {
+    .zauber-cropper-layout.has-crops {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .zauber-cropper-toolbar ::deep .rz-button {
+        min-height: var(--zauber-size-touch-target);
+    }
+
+    .zauber-cropper-fields ::deep .rz-button {
+        min-height: var(--zauber-size-touch-target);
+    }
 }

@@ -43,8 +43,9 @@ public class MediaPickerCropsTests
         var button = Assert.Single(Regex.Matches(html, "<button [^>]*aria-label=\"Focal point and crops of [^\"]*\"[^>]*>"));
         Assert.Contains("Focal point and crops of Harbour", button.Value);
         Assert.Contains("title=\"Focal point and crops of Harbour\"", button.Value);
-        // The thumbnail through the site's writer of image addresses
-        Assert.Contains("src=\"media/p/harbour.jpg?width=27&amp;height=27\"", html);
+        // The thumbnail through the site's writer of image addresses: twice the card's 96 × 64, cut to fill it (R3.17,
+        // mock-up editors/e05-a)
+        Assert.Contains("src=\"media/p/harbour.jpg?rmode=crop&amp;width=192&amp;height=128\"", html);
     }
 
     [Theory]
@@ -70,10 +71,9 @@ public class MediaPickerCropsTests
         Assert.DoesNotContain("Change image", html);
         Assert.DoesNotContain("Remove image", html);
         Assert.Contains("style=\"--zc-cropper-focal-x: 20%; --zc-cropper-focal-y: 40%\"", html);
-        // Nothing of its own to reset yet
-        var reset = Regex.Match(html, "<button[^>]*>(?:(?!<button).)*?Use the media item&#x27;s focal point", RegexOptions.Singleline);
-        Assert.True(reset.Success, html[Math.Max(0, html.IndexOf("Reset", StringComparison.Ordinal) - 400)..]);
-        Assert.Contains("disabled", reset.Value[..reset.Value.IndexOf('>', StringComparison.Ordinal)], StringComparison.Ordinal);
+        // Nothing of its own to reset yet: the button is there once the pick has a focal point of its own (R3.17,
+        // mock-up editors/e06-a; it was disabled, with no reason given)
+        Assert.DoesNotContain("Use the media item&#x27;s focal point", html);
     }
 
     [Fact]
@@ -88,7 +88,8 @@ public class MediaPickerCropsTests
         Assert.DoesNotContain("aria-label=\"Focal point\"", html);
         Assert.DoesNotContain("Centre the focal point", html);
         Assert.DoesNotContain("media item&#x27;s focal point", html);
-        Assert.Contains("Choose a crop below to set the area of the image it shows.", html);
+        // The crops are beside the image (R3.17, mock-up editors/e06-a), not below it
+        Assert.Contains("Choose a crop to set the area of the image it shows.", html);
         Assert.Contains("zauber-cropper-crop", html);
     }
 

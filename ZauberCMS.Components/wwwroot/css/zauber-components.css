@@ -4660,6 +4660,35 @@ button.zauber-tree-load-more {
   }
 }
 
+/* ---- Property editors E05-E06 (R3.17; mock-ups editors/e05-a, e05-c, e05-i, e06-a, e06-b): the media picker's cards
+   are the picked-item card's and its panel the content picker panel's box (zauber-picker-box, zauber-picker-tree); the
+   Image Cropper's own parts are in ImageCropperProperty.razor.css ---- */
+
+/* A small warning in an editor (the cropper's image no longer in the library, e06-b): the alert a step tighter, its
+   text in the small role, a step above what follows */
+.zauber-alert.zauber-alert-sm {
+  gap: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2);
+  margin-bottom: var(--zauber-space-2);
+  padding: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2) var(--zauber-space-3);
+}
+
+.zauber-alert-sm .zauber-alert-text {
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+}
+
+.zauber-alert-sm .zauber-alert-icon {
+  width: var(--zauber-size-icon-sm);
+  height: var(--zauber-size-icon-sm);
+  font-size: var(--zauber-size-icon-sm);
+}
+
+/* What a pick's crops apply to, over the cropper in the crops panel (e05-c) */
+.zauber-media-crops-help {
+  margin: 0 0 var(--zauber-space-4);
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
 /* ---- The content flows (R3.16; mock-ups workspace/c08 to c12, screens-05-12/s09-*; the mock-ups' zf- and zs- classes,
    RV-47). Their panels' cards are tab cards (zauber-tabcard): a head row (zauber-flow-head) and a body, flush for a list
    or padded for a form part. ---- */

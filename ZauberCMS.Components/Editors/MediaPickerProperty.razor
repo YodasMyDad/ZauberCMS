@@ -1,53 +1,41 @@
-﻿@using ZauberCMS.Components.Editors.Components
+@using ZauberCMS.Components.Editors.Components
 @using ZauberCMS.Components.Editors.Models
 @using ZauberCMS.Components.Editors.Settings
+@using ZauberCMS.Core
+@using ZauberCMS.Core.Media.Interfaces
 @using ZauberCMS.Core.Media.Models
 @using ZauberCMS.Core.Media.Parameters
-@using TupleExtensions = ZauberCMS.Core.Extensions.TupleExtensions
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-@if (ReadOnly)
-{
-    @* Read-only (Roadmap D460): the picked items to read; no drag, no remove, no crops to change, no add *@
-    @foreach (var item in MediaItems)
+@* The picked media as picked-item cards (guide §7.3, §7.6; RV-33, mock-up editors/e05-a): an image's thumbnail
+   (through the site's writer of image addresses) or the file type's icon, the name, the meta line "1536 × 1024 · JPG ·
+   412 KB" (MediaMeta), then the pick's focal point and crops (where the settings give picks either), Move up, Move
+   down, Open (the media item's page, in a new tab) and Remove; dragged by the handle. Add (Replace for a picker of one)
+   is the dashed placeholder under them and opens the media tree panel (e05-i), where one click picks; at the maximum it
+   is disabled and says why. Read-only (Roadmap D460), the cards to read only. *@
+<div class="zauber-editor-states">
+    <PickedItemList Items="@MediaItems" ReadOnly="@ReadOnly" Name="@(item => item.Name ?? string.Empty)"
+                    Meta="@(item => MediaMeta.Describe(item, L))" Icon="@(item => item.MediaType.GetIcon())"
+                    ImageUrl="@ThumbnailUrl" Open="@OpenAsync" Remove="@DeleteMedia" Changed="@SaveAndUpdate"
+                    ItemActions="@CropsButton"/>
+    @if (!ReadOnly)
     {
-        <div>
-            <PickerItem Text="@item.Name"
-                        Icon="@item.MediaType.GetIcon()"
-                        Image="@(item.MediaType == MediaType.Image ? item.Url : string.Empty)"
-                        Draggable="false"/>
-        </div>
-    }
-}
-else
-{
-<SortableList Items="@MediaItems" OnUpdate="@SortList" Context="item">
-    <SortableItemTemplate>
-        <div>
-            <PickerItem Text="@item.Name"
-                        Icon="@item.MediaType.GetIcon()"
-                        Image="@(item.MediaType == MediaType.Image ? item.Url : string.Empty)"
-                        Actions="@CropsButton(item)"
-                        Close="@(() => DeleteMedia(item))"/>
-        </div>
-    </SortableItemTemplate>
-</SortableList>
-
-<div class="zauber-picker-actions">
-    @* A single picker replaces its item; a full one says why it adds nothing more (ZP-026) *@
-    <RadzenButton Click="@(() => AddMedia())" Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Disabled="@IsFull"
-                  aria-describedby="@(IsFull ? _fullId : null)">@(Replaces ? L["editors_replaceMedia"] : L["editors_addMedia"])</RadzenButton>
-    @if (IsFull)
-    {
-        <p class="zauber-help" id="@_fullId">@L.Plural("editors_pickerFull", SettingsModel.MaxAllowed ?? 0)</p>
+        <PickerAddButton Text="@(Replaces ? L["editors_replaceMedia"] : L["editors_addMedia"])" Icon="@(Replaces ? "swap_horiz" : "add")"
+                         Click="@AddMedia" Disabled="@IsFull" Invalid="@(Host?.AriaInvalid != null)"
+                         DescribedBy="@Host.DescribedBy(IsFull ? _fullId : null)"/>
+        @if (IsFull)
+        {
+            <p class="zauber-editor-hint" id="@_fullId">@L.Plural("editors_pickerFull", SettingsModel.MaxAllowed ?? 0)</p>
+        }
     }
 </div>
-}
 
 @code {
     [Inject] NotificationService NotificationService { get; set; } = null!;
     [Inject] public ContextMenuService ContextMenuService { get; set; } = null!;
     [Inject] private Microsoft.Extensions.Options.IOptions<ImageResize.Core.Configuration.ImageResizeOptions> ResizeOptions { get; set; } = null!;
+    [Inject] private IImageUrlGenerator ImageUrls { get; set; } = null!;
+    [Inject] private IJSRuntime JS { get; set; } = null!;
 
     private readonly IStringLocalizer<ZauberText> _text;
 
@@ -80,6 +68,9 @@ else
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public Content? Content { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
+
+    /// <summary>The page's host of this editor: its property name names the media panel, its validation marks Add.</summary>
+    [CascadingParameter] public DynamicContentProperty? Host { get; set; }
 
     // Hold the content guid and name in the list
     private List<Media> MediaItems { get; set; } = [];
@@ -114,13 +105,6 @@ else
         SettingsModel = Settings.FromJson<MediaPickerSettings>();
     }
 
-    private async Task SortList((int oldIndex, int newIndex) indices)
-    {
-        TupleExtensions.SortList(indices, MediaItems);
-        // The new order is the value (ZA-078)
-        await SaveAndUpdate();
-    }
-
     private async Task DeleteMedia(Media media)
     {
         var index = MediaItems.FindIndex(c => c.Id == media.Id);
@@ -132,6 +116,20 @@ else
         }
     }
 
+    // The media item's page, in a new tab, so the page being edited here keeps its changes
+    private async Task OpenAsync(Media media)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("open", NavigationManager.ToSiteUrl($"{Urls.AdminUpdateMedia}/{media.Id}"), "_blank", "noopener");
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+            // The browser is gone: there is nothing to open it in
+        }
+    }
+
+    // The media tree panel (e05-i): one click picks. Its subtitle names the property, as the content picker's does
     private void AddMedia()
     {
         var parameters = new Dictionary<string, object>
@@ -139,9 +137,10 @@ else
             { nameof(MediaTreeWithUpload.ValueChanged), EventCallback.Factory.Create<object>(this, OnValueChangedHandler) },
         };
 
-        Modal = ModalService?.OpenSidePanel<MediaTreeWithUpload>(L["editors_chooseMedia"], parameters);
+        var name = Host.InputName();
+        Modal = ModalService?.OpenSidePanel<MediaTreeWithUpload>(L["editors_chooseMedia"],
+            name == null ? null : L["editors_pickerPanelFor", name].Value, "image", parameters);
     }
-    
 
     private async Task OnValueChangedHandler(object value)
     {
@@ -158,6 +157,13 @@ else
             if (!PickerTypeFilter.Allows(SettingsModel.AllowedMediaTypes, media.MediaType))
             {
                 NotificationService.ToastError(L["editors_mediaTypeNotAllowed"]);
+                return;
+            }
+
+            // A media item is picked once, as Umbraco's picker keeps a set: picked again, nothing changes (ZA-853)
+            if (MediaItems.Any(x => x.Id == media.Id))
+            {
+                Modal?.Close();
                 return;
             }
 
@@ -195,9 +201,25 @@ else
     }
 
     // A picked image's focal point and crops, when the settings give picks either (D253)
-    private RenderFragment? CropsButton(Media media) =>
-        SettingsModel.HasCrops && MediaPickerItemCrops.CanCrop(media, ResizeOptions.Value)
-            ? @<MediaPickerItemCrops Media="@media" Pick="@PickFor(media)" Settings="@SettingsModel" PickChanged="@SaveAndUpdate"/>
-            : null;
+    private RenderFragment CropsButton(Media media) => @<text>
+        @if (SettingsModel.HasCrops && MediaPickerItemCrops.CanCrop(media, ResizeOptions.Value))
+        {
+            <MediaPickerItemCrops Media="@media" Pick="@PickFor(media)" Settings="@SettingsModel" PickChanged="@SaveAndUpdate"
+                                  PropertyName="@Host.InputName()"/>
+        }
+    </text>;
 
+    // An image's thumbnail, twice the card's 96 × 64 for a sharp one, cut round the pick's focal point (its own, else
+    // the media item's) through the site's writer of image addresses, so it is signed when the site signs (D255); any
+    // other file has its type's icon
+    private const int ThumbnailWidth = 192;
+    private const int ThumbnailHeight = 128;
+
+    private string? ThumbnailUrl(Media media) => media.MediaType == MediaType.Image && !string.IsNullOrWhiteSpace(media.Url)
+        ? ImageUrls.GetImageUrl(new ImageUrlOptions
+        {
+            ImageUrl = media.Url, Width = ThumbnailWidth, Height = ThumbnailHeight, Mode = ImageCropMode.Crop,
+            FocalPoint = (_picks.GetValueOrDefault(media.Id)?.FocalPoint) ?? media.GetFocalPoint()
+        })
+        : null;
 }

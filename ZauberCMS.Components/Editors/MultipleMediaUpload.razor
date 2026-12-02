@@ -10,63 +10,72 @@
 @using ZauberCMS.Core.Providers
 @implements IAsyncDisposable
 
-@* A form: its Save is the submit, with Cancel beside it in a panel of its own (ZP-231, Roadmap D465) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
+@* A form: its Save (here "Upload") is the submit, with Cancel beside it in a panel of its own (ZP-231, Roadmap D465).
+   Today's flow until R6.2 uploads on drop: the folder the files go to, the files chosen (picked-item cards with
+   Remove), the drop zone (mock-up editors/e05-d: its icon, "Choose files to upload", "or drop them here"; the file
+   input covers it, so a click opens the chooser and a drop lands on the input), what was refused, then Clear and
+   Upload. Attributes it does not declare go to the form (the media picker's tab panel role). *@
+<form @onsubmit="Save" @onsubmit:preventDefault @attributes="AdditionalAttributes">
 @* "Discard changes?" before files chosen and not saved yet are dropped (ZP-040) *@
 <UnsavedChangesGuard HasChanges="@(() => FilesToUpload.Count > 0)"/>
-<div class="zauber-upload-folder">
-    @if (EnableFolderSelection)
-    {
-        <RadzenButton Click="@(() => AddMedia())" Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base">@L["editors_selectFolder"]</RadzenButton>
-    }
-    @if (ParentFolder != null)
-    {
-        <RadzenIcon Icon="@ParentFolder.MediaType.GetIcon()"/>
-        @ParentFolder.Name
-    }
-</div>
+@if (EnableFolderSelection || ParentFolder != null)
+{
+    <div class="zauber-upload-folder">
+        @if (EnableFolderSelection)
+        {
+            <RadzenButton Click="@(() => AddMedia())" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small"
+                          Icon="drive_file_move" Text="@L["editors_selectFolder"]"/>
+        }
+        @if (ParentFolder != null)
+        {
+            <span class="zauber-upload-where"><RadzenIcon Icon="@ParentFolder.MediaType.GetIcon()" aria-hidden="true"/>@ParentFolder.Name</span>
+        }
+    </div>
+}
 
 @* data-zauber-list: a removed file's neighbour gets the focus, else what follows (ZA-318, Shared/RemovalFocus.cs) *@
 @if (FilesToUpload.Any())
 {
-    <div class="zauber-upload-files" data-zauber-list="">
-        @foreach (var media in FilesToUpload)
+    <ul class="zauber-picks zauber-upload-files" data-zauber-list="">
+        @foreach (var file in FilesToUpload)
         {
-            <PickerItem @key="media" Icon="@media.Name.ToFileType().GetIcon()" Text="@media.Name" Close="@(() => RemoveMedia(media))" />
+            <li @key="file">
+                <PickedItemCard Name="@file.Name" Icon="@file.Name.ToFileType().GetIcon()" Meta="@MediaMeta.Size(file.Size, L)"
+                                Remove="@(() => RemoveMedia(file))"/>
+            </li>
         }
-    </div>
+    </ul>
 }
 
-<div @ref="FileDropContainer" class="file-drop-zone @HoverClass" @ondragenter="OnDragEnter" @ondragleave="OnDragLeave" @ondragover="OnDragEnter">
-    <div class="zauber-upload-drop-body">
-        @* The label holds the input (its for named no element), so clicking round the input opens the file chooser;
-           the input is named for screen readers (Docs/AdminUI.md "Accessibility") *@
-        <label class="zauber-label zauber-upload-label">
-            @* Disabled while files are read or saved: a new pick makes the browser's earlier files unreadable (ZA-100) *@
-            <InputFile OnChange="@OnChange" @ref="InputFile" disabled="@_busy" multiple="@(MaxAllowedFiles > 1 ? "multiple" : null)"
-                       aria-label="@L["editors_chooseFiles"]" />
-        </label>
-    </div>
+<div @ref="FileDropContainer" class="@DropClass" @ondragenter="OnDragEnter" @ondragleave="OnDragLeave" @ondragover="OnDragEnter">
+    @* What the zone says is for the eye: the input over it is named with the whole sentence *@
+    <RadzenIcon Icon="upload" class="zauber-upload-drop-icon" aria-hidden="true"/>
+    <span class="zauber-upload-drop-button" aria-hidden="true"><RadzenIcon Icon="attach_file"/>@L["editors_chooseFiles"]</span>
+    <span aria-hidden="true">@L["editors_orDropThemHere"]</span>
+    @* Disabled while files are read or saved: a new pick makes the browser's earlier files unreadable (ZA-100) *@
+    <InputFile OnChange="@OnChange" @ref="InputFile" disabled="@_busy" multiple="@(MaxAllowedFiles > 1 ? "multiple" : null)"
+               class="zauber-upload-input" aria-label="@L["editors_dropFilesHere"]"/>
 </div>
-
-@* The one Save (Docs/AdminUI.md "Typography and page layout"), disabled while files are read or saved (not IsBusy:
-   Radzen's busy button shows no text, so it would have no name) and while no file is chosen (it did nothing then,
-   ZA-537), Clear beside it *@
-<AdminFooterActions SaveSubmitsForm="true" SaveShortcut="false" SaveDisabled="@(_busy || FilesToUpload.Count == 0)" Cancel="@CancelCallback">
-    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Click="@Clear" Disabled="@(_busy || FilesToUpload.Count == 0)" Text="@L["general_clear"]"/>
-</AdminFooterActions>
 
 @if (ErrorMessages.Any())
 {
-    <div class="zauber-upload-errors">
-        @foreach (var error in ErrorMessages)
-        {
-            <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter">
-                @error.Message
-            </RadzenAlert>
-        }
+    <div class="zauber-alert zauber-alert-error zauber-upload-errors" role="alert">
+        <RadzenIcon Icon="error" class="zauber-alert-icon" aria-hidden="true"/>
+        <ul class="zauber-alert-body zauber-upload-error-list">
+            @foreach (var error in ErrorMessages)
+            {
+                <li>@error.Message</li>
+            }
+        </ul>
     </div>
 }
+
+@* The one Upload (Docs/AdminUI.md "Typography and page layout"), disabled while files are read or saved (not IsBusy:
+   Radzen's busy button shows no text, so it would have no name) and while no file is chosen (it did nothing then,
+   ZA-537), Clear beside it *@
+<AdminFooterActions SaveSubmitsForm="true" SaveText="@L["general_upload"]" SaveShortcut="false" SaveDisabled="@(_busy || FilesToUpload.Count == 0)" Cancel="@CancelCallback">
+    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Click="@Clear" Disabled="@(_busy || FilesToUpload.Count == 0)" Text="@L["general_clear"]"/>
+</AdminFooterActions>
 </form>
 
 @code {
@@ -97,6 +106,9 @@
     [Parameter] public EventCallback<List<Media>> ValueChanged { get; set; }
     [Parameter] public EventCallback<List<IBrowserFile>> OnSave { get; set; }
     [Parameter] public List<IBrowserFile> FilesToUpload { get; set; } = [];
+
+    /// <summary>Other attributes, given to the form (a tab panel's role and label).</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IDictionary<string, object>? AdditionalAttributes { get; set; }
     
     [CascadingParameter] public IModalService? ModalService { get; set; }
     
@@ -105,6 +117,12 @@
     private IJSObjectReference? FilePasteModule { get; set; }
     private IJSObjectReference? FilePasteFunctionReference { get; set; }
     private string HoverClass { get; set; } = string.Empty;
+    private string DropClass => (HoverClass.Length > 0, _busy) switch
+    {
+        (_, true) => "zauber-upload-drop is-busy",
+        (true, false) => "zauber-upload-drop is-dragover",
+        _ => "zauber-upload-drop"
+    };
     private List<ResultMessage> ErrorMessages { get; set; } = [];
     private Media? ParentFolder { get; set; }
     private IModalReference? Modal { get; set; }

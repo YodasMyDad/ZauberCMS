@@ -2,6 +2,7 @@
 @using ImageResize.Core.Configuration
 @using Microsoft.Extensions.Logging
 @using Microsoft.Extensions.Options
+@using ZauberCMS.Components.Editors.Models
 @using ZauberCMS.Components.Editors.Settings
 @using ZauberCMS.Core.Media.Models
 @using ZauberCMS.Core.Media.Parameters
@@ -9,125 +10,158 @@
 @implements IAsyncDisposable
 @* The Image Cropper (Roadmap D240-D244, ZP-020): an image from the media library, its focal point and the crops the
    settings define. The stored file is never changed; the value is data, and the site cuts the image when it serves
-   it (ImageCropperValue.GetCropUrl). Pointer dragging is in ImageCropperProperty.razor.js; the keys are here. *@
+   it (ImageCropperValue.GetCropUrl). Pointer dragging is in ImageCropperProperty.razor.js; the keys are here.
+   Inline in the property row (guide §7.6, mock-ups editors/e06-a, e06-b): the image's name with Change image and
+   Remove image, then the image with its focal point (or a crop's area) and the crops beside it in a column of the
+   label column's width, as Umbraco's image-cropper-field (#main, #side); under it at 768px and below. With no image,
+   "No image chosen." and Choose image as the dashed placeholder, its danger edge in error. An image no longer in the
+   library: the warning, the stored address, Change image and Remove image and a tile where the image was; no stage
+   and no crops. Read-only (Roadmap D460): the image, its focal point and the crops to read, nothing to press. *@
 
-<div class="zauber-cropper" @ref="_root">
+<div class="zauber-cropper zauber-editor-states" @ref="_root">
     @if (_missing)
     {
-        <p class="zauber-help zauber-cropper-help" role="status">@L["editors_imageCropperMissing"]</p>
+        <div class="zauber-alert zauber-alert-warning zauber-alert-sm" id="@($"{_id}-missing")">
+            <RadzenIcon Icon="warning" class="zauber-alert-icon" aria-hidden="true"/>
+            <div class="zauber-alert-body zauber-alert-text">@L["editors_imageCropperMissing"]</div>
+        </div>
+        <div class="zauber-cropper-toolbar">
+            <span class="zauber-label zauber-cropper-name" title="@_value.Src">@_value.Src</span>
+            @ImageActions($"{_id}-missing")
+        </div>
+        <div class="zauber-cropper-missing" aria-hidden="true"><RadzenIcon Icon="broken_image"/></div>
     }
-    @if (!_value.HasImage)
+    else if (!_value.HasImage)
     {
-        <p class="zauber-help zauber-cropper-help">@L["editors_imageCropperNoImage"]</p>
-        @if (!FixedImage && !ReadOnly)
-        {
-            <RadzenButton Click="@ChooseImage" Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["editors_imageCropperChooseImage"]"/>
-        }
+        <div class="zauber-cropper-empty">
+            <p class="zauber-editor-hint" id="@($"{_id}-empty")">@L["editors_imageCropperNoImage"]</p>
+            @if (!FixedImage && !ReadOnly)
+            {
+                <PickerAddButton Text="@L["editors_imageCropperChooseImage"]" Icon="add_photo_alternate" Click="@ChooseImage"
+                                 Invalid="@(Host?.AriaInvalid != null)" DescribedBy="@Host.DescribedBy($"{_id}-empty")"/>
+            }
+        </div>
     }
     else
     {
         <div class="zauber-cropper-toolbar">
-            <span class="zauber-label zauber-cropper-name">@(_media?.Name ?? _value.Src)</span>
-            @if (!FixedImage && !ReadOnly)
-            {
-                <RadzenButton Click="@ChooseImage" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Text="@L["editors_imageCropperChangeImage"]"/>
-                <RadzenButton Click="@RemoveImage" Variant="Variant.Text" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Base" Text="@L["editors_imageCropperRemoveImage"]"/>
-            }
+            <span class="zauber-label zauber-cropper-name" title="@(_media?.Name ?? _value.Src)">@(_media?.Name ?? _value.Src)</span>
+            @ImageActions(null)
         </div>
 
-        @* Read-only (Roadmap D460): the focal point is shown, not a control, and the script moves nothing *@
-        <div class="zauber-cropper-stage" data-mode="@(ReadOnly ? "readonly" : EditingCrop == null ? "focal" : "crop")">
-            @* The image the crop is chosen on: the alt text is the media item's name, shown above *@
-            <img @ref="_image" src="@DisplayUrl" alt="" draggable="false" class="zauber-cropper-image" @onload="ReadImageSizeAsync"/>
-            @if (EditingCrop is { } crop)
-            {
-                var box = BoxOf(crop);
-                <div class="zauber-cropper-box" style="--zc-cropper-crop-x: @box.X; --zc-cropper-crop-y: @box.Y; --zc-cropper-crop-width: @box.Width; --zc-cropper-crop-height: @box.Height">
-                    <button type="button" class="zauber-cropper-move" data-cropper-keys
-                            aria-label="@L["editors_imageCropperCropArea", crop.Alias ?? string.Empty]"
-                            aria-describedby="@($"{_id}-help")" @onkeydown="CropKeyDownAsync"></button>
-                    <span class="zauber-cropper-handle" aria-hidden="true"></span>
+        <div class="@(_value.Crops.Count > 0 ? "zauber-cropper-layout has-crops" : "zauber-cropper-layout")">
+            <div>
+                @* Read-only (Roadmap D460): the focal point is shown, not a control, and the script moves nothing *@
+                <div class="zauber-cropper-stage" data-mode="@(ReadOnly ? "readonly" : EditingCrop == null ? "focal" : "crop")">
+                    @* The image the crop is chosen on: the alt text is the media item's name, shown above *@
+                    <img @ref="_image" src="@DisplayUrl" alt="" draggable="false" class="zauber-cropper-image" @onload="ReadImageSizeAsync"/>
+                    @if (EditingCrop is { } crop)
+                    {
+                        var box = BoxOf(crop);
+                        <div class="zauber-cropper-box" style="--zc-cropper-crop-x: @box.X; --zc-cropper-crop-y: @box.Y; --zc-cropper-crop-width: @box.Width; --zc-cropper-crop-height: @box.Height">
+                            <button type="button" class="zauber-cropper-move" data-cropper-keys
+                                    aria-label="@L["editors_imageCropperCropArea", crop.Alias ?? string.Empty]"
+                                    aria-describedby="@($"{_id}-help")" @onkeydown="CropKeyDownAsync"></button>
+                            <span class="zauber-cropper-handle" aria-hidden="true"></span>
+                        </div>
+                    }
+                    else if (AllowFocalPoint && ReadOnly)
+                    {
+                        <span class="zauber-cropper-focal" style="--zc-cropper-focal-x: @FocalX; --zc-cropper-focal-y: @FocalY" aria-hidden="true"></span>
+                    }
+                    else if (AllowFocalPoint)
+                    {
+                        <button type="button" class="zauber-cropper-focal" style="--zc-cropper-focal-x: @FocalX; --zc-cropper-focal-y: @FocalY" data-cropper-keys
+                                aria-label="@L["editors_imageCropperFocalPoint"]" aria-describedby="@($"{_id}-help")"
+                                @onkeydown="FocalKeyDownAsync"></button>
+                    }
                 </div>
-            }
-            else if (AllowFocalPoint && ReadOnly)
-            {
-                <span class="zauber-cropper-focal" style="--zc-cropper-focal-x: @FocalX; --zc-cropper-focal-y: @FocalY" aria-hidden="true"></span>
-            }
-            else if (AllowFocalPoint)
-            {
-                <button type="button" class="zauber-cropper-focal" style="--zc-cropper-focal-x: @FocalX; --zc-cropper-focal-y: @FocalY" data-cropper-keys
-                        aria-label="@L["editors_imageCropperFocalPoint"]" aria-describedby="@($"{_id}-help")"
-                        @onkeydown="FocalKeyDownAsync"></button>
-            }
-        </div>
-        <p id="@($"{_id}-help")" class="zauber-help zauber-cropper-help" hidden="@ReadOnly">
-            @(EditingCrop != null ? L["editors_imageCropperCropHelp"] : AllowFocalPoint ? L["editors_imageCropperFocalPointHelp"] : L["editors_imageCropperChooseCropHelp"])
-        </p>
-        <div class="zauber-visually-hidden" role="status" aria-live="polite">@_announcement</div>
-
-        @if (EditingCrop is { } editing)
-        {
-            var area = Area(editing);
-            <p class="zauber-label zauber-cropper-editing">@L["editors_imageCropperEditing", editing.Alias ?? string.Empty]</p>
-            <div class="zauber-cropper-fields">
-                <div class="zauber-cropper-field">
-                    <label class="zauber-label" for="@($"{_id}-cropLeft")">@L["editors_imageCropperCropLeft"]</label>
-                    <RadzenNumeric TValue="decimal" Value="@Percent(area.X1)" ValueChanged="@((decimal v) => SetCropAreaAsync(editing, (double)v / 100, (double)area.Y1, (double)area.Width, announce: false))"
-                                   Min="0" Max="100" Step="1" Name="@($"{_id}-cropLeft")" class="zauber-cropper-number" InputAttributes="@Named(L["editors_imageCropperCropLeft"])"/>
-                </div>
-                <div class="zauber-cropper-field">
-                    <label class="zauber-label" for="@($"{_id}-cropTop")">@L["editors_imageCropperCropTop"]</label>
-                    <RadzenNumeric TValue="decimal" Value="@Percent(area.Y1)" ValueChanged="@((decimal v) => SetCropAreaAsync(editing, (double)area.X1, (double)v / 100, (double)area.Width, announce: false))"
-                                   Min="0" Max="100" Step="1" Name="@($"{_id}-cropTop")" class="zauber-cropper-number" InputAttributes="@Named(L["editors_imageCropperCropTop"])"/>
-                </div>
-                <div class="zauber-cropper-field">
-                    <label class="zauber-label" for="@($"{_id}-cropWidth")">@L["editors_imageCropperCropWidth"]</label>
-                    <RadzenNumeric TValue="decimal" Value="@Percent(area.Width)" ValueChanged="@((decimal v) => SetCropAreaAsync(editing, (double)area.X1, (double)area.Y1, (double)v / 100, announce: false))"
-                                   Min="1" Max="100" Step="1" Name="@($"{_id}-cropWidth")" class="zauber-cropper-number" InputAttributes="@Named(L["editors_imageCropperCropWidth"])"/>
-                </div>
-                <RadzenButton Click="@(() => ResetCropAsync(editing))" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Disabled="@(editing.Coordinates == null)" Text="@L["editors_imageCropperResetCrop"]"/>
-                <RadzenButton Click="@(() => EditCrop(null))" Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["editors_imageCropperDone"]"/>
-            </div>
-        }
-        else if (AllowFocalPoint && !ReadOnly)
-        {
-            <div class="zauber-cropper-fields">
-                <div class="zauber-cropper-field">
-                    <label class="zauber-label" for="@($"{_id}-focalLeft")">@L["editors_imageCropperFocalLeft"]</label>
-                    <RadzenNumeric TValue="decimal" Value="@Percent(FocalLeft)" ValueChanged="@((decimal v) => SetFocalPointAsync((double)v / 100, FocalTop, announce: false))"
-                                   Min="0" Max="100" Step="1" Name="@($"{_id}-focalLeft")" class="zauber-cropper-number" InputAttributes="@Named(L["editors_imageCropperFocalLeft"])"/>
-                </div>
-                <div class="zauber-cropper-field">
-                    <label class="zauber-label" for="@($"{_id}-focalTop")">@L["editors_imageCropperFocalTop"]</label>
-                    <RadzenNumeric TValue="decimal" Value="@Percent(FocalTop)" ValueChanged="@((decimal v) => SetFocalPointAsync(FocalLeft, (double)v / 100, announce: false))"
-                                   Min="0" Max="100" Step="1" Name="@($"{_id}-focalTop")" class="zauber-cropper-number" InputAttributes="@Named(L["editors_imageCropperFocalTop"])"/>
-                </div>
-                <RadzenButton Click="@ResetFocalPointAsync" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Disabled="@(!HasOwnFocalPoint)" Text="@(InheritedFocalPoint == null ? L["editors_imageCropperResetFocalPoint"] : L["editors_imageCropperInheritFocalPoint"])"/>
-            </div>
-        }
-
-        @if (_value.Crops.Count > 0)
-        {
-            <p id="@($"{_id}-crops")" class="zauber-label zauber-cropper-editing">@L["editors_imageCropperCrops"]</p>
-            <ul class="zauber-cropper-crops" aria-labelledby="@($"{_id}-crops")">
-                @for (var i = 0; i < _value.Crops.Count; i++)
+                @if (!ReadOnly)
                 {
-                    var card = _value.Crops[i];
-                    var preview = PreviewOf(card);
-                    <li>
-                        <button type="button" class="zauber-plain-button zauber-cropper-crop" data-crop-index="@i" disabled="@ReadOnly"
-                                aria-pressed="@(ReferenceEquals(card, EditingCrop) ? "true" : "false")" @onclick="@(() => EditCrop(card))">
-                            <span class="zauber-cropper-preview" style="--zc-cropper-crop-ratio: @RatioOf(card)">
-                                <img src="@DisplayUrl" alt="" style="--zc-cropper-preview-x: @preview.X; --zc-cropper-preview-y: @preview.Y; --zc-cropper-preview-width: @preview.Width; --zc-cropper-preview-height: @preview.Height"/>
-                            </span>
-                            <span class="zauber-label zauber-cropper-crop-alias">@card.Alias</span>
-                            <span class="zauber-meta">@L["editors_imageCropperCropSize", card.Width, card.Height]</span>
-                            <span class="zauber-meta">@(card.Coordinates == null ? L["editors_imageCropperCropFollowsFocalPoint"] : L["editors_imageCropperCropByHand"])</span>
-                        </button>
-                    </li>
+                    <p id="@($"{_id}-help")" class="zauber-help zauber-cropper-help">
+                        @(EditingCrop != null ? L["editors_imageCropperCropHelp"] : AllowFocalPoint ? L["editors_imageCropperFocalPointHelp"] : L["editors_imageCropperChooseCropHelp"])
+                    </p>
                 }
-            </ul>
-        }
+                <div class="zauber-visually-hidden" role="status" aria-live="polite">@_announcement</div>
+
+                @if (EditingCrop is { } editing)
+                {
+                    var area = Area(editing);
+                    <p class="zauber-label zauber-cropper-heading is-editing">@L["editors_imageCropperEditing", editing.Alias ?? string.Empty]</p>
+                    <div class="zauber-cropper-fields">
+                        <div class="zauber-cropper-field">
+                            <label class="zauber-label" for="@($"{_id}-cropLeft")">@L["editors_imageCropperCropLeft"]</label>
+                            <RadzenNumeric TValue="decimal" Value="@Percent(area.X1)" ValueChanged="@((decimal v) => SetCropAreaAsync(editing, (double)v / 100, (double)area.Y1, (double)area.Width, announce: false))"
+                                           Min="0" Max="100" Step="1" Name="@($"{_id}-cropLeft")" class="zauber-num zauber-cropper-number" InputAttributes="@Named(L["editors_imageCropperCropLeft"])"/>
+                        </div>
+                        <div class="zauber-cropper-field">
+                            <label class="zauber-label" for="@($"{_id}-cropTop")">@L["editors_imageCropperCropTop"]</label>
+                            <RadzenNumeric TValue="decimal" Value="@Percent(area.Y1)" ValueChanged="@((decimal v) => SetCropAreaAsync(editing, (double)area.X1, (double)v / 100, (double)area.Width, announce: false))"
+                                           Min="0" Max="100" Step="1" Name="@($"{_id}-cropTop")" class="zauber-num zauber-cropper-number" InputAttributes="@Named(L["editors_imageCropperCropTop"])"/>
+                        </div>
+                        <div class="zauber-cropper-field">
+                            <label class="zauber-label" for="@($"{_id}-cropWidth")">@L["editors_imageCropperCropWidth"]</label>
+                            <RadzenNumeric TValue="decimal" Value="@Percent(area.Width)" ValueChanged="@((decimal v) => SetCropAreaAsync(editing, (double)area.X1, (double)area.Y1, (double)v / 100, announce: false))"
+                                           Min="1" Max="100" Step="1" Name="@($"{_id}-cropWidth")" class="zauber-num zauber-cropper-number" InputAttributes="@Named(L["editors_imageCropperCropWidth"])"/>
+                        </div>
+                        @* There once the area is chosen by hand, as Umbraco shows a reset only when there is something
+                           to reset (image-cropper-field.element.ts renderActions) *@
+                        @if (editing.Coordinates != null)
+                        {
+                            <RadzenButton Click="@(() => ResetCropAsync(editing))" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Text="@L["editors_imageCropperResetCrop"]"/>
+                        }
+                        <RadzenButton Click="@(() => EditCrop(null))" ButtonStyle="ButtonStyle.Primary" Text="@L["editors_imageCropperDone"]"/>
+                    </div>
+                }
+                else if (AllowFocalPoint && !ReadOnly)
+                {
+                    <div class="zauber-cropper-fields">
+                        <div class="zauber-cropper-field">
+                            <label class="zauber-label" for="@($"{_id}-focalLeft")">@L["editors_imageCropperFocalLeft"]</label>
+                            <RadzenNumeric TValue="decimal" Value="@Percent(FocalLeft)" ValueChanged="@((decimal v) => SetFocalPointAsync((double)v / 100, FocalTop, announce: false))"
+                                           Min="0" Max="100" Step="1" Name="@($"{_id}-focalLeft")" class="zauber-num zauber-cropper-number" InputAttributes="@Named(L["editors_imageCropperFocalLeft"])"/>
+                        </div>
+                        <div class="zauber-cropper-field">
+                            <label class="zauber-label" for="@($"{_id}-focalTop")">@L["editors_imageCropperFocalTop"]</label>
+                            <RadzenNumeric TValue="decimal" Value="@Percent(FocalTop)" ValueChanged="@((decimal v) => SetFocalPointAsync(FocalLeft, (double)v / 100, announce: false))"
+                                           Min="0" Max="100" Step="1" Name="@($"{_id}-focalTop")" class="zauber-num zauber-cropper-number" InputAttributes="@Named(L["editors_imageCropperFocalTop"])"/>
+                        </div>
+                        @* There once the focal point has moved (mock-up e06-a), as Umbraco's "Reset focal point" shows
+                           only off the centre (image-cropper-field.element.ts renderActions) *@
+                        @if (HasOwnFocalPoint)
+                        {
+                            <RadzenButton Click="@ResetFocalPointAsync" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base"
+                                          Text="@(InheritedFocalPoint == null ? L["editors_imageCropperResetFocalPoint"] : L["editors_imageCropperInheritFocalPoint"])"/>
+                        }
+                    </div>
+                }
+            </div>
+
+            @if (_value.Crops.Count > 0)
+            {
+                <div>
+                    <p id="@($"{_id}-crops")" class="zauber-label zauber-cropper-heading">@L["editors_imageCropperCrops"]</p>
+                    <ul class="zauber-cropper-crops" aria-labelledby="@($"{_id}-crops")">
+                        @for (var i = 0; i < _value.Crops.Count; i++)
+                        {
+                            var card = _value.Crops[i];
+                            var preview = PreviewOf(card);
+                            <li>
+                                <button type="button" class="zauber-plain-button zauber-cropper-crop" data-crop-index="@i" disabled="@ReadOnly"
+                                        aria-pressed="@(ReferenceEquals(card, EditingCrop) ? "true" : "false")" @onclick="@(() => EditCrop(card))">
+                                    <span class="zauber-cropper-preview" style="--zc-cropper-crop-ratio: @RatioOf(card)">
+                                        <img src="@DisplayUrl" alt="" style="--zc-cropper-preview-x: @preview.X; --zc-cropper-preview-y: @preview.Y; --zc-cropper-preview-width: @preview.Width; --zc-cropper-preview-height: @preview.Height"/>
+                                    </span>
+                                    <span class="zauber-label zauber-cropper-crop-alias">@card.Alias</span>
+                                    <span class="zauber-meta">@L["editors_imageCropperCropSize", card.Width, card.Height]</span>
+                                    <span class="zauber-meta">@(card.Coordinates == null ? L["editors_imageCropperCropFollowsFocalPoint"] : L["editors_imageCropperCropByHand"])</span>
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+        </div>
     }
 </div>
 
@@ -166,6 +200,9 @@
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public Content? Content { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
+
+    /// <summary>The page's host of this editor: its property name names the media panel, its validation marks Choose image.</summary>
+    [CascadingParameter] public DynamicContentProperty? Host { get; set; }
 
     /// <summary>
     /// The image is given and cannot be chosen, changed or removed here: a Media Picker's pick, a media item's own
@@ -337,6 +374,17 @@
         }
     }
 
+    // Change image and Remove image, after the image's name; described by the warning while the image is missing
+    private RenderFragment? ImageActions(string? describedBy) => FixedImage || ReadOnly
+        ? null
+        : @<text>
+              <RadzenButton Click="@ChooseImage" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small"
+                            Text="@L["editors_imageCropperChangeImage"]" aria-describedby="@describedBy"/>
+              <RadzenButton Click="@RemoveImage" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small"
+                            Text="@L["editors_imageCropperRemoveImage"]" aria-describedby="@describedBy"/>
+          </text>;
+
+    // The media tree panel (e05-i), its subtitle naming the property, as the media picker's
     private void ChooseImage()
     {
         var parameters = new Dictionary<string, object>
@@ -344,7 +392,9 @@
             { nameof(MediaTreeWithUpload.ValueChanged), EventCallback.Factory.Create<object>(this, OnMediaChosenAsync) },
         };
 
-        _modal = ModalService?.OpenSidePanel<MediaTreeWithUpload>(L["editors_chooseMedia"], parameters);
+        var name = Host.InputName();
+        _modal = ModalService?.OpenSidePanel<MediaTreeWithUpload>(L["editors_chooseMedia"],
+            name == null ? null : L["editors_pickerPanelFor", name].Value, "image", parameters);
     }
 
     private async Task OnMediaChosenAsync(object value)
@@ -515,6 +565,8 @@
     {
         _value.FocalPoint = null;
         _announcement = L["editors_imageCropperFocalPointMoved", Percent(FocalLeft), Percent(FocalTop)];
+        // The button goes once there is nothing to reset: the keys go on with the focal point
+        _focusAfterRender = ".zauber-cropper-focal";
         await SaveAsync();
     }
 
@@ -541,7 +593,7 @@
     {
         crop.Coordinates = null;
         _announcement = L["editors_imageCropperCropFollowsFocalPoint"];
-        // The button turns itself off: the keys go on with the area
+        // The button goes once the area follows the focal point: the keys go on with the area
         _focusAfterRender = ".zauber-cropper-move";
         await SaveAsync();
     }

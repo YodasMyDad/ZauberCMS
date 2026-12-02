@@ -1091,7 +1091,7 @@
     <comment>Plural form. {0} = the most items the picker holds (always 2 or more). Shown under the disabled add button of a full content or media picker</comment>
   </data>
   <data name="editors_imageCropperChooseCropHelp" xml:space="preserve">
-    <value>Choose a crop below to set the area of the image it shows.</value>
+    <value>Choose a crop to set the area of the image it shows.</value>
   </data>
   <data name="editors_mediaPickerSettingsLocalFocalPoint" xml:space="preserve">
     <value>Focal point per item</value>
@@ -1224,5 +1224,33 @@
   <data name="editors_datePickerOpen" xml:space="preserve">
     <value>Choose a date</value>
     <comment>Date picker editor: the accessible name of the calendar button beside the date, which opens the calendar</comment>
+  </data>
+  <data name="editors_mediaDimensions" xml:space="preserve">
+    <value>{0} × {1}</value>
+    <comment>A picked image's width and height in pixels, first on its card's meta line in the media picker (MediaMeta; mock-up editors/e05-a): 1536 × 1024 · JPG · 412 KB</comment>
+  </data>
+  <data name="editors_fileSizeBytes" xml:space="preserve">
+    <value>{0} bytes</value>
+    <comment>A file's size under 1 KB: on a media pick's meta line and a file chosen to upload (MediaMeta.Size)</comment>
+  </data>
+  <data name="editors_fileSizeKilobytes" xml:space="preserve">
+    <value>{0} KB</value>
+    <comment>A file's size in kilobytes (1024 bytes), no decimals: on a media pick's meta line and a file chosen to upload (MediaMeta.Size)</comment>
+  </data>
+  <data name="editors_fileSizeMegabytes" xml:space="preserve">
+    <value>{0} MB</value>
+    <comment>A file's size in megabytes, one decimal: on a media pick's meta line and a file chosen to upload (MediaMeta.Size)</comment>
+  </data>
+  <data name="editors_fileSizeGigabytes" xml:space="preserve">
+    <value>{0} GB</value>
+    <comment>A file's size in gigabytes, one decimal: on a media pick's meta line and a file chosen to upload (MediaMeta.Size)</comment>
+  </data>
+  <data name="editors_orDropThemHere" xml:space="preserve">
+    <value>or drop them here</value>
+    <comment>The upload's drop zone, after its Choose files to upload (MultipleMediaUpload; mock-up editors/e05-d); hidden from screen readers, who hear editors_dropFilesHere</comment>
+  </data>
+  <data name="editors_dropFilesHere" xml:space="preserve">
+    <value>Choose files to upload or drop them here</value>
+    <comment>The name of the upload's file input, which covers its drop zone (MultipleMediaUpload; mock-up editors/e05-d)</comment>
   </data>
 </root>

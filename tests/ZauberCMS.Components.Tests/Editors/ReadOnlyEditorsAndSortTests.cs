@@ -361,7 +361,8 @@ public class ReadOnlyEditorsAndSortTests
     {
         var source = EditorPanelFixesTests.Source(panel);
 
-        Assert.Matches("<(form @onsubmit=\"Save\" @onsubmit:preventDefault|EditForm Model=\"NavigationItem\" OnSubmit=\"Save\")>", source);
+        // The upload's form also takes the media picker's tab panel role (@attributes, R3.17)
+        Assert.Matches("<(form @onsubmit=\"Save\" @onsubmit:preventDefault( @attributes=\"AdditionalAttributes\")?|EditForm Model=\"NavigationItem\" OnSubmit=\"Save\")>", source);
         Assert.Contains("SaveSubmitsForm=\"true\"", source, StringComparison.Ordinal);
         Assert.Matches("Cancel=\"@(\\(\\(\\) => BlazoredModal\\.RequestCloseAsync\\(\\)\\)|CancelCallback|PanelCancel)\"", source);
         Assert.DoesNotContain("ButtonType.Submit", source, StringComparison.Ordinal);
