@@ -7642,6 +7642,16 @@ button.zauber-ws-icon:focus-visible {
   gap: var(--zauber-space-1) var(--zauber-space-6);
 }
 
+/* The 36px items centre the boxes on the label's line by themselves (the list's space-2 top did it for 20px ones), and
+   why some are disabled is a space-2 step under them (.zu-checks + .z5-help) */
+.zauber-users-sections {
+  padding-top: 0;
+}
+
+.zauber-users-sections-limit {
+  margin-top: var(--zauber-space-2);
+}
+
 .zauber-users-roles .rz-checkbox-list > .rz-stack {
   gap: var(--zauber-space-1);
 }

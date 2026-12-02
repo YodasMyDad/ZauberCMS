@@ -302,6 +302,10 @@ public class P7MockupPairsTests(AdminSite site)
             var a = await BoxAsync(items.Nth(0).Locator(".rz-chkbox-label"));
             var b = await BoxAsync(items.Nth(1).Locator(".rz-chkbox-box"));
             Assert.Equal(24, b.X - (a.X + a.Width), 1.0);
+            // The boxes on the "Sections" label's line (p04-f; the fix's first cut put them 8px low)
+            var sectionsLabel = await BoxAsync(page.Locator("#roleSectionsLabel"));
+            var firstBox = await BoxAsync(items.Nth(0).Locator(".rz-chkbox-box"));
+            Assert.Equal(sectionsLabel.Y + sectionsLabel.Height / 2, firstBox.Y + firstBox.Height / 2, 2.0);
             var disabled = page.Locator(".zauber-users-sections .rz-checkbox[aria-disabled=true] .rz-chkbox-label").First;
             Assert.Equal(await TokenColourAsync(page, "--zauber-color-text-secondary"), await StyleAsync(disabled, "color"));
 
