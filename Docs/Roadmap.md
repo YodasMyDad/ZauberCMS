@@ -7617,6 +7617,17 @@ are RV-300–RV-307, the two bugs fixed on the way ZA-1045 and ZA-1046 (`.audit/
     `editors_addNewBlock`, `editors_moveBlockUp`, `editors_moveBlockDown`, `editors_deleteItem`,
     `content_nestingLevels_other`.
   - No schema or setting changed.
+### UI redesign P4a — block list value, block settings rows, the list's settings and limits (R4.10a, R4.10b, R4.10c, R4.10e, R4.7, `Docs/ui-ux/ROADMAP.md`)
+
+The decisions for this part are RV-290 onwards in `Docs/ui-ux/ROADMAP.md`; how it works: [BlockListEditor.md](BlockListEditor.md).
+
+- **R4.10a, the list's value (API):** the new public `BlockListValue` and `BlockListEntry` (Core,
+  `ZauberCMS.Core.Content.Models`) read a Block List value in both formats, the ids `["id", …]` and the pairs
+  `[{ "contentId", "settingsId" }, …]`, and write the ids while no block has settings, so stored lists are unchanged.
+  `BlockListNestedContentReferenceProvider` gives each block's id followed by its settings row's and remaps both;
+  `GetBlocks`, the editor, version restore and the version comparison read both formats. Code that read a list with
+  `GetValue<List<Guid>>` or `JsonSerializer.Deserialize<List<Guid>>` reads `BlockListValue.Parse(value).ContentIds`
+  instead: a list whose blocks have settings is not a list of ids.
 
 ### UI redesign P5c — type deletes, Move, Export and Import (R5.13, R5.16 in part, R5.18, ZA-1150, ZA-1151, `Docs/ui-ux/ROADMAP.md`)
 

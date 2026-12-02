@@ -1,5 +1,6 @@
 ﻿using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Mapping;
+using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Media.Interfaces;
 using ZauberCMS.Core.Media.Parameters;
@@ -110,16 +111,9 @@ public static class ContentExtensions
         string alias,
         IContentService contentService)
     {
-        var rawIds = content.GetValue<List<Guid>>(alias);
-        if (rawIds == null || rawIds.Count == 0) return [];
-
-        // Filter empty Guids and dedupe; ToDictionary below would otherwise throw on duplicates,
-        // and an empty Guid would never match a real content row anyway.
-        var ids = rawIds
-            .Where(id => id != Guid.Empty)
-            .Distinct()
-            .ToList();
-
+        // The blocks' own ids, in either format the list is stored in (ids, or pairs with settings rows: R4.10a);
+        // empty and repeated ids are left out
+        var ids = BlockListValue.Parse(content.GetValue<string>(alias)).ContentIds.ToList();
         if (ids.Count == 0) return [];
 
         if (content is Content.Models.Content { IsPreview: true })
@@ -204,13 +198,7 @@ public static class ContentExtensions
         }
 
         // Admin preview path - check for pending changes first
-        var rawIds = content.GetValue<List<Guid>>(alias);
-        if (rawIds == null || rawIds.Count == 0)
-        {
-            return [];
-        }
-
-        var ids = rawIds.Where(id => id != Guid.Empty).Distinct().ToList();
+        var ids = BlockListValue.Parse(content.GetValue<string>(alias)).ContentIds.ToList();
         if (ids.Count == 0) return [];
 
         // Unsaved blocks the admin editor put on this copy win; the others come from the database, as the editor

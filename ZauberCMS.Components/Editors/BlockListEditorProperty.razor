@@ -221,6 +221,7 @@
 
     // What the list was loaded for: a new value from outside (a reload after a save) or a new scope loads it again
     private string? _loadedValue;
+    private BlockListValue _listValue = BlockListValue.Empty;
     private ContentEditScope? _loadedScope;
 
     // Preview copies (with the unsaved blocks inside each block), rebuilt when the list changes
@@ -258,25 +259,16 @@
 
     private async Task LoadContentItems()
     {
-        List<Guid> contentIds;
-        try
+        // The blocks in either format the list is stored in, ids or pairs with settings rows (R4.10a); repeated and
+        // empty ids are left out
+        if (!BlockListValue.TryParse(Value, out var listValue) && !Value.IsNullOrWhiteSpace())
         {
-            // Defensive .Distinct() — duplicate Guids in the JSON would later throw at the
-            // ToDictionary(x => x.Id) below.
-            contentIds = Value.IsNullOrWhiteSpace()
-                ? []
-                : (JsonSerializer.Deserialize<List<Guid>>(Value!) ?? [])
-                    .Where(id => id != Guid.Empty)
-                    .Distinct()
-                    .ToList();
-        }
-        catch (JsonException ex)
-        {
-            Logger.LogWarning(ex,
-                "Failed to deserialize BlockListEditor value for property {Alias} on content {ContentId}",
+            Logger.LogWarning("Failed to read the BlockListEditor value for property {Alias} on content {ContentId}",
                 PropertyAlias, Content?.Id);
-            contentIds = [];
         }
+
+        _listValue = listValue ?? BlockListValue.Empty;
+        var contentIds = _listValue.ContentIds.ToList();
 
         // Blocks edited in this edit and not saved yet come from the scope; the rest from the database
         var dbIdsNeeded = contentIds.Where(id => Scope?.GetDraft(id) == null).ToList();
@@ -975,7 +967,10 @@
     {
         // The list's value is the block ids in order; it is part of the content this editor sits in. A reorder or a
         // removal changes no block, so the other previews are kept as they are.
-        Value = JsonSerializer.Serialize(State.GetSerializedIds());
+        // Each block keeps its settings row (R4.10a): written as ids while no block has one
+        _listValue = new BlockListValue(State.GetSerializedIds()
+            .Select(id => new BlockListEntry(id, _listValue.SettingsIdOf(id))));
+        Value = _listValue.ToJson();
         _loadedValue = Value;
         await ValueChanged.InvokeAsync(Value);
         StateHasChanged();

@@ -11,7 +11,15 @@ Blazor nodes moved into a shadow root) is gone; §6 lists what it got wrong and 
 
 ## 1. Data model (unchanged, no migration)
 
-- Property value = JSON `List<Guid>` of block ids in `ContentPropertyValue.Value`. **Order lives only in that list.**
+- Property value = the list's blocks in `ContentPropertyValue.Value`, read and written by `BlockListValue` (Core,
+  UI redesign R4.10a) in either of two formats, mixed in one list too: the ids `["id", …]` every list was stored as,
+  and the pairs `[{ "contentId": "id", "settingsId": "id" }, …]` of a block and its settings row. `ToJson()` writes
+  the ids while no block has settings, so such a list is stored as it always was. **Order lives only in that list.**
+  A block's id is kept once; a settings row belongs to one block (a second use of it, or a block's own id given as
+  settings, is dropped when read).
+- A block's **settings** (R4.10b, Lee's B2) are another nested `Content` row, of the settings element type the list
+  gives the block's type, owned like the block (`RelatedContentId` = the item whose list holds the pair). It has no
+  publish state of its own: it shows with its block.
 - Each block is a full `Content` row: `IsNestedContent = true`, `RelatedContentId = <the item whose list holds it>`
   (the page, or the block above it), element type (`ContentType.IsElementType`). Blocks can contain block lists.
 - A block's `Published` switch is part of its values. "Save only" of a published page gives the page **and** its
@@ -26,7 +34,8 @@ Blazor nodes moved into a shadow root) is gone; §6 lists what it got wrong and 
 Core never guesses which values hold blocks. Each property's editor alias (`PropertyType.ComponentAlias`) is matched
 to a discovered `INestedContentReferenceProvider` (`EditorAlias`, `GetReferencedIds(value)`, `RemapIds(value, map)`).
 The Block List editor's (`BlockListNestedContentReferenceProvider`, alias `ZauberCMS.BlockListEditor`) is built in; a
-site's own provider for the same alias wins. Properties of compositions count, by the one rule
+site's own provider for the same alias wins. It gives each block's id followed by its settings row's id, and remaps
+both, so everything below saves, versions, copies and deletes a block's settings with it. Properties of compositions count, by the one rule
 (`ContentTypeCompositions`). `NestedContentTree` (internal) walks a tree through the providers, level by level, and is
 used by:
 

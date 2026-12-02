@@ -245,19 +245,9 @@
 
     private static bool IsBlockIds(string? value, HashSet<Guid> blockIds)
     {
-        if (blockIds.Count == 0 || string.IsNullOrWhiteSpace(value) || !value.TrimStart().StartsWith('['))
-        {
-            return false;
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize<List<Guid>>(value)?.Any(blockIds.Contains) == true;
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
+        // A Block List value in either format (ids, or pairs with settings rows: R4.10a)
+        return blockIds.Count > 0 && ZauberCMS.Core.Content.Models.BlockListValue.TryParse(value, out var list) &&
+               list.ReferencedIds.Any(blockIds.Contains);
     }
 
     // A stored URL as the site links it: with its leading slash (c07-a's "/the-studio")

@@ -945,17 +945,8 @@ public class ContentVersioningService(
         return changes;
     }
 
-    private static List<Guid> ParseContentIds(string jsonValue)
-    {
-        try
-        {
-            return System.Text.Json.JsonSerializer.Deserialize<List<Guid>>(jsonValue) ?? [];
-        }
-        catch
-        {
-            return [];
-        }
-    }
+    // The blocks of a list, in either format it is stored in (ids, or pairs with settings rows: R4.10a)
+    private static List<Guid> ParseContentIds(string jsonValue) => BlockListValue.Parse(jsonValue).ContentIds.ToList();
 
     /// <summary>
     /// Snapshots of every block the content reaches, through the nested content reference providers. A draft version
@@ -1259,27 +1250,23 @@ public class ContentVersioningService(
     }
 
     /// <summary>
-    /// Takes <paramref name="omitted"/> out of a block-list value (a JSON array of content ids). Any other value
-    /// is left as it is.
+    /// Takes <paramref name="omitted"/> out of a block-list value (<see cref="BlockListValue"/>: ids, or pairs with
+    /// settings rows): an omitted block goes with its settings, an omitted settings row leaves its block without
+    /// settings. Any other value is left as it is.
     /// </summary>
     private static void RemoveOmittedBlockIds(IEnumerable<ContentPropertyValue> properties, HashSet<Guid> omitted)
     {
         foreach (var property in properties)
         {
-            var value = property.Value;
-            if (string.IsNullOrWhiteSpace(value) || value.TrimStart()[0] != '[') continue;
-            List<Guid>? ids;
-            try
-            {
-                ids = JsonSerializer.Deserialize<List<Guid>>(value);
-            }
-            catch (JsonException)
+            if (!BlockListValue.TryParse(property.Value, out var list) ||
+                !list.ReferencedIds.Any(omitted.Contains))
             {
                 continue;
             }
 
-            if (ids == null || !ids.Any(omitted.Contains)) continue;
-            property.Value = JsonSerializer.Serialize(ids.Where(id => !omitted.Contains(id)).ToList());
+            property.Value = new BlockListValue(list.Entries
+                .Where(e => !omitted.Contains(e.ContentId))
+                .Select(e => e.SettingsId is { } s && omitted.Contains(s) ? e with { SettingsId = null } : e)).ToJson();
             property.DateUpdated = DateTime.UtcNow;
         }
     }
