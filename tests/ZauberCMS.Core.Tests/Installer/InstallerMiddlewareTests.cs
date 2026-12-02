@@ -489,4 +489,54 @@ public class InstallerMiddlewareTests : IAsyncLifetime
             Directory.Delete(contentRoot, recursive: true);
         }
     }
+
+    // ZA-1400: password rules are checked on the Administrator step before Continue advances to the next step,
+    // using the site's configured Identity PasswordOptions and localised messages (server validation stays backstop).
+    [Fact]
+    public async Task ZA1400_administrator_step_emits_password_rules_and_inline_error_slot()
+    {
+        var (context, body) = await SendAsync("GET", "/install");
+
+        Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+        Assert.Contains("id=\"admin-password-error\"", body);
+        Assert.Contains("aria-describedby=\"admin-password-error admin-password-rules\"", body);
+        Assert.Contains("data-pw-min=\"8\"", body);
+        Assert.Contains("data-pw-digit=\"1\"", body);
+        Assert.Contains("data-pw-lower=\"1\"", body);
+        Assert.Contains("data-pw-upper=\"1\"", body);
+        Assert.Contains("data-pw-upper-msg=\"Passwords must have at least one uppercase (&#x27;A&#x27;-&#x27;Z&#x27;).\"", body);
+        Assert.DoesNotContain("data-pw-symbol=\"1\"", body);
+        Assert.Contains("validatePassword", body);
+    }
+
+    [Fact]
+    public async Task ZA1400_administrator_step_reflects_custom_identity_password_rules()
+    {
+        await using var site = await TestSite.CreateAsync(
+            createUser: false,
+            extraSettings: new Dictionary<string, string?>
+            {
+                ["Zauber:Identity:PasswordRequiredLength"] = "12",
+                ["Zauber:Identity:PasswordRequireNonAlphanumeric"] = "true",
+                ["Zauber:Identity:PasswordRequiredUniqueChars"] = "4"
+            });
+        site.Services.GetRequiredService<InstallState>().MarkDatabaseInitialised();
+        var middleware = new InstallerMiddleware(_ => Task.CompletedTask,
+            site.Services.GetRequiredService<InstallState>(), site.Services.GetRequiredService<ILoggerFactory>());
+        using var scope = site.CreateScope();
+        var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        context.Request.Method = "GET";
+        context.Request.Path = "/install";
+        context.Response.Body = new MemoryStream();
+        await middleware.InvokeAsync(context);
+        context.Response.Body.Position = 0;
+        var body = await new StreamReader(context.Response.Body, Encoding.UTF8).ReadToEndAsync(Ct);
+
+        Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+        Assert.Contains("data-pw-min=\"12\"", body);
+        Assert.Contains("data-pw-symbol=\"1\"", body);
+        Assert.Contains("data-pw-unique=\"4\"", body);
+        Assert.Contains("Passwords must be at least 12 characters.", body);
+        Assert.Contains("Passwords must use at least 4 different characters.", body);
+    }
 }

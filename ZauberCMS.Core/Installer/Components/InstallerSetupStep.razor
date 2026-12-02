@@ -36,9 +36,23 @@
         <div class="field">
             <label for="admin-password">@L["installer_password"]</label>
             <div class="with-button">
-                <input type="password" id="admin-password" name="adminPassword" required autocomplete="new-password" aria-describedby="admin-password-rules"/>
+                <input type="password" id="admin-password" name="adminPassword" required autocomplete="new-password"
+                       aria-describedby="admin-password-error admin-password-rules"
+                       data-pw-min="@Model.PasswordOptions.RequiredLength"
+                       data-pw-min-msg="@L.Plural("membership_identityPasswordTooShort", Model.PasswordOptions.RequiredLength)"
+                       data-pw-digit="@(Model.PasswordOptions.RequireDigit ? "1" : null)"
+                       data-pw-digit-msg="@(Model.PasswordOptions.RequireDigit ? L["membership_identityPasswordRequiresDigit"].Value : null)"
+                       data-pw-lower="@(Model.PasswordOptions.RequireLowercase ? "1" : null)"
+                       data-pw-lower-msg="@(Model.PasswordOptions.RequireLowercase ? L["membership_identityPasswordRequiresLower"].Value : null)"
+                       data-pw-upper="@(Model.PasswordOptions.RequireUppercase ? "1" : null)"
+                       data-pw-upper-msg="@(Model.PasswordOptions.RequireUppercase ? L["membership_identityPasswordRequiresUpper"].Value : null)"
+                       data-pw-symbol="@(Model.PasswordOptions.RequireNonAlphanumeric ? "1" : null)"
+                       data-pw-symbol-msg="@(Model.PasswordOptions.RequireNonAlphanumeric ? L["membership_identityPasswordRequiresNonAlphanumeric"].Value : null)"
+                       data-pw-unique="@(Model.PasswordOptions.RequiredUniqueChars > 1 ? Model.PasswordOptions.RequiredUniqueChars : null)"
+                       data-pw-unique-msg="@(Model.PasswordOptions.RequiredUniqueChars > 1 ? L.Plural("membership_identityPasswordRequiresUniqueChars", Model.PasswordOptions.RequiredUniqueChars).Value : null)"/>
                 <button type="button" class="quiet" data-reveal="admin-password" data-show="@L["installer_show"]" data-hide="@L["installer_hide"]">@L["installer_show"]</button>
             </div>
+            <p class="field-error" id="admin-password-error" role="alert" hidden></p>
             <span class="hint" id="admin-password-rules">@Model.PasswordRules</span>
         </div>
 

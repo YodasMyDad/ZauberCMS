@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using ZauberCMS.Core.Installer.Parameters;
 
 namespace ZauberCMS.Core.Installer.Models;
@@ -54,6 +55,9 @@ public sealed class InstallerPageModel
 
     /// <summary>The password rules of this site in words.</summary>
     public string PasswordRules { get; set; } = string.Empty;
+
+    /// <summary>The site's Identity password rules for client-side step validation (ZA-1400).</summary>
+    internal PasswordOptions PasswordOptions { get; set; } = new();
 
     public string? MessageTitle { get; set; }
 

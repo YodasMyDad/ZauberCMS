@@ -455,8 +455,9 @@ internal class InstallerMiddleware(
         model.Step = InstallerStep.Setup;
         model.ConfiguredDatabase = ConfiguredDatabaseName();
         model.Languages = AllLanguages.Value;
-        model.PasswordRules = DescribePasswordRules(
-            context.RequestServices.GetRequiredService<IOptions<IdentityOptions>>().Value.Password, text);
+        var passwordOptions = context.RequestServices.GetRequiredService<IOptions<IdentityOptions>>().Value.Password;
+        model.PasswordOptions = passwordOptions;
+        model.PasswordRules = DescribePasswordRules(passwordOptions, text);
 
         // Pages already there: administrator and review only. The name, language, registration and pages stay.
         model.ExistingSite = await installService.FindExistingSiteAsync(context.RequestAborted);

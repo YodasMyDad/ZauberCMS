@@ -119,6 +119,8 @@ internal static class InstallerAssets
         .field { margin: 0 0 1.25rem; }
         .field > label, .legend { display: block; font-weight: 600; font-size: .875rem; margin: 0 0 .35rem; }
         .hint { display: block; color: var(--muted); font-size: .875rem; margin-top: .35rem; }
+        .field-error { display: block; color: var(--bad); font-size: .875rem; font-weight: 500; margin: .35rem 0 0; }
+        .field-error[hidden] { display: none; }
         input[type="text"], input[type="email"], input[type="password"], input[type="number"], select, textarea {
           width: 100%;
           font: inherit;
@@ -128,6 +130,7 @@ internal static class InstallerAssets
           border-radius: 4px;
           padding: .68rem .8rem;
         }
+        input[aria-invalid="true"] { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
         textarea { min-height: 5.5rem; resize: vertical; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .875rem; }
         input:hover, select:hover, textarea:hover { border-color: var(--violet); }
         :focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
@@ -335,10 +338,51 @@ internal static class InstallerAssets
             }
           }
 
+          function passwordErrors(input) {
+            var v = input.value || '';
+            var errors = [];
+            var min = parseInt(input.getAttribute('data-pw-min') || '0', 10);
+            if (min > 0 && v.length < min) { errors.push(input.getAttribute('data-pw-min-msg')); }
+            if (input.getAttribute('data-pw-digit') === '1' && !/[0-9]/.test(v)) { errors.push(input.getAttribute('data-pw-digit-msg')); }
+            if (input.getAttribute('data-pw-lower') === '1' && !/[a-z]/.test(v)) { errors.push(input.getAttribute('data-pw-lower-msg')); }
+            if (input.getAttribute('data-pw-upper') === '1' && !/[A-Z]/.test(v)) { errors.push(input.getAttribute('data-pw-upper-msg')); }
+            if (input.getAttribute('data-pw-symbol') === '1' && !/[^a-zA-Z0-9]/.test(v)) { errors.push(input.getAttribute('data-pw-symbol-msg')); }
+            var unique = parseInt(input.getAttribute('data-pw-unique') || '0', 10);
+            if (unique > 1) {
+              var seen = {};
+              var count = 0;
+              for (var i = 0; i < v.length; i++) { if (!seen[v.charAt(i)]) { seen[v.charAt(i)] = 1; count++; } }
+              if (count < unique) { errors.push(input.getAttribute('data-pw-unique-msg')); }
+            }
+            return errors.filter(Boolean);
+          }
+
+          function validatePassword(input, focusOnError) {
+            var box = document.getElementById(input.id + '-error');
+            var errors = passwordErrors(input);
+            if (errors.length === 0) {
+              input.removeAttribute('aria-invalid');
+              if (box) { box.textContent = ''; box.hidden = true; }
+              return true;
+            }
+            input.setAttribute('aria-invalid', 'true');
+            if (box) { box.textContent = errors.join(' '); box.hidden = false; }
+            if (focusOnError) { input.focus(); }
+            return false;
+          }
+
+          var pwInput = form.querySelector('[data-pw-min]');
+          if (pwInput) {
+            pwInput.addEventListener('input', function () {
+              if (pwInput.getAttribute('aria-invalid') === 'true') { validatePassword(pwInput, false); }
+            });
+          }
+
           function paneIsValid(pane) {
             var fields = pane.querySelectorAll('input, select');
             for (var i = 0; i < fields.length; i++) {
               if (!fields[i].checkValidity()) { fields[i].reportValidity(); return false; }
+              if (fields[i].hasAttribute('data-pw-min') && !validatePassword(fields[i], true)) { return false; }
             }
             return true;
           }
