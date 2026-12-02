@@ -42,7 +42,7 @@
                 <section @key="group.Key" class="zauber-item-chooser-group" aria-labelledby="@headingId">
                     @if (headingId != null)
                     {
-                        <h3 class="zauber-item-chooser-heading" id="@headingId">@group.Key</h3>
+                        <AdminHeading Role="AdminHeadingRole.Group" Level="3" class="zauber-item-chooser-heading" id="@headingId">@group.Key</AdminHeading>
                     }
                     <ul class="zauber-item-chooser-list">
                         @foreach (var item in group)

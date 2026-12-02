@@ -15,21 +15,21 @@ internal static class EditorCategories
     /// <summary>The group of an editor that does not say (<see cref="IContentProperty.Category"/>'s default).</summary>
     public const string Common = "Common";
 
-    // The built-in groups, by the id an editor gives, and their names' keys (Editors.resx)
-    private static readonly Dictionary<string, string> Keys = new(StringComparer.OrdinalIgnoreCase)
-    {
-        [Common] = "editors_categoryCommon",
-        ["Lists"] = "editors_categoryLists",
-        ["Media"] = "editors_categoryMedia",
-        ["Pickers"] = "editors_categoryPickers",
-        ["RichContent"] = "editors_categoryRichContent",
-        ["Structure"] = "editors_categoryStructure"
-    };
-
     /// <summary>The name of the group <paramref name="editor"/> is listed under, as the picker shows it.</summary>
     public static string NameOf(IContentProperty editor, IStringLocalizer<ZauberText> text)
     {
         var category = string.IsNullOrWhiteSpace(editor.Category) ? Common : editor.Category.Trim();
-        return Keys.TryGetValue(category, out var key) ? text[key].Value : category;
+
+        // The built-in groups, by the id an editor gives (any case), in the admin's language (Editors.resx)
+        return category.ToUpperInvariant() switch
+        {
+            "COMMON" => text["editors_categoryCommon"].Value,
+            "LISTS" => text["editors_categoryLists"].Value,
+            "MEDIA" => text["editors_categoryMedia"].Value,
+            "PICKERS" => text["editors_categoryPickers"].Value,
+            "RICHCONTENT" => text["editors_categoryRichContent"].Value,
+            "STRUCTURE" => text["editors_categoryStructure"].Value,
+            _ => category
+        };
     }
 }

@@ -9,6 +9,11 @@
              Icon="@(p => p.Icon)" Group="@(p => EditorCategories.NameOf(p, L))" FocusSearch="true"
              SearchLabel="@L["structure_selectProperty"]" ListLabel="@L["structure_propertyEditors"]"
              OnChoose="@OnPropertySelected"/>
+@* Cancel only: choosing an editor is the panel's action (t02-a, as Create content's panel, RV-29) *@
+<AdminFooterActions>
+    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_cancel"]"
+                  Click="@(() => BlazoredModal.RequestCloseAsync())"/>
+</AdminFooterActions>
 
 @code {
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;

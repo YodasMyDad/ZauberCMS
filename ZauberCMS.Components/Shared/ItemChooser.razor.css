@@ -74,8 +74,8 @@
     border-top: var(--rz-border-width) solid var(--zauber-color-divider);
 }
 
-/* A group's plain heading: the caption role, no count (RV-38) */
-.zauber-item-chooser-heading {
+/* A group's plain heading: the caption role, no count (RV-38); an AdminHeading, so reached from its section */
+.zauber-item-chooser-group ::deep .zauber-item-chooser-heading {
     margin: 0;
     padding: var(--zauber-space-3) var(--zauber-space-2) var(--zauber-space-icon-gap);
     font: var(--zauber-type-caption) var(--zauber-font-sans);
