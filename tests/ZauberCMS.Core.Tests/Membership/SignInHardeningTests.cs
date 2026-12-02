@@ -137,7 +137,7 @@ public class UnconfirmedSignInTests : IAsyncLifetime
         var result = await LoginAsync(user.Email!, "wrong-password");
 
         Assert.False(result.Success);
-        Assert.Contains(result.Messages, m => m.Message == "Invalid login credentials");
+        Assert.Contains(result.Messages, m => m.Message == "The email or password is wrong. Check them and try again.");
         Assert.DoesNotContain(result.Messages, m => m.Message!.Contains("confirmed"));
         Assert.DoesNotContain(RecordingEmailProvider.Sent, s => s.To == user.Email);
         using var scope = _site.CreateScope();

@@ -282,9 +282,13 @@ public class AdminTypographyComponentsTests
         var html = await RenderAsync<ZauberCMS.Components.Pages.NewSite>(new());
 
         Assert.Contains("<h1 class=\"zauber-page-title\">", html, StringComparison.Ordinal);
-        // The logo in the accent, from account.css (R1.6: it was an inline style)
-        Assert.Contains("class=\"zauber-account-logo\"", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("style=", html, StringComparison.Ordinal);
+        // R8.4 (j08-c): BlankLayout carries the Zauber mark, so NewSite drops its separate 4rem logo and renders
+        // "Go to the admin" as a primary button plus the documentation link with "(opens in a new tab)"
+        Assert.DoesNotContain("class=\"zauber-account-logo\"", html, StringComparison.Ordinal);
+        Assert.Contains("rz-variant-filled rz-primary", html, StringComparison.Ordinal);
+        Assert.Contains("(opens in a new tab)", html, StringComparison.Ordinal);
+        // RadzenIcon emits an empty style="" attribute; no inline CSS rules are rendered
+        Assert.DoesNotMatch("style=\"[^\"]+\"", html);
         // It filled the window with a picture and a white box, which the account card squeezed (and the dark theme
         // made light text on white)
         Assert.DoesNotContain("full-page", html, StringComparison.Ordinal);

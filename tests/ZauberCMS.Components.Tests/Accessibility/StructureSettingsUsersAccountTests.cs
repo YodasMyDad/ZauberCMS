@@ -180,7 +180,7 @@ public class RegistrationOffLayoutTests
         var html = await RenderRegisterAsync(typeof(NotFound404).FullName);
 
         // NotFound404, in its own layout (BlankLayout); the site's account layout is not there
-        Assert.Contains("<h1 class=\"zauber-page-title\">Whooops", html, StringComparison.Ordinal);
+        Assert.Contains("<h1 class=\"zauber-page-title\">We can&#x27;t find that page</h1>", html, StringComparison.Ordinal);
         Assert.Contains("id=\"blazor-error-ui\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain(SiteAccountLayout.Marker, html, StringComparison.Ordinal);
         Assert.DoesNotContain(">Page not found</h1>", html, StringComparison.Ordinal);

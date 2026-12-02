@@ -60,8 +60,8 @@ public class AccountParameterValidationTests
         }, withServices ? Services : null);
 
         AssertMessages(results,
-            ("Email", "The Email field is not a valid e-mail address."),
-            ("Password", "The Password must be at least 8 and at max 100 characters long."),
+            ("Email", "Enter a valid email address."),
+            ("Password", "The Password must be at least 8 and at most 100 characters long."),
             ("Username", "The field Username must be a string with a maximum length of 150."));
     }
 
@@ -93,7 +93,7 @@ public class AccountParameterValidationTests
             ("Email", "The Email field is required."),
             ("Password", "The Password field is required."));
         AssertMessages(Validate(new ForgotPasswordParameters { Email = "not-an-address" }, services),
-            ("Email", "The Email field is not a valid e-mail address."));
+            ("Email", "Enter a valid email address."));
         Assert.Empty(Validate(new LoginUserParameters { Email = "someone@example.test", Password = "x" }, services));
     }
 
@@ -111,7 +111,7 @@ public class AccountParameterValidationTests
             // the count first
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
             AssertMessages(Validate(new RegisterUserParameters { Username = "", Email = "bad", Password = "short" }, services),
-                ("Email", "membership_fieldInvalidEmail(membership_fieldEmail)"),
+                ("Email", "membership_fieldInvalidEmail"),
                 ("Password", "membership_fieldLengthBetween_other(100|membership_fieldPassword|8)"),
                 ("Username", "membership_fieldRequired(membership_fieldUsername)"));
         }
