@@ -124,8 +124,8 @@ recorded it and Phase 10y-2 kept it, D341; ZA-390, as Phase 10q recorded it, was
 10p did, in Phase 10t, ZA-405, as Phase 10r did, in Phase 10v, ZA-350, ZA-361 and ZA-387 in Phase 10u, ZA-351, ZA-360
 and ZA-369 in Phase 10s, ZA-429, as Phase 10t did, in Phase 10w, and ZA-417, as Phase 10s did, in Phase 10y). ZA-611 and ZA-612 were fixed in Phase 10ui-2k. There is no Backlog
 (owner, 2026-11-27).
-The UI programme's open findings are assigned in `Docs/ui-ux/ROADMAP.md`'s phases: ZA-713 to R8.2, ZA-868 to
-R3.17's follow-up. ZA-654 was fixed in R3.18 (P3h, `872a45d1`).
+The UI programme's open findings are assigned in `Docs/ui-ux/ROADMAP.md`'s phases: ZA-713 to R8.2, ZA-868 and
+ZA-940–ZA-942 to R3.17's follow-up. ZA-654 was fixed in R3.18 (P3h, `872a45d1`).
 The run's two owner questions were answered and built in the Phase 11 audit follow-ups: ZA-185 (D60) and ZA-198 (D61).
 ZA-151 was declined (D39). What each phase fixed and how it was
 verified: [history.md](history.md); the earlier after-phase status lines are in its run log.
@@ -174,6 +174,40 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
   text string counts its items), or each editor stores nothing when it is empty, as the navigation editor now does.
   Test: a required List, Dictionary and component picker whose last entry is removed are refused on save, seen failing
   first.
+
+### ZA-940 [Low/High] A navigation row that opened its item stays `aria-selected="true"`
+- Where: `ZauberCMS.Components/Editors/NavigationProperty.razor` (`OnChange`: the row opens its item, then `Selection = null`, ZA-865) · Radzen 13.4 `RadzenTreeItem` (keeps its own selected state when the tree's `Value` goes back to null) · `ZauberCMS.Components/wwwroot/css/zauber-components.css` (`.zauber-navtree .rz-treenode-content-selected` drawn as any row) · Category: E (D150) · Since: 2026-12-01 (UI programme P3h, R3.17 E09; reported by P3h, logged at the lead's merge) · Roadmap: UI programme, R3.17's follow-up
+- Issue / Trigger: a row of the navigation editor clicked (or Enter): its item's panel opens and the editor clears the
+  tree's value so the row opens again next time, but Radzen's node keeps `aria-selected="true"` and
+  `rz-treenode-content-selected` until another row is chosen (seen in a bUnit render at the merge, 2 Dec: after the
+  panel closed, the Projects row still had both). The CSS draws a selected row as any other, so a sighted editor
+  sees nothing, but a screen reader reads that row as selected in a tree that has no selection (WCAG 4.1.2's state).
+- Fix: no row of this tree is ever chosen: open the item from the row's own click and Enter (its template) rather
+  than the tree's `Change`, or clear the node's state if Radzen gives a way (with ZA-472's report to Radzen). Test:
+  bUnit, after a row opens its item and the panel closes no row has `aria-selected="true"`, seen failing first.
+
+### ZA-941 [Medium/High] A page chosen in the navigation editor is stored as its URL's stored form (`home`), not its link (`/home`)
+- Where: `ZauberCMS.Components/Editors/Dialogs/NavigationItemEditor.razor:195` (`ContentPicked`: `NavigationItem.Url = content.Url`) and `ZauberCMS.Components/Editors/NavigationProperty.razor:150` (the re-sync as the editor opens, the same) · Category: C · Since: before the rework (the navigation picker, `602888b4`); shown in the row since P3h's E09 draws the URL after the name (reported by P3h, logged at the lead's merge) · Roadmap: UI programme, R3.17's follow-up
+- Issue / Trigger: "Choose content" in a navigation item, and every open of the editor for an item linked to a page,
+  sets the item's URL to `Content.Url`, which is the page's address as stored, without slashes (`home`,
+  `blog/my-post`; `Content.cs` says so), not its link (`ContentUrl.SiteRelative`: `/home`, `/blog/my-post`). The row
+  shows `home` beside a typed item's `/team`, and a site that writes `item.Url` into an `href` gets a relative link,
+  which from `/blog/my-post` goes to `/blog/home`. P3h saw it with the root page (Home); every page chosen is the same.
+- Fix: both places store `ContentUrl.SiteRelative(content)`; an item stored before is put right by the same re-sync
+  when the editor next sends its value. A release note: a site that adds the `/` itself must stop. Test: bUnit, a
+  chosen page's item is `/about-us` and its row shows it; E2E `PropertyEditorsE08E14Tests.Navigation_saves_and_reloads`
+  reads Home's stored URL, seen failing first.
+
+### ZA-942 [Low/Medium] A full-width SEO row shows the property's label above SEO's own tabs, which `editors/e13-a` doesn't draw
+- Where: `ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor:447-451` (every row gets its `PropertyInfo`; Full width only puts it above), `ZauberCMS.Components/Shared/EditorRow.razor`, `ZauberCMS.Components/Editors/SeoProperty.razor` (`FullWidth` on by default) · Category: E (UI guide §6.14, mock-up `editors/e13-a`) · Since: 2026-12-01 (UI programme P3h, R3.17 E13; reported by P3h, logged at the lead's merge) · Roadmap: UI programme, R3.17's follow-up
+- Issue / Trigger: a page with an SEO property: the row shows the property's name and description, then SEO's tabs
+  (Fields, Sitemap, SEO checker) under them. `e13-a` draws the SEO row full width with its tabs at the top and no
+  label; the guide's §6.14 row says a full-width property has its label above, so the two disagree and the build
+  follows the guide. The page reads "SEO" twice over: the label, then the tabs that are the editor.
+- Fix: an editor that brings its own header says so and its row draws no visible label (Umbraco's data editors have
+  `HideLabel`), the property's name still naming the editor for a screen reader; SEO says so; the guide's §6.14 row
+  gets the exception. A new member on `IContentProperty` needs a default (rule 2). Test: bUnit, an SEO row has no
+  visible label and its tabs are named by the property; a full-width text property keeps its label.
 
 ### ZA-781 [Low/Medium] Toasts whose words break the toast rule: a title that does not say what happened, or more than one sentence
 - Where: the toasts routed through `AdminToast` in R3.2 (file:line at `1fe9ccb9`, under `ZauberCMS.Components/`) · Category: E (UI guide §6.7) · Since: 2026-12-01 (UI programme P3c, R3.2) · Roadmap: UI programme, a copy task after R3.2 (new keys, then the English `.resx`)

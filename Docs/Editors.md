@@ -85,8 +85,9 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
 - **A picker's picks** are shown with the one picked-item card (RV-182): `PickedItemCard` (`ZauberCMS.Components.Shared`:
   `Name`, `Meta`, `Icon` or `ImageUrl`, `Draft`, `ReadOnly`, `ShowHandle`, `MoveUp`, `MoveDown`, `Open`, `Remove`, and
   `Actions` for buttons of its own, first), a list of them with drag and Move up/down as `PickedItemList<TItem>`, and
-  Add or Replace as `PickerAddButton` (dashed; `Invalid`, `Disabled` with the line it is `DescribedBy`). A plugin's
-  picker uses them to look and behave as the content and media pickers do.
+  Add or Replace as `PickerAddButton` (dashed; `Invalid`, `Disabled` with the line it is `DescribedBy`; `FocusAsync()`
+  when what was above it is gone). A plugin's picker uses them to look and behave as the content and media pickers do;
+  the rich text link panel's chosen page and the navigation editor's Add use them too.
 - `Content` is **null** when the editor renders for User/Role properties — handle it.
 - `SettingsComponent = null` → admin shows "No settings available".
 - `Scripts`/`Styles` are emitted on every `/admin` page; use `_content/{AssemblyName}/…` paths.

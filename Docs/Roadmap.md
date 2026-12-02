@@ -7132,9 +7132,13 @@ ZA-869) are in `.audit/history.md`, ZA-868 in `.audit/report.md`. How the editor
     `Compact` and attributes it passes on; `ListEditor` and `DictionaryEditor` take the property's host as a
     cascading parameter; `NavigationProperty` is `IAsyncDisposable`, `ZauberCMSEditorProperty`, `TinyMceProperty` and
     `CodeEditorProperty` are `IDisposable`.
+  - At the merge with P3g (2 Dec): the link panel's chosen page is the one picked-item card (`PickedItemCard`), with
+    the "Draft" badge on a page that isn't published; the navigation editor's Add is `PickerAddButton`, which gains
+    `FocusAsync()`.
   - **Breaking (v5):** text keys removed: `editorDialogs_discardManualLinkConfirm`, `editorDialogs_navigationItemId`,
-    `editorDialogs_searchIconsPlaceholder`, `shared_addValuePlaceholder`, `general_sort`. Changed:
-    `editorDialogs_selectedContent` ("Selected", no colon), `editorDialogs_navigationItemSortOrderDescription`. New
+    `editorDialogs_searchIconsPlaceholder`, `shared_addValuePlaceholder` (`general_sort` stays: Sort children uses
+    it). Changed: `editorDialogs_selectedContent` ("Selected", no colon),
+    `editorDialogs_navigationItemSortOrderDescription`. New
     keys, among them `editors_textStyleNormal`, `editors_rteHeadings`, `editors_rteHeadingsNamed`,
     `editors_rteHeadingsTooltip`, `editorDialogs_switchToContentTitle`, `editorDialogs_switchToContentBody`,
     `editorDialogs_switchToContent`, `editorDialogs_navigationItemLinked`, `editors_chooseIconCurrent`,
