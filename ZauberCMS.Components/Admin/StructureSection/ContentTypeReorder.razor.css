@@ -1,105 +1,199 @@
-/* The content type page's Reorder mode (ZP-140): the theme's colours, so both themes read, and the type roles of
-   zauber-components.css (the hint, the descriptions and "no properties" are zauber-help; the headings AdminHeadings) */
+/* The content type page's Reorder mode (ZP-140; R5.3, mock-ups screens-05-12/s06-b, types/t38-a): the hint as an info
+   notice, then two cards on the canvas, the compositions and the tabs with their properties, every row a line on
+   hairlines with its handle, its icon, its name (a property's alias after it), its sort order box and Up and Down.
+   A tab's row sits on the sidebar's tint and its properties are set in under it. Tokens only; ::deep reaches the
+   cards (AdminBox) and Radzen's parts. */
 .zauber-reorder {
     display: flex;
     flex-direction: column;
-    gap: var(--zauber-space-4);
+    gap: var(--zauber-space-5);
 }
 
-.zauber-reorder-section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--zauber-space-2);
-}
-
-.zauber-reorder-list,
-.zauber-reorder-tabs {
+.zauber-reorder ::deep .zauber-reorder-list,
+.zauber-reorder ::deep .zauber-reorder-tabs {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--zauber-space-1);
 }
 
-.zauber-reorder-tabs {
-    gap: var(--zauber-space-3);
-}
-
-.zauber-reorder-tab {
-    display: flex;
-    flex-direction: column;
-    gap: var(--zauber-space-1);
-}
-
-.zauber-reorder-properties {
-    margin-inline-start: var(--zauber-space-6);
-}
-
-.zauber-reorder-row {
+.zauber-reorder ::deep .zauber-reorder-row {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: var(--zauber-space-2);
-    padding: var(--zauber-space-1) var(--zauber-space-2);
-    border: var(--rz-border-width) solid var(--rz-base-300);
-    border-radius: var(--zauber-radius-sm);
-    background-color: var(--rz-base-background-color);
-    color: var(--rz-text-color);
+    gap: var(--zauber-space-3);
+    min-height: var(--zauber-space-9);
+    padding: var(--zauber-space-1) var(--zauber-space-4) var(--zauber-space-1) var(--zauber-space-6);
+    border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+    background-color: var(--zauber-color-surface);
+    color: var(--zauber-color-text);
 }
 
-.zauber-reorder-tab-row {
-    border-width: calc(var(--rz-border-width) * 2);
+/* A tab and its properties: one item of the tabs' list, dragged as one */
+.zauber-reorder ::deep .zauber-reorder-tab {
+    display: block;
 }
 
-.zauber-reorder-fixed {
-    border-style: dashed;
+/* A tab's row: on the tint, a step out from its properties, which are set in under it */
+.zauber-reorder ::deep .zauber-reorder-tab-row {
+    padding-inline-start: var(--zauber-space-4);
+    background-color: var(--zauber-color-surface-alt);
 }
 
-.zauber-reorder-handle {
+.zauber-reorder ::deep .zauber-reorder-properties > .zauber-reorder-row {
+    padding-inline-start: calc(var(--zauber-space-4) + var(--zauber-space-7));
+}
+
+/* A composition's tab or property: shown where it sits, its lock in place of the handle, its words quieter */
+.zauber-reorder ::deep .zauber-reorder-fixed {
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-reorder ::deep .zauber-reorder-handle {
     display: inline-flex;
-    color: var(--rz-text-secondary-color);
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: var(--zauber-space-6);
+    color: var(--zauber-color-text-tertiary);
 }
 
-.zauber-reorder-tab-handle,
-.zauber-reorder-property-handle,
-.zauber-reorder-composition-handle {
+.zauber-reorder ::deep .zauber-reorder-tab-handle,
+.zauber-reorder ::deep .zauber-reorder-property-handle,
+.zauber-reorder ::deep .zauber-reorder-composition-handle {
     cursor: grab;
 }
 
-/* A property's name in the label role; a tab's is an AdminHeading in the box role (its own component, so reached
-   with ::deep) */
-.zauber-reorder-name {
+/* The name with its icon (the composition's, "tab", the editor's) and a property's alias after it, in the label role;
+   a tab's is an AdminHeading in the same look */
+.zauber-reorder ::deep .zauber-reorder-name {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 var(--zauber-space-3);
+    flex: 1 1 auto;
+    min-width: 0;
     margin: 0;
     font: var(--zauber-type-label) var(--zauber-font-sans);
-    flex: 1 1 auto;
-    min-width: 0;
+    color: inherit;
 }
 
-.zauber-reorder-tab-row ::deep .zauber-reorder-name {
-    flex: 1 1 auto;
-    min-width: 0;
+.zauber-reorder ::deep .zauber-reorder-tab-row .zauber-reorder-name {
+    font-weight: 600;
+    color: var(--zauber-color-text-title);
 }
 
-/* An alias and "from a composition" in the meta role */
-.zauber-reorder-alias,
-.zauber-reorder-from {
+.zauber-reorder ::deep .zauber-reorder-icon {
+    flex: none;
+    font-size: var(--zauber-size-icon-sm);
+}
+
+.zauber-reorder ::deep .zauber-reorder-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.zauber-reorder ::deep .zauber-reorder-alias {
+    font: var(--zauber-type-small) var(--zauber-font-mono);
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-reorder ::deep .zauber-reorder-from {
+    flex: none;
     font: var(--zauber-type-small) var(--zauber-font-sans);
     color: var(--zauber-color-text-secondary);
 }
 
-/* An own row's sort-order box, 80px; a fixed row's number takes the same room */
-.zauber-reorder-row ::deep .zauber-reorder-number {
-    width: calc(var(--zauber-space-10) + var(--zauber-space-4));
+/* An own row's sort order box, 64px, its number centred; a fixed row's number takes the same room */
+.zauber-reorder ::deep .zauber-reorder-number {
+    flex: none;
+    width: var(--zauber-space-10);
 }
 
-.zauber-reorder-fixed-number {
-    min-width: calc(var(--zauber-space-10) + var(--zauber-space-4));
+.zauber-reorder ::deep .zauber-reorder-number input {
+    text-align: center;
+}
+
+.zauber-reorder ::deep .zauber-reorder-fixed-number {
+    flex: none;
+    min-width: var(--zauber-space-10);
     text-align: center;
     font: var(--zauber-type-small) var(--zauber-font-sans);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Up and Down keep their places on a fixed row's line too: a fixed row ends a step short of them */
+.zauber-reorder ::deep .zauber-reorder-fixed > .zauber-reorder-fixed-number {
+    margin-inline-end: calc(var(--zauber-size-control-sm) * 2);
+}
+
+.zauber-reorder ::deep .zauber-reorder-empty {
+    margin: 0;
+    padding: var(--zauber-space-3) var(--zauber-space-4) var(--zauber-space-3) calc(var(--zauber-space-4) + var(--zauber-space-7));
+    border-top: var(--rz-border-width) solid var(--zauber-color-divider);
 }
 
 /* SortableJS: the row's place while it is dragged */
 .sortable-ghost {
     opacity: var(--zauber-opacity-drag);
+}
+
+/* 768px and below (t38-a): the handle a 44px target, the name over its alias, a 52px box, 44px Up and Down */
+@media (max-width: 768px) {
+    .zauber-reorder ::deep .zauber-reorder-row {
+        gap: var(--zauber-space-1);
+        padding-inline: var(--zauber-space-3) var(--zauber-space-2);
+    }
+
+    .zauber-reorder ::deep .zauber-reorder-row:has(> .zauber-reorder-handle) {
+        padding-inline-start: 0;
+    }
+
+    .zauber-reorder ::deep .zauber-reorder-tab-row:has(> .zauber-reorder-handle) {
+        padding-inline-start: 0;
+    }
+
+    .zauber-reorder ::deep .zauber-reorder-properties > .zauber-reorder-row:has(> .zauber-reorder-handle) {
+        padding-inline-start: var(--zauber-space-3);
+    }
+
+    .zauber-reorder ::deep .zauber-reorder-handle {
+        width: var(--zauber-size-touch-target);
+        height: var(--zauber-size-touch-target);
+    }
+
+    .zauber-reorder ::deep .zauber-reorder-name {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .zauber-reorder ::deep .zauber-reorder-name > .zauber-reorder-icon {
+        display: none;
+    }
+
+    .zauber-reorder ::deep .zauber-reorder-number {
+        width: calc(var(--zauber-space-9) + var(--zauber-space-1));
+        min-height: var(--zauber-size-touch-target);
+    }
+
+    .zauber-reorder ::deep .zauber-reorder-fixed-number {
+        min-width: calc(var(--zauber-space-9) + var(--zauber-space-1));
+    }
+
+    .zauber-reorder ::deep .zauber-reorder-fixed > .zauber-reorder-fixed-number {
+        margin-inline-end: calc(var(--zauber-size-touch-target) * 2);
+    }
+
+    .zauber-reorder ::deep .zauber-reorder-row .rz-button {
+        min-width: var(--zauber-size-touch-target);
+        min-height: var(--zauber-size-touch-target);
+    }
+}
+
+/* The cards keep the column's step, not the box's own margin as well */
+.zauber-reorder ::deep .zauber-box + .zauber-box {
+    margin-top: 0;
+}
+
+/* The cards clip their rows' tint to their corners */
+.zauber-reorder ::deep .zauber-reorder-card {
+    overflow: hidden;
 }

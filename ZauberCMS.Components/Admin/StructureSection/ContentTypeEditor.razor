@@ -157,7 +157,7 @@
                     @* The sort orders loaded or last saved, which a move undone gives back (ZP-170, D350) *@
                     <CascadingValue Value="@_rememberedSortOrders" IsFixed="true">
                     <ContentTypeReorder ContentType="@ContentType" Properties="@AllProperties" Compositions="@SelectedCompositions"
-                                        OnChanged="@ReorderChanged"/>
+                                        Editors="@ContentProperties" OnChanged="@ReorderChanged"/>
                     </CascadingValue>
                 }
                 else

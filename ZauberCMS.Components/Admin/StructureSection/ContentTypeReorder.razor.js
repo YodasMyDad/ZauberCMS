@@ -66,7 +66,11 @@ export function restoreFocus(key) {
     const view = views.get(key);
     const active = document.activeElement;
     if (view && (!active || active === document.body) && view.lastFocus && view.lastFocus.isConnected) {
-        view.lastFocus.focus();
+        // A move that took the row to the end of its list turned that button off (R5.3): the row's other one takes it
+        const target = view.lastFocus.disabled
+            ? view.lastFocus.closest('.zauber-reorder-row')?.querySelector('button:not([disabled])')
+            : view.lastFocus;
+        (target ?? view.lastFocus).focus();
     }
 }
 

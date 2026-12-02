@@ -591,7 +591,10 @@ order, a newly chosen one last, and a composition chosen or taken off there show
 properties at once (ZA-480); the type's own property on a removed one's tab keeps that tab, made the type's own.
 Enter in a sort order box moves the row and does not save the type, from the first render (`admin-accessibility.js`,
 ZA-747). Every move is an unsaved change ("Unsaved changes" below); a refused save whose message
-is about a property goes back to the tabs, where the message is under it. The view is
+is about a property goes back to the tabs, where the message is under it. Since R5.3 (mock-ups `screens-05-12/s06-b`, `types/t38-a`) the hint is an info notice and the view is two cards, the
+compositions (no number boxes) and the tabs with their properties, each row with its icon (the composition's, `tab`,
+the editor's), its name and alias; Up is off on a list's first row and Down on its last (RV-312), and the tab row holds
+only "Done reordering". The view is
 `Admin/StructureSection/ContentTypeReorder.razor` (the page's own: the drag is SortableJS through
 `ContentTypeReorder.razor.js`, which puts the row back and lets the rule place it).
 

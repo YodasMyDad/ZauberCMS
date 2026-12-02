@@ -1,5 +1,6 @@
 @using Microsoft.Extensions.Logging
 @using ZauberCMS.Core.Shared.Models
+@using ZauberCMS.Core.Content.Interfaces
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
@@ -14,18 +15,21 @@
     parts' headings AdminHeadings in the box role, h2 under the page's h1, each tab's name an h3 in the same look.
 *@
 <div class="zauber-reorder" @ref="_root">
-    <p class="zauber-help">@L["structure_reorderHint"]</p>
+    @* What the view does, as an info notice (R5.3; s06-b) *@
+    <TailwindAlert Type="ZauberCMS.Core.Shared.Models.AlertType.Info" Title="@null" DefaultMessage="@L["structure_reorderHint"]" role="note"/>
 
     @if (!ContentType.IsComposition && Compositions.Count > 0)
     {
-        <section class="zauber-reorder-section" aria-labelledby="contentTypeReorderCompositions">
-            <AdminHeading Role="AdminHeadingRole.Box" Level="2" id="contentTypeReorderCompositions">@L["structure_compositions"]</AdminHeading>
-            <p id="contentTypeReorderCompositionsDescription" class="zauber-help">@L["structure_reorderCompositionsDescription"]</p>
+        @* The type's compositions in its order: no number box, their order is the list's (s06-b, t38-a) *@
+        <AdminBox Body="AdminBoxBody.Flush" Headline="@L["structure_compositions"]" HeadlineId="contentTypeReorderCompositions"
+                  Text="@L["structure_reorderCompositionsDescription"]" class="zauber-tabcard zauber-reorder-card">
             <ol class="zauber-reorder-list" data-zauber-reorder-list="compositions"
                 data-zauber-reorder-handle=".zauber-reorder-composition-handle"
-                aria-labelledby="contentTypeReorderCompositions" aria-describedby="contentTypeReorderCompositionsDescription">
-                @foreach (var composition in Compositions)
+                aria-labelledby="contentTypeReorderCompositions">
+                @for (var c = 0; c < Compositions.Count; c++)
                 {
+                    var composition = Compositions[c];
+                    var at = c;
                     var name = NameOf(composition);
                     <li @key="composition" class="zauber-reorder-row" data-zauber-reorder-item>
                         @if (Compositions.Count > 1)
@@ -34,25 +38,30 @@
                                 <RadzenIcon Icon="drag_indicator"/>
                             </span>
                         }
-                        <span class="zauber-reorder-name">@name</span>
+                        <span class="zauber-reorder-name">
+                            <RadzenIcon Icon="@IconOrDefault(composition.Icon, "extension")" class="zauber-reorder-icon" aria-hidden="true"/>
+                            <span class="zauber-reorder-label">@name</span>
+                        </span>
                         @if (Compositions.Count > 1)
                         {
-                            <IconButton Icon="keyboard_arrow_up" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
+                            <IconButton Icon="keyboard_arrow_up" Size="ButtonSize.Small" Disabled="@(at == 0)"
                                         Label="@L["shared_moveUpNamed", name]" Click="@(() => MoveCompositionAsync(composition, -1))"/>
-                            <IconButton Icon="keyboard_arrow_down" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
+                            <IconButton Icon="keyboard_arrow_down" Size="ButtonSize.Small" Disabled="@(at == Compositions.Count - 1)"
                                         Label="@L["shared_moveDownNamed", name]" Click="@(() => MoveCompositionAsync(composition, 1))"/>
                         }
                     </li>
                 }
             </ol>
-        </section>
+        </AdminBox>
     }
 
-    <section class="zauber-reorder-section" aria-labelledby="contentTypeReorderTabs">
-        <AdminHeading Role="AdminHeadingRole.Box" Level="2" id="contentTypeReorderTabs">@L["structure_reorderTabsAndProperties"]</AdminHeading>
+    @* Every tab with its properties in one card; a tab's row on its tint, its properties under it (s06-b) *@
+    <AdminBox Body="AdminBoxBody.Flush" Headline="@L["structure_reorderTabsAndProperties"]" HeadlineId="contentTypeReorderTabs"
+              class="zauber-tabcard zauber-reorder-card">
+        @{ var shownTabs = ShownTabs(); }
         <ol class="zauber-reorder-tabs" data-zauber-reorder-list="tabs" data-zauber-reorder-handle=".zauber-reorder-tab-handle"
             aria-labelledby="contentTypeReorderTabs">
-            @foreach (var (tab, tabIndex) in ShownTabs().Select((t, i) => (t, i)))
+            @foreach (var (tab, tabIndex) in shownTabs.Select((t, i) => (t, i)))
             {
                 var ownTab = TabPropertyOrder.IsOwnTab(ContentType, tab);
                 var tabName = string.IsNullOrWhiteSpace(tab.Name) ? L["structure_reorderUnnamedTab"].Value : tab.Name.Trim();
@@ -67,7 +76,10 @@
                         {
                             <span class="zauber-reorder-handle" aria-hidden="true"><RadzenIcon Icon="lock_outline"/></span>
                         }
-                        <AdminHeading Role="AdminHeadingRole.Box" Level="3" id="@($"contentTypeReorderTab{tabIndex}")" class="zauber-reorder-name">@tabName</AdminHeading>
+                        <AdminHeading Role="AdminHeadingRole.Box" Level="3" id="@($"contentTypeReorderTab{tabIndex}")" class="zauber-reorder-name">
+                            <RadzenIcon Icon="tab" class="zauber-reorder-icon" aria-hidden="true"/>
+                            <span class="zauber-reorder-label">@tabName</span>
+                        </AdminHeading>
                         @if (!ownTab && CompositionOf(tab) is { } tabComposition)
                         {
                             <span class="zauber-reorder-from">@L["structure_reorderFromComposition", NameOf(tabComposition)]</span>
@@ -77,9 +89,10 @@
                             <RadzenNumeric TValue="int" Name="@($"contentTypeReorderTabSortOrder{tabIndex}")" Value="@tab.SortOrder"
                                            ValueChanged="@((int sortOrder) => SetTabSortOrderAsync(tab, sortOrder))" ShowUpDown="false" class="zauber-reorder-number"
                                            AriaLabel="@L["structure_reorderTabSortOrderOf", tabName]"/>
-                            <IconButton Icon="keyboard_arrow_up" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
+                            @* The first tab can't move up, nor the last down (RV-312) *@
+                            <IconButton Icon="keyboard_arrow_up" Size="ButtonSize.Small" Disabled="@(tabIndex == 0)"
                                         Label="@L["structure_reorderMoveTabUp", tabName]" Click="@(() => MoveTabAsync(tab, -1))"/>
-                            <IconButton Icon="keyboard_arrow_down" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
+                            <IconButton Icon="keyboard_arrow_down" Size="ButtonSize.Small" Disabled="@(tabIndex == shownTabs.Count - 1)"
                                         Label="@L["structure_reorderMoveTabDown", tabName]" Click="@(() => MoveTabAsync(tab, 1))"/>
                         }
                         else
@@ -92,8 +105,10 @@
                         <ol class="zauber-reorder-list zauber-reorder-properties" data-zauber-reorder-list="@($"tab-{tabIndex}")"
                             data-zauber-reorder-handle=".zauber-reorder-property-handle"
                             aria-labelledby="@($"contentTypeReorderTab{tabIndex}")">
-                            @foreach (var property in properties)
+                            @for (var p = 0; p < properties.Count; p++)
                             {
+                                var property = properties[p];
+                                var at = p;
                                 var own = IsOwn(property);
                                 var name = NameOf(property);
                                 <li @key="property" class="zauber-reorder-row @(own ? null : "zauber-reorder-fixed")" data-zauber-reorder-item>
@@ -105,11 +120,14 @@
                                     {
                                         <span class="zauber-reorder-handle" aria-hidden="true"><RadzenIcon Icon="lock_outline"/></span>
                                     }
-                                    <span class="zauber-reorder-name">@name</span>
-                                    @if (!string.IsNullOrWhiteSpace(property.Alias))
-                                    {
-                                        <span class="zauber-reorder-alias">@property.Alias</span>
-                                    }
+                                    <span class="zauber-reorder-name">
+                                        <RadzenIcon Icon="@EditorIcon(property)" class="zauber-reorder-icon" aria-hidden="true"/>
+                                        <span class="zauber-reorder-label">@name</span>
+                                        @if (!string.IsNullOrWhiteSpace(property.Alias))
+                                        {
+                                            <span class="zauber-reorder-alias">@property.Alias</span>
+                                        }
+                                    </span>
                                     @if (!own && CompositionOf(property) is { } propertyComposition)
                                     {
                                         <span class="zauber-reorder-from">@L["structure_reorderFromComposition", NameOf(propertyComposition)]</span>
@@ -119,9 +137,10 @@
                                         <RadzenNumeric TValue="int" Name="@($"contentTypeReorderSortOrder{property.Id:N}")" Value="@property.SortOrder"
                                                        ValueChanged="@((int sortOrder) => SetPropertySortOrderAsync(property, sortOrder))" ShowUpDown="false" class="zauber-reorder-number"
                                                        AriaLabel="@L["shared_propertySortOrderOf", name]"/>
-                                        <IconButton Icon="keyboard_arrow_up" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
+                                        @* The tab's first row can't move up, nor its last down (RV-312) *@
+                                        <IconButton Icon="keyboard_arrow_up" Size="ButtonSize.Small" Disabled="@(at == 0)"
                                                     Label="@L["shared_moveUpNamed", name]" Click="@(() => MovePropertyAsync(property, -1))"/>
-                                        <IconButton Icon="keyboard_arrow_down" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
+                                        <IconButton Icon="keyboard_arrow_down" Size="ButtonSize.Small" Disabled="@(at == properties.Count - 1)"
                                                     Label="@L["shared_moveDownNamed", name]" Click="@(() => MovePropertyAsync(property, 1))"/>
                                     }
                                     else
@@ -134,12 +153,12 @@
                     }
                     else
                     {
-                        <p class="zauber-help">@L["structure_reorderNoProperties"]</p>
+                        <p class="zauber-help zauber-reorder-empty">@L["structure_reorderNoProperties"]</p>
                     }
                 </li>
             }
         </ol>
-    </section>
+    </AdminBox>
 
     @* Where a row went, for a screen reader: the focus stays on the control used (D300) *@
     <div class="zauber-visually-hidden" role="status" aria-live="polite" aria-atomic="true">@_announcement</div>
@@ -154,6 +173,19 @@
 
     /// <summary>The type's compositions in its order; put in another order here.</summary>
     [Parameter, EditorRequired] public List<ContentType> Compositions { get; set; } = null!;
+
+    /// <summary>
+    /// The editors by their type's full name (<c>PropertyType.Component</c>), for each property's icon on its row (s06-b);
+    /// a property whose editor is not in it shows a plain icon.
+    /// </summary>
+    [Parameter] public IReadOnlyDictionary<string, IContentProperty>? Editors { get; set; }
+
+    private string EditorIcon(PropertyType property) =>
+        Editors != null && Editors.TryGetValue(property.Component ?? string.Empty, out var editor)
+            ? IconOrDefault(editor.Icon, "extension")
+            : "extension";
+
+    private static string IconOrDefault(string? icon, string fallback) => string.IsNullOrWhiteSpace(icon) ? fallback : icon;
 
     /// <summary>After a move: the page orders its tabs again and renders, so its unsaved-changes guard sees it.</summary>
     [Parameter] public EventCallback OnChanged { get; set; }

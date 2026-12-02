@@ -7557,6 +7557,9 @@ workspace". Decisions RV-310 and on, findings ZA-1060 and on (`.audit/history.md
     look the same way.
   - Deleting a property or a tab on a type now asks first, with what saving deletes (RB.5); a tab with properties can
     be deleted (its own properties with it). Change tab no longer moves on the click in its list: choose, then Move.
+  - Reorder (`ContentTypeReorder`) is two cards with the hint as a notice; its rows show their icons, and Up and Down
+    are off at a list's ends. New optional parameter `ContentTypeReorder.Editors` (the editors by type name, for the
+    property rows' icons). Its markup changed: a site's CSS for its rows may no longer match.
   - Text keys added (Components `Structure.resx`): `structure_deleteTab`, `structure_deleteTabTitle`,
     `structure_deleteTabEmpty`, `structure_deletePropertyTitle`, `structure_deletePropertyNoValues`,
     `structure_removalDeletes`, `structure_removalValues_one`/`_other`, `structure_removalPages_one`/`_other`,
