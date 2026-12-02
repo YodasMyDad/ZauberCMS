@@ -757,3 +757,9 @@ textarea[aria-invalid="true"]:focus { outline: var(--zauber-focus-width) solid v
 :root[data-zauber-theme="dark"] { --rz-header-border: var(--rz-border-width) solid var(--zauber-color-divider); }
 /* RadzenDataGrid's alternate rows: standard-dark stripes with the page background; stripe as faintly as light does */
 :root[data-zauber-theme="dark"] { --rz-grid-stripe-background-color: var(--zauber-color-surface-alt); }
+
+/* ---- P9b: dark color-scheme for native scrollbars and UA controls (ZA-1526) ---- */
+:root[data-zauber-theme="dark"] { color-scheme: dark; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-zauber-theme="light"]) { color-scheme: dark; }
+}
