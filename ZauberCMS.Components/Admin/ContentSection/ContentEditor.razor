@@ -494,7 +494,7 @@ else if (!Loading)
     // (Template, URL, Hide from navigation, Internal redirect), which edit the working copy this editor saves
     private RenderFragment InfoView => @<ContentInfoView Content="@(WorkingCopy!)" ContentType="@(ContentType!)"
         Templates="@ContentViews" ReadOnly="@IsReadOnly" UrlMessageFor="@_urlMessageFor" LastUpdatedBy="@LastUpdatedBy"
-        ConfirmRestoreAsync="@DiscardChangesFirstAsync" Changed="@StateHasChanged"/>;
+        ConfirmRestoreAsync="@DiscardChangesFirstAsync" RestoredAsync="@DropDiscardedChangesAsync" Changed="@StateHasChanged"/>;
 
     // The footer: a read-only block's Close; a block's Published, Cancel and Save; a page's breadcrumb and its save
     // buttons (R3.6). A page in the recycle bin has none (D421)
@@ -1089,12 +1089,15 @@ else if (!Loading)
         var removeUnpublishedContent = await ContentService.ClearUnpublishedContentAsync(new ClearUnpublishedContentParameters { ContentId = WorkingCopy!.Id });
         if (removeUnpublishedContent.Success)
         {
+            await DropDiscardedChangesAsync();
             // The block edits went with the draft; this editor reloads once, from the notification
             RootScope = ContentEditScope.CreateRoot();
             await AppState.NotifyContentSaved(WorkingCopy, AuthState.User.GetUserName()!);
         }
         else
         {
+            // Not cleared: the edits stay on screen, still unsaved (ZA-974)
+            _discardAgreed = false;
             NotificationService.ToastError(L["content_changesNotCleared", WorkingCopy!.Name ?? string.Empty],
                 removeUnpublishedContent.Messages.MessagesAsString());
         }
@@ -1772,9 +1775,12 @@ else if (!Loading)
     [Inject] private IUnsavedChangesPrompt UnsavedChangesPrompt { get; set; } = null!;
 
     // Clear Changes and restoring a version replace what this editor shows: unsaved changes are asked about first
-    // and, once discarded, the reload that follows shows what is stored (ZA-372)
+    // and, once discarded, the reload that follows shows what is stored (ZA-372). They are dropped only once the action
+    // has worked (DropDiscardedChangesAsync): one that is refused or fails leaves them on screen, still marked unsaved
+    // (ZA-974)
     private async Task<bool> DiscardChangesFirstAsync()
     {
+        _discardAgreed = false;
         if (!HasUnsavedChanges())
         {
             return true;
@@ -1785,9 +1791,24 @@ else if (!Loading)
             return false;
         }
 
-        RootScope = ContentEditScope.CreateRoot();
-        RememberSavedValues();
+        _discardAgreed = true;
         return true;
+    }
+
+    // The user agreed to discard the unsaved changes for Clear changes or a version restore that has not worked yet
+    private bool _discardAgreed;
+
+    // That action worked: the changes agreed to be discarded go, so the reload that follows shows what is stored
+    private Task DropDiscardedChangesAsync()
+    {
+        if (_discardAgreed)
+        {
+            _discardAgreed = false;
+            RootScope = ContentEditScope.CreateRoot();
+            RememberSavedValues();
+        }
+
+        return Task.CompletedTask;
     }
 
     // The name box, which takes the focus once a type is chosen (ZA-360)

@@ -118,6 +118,13 @@
     [Parameter] public Func<Task<bool>>? ConfirmRestoreAsync { get; set; }
 
     /// <summary>
+    /// Called once a version has been restored, before the editors reload: the content editor drops the unsaved changes
+    /// the user agreed to discard (<see cref="ConfirmRestoreAsync"/>) only then, so a restore that fails leaves them on
+    /// screen and still marked unsaved (ZA-974).
+    /// </summary>
+    [Parameter] public Func<Task>? RestoredAsync { get; set; }
+
+    /// <summary>
     /// Versions shown to be read and compared, not restored: the page is in the recycle bin (ZA-524, Roadmap D421).
     /// </summary>
     [Parameter] public bool ReadOnly { get; set; }
@@ -341,6 +348,11 @@
         NotificationService.ToastResult(result, L["content_versionRestored", version.VersionNumber], L);
         if (result.Success)
         {
+            if (RestoredAsync != null)
+            {
+                await RestoredAsync();
+            }
+
             // Name the restored item, so only its editors reload (a null would reload every open editor); this list
             // reloads with them
             await AppState.NotifyContentChanged(new Content { Id = ContentId }, "system");

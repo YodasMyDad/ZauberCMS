@@ -70,6 +70,7 @@
             </AdminBox>
 
             <ContentVersions ContentId="@Content.Id" PageName="@Content.Name" ConfirmRestoreAsync="@ConfirmRestoreAsync"
+                             RestoredAsync="@RestoredAsync"
                              ReadOnly="@ReadOnly"/>
         </div>
 
@@ -208,6 +209,9 @@
 
     /// <summary>Asked before a version is restored: false keeps the editor as it is (its unsaved changes, ZA-372).</summary>
     [Parameter] public Func<Task<bool>>? ConfirmRestoreAsync { get; set; }
+
+    /// <summary>Called once a version has been restored, before the editors reload (<see cref="ContentVersions.RestoredAsync"/>, ZA-974).</summary>
+    [Parameter] public Func<Task>? RestoredAsync { get; set; }
 
     /// <summary>A field of the page changed here, so the workspace shows its unsaved changes.</summary>
     [Parameter] public EventCallback Changed { get; set; }
