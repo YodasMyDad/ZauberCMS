@@ -116,10 +116,9 @@ else if (Access != null && User != null)
                 <Breadcrumb>
                     <RadzenBreadCrumb>
                         <RadzenBreadCrumbItem Path="@NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl)" Text="@L["sections_users"]"/>
-                        @* The name as it is typed (RV-280: Umbraco's breadcrumb follows the name) *@
-                        <RadzenBreadCrumbItem>
-                            <span class="rz-label" title="@User.UserName">@User.UserName</span>
-                        </RadzenBreadCrumbItem>
+                        @* The name as it is typed (RV-280: Umbraco's breadcrumb follows the name), the current page: the item's
+                           Text, which Radzen marks (ZA-1341) *@
+                        <RadzenBreadCrumbItem Text="@User.UserName" title="@User.UserName"/>
                     </RadzenBreadCrumb>
                 </Breadcrumb>
             </AdminFooterActions>

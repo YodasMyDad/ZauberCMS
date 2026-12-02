@@ -249,9 +249,8 @@
         <Breadcrumb>
             <RadzenBreadCrumb>
                 <RadzenBreadCrumbItem Path="@NavigationManager.ToSiteUrl(Urls.AdminSettingsBaseUrl)" Text="@L["sections_settings"]"/>
-                <RadzenBreadCrumbItem>
-                    <span class="rz-label">@L["settings_globalSettings"]</span>
-                </RadzenBreadCrumbItem>
+                @* The current page: the item's Text, which Radzen marks (ZA-1341) *@
+                <RadzenBreadCrumbItem Text="@L["settings_globalSettings"]"/>
             </RadzenBreadCrumb>
         </Breadcrumb>
     </AdminFooterActions>

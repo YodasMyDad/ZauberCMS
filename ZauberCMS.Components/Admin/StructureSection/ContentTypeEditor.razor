@@ -442,16 +442,19 @@
         <Breadcrumb>
             <RadzenBreadCrumb>
                 <RadzenBreadCrumbItem Path="@NavigationManager.ToSiteUrl(Urls.AdminStructureBaseUrl)" Text="@L["sections_structure"]"/>
-                <RadzenBreadCrumbItem Text="@TreeName"/>
+                @* The tree is a caption, not a page: drawn as the item's content, not its Text, which Radzen marks as the
+                   current page (aria-current), so the type's name is the one current page (ZA-1341) *@
+                <RadzenBreadCrumbItem>
+                    <span class="rz-label">@TreeName</span>
+                </RadzenBreadCrumbItem>
                 @foreach (var folder in _folders)
                 {
                     <RadzenBreadCrumbItem Path="@NavigationManager.ToSiteUrl($"{Urls.AdminStructureUpdateContentType}/{folder.Id}")"
                                           Text="@folder.Name"/>
                 }
-                @* The type's name as it is typed, as the content workspace's breadcrumb follows the page's *@
-                <RadzenBreadCrumbItem>
-                    <span class="rz-label" title="@HeaderTitle">@HeaderTitle</span>
-                </RadzenBreadCrumbItem>
+                @* The type's name as it is typed, as the content workspace's breadcrumb follows the page's: the current
+                   page (ZA-1341) *@
+                <RadzenBreadCrumbItem Text="@HeaderTitle" title="@HeaderTitle"/>
             </RadzenBreadCrumb>
         </Breadcrumb>
     </AdminFooterActions>

@@ -720,10 +720,9 @@ else if (!Loading)
                     <RadzenBreadCrumbItem Path="@NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{ancestor.Id}")"
                                           Text="@ancestor.Name"/>
                 }
-                @* The page's name as it is typed (Umbraco's breadcrumb follows the name too) *@
-                <RadzenBreadCrumbItem>
-                    <span class="rz-label" title="@WorkingCopy!.Name">@WorkingCopy!.Name</span>
-                </RadzenBreadCrumbItem>
+                @* The page's name as it is typed (Umbraco's breadcrumb follows the name too): the item's Text, which Radzen
+                   marks as the current page (aria-current on its label, drawn in the title colour at 500; ZA-1341) *@
+                <RadzenBreadCrumbItem Text="@WorkingCopy!.Name" title="@WorkingCopy!.Name"/>
             </RadzenBreadCrumb>
         </Breadcrumb>
         <ChildContent>

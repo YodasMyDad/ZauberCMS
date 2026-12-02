@@ -1350,7 +1350,8 @@ button:not(:disabled):hover > .zauber-swatch {
   overflow-clip-margin: var(--rz-border-width);
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--zauber-color-text);
+  /* The current page in the title colour, as the theme draws a current crumb (ZA-1341) */
+  color: var(--zauber-color-text-title);
 }
 
 /* "Ctrl S to save" (R3.7; the mock-ups' .zauber-hint): the key cap and the words, before the buttons; not at 768 and

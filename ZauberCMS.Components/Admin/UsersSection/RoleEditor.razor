@@ -131,9 +131,8 @@ else if (Access != null && Role != null)
                 <Breadcrumb>
                     <RadzenBreadCrumb>
                         <RadzenBreadCrumbItem Path="@NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl)" Text="@L["sections_users"]"/>
-                        <RadzenBreadCrumbItem>
-                            <span class="rz-label" title="@CrumbName">@CrumbName</span>
-                        </RadzenBreadCrumbItem>
+                        @* The current page: the item's Text, which Radzen marks (ZA-1341) *@
+                        <RadzenBreadCrumbItem Text="@CrumbName" title="@CrumbName"/>
                     </RadzenBreadCrumb>
                 </Breadcrumb>
             </AdminFooterActions>

@@ -259,9 +259,8 @@ else
                         {
                             <RadzenBreadCrumbItem Path="@NavigationManager.ToSiteUrl($"{Urls.AdminMediaFolder}/{folder.Id}")" Text="@folder.Name"/>
                         }
-                        <RadzenBreadCrumbItem>
-                            <span class="rz-label" title="@Media.Name" aria-current="page">@Media.Name</span>
-                        </RadzenBreadCrumbItem>
+                        @* The item's name, the current page: the item's Text, which Radzen marks (ZA-1341) *@
+                        <RadzenBreadCrumbItem Text="@Media.Name" title="@Media.Name"/>
                     </RadzenBreadCrumb>
                 </Breadcrumb>
             </AdminFooterActions>
