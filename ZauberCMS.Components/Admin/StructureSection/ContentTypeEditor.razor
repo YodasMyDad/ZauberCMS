@@ -274,7 +274,7 @@
                                                    Multiple="true"
                                                    SelectAllText="@L["shared_selectAll"]"
                                                    Value="@ContentType.CompositionIds"
-                                                   Change="@(args => CompositionSelected(args))"
+                                                   Change="@(args => CompositionSelectedAsync(args))"
                                                    AllowClear="true"
                                                    Placeholder="@L["structure_selectCompositions"]"
                                                    class="zauber-listbox"
@@ -288,11 +288,23 @@
                                 <LeftColumn>
                                     <PropertyInfo Name="@L["structure_isElementType"]"
                                                   Description="@L["structure_isElementTypeDescription"]"
-                                                  For="contentTypeIsElementType" DescriptionId="contentTypeIsElementTypeDescription"/>
+                                                  For="contentTypeIsElementType" LabelId="contentTypeIsElementTypeLabel"
+                                                  DescriptionId="contentTypeIsElementTypeDescription"/>
                                 </LeftColumn>
                                 <CentreColumn>
-                                    <RadzenSwitch Name="contentTypeIsElementType" @bind-Value="@ContentType.IsElementType"
-                                                  InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "contentTypeIsElementTypeDescription" })"/>
+                                    @if (ElementTypeLockedReason is { } why)
+                                    {
+                                        @* In use: it can't change, so it is a value to read with why (t34-a; the service refuses it too) *@
+                                        <div class="zauber-type-readonly" role="textbox" aria-readonly="true" id="contentTypeIsElementType"
+                                             aria-labelledby="contentTypeIsElementTypeLabel"
+                                             aria-describedby="contentTypeIsElementTypeDescription contentTypeIsElementTypeWhy">@(ContentType.IsElementType ? L["editors_switchOn"] : L["editors_switchOff"])</div>
+                                        <p class="zauber-type-why" id="contentTypeIsElementTypeWhy">@why</p>
+                                    }
+                                    else
+                                    {
+                                        <RadzenSwitch Name="contentTypeIsElementType" @bind-Value="@ContentType.IsElementType"
+                                                      InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "contentTypeIsElementTypeDescription" })"/>
+                                    }
                                 </CentreColumn>
                             </EditorRow>
                         }
@@ -452,8 +464,13 @@
         _ => ShowDesign ? WorkspaceView.Design : WorkspaceView.Settings
     };
 
-    private void SelectWorkspace(WorkspaceView view)
+    private async Task SelectWorkspace(WorkspaceView view)
     {
+        if (view == WorkspaceView.Settings)
+        {
+            await LoadUsageAsync();
+        }
+
         // Reorder is a mode of Design
         if (view != WorkspaceView.Design)
         {
@@ -702,6 +719,79 @@
             ? null
             : SelectedCompositions.FirstOrDefault(c => c.ContentProperties.Any(p => p.Id == property.Id))?.Name;
 
+    // What uses the stored type (RB.7), read when Settings is first shown: while it has pages (an element type, blocks),
+    // Is element type can't change (R5.17, t34-a; Umbraco's ContentTypeEditingService refuses it too)
+    private ContentTypeUsage? _usage;
+    private bool _usageLoaded;
+
+    private async Task LoadUsageAsync()
+    {
+        if (_usageLoaded || ContentTypeId is not { } id || ContentType.IsFolder || ContentType.IsComposition)
+        {
+            return;
+        }
+
+        _usageLoaded = true;
+        var found = await ContentService.QueryContentTypesAsync(new QueryContentTypesParameters
+        {
+            Ids = [id], IncludeElementTypes = true, IncludeUsage = true, AmountPerPage = 1
+        });
+        _usage = found.Items.FirstOrDefault()?.Usage;
+    }
+
+    // Why Is element type can't change now, or null when it can: judged on what is stored, so a flip not saved yet shows
+    // its stored side's reason
+    private string? ElementTypeLockedReason
+    {
+        get
+        {
+            if (_usage == null || !_stored.IsRemembered)
+            {
+                return null;
+            }
+
+            var blocks = _usage.LiveBlocks + _usage.DraftBlocks + _usage.RecycledBlocks + _usage.UnreachedBlocks;
+            return _storedIsElementType
+                ? blocks > 0 ? L.Plural("structure_isElementTypeLockedBlocks", blocks, HeaderTitle).Value : null
+                : _usage.Pages > 0 ? L.Plural("structure_isElementTypeLockedPages", _usage.Pages, HeaderTitle).Value : null;
+        }
+    }
+
+    private bool _storedIsElementType;
+
+    // The confirm before a composition the type was saved with comes off (t39-b): its properties named, RB.5's count of
+    // the stored type without it, and that the composition itself stays
+    private async Task<bool> ConfirmCompositionRemovalAsync(Guid compositionId)
+    {
+        var composition = Compositions.FirstOrDefault(c => c.Id == compositionId);
+        var name = composition?.Name ?? string.Empty;
+        var names = string.Join(", ", composition?.ContentProperties.Select(PropertyNameOf) ?? []);
+        var impact = new ContentTypeRemovalImpact();
+        if (await StoredCopyAsync() is { } stored && stored.CompositionIds.Remove(compositionId))
+        {
+            impact = await ImpactAsync(stored);
+        }
+
+        var stays = L["structure_removeCompositionStays", name].Value;
+        return await DialogService.ConfirmAsync(new AdminConfirmOptions
+        {
+            Title = L["structure_removeCompositionTitle", name, HeaderTitle],
+            Text = impact.DeletesContent ? null : L["structure_removeCompositionNoValues", names, HeaderTitle].Value,
+            Body = impact.DeletesContent
+                ? ImpactBody(L["structure_removeCompositionText", names, HeaderTitle].Value, impact, stays: stays)
+                : builder =>
+                {
+                    builder.OpenElement(0, "p");
+                    builder.AddAttribute(1, "class", "zauber-dlg-text");
+                    builder.AddContent(2, stays);
+                    builder.CloseElement();
+                },
+            ConfirmText = L["general_remove"],
+            Danger = true,
+            Icon = "delete"
+        });
+    }
+
     // The Settings view's first card has rows: a composition's page has none of them (only Details, t08-b)
     private bool HasSettingsRows => ContentType is { IsComposition: false, IsFolder: false };
 
@@ -802,8 +892,10 @@
 
         // Another item, or this one loaded again: the last save's messages were about the old one (ZA-386)
         _validation.Clear();
-        // Another type opens in the design view, as Umbraco's workspace does (D330)
+        // Another type opens in the design view, as Umbraco's workspace does (D330); its usage is read again
         _reordering = false;
+        _usage = null;
+        _usageLoaded = false;
         _view = WorkspaceView.Design;
 
         LoadedFor = loadFor;
@@ -829,6 +921,7 @@
             }
 
             ContentType = contentType;
+            _storedIsElementType = contentType.IsElementType;
             // What is stored, as the page loaded it: a change made elsewhere is told from the page's own (ZA-598)
             _stored.Remember(StoredValues(contentType));
             _changedElsewhereBy = null;
@@ -1009,9 +1102,30 @@
 
     [Inject] private IUnsavedChangesPrompt UnsavedChangesPrompt { get; set; } = null!;
     
-    private void CompositionSelected(object data)
+    // A composition the type was saved with, unticked: asks first, with what saving deletes (R5.17; t39-b), and Cancel
+    // ticks it again. One ticked since the last save goes without asking: nothing of it is stored
+    private async Task CompositionSelectedAsync(object data)
     {
-        if (data is IEnumerable<Guid> compositionIds)
+        if (data is not IEnumerable<Guid> chosen)
+        {
+            return;
+        }
+
+        var ids = chosen.ToList();
+        foreach (var removed in ContentType.CompositionIds.Where(id => !ids.Contains(id) && InitialCompositionIds.Contains(id)).ToList())
+        {
+            if (!await ConfirmCompositionRemovalAsync(removed))
+            {
+                ids.Add(removed);
+            }
+        }
+
+        CompositionSelected(ids);
+    }
+
+    private void CompositionSelected(IEnumerable<Guid> data)
+    {
+        if (data is { } compositionIds)
         {
             // In the order the type lists them, a new one last: the box gives its own list's order, and the type's
             // decides a tie on a shared tab (ZP-141, D331)
@@ -1513,6 +1627,7 @@
                 if (await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = ContentType.Id }) is { } saved)
                 {
                     _stored.Remember(StoredValues(saved));
+                    _storedIsElementType = saved.IsElementType;
                     // Details' Last updated: this save, by whoever made it (R5.1)
                     ContentType.DateUpdated = saved.DateUpdated;
                     ContentType.LastUpdatedById = saved.LastUpdatedById;

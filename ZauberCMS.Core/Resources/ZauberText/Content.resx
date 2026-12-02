@@ -337,4 +337,8 @@
     <value>'{0}' already has a property with the alias '{1}'. Give this property another alias.</value>
     <comment>A type save refused: one of its own properties has the alias of a property of a composition it uses, or, saving a composition, of a property the type using it has (R5.19, types/t35-b). {0} = the composition or type that has it; {1} = the alias</comment>
   </data>
+  <data name="content_elementTypeChangeInUse" xml:space="preserve">
+    <value>'{0}' has content, so it can't change whether it is an element type.</value>
+    <comment>A type save refused: Is element type was turned on or off while pages (or, for an element type, blocks) of the type exist (R5.17, types/t34-a). {0} = the type</comment>
+  </data>
 </root>

@@ -182,6 +182,16 @@ public partial class ContentService
                 return handlerResult;
             }
 
+            // Is element type can't change while the type has content (R5.17; Umbraco's ContentTypeEditingService): a page
+            // type's pages would become blocks nothing holds, an element type's blocks pages outside the tree
+            if (contentType.IsElementType != parameters.ContentType.IsElementType && !contentType.IsFolder &&
+                await dbContext.Contents.AnyAsync(x => x.ContentTypeId == contentType.Id, cancellationToken))
+            {
+                handlerResult.AddMessage(text["content_elementTypeChangeInUse", contentType.Name ?? string.Empty],
+                    ResultMessageType.Error, nameof(ContentType.IsElementType));
+                return handlerResult;
+            }
+
             // What the change does to the values already stored is staged with it, from the type as stored: renamed
             // properties keep their values (RB.2); a property or composition taken off takes its values, the blocks
             // they held and their tag links with it (RB.5, COMP-3). A dry run stops here, nothing saved

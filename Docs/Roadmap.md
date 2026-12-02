@@ -7574,6 +7574,13 @@ workspace". Decisions RV-310 and on, findings ZA-1060 and on (`.audit/history.md
     translation of it should add it), and a clash between the type's own property and a composition's is the new
     Core key `content_propertyAliasUsedByComposition` ("'{0}' already has a property with the alias '{1}'…"), where it
     was `content_propertyAliasUsedByTwoTypes` (R5.19).
+  - **Behaviour change:** a content type save that turns Is element type on or off is refused while the type has
+    content (pages, or an element type's blocks), with the new Core key `content_elementTypeChangeInUse` under
+    `IsElementType`; before, the flip was saved and left pages as blocks nothing held (R5.17, as Umbraco refuses it).
+    Unticking a composition the type was saved with asks first, with what saving deletes.
+  - More text keys added (Components `Structure.resx`): `structure_removeCompositionTitle`,
+    `structure_removeCompositionText`, `structure_removeCompositionNoValues`, `structure_removeCompositionStays`,
+    `structure_isElementTypeLockedPages_one`/`_other`, `structure_isElementTypeLockedBlocks_one`/`_other`.
   - No public type, schema or setting changed.
 
 ## Open questions for the owner

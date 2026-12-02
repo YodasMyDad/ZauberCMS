@@ -6729,3 +6729,21 @@ button.zauber-ws-icon:focus-visible {
     min-height: var(--zauber-size-touch-target);
   }
 }
+
+/* Is element type while the type is in use (R5.17; t34-a): the value to read on the tint with no edge, and why under it */
+.zauber-type-readonly {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--zauber-size-control-md);
+  min-width: var(--zauber-space-10);
+  padding-inline: var(--zauber-space-3);
+  border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-surface-alt);
+  color: var(--zauber-color-text);
+}
+
+.zauber-type-why {
+  margin: var(--zauber-space-2) 0 0;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}

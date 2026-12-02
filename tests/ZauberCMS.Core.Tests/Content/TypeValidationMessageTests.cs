@@ -71,6 +71,26 @@ public class TypeValidationMessageTests : IAsyncLifetime
             Assert.Single(result.Messages).Message);
     }
 
+    [Fact]
+    public async Task R517_is_element_type_cannot_change_while_the_type_has_content()
+    {
+        var page = await SaveAsync(new ContentType { Name = "Article", Alias = "article", AllowAtRoot = true });
+        var unused = await SaveAsync(new ContentType { Name = "Unused", Alias = "unused" });
+        await _site.CreateContentAsync(page, "Hello");
+
+        page.IsElementType = true;
+        var refused = await SaveTypeAsync(page);
+        unused.IsElementType = true;
+        var flipped = await SaveTypeAsync(unused);
+
+        // A type with pages keeps what it is, said under Is element type; one with none changes (Umbraco's rule)
+        Assert.False(refused.Success);
+        var message = Assert.Single(refused.Messages);
+        Assert.Equal("'Article' has content, so it can't change whether it is an element type.", message.Message);
+        Assert.Equal(nameof(ContentType.IsElementType), message.Field);
+        Assert.True(flipped.Success, TestSite.Describe(flipped.Messages));
+    }
+
     private static PropertyType TextBox(string alias, string name) => new()
     {
         Alias = alias, Name = name, ComponentAlias = "ZauberCMS.Textbox", Component = "ZauberCMS.Components.Editors.TextBox"

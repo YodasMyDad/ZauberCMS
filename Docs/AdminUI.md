@@ -562,6 +562,12 @@ against a composition's (`content_propertyAliasUsedByComposition`, under its own
 under Compositions; on the composition's own page, under its property), another type's alias
 (`content_contentTypeAliasExists`, under the name).
 
+**Removal warnings (R5.17; mock-ups `types/t39-b`, `t39-d`, `t34-a`).** Unticking a composition the type was saved
+with asks first (its properties named, RB.5's count, "The {composition} composition itself stays."; Cancel ticks it
+again); one ticked since the last save goes without asking. Is element type is a value to read with why while the
+stored type has pages (an element type: blocks), from RB.7's usage read when Settings is first shown; the service
+refuses the flip too (`content_elementTypeChangeInUse`, under the field), as Umbraco's does.
+
 **A tab shared with a composition (Roadmap D275, D300, D350).** A content type's tab and a composition's tab of the same
 name are one tab on the content type page and the content page, and both order its properties the same way
 (`Admin/Shared/TabPropertyOrder`, internal): by sort order; at an equal one the type's own first, then the

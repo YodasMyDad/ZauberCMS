@@ -493,6 +493,38 @@
     <value>Tabs show in this order. {0} is {1}.</value>
     <comment>Content type workspace, Add tab and Edit tab panels: the help under Sort order, with the first tab as the example (t04-a, t04-c). {0} = the first tab; {1} = its sort order</comment>
   </data>
+  <data name="structure_removeCompositionTitle" xml:space="preserve">
+    <value>Remove {0} from {1}?</value>
+    <comment>Content type workspace, Settings: the title of the confirm when a composition is unticked (t39-b). {0} = the composition; {1} = the type</comment>
+  </data>
+  <data name="structure_removeCompositionText" xml:space="preserve">
+    <value>Its properties, {0}, come off {1}. When you save {1}, these are deleted:</value>
+    <comment>Content type workspace, Settings: the lead of the confirm when a composition with values is unticked (t39-b). {0} = the composition's properties' names; {1} = the type</comment>
+  </data>
+  <data name="structure_removeCompositionNoValues" xml:space="preserve">
+    <value>Its properties, {0}, come off {1}. No page has a value for them yet.</value>
+    <comment>Content type workspace, Settings: the text of the confirm when a composition without stored values is unticked. {0} = the composition's properties' names; {1} = the type</comment>
+  </data>
+  <data name="structure_removeCompositionStays" xml:space="preserve">
+    <value>The {0} composition itself stays.</value>
+    <comment>Content type workspace, Settings: the last line of the confirm when a composition is unticked (t39-b). {0} = the composition</comment>
+  </data>
+  <data name="structure_isElementTypeLockedPages_one" xml:space="preserve">
+    <value>{1} is used by one page, so it can't become an element type.</value>
+    <comment>Content type workspace, Settings: why Is element type can't be turned on (t34-a). Plural form, by the pages. {0} = how many; {1} = the type</comment>
+  </data>
+  <data name="structure_isElementTypeLockedPages_other" xml:space="preserve">
+    <value>{1} is used by {0} pages, so it can't become an element type.</value>
+    <comment>Content type workspace, Settings: why Is element type can't be turned on (t34-a). Plural form, by the pages. {0} = how many; {1} = the type</comment>
+  </data>
+  <data name="structure_isElementTypeLockedBlocks_one" xml:space="preserve">
+    <value>{1} has one block on a page, so it can't stop being an element type.</value>
+    <comment>Content type workspace, Settings: why Is element type can't be turned off. Plural form, by the blocks. {0} = how many; {1} = the type</comment>
+  </data>
+  <data name="structure_isElementTypeLockedBlocks_other" xml:space="preserve">
+    <value>{1} has {0} blocks on pages, so it can't stop being an element type.</value>
+    <comment>Content type workspace, Settings: why Is element type can't be turned off. Plural form, by the blocks. {0} = how many; {1} = the type</comment>
+  </data>
   <data name="structure_addPropertyHelp" xml:space="preserve">
     <value>Choose its editor. You name it on the row.</value>
     <comment>Sub line of the Add property panel (the editor picker)</comment>
