@@ -383,6 +383,7 @@ public class PropertyEditorsTests
                 }
             }, ct), "Type"));
         made.TypeId = type.Id;
+        await site.Data.AllowUnderLegalAsync(type.Id);
 
         // Never published, with the cropper's image: the one editor that needs a value to start from
         var content = new ContentItem

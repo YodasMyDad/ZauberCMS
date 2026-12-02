@@ -153,6 +153,32 @@ public sealed class SampleSite
     /// <summary>Runs <paramref name="action"/> in a scope of its own as the administrator: a test reading the site.</summary>
     public Task<T> AsAdministratorAsync<T>(Func<IServiceProvider, Task<T>> action) => AsAdminAsync(action);
 
+    /// <summary>
+    /// Lets a test's own content type have pages under Legal, whose type takes the sample's Content pages only: a save
+    /// refuses a page whose type its parent doesn't allow (ZA-915). Deleting the type takes it off every type's allowed
+    /// children (RB.6), so the test's clean-up undoes this. Tests that use it change pages, so they run in
+    /// <c>TreeDataChangesCollection</c>, one at a time.
+    /// </summary>
+    public Task AllowUnderLegalAsync(Guid contentTypeId) =>
+        AsAdminAsync(async sp =>
+        {
+            var content = sp.GetRequiredService<IContentService>();
+            var legal = await GetPageAsync(LegalId) ?? throw new InvalidOperationException("Legal is gone.");
+            var legalType = await content.GetContentTypeAsync(new GetContentTypeParameters { Id = legal.ContentTypeId })
+                            ?? throw new InvalidOperationException("Legal's type is gone.");
+            if (legalType.AllowsChildContentType(contentTypeId))
+            {
+                return true;
+            }
+
+            legalType.AllowedChildContentTypes.Add(contentTypeId);
+            var saved = await content.SaveContentTypeAsync(new SaveContentTypeParameters { ContentType = legalType });
+            return saved.Success
+                ? true
+                : throw new InvalidOperationException(
+                    $"Legal's type: {string.Join("; ", saved.Messages.Select(m => m.Message))}");
+        });
+
     private static T Ok<T>(HandlerResult<T> result, string what) =>
         result.Success && result.Entity != null
             ? result.Entity

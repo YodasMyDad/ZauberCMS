@@ -274,29 +274,9 @@ public class ContentPickerTests
             .SaveContentTypeAsync(new SaveContentTypeParameters { ContentType = type },
                 TestContext.Current.CancellationToken), $"Type {type.Name}"));
         made.TypeIds.Add(saved.Id);
-        await AllowUnderLegalAsync(saved.Id);
+        await site.Data.AllowUnderLegalAsync(saved.Id);
         return saved;
     }
-
-    // Legal's type takes the sample's Content pages only, and a save refuses a page whose type its parent doesn't allow
-    // (ZA-915), so the test's own types are allowed there while it runs. Deleting a type takes it off every type's
-    // allowed children (RB.6), so RemoveAsync undoes this.
-    private Task AllowUnderLegalAsync(Guid typeId) =>
-        site.Data.AsAdministratorAsync(async sp =>
-        {
-            var content = sp.GetRequiredService<IContentService>();
-            var legal = await site.Data.GetPageAsync(site.Data.LegalId) ?? throw new InvalidOperationException("Legal is gone.");
-            var legalType = await content.GetContentTypeAsync(new GetContentTypeParameters { Id = legal.ContentTypeId },
-                TestContext.Current.CancellationToken) ?? throw new InvalidOperationException("Legal's type is gone.");
-            if (legalType.AllowsChildContentType(typeId))
-            {
-                return true;
-            }
-
-            legalType.AllowedChildContentTypes.Add(typeId);
-            return Ok(await content.SaveContentTypeAsync(new SaveContentTypeParameters { ContentType = legalType },
-                TestContext.Current.CancellationToken), "Legal's type") != null;
-        });
 
     // A page to pick, under Legal: of the sample site's Content page type, or of the type given
     private async Task<ContentItem> PageAsync(Made made, string name, ContentType? type = null)
