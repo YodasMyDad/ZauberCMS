@@ -1500,10 +1500,12 @@ button:not(:disabled):hover > .zauber-swatch {
     display: none;
   }
 
+  /* Back a step down, so the first line is 48px (zauber-surface.css's ≤768 rule, 02d, s09-d, p08-f; ZA-1007) */
   .zauber-ws-row > .rz-button:first-child {
     align-self: flex-start;
     min-width: var(--zauber-size-touch-target);
     min-height: var(--zauber-size-touch-target);
+    margin-top: var(--zauber-space-1);
   }
 
   .zauber-ws-name {

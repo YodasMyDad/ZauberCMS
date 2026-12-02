@@ -57,6 +57,16 @@ public class MockupPairsTests(AdminSite site)
             await Assertions.Expect(Group(page, "Title text").Locator("input.rz-textbox")).ToHaveCSSAsync("height", "36px");
         }, FieldsAt390());
 
+    // ZA-1007 at 390 (02d, s09-d, p08-f): Back sits 4px down, under the row's 8px padding, so the first line is 48px
+    [Fact]
+    public Task ZA1007_at_390_Back_sits_4px_down() =>
+        WithEditorPageAsync("Back at 390", 390, 844, async page =>
+        {
+            var row = page.Locator(".zauber-ws-head .zauber-ws-row").First;
+            var back = row.Locator(":scope > .rz-button").First;
+            Assert.Equal(12, (await BoxAsync(back)).Y - (await BoxAsync(row)).Y, 1.0);
+        }, FieldsAt390());
+
     // ---- Steps ----
 
     // Makes an editor page of these properties, opens it at this size and runs the check; removes the page after
