@@ -194,7 +194,7 @@ public static class Screens
         new("H05", "audit-log", _ => "/admin/settings/auditlog", (page, _) => Grid(page)),
 
         // Users (P7)
-        new("I02", "users-list", site => $"/admin/users/list/{site.EditorRoleId}", (page, _) => Grid(page)),
+        new("I02", "users-list", site => $"/admin/users/list/{site.EditorRoleId}", (page, _) => Page(page, ".zauber-users-table tbody tr")),
         new("I03", "user-editor", site => $"/admin/users/edit/{site.EditorUserId}", async (page, _) =>
         {
             await Page(page, ".zauber-footer-actions");

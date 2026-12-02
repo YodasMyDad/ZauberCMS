@@ -240,4 +240,52 @@
     <value>Roles not updated</value>
     <comment>Error toast title when a user's new roles are refused; the reasons are its text, one a line</comment>
   </data>
+  <data name="users_editRole" xml:space="preserve">
+    <value>Edit role</value>
+    <comment>Button in a role's users list header (R7.6, s09-b): opens the role's page</comment>
+  </data>
+  <data name="users_roleUserCount_one" xml:space="preserve">
+    <value>Role · {0} user</value>
+    <comment>The meta line under a role's name on its users list (R7.6, s09-b). Plural form (English: one, other). {0} = how many users have the role</comment>
+  </data>
+  <data name="users_roleUserCount_other" xml:space="preserve">
+    <value>Role · {0} users</value>
+    <comment>The meta line under a role's name on its users list (R7.6, s09-b). Plural form (English: one, other). {0} = how many users have the role</comment>
+  </data>
+  <data name="users_filterByUsernameOrEmail" xml:space="preserve">
+    <value>Filter by username or email</value>
+    <comment>Placeholder of the users list's filter box (R7.6, s09-b)</comment>
+  </data>
+  <data name="users_filterLabel" xml:space="preserve">
+    <value>Filter users</value>
+    <comment>Accessible name of the users list's filter box (R7.6, s09-b)</comment>
+  </data>
+  <data name="users_usersInRole" xml:space="preserve">
+    <value>Users in {0}</value>
+    <comment>Accessible name of a role's users list and its region (R7.6). {0} = the role</comment>
+  </data>
+  <data name="users_noMatches" xml:space="preserve">
+    <value>No users match “{0}”</value>
+    <comment>Empty state title when the users list's filter finds nobody (R7.6, p10-b). {0} = the filter's text</comment>
+  </data>
+  <data name="users_noMatchesHelp" xml:space="preserve">
+    <value>Filtering looks at usernames and email addresses. Try fewer letters.</value>
+    <comment>Empty state help when the users list's filter finds nobody (R7.6, p10-b)</comment>
+  </data>
+  <data name="users_roleEmpty" xml:space="preserve">
+    <value>No users in this role yet</value>
+    <comment>Empty state title of a role's users list when nobody has the role (R7.6, RV-351)</comment>
+  </data>
+  <data name="users_roleEmptyHelp" xml:space="preserve">
+    <value>Give a user this role with Update roles, on their page.</value>
+    <comment>Empty state help of a role's users list when nobody has the role (R7.6, RV-351)</comment>
+  </data>
+  <data name="users_roleNotFoundText" xml:space="preserve">
+    <value>There’s no role at this address. It may have been deleted, or the link is out of date.</value>
+    <comment>Text under 'Role not found', shown in place of a role's page or users list that isn't there (R7.6, R7.8; as p11-c)</comment>
+  </data>
+  <data name="users_goToUsers" xml:space="preserve">
+    <value>Go to Users</value>
+    <comment>The link to the Users section's start on a user's or role's page that can't be shown (R7.7, R7.8; p11-b, p11-c, p12-c)</comment>
+  </data>
 </root>

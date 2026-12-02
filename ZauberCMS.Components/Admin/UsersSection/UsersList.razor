@@ -1,91 +1,469 @@
 ﻿@using ZauberCMS.Core.Membership.Parameters
 @using ZauberCMS.Core.Membership.Models
+@using ZauberCMS.Core.Sections.Interfaces
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.Extensions.Logging
+@implements IDisposable
 
 @attribute [Route($"{Urls.AdminUsersList}/{{RoleId:guid}}")]
 
 @layout SectionLayout
 
 @* Every page says what it is in the browser's tab and to a screen reader (WCAG 2.4.2, Roadmap D150) *@
-<PageTitle>@L["general_users"]</PageTitle>
+<PageTitle>@(_role?.Name is { Length: > 0 } title ? L["users_rolePageTitle", title] : L["general_users"])</PageTitle>
 
-@* Umbraco's section view: the page's title in one header, the list in a box (Docs/AdminUI.md
-   "Typography and page layout") *@
-<AdminPageHeader Title="@L["general_users"]" Icon="people"/>
-<AdminBox>
+@* The users of a role (UI redesign R7.6, I02; mock-ups screens-05-12/s09-b, admin/p10-a…p10-d; RV-42), on the shared
+   list pattern (guide §6.5) as the list view is (ContentListView): the band with the role's icon, its name as the h1
+   and "Role · {n} users", then Edit role and the role's Actions (the Users tree's items: Delete, a plugin's; Admin has
+   none, so no button). On the canvas one toolbar filter over username and email (Umbraco's user collection filter; no
+   column filters and no column sorting: the query orders by date only), then the users, newest updated first, 50 a
+   page with the pager; at 768px and below a stacked list with "Show 50 more". *@
+@if (_notFound)
+{
+    <div class="zauber-ws">
+        <div class="zauber-ws-scroll">
+            <AdminPageState Icon="search_off" Title="@L["membership_roleNotFound"]" Text="@L["users_roleNotFoundText"]"
+                            ActionText="@L["users_goToUsers"]" ActionUrl="@NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl)"/>
+        </div>
+    </div>
+}
+else
+{
+    <div class="zauber-ws">
+        <div class="zauber-ws-head">
+            <div class="zauber-ws-row">
+                @if (_role != null)
+                {
+                    <span class="zauber-ws-icon" title="@_role.Name">
+                        <RadzenIcon Icon="@RoleIcon" aria-hidden="true"/>
+                    </span>
+                    <div class="zauber-ws-name">
+                        <div class="zauber-ws-title" title="@_role.Name">
+                            <AdminHeading Role="AdminHeadingRole.Page" Level="1">@_role.Name</AdminHeading>
+                            @if (_roleTotal is { } count)
+                            {
+                                <p class="meta">@L.Plural("users_roleUserCount", count)</p>
+                            }
+                        </div>
+                    </div>
+                    <div class="zauber-ws-actions">
+                        @if (_mayEditRole)
+                        {
+                            <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="edit"
+                                          Text="@L["users_editRole"]" Click="@EditRole"/>
+                        }
+                        @* One per role: whether it has items for the role is read when it is first drawn (D441, D473) *@
+                        <EntityActionsMenu LoadItem="@LoadStoredRoleAsync" @key="_role.Id"
+                                           TreeAlias="@Constants.Sections.Trees.UsersTree" Section="@Constants.Sections.UsersSection"/>
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="zauber-ws-scroll is-unfooted">
+            <div class="zauber-ws-inner is-wide">
+                <div class="zauber-list-toolbar">
+                    <span class="zauber-list-search">
+                        <RadzenIcon Icon="search" aria-hidden="true"/>
+                        <RadzenTextBox Value="@_filter" @oninput="OnFilterInput" Placeholder="@L["users_filterByUsernameOrEmail"]"
+                                       aria-label="@L["users_filterLabel"]" class="zauber-full-width" data-zauber-users-filter=""/>
+                    </span>
+                </div>
+                <AdminLoadRegion Name="@ListName" Loading="@_loading" Failed="@_failed" OnRetry="@ReloadAsync">
+                    <Skeleton>
+                        <div class="zauber-list">
+                            @for (var i = 0; i < 5; i++)
+                            {
+                                <div class="zauber-list-skeleton"><RadzenSkeleton class="zauber-skel"/></div>
+                            }
+                        </div>
+                    </Skeleton>
+                    <ChildContent>
+                        @if (_rows.Count == 0)
+                        {
+                            <div class="zauber-list">
+                                @if (string.IsNullOrWhiteSpace(_appliedFilter))
+                                {
+                                    @* Nobody has the role: no action, as there is no invite (SB19); a user is given it on their page *@
+                                    <AdminEmptyState Icon="group" Title="@L["users_roleEmpty"]" Text="@L["users_roleEmptyHelp"]"/>
+                                }
+                                else
+                                {
+                                    <AdminEmptyState Icon="search_off" Title="@L["users_noMatches", _appliedFilter]"
+                                                     Text="@L["users_noMatchesHelp"]"
+                                                     SecondaryActionText="@L["shared_clearFilter"]" OnSecondaryAction="@ClearFilterAsync"/>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            @* The table, 769px and up *@
+                            <div class="zauber-list zauber-list-wide">
+                                <table class="zauber-list-table zauber-users-table" aria-label="@ListName">
+                                    <thead>
+                                    <tr>
+                                        <th scope="col">@L["general_username"]</th>
+                                        <th scope="col">@L["general_email"]</th>
+                                        <th scope="col">@L["general_lastUpdated"]</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    @foreach (var row in _rows)
+                                    {
+                                        <tr @key="row.Id">
+                                            <td>
+                                                @* The initials beside the name, hidden from the link's name *@
+                                                <a class="zauber-list-name" href="@UserUrl(row)">
+                                                    <span class="@AvatarClass(row)" aria-hidden="true">@ZauberCMS.Components.Admin.Layout.UserProfile.Initials(row.UserName)</span>
+                                                    <span>@row.UserName</span>
+                                                </a>
+                                            </td>
+                                            <td class="zauber-list-meta">@row.Email</td>
+                                            <td class="zauber-list-meta">@ZauberCMS.Components.Admin.Shared.RecycleBinList.When(row.DateUpdated)</td>
+                                        </tr>
+                                    }
+                                    </tbody>
+                                </table>
+                                @if (_total > PageSize)
+                                {
+                                    <nav class="zauber-list-pager" aria-label="@L["shared_pages"]">
+                                        <span>@L["shared_pagerRange", FirstShown, FirstShown + _rows.Count - 1, _total]</span>
+                                        <span class="zauber-list-pages">
+                                            <IconButton Icon="chevron_left" Size="ButtonSize.Small" Label="@L["shared_previousPage"]"
+                                                        Disabled="@(_page == 1)" Click="@(() => GoToPageAsync(_page - 1))"/>
+                                            @foreach (var number in PageNumbers)
+                                            {
+                                                var pageNumber = number;
+                                                <button type="button" class="zauber-list-page" aria-label="@L["shared_pageNumber", pageNumber]"
+                                                        aria-current="@(pageNumber == _page ? "page" : null)"
+                                                        @onclick="@(() => GoToPageAsync(pageNumber))">@pageNumber</button>
+                                            }
+                                            <IconButton Icon="chevron_right" Size="ButtonSize.Small" Label="@L["shared_nextPage"]"
+                                                        Disabled="@(FirstShown + _rows.Count - 1 >= _total)" Click="@(() => GoToPageAsync(_page + 1))"/>
+                                        </span>
+                                    </nav>
+                                }
+                            </div>
 
-    @* Named with the page's title; a row's name is a link to the item (Roadmap D432, ZP-232) *@
-    <RadzenDataGrid AriaLabel="@L["general_users"]" AllowFiltering="true"
-                    FilterPopupRenderMode="PopupRenderMode.OnDemand"
-                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                    AllowPaging="true"
-                    PageSize="30"
-                    AllowSorting="true"
-                    Data="@Users"
-                    SelectionMode="DataGridSelectionMode.Single"
-                    RowSelect="@((User value) => OnRowSelect(value))">
-        @*@bind-Value="@SelectedContent"*@
-        <Columns>
-            <RadzenDataGridColumn Property="Username" Title="@L["general_username"]">
-                <Template Context="data">
-                    <GridRowName Name="@data.UserName" Url="@($"{Urls.AdminUsersEdit}/{data.Id}")"/>
-                </Template>
-            </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="Email" Title="@L["general_email"]"/>
-            <RadzenDataGridColumn Property="DateUpdated" Title="@L["general_lastUpdated"]">
-                <Template Context="data">
-                    @data.DateUpdated.Humanize()
-                </Template>
-            </RadzenDataGridColumn>
-        </Columns>
-    </RadzenDataGrid>
-</AdminBox>
+                            @* The stacked list, 768px and below (p10-c, p10-d): the name, then the address and when *@
+                            <div class="zauber-list zauber-list-narrow">
+                                <ul class="zauber-list-stack" aria-label="@ListName">
+                                    @foreach (var row in _rows)
+                                    {
+                                        <li @key="row.Id">
+                                            <span class="@AvatarClass(row)" aria-hidden="true">@ZauberCMS.Components.Admin.Layout.UserProfile.Initials(row.UserName)</span>
+                                            <span class="zauber-list-row-text">
+                                                <a class="zauber-list-name" href="@UserUrl(row)">@row.UserName</a>
+                                                <span class="zauber-list-meta">@RowMeta(row)</span>
+                                            </span>
+                                        </li>
+                                    }
+                                </ul>
+                                @if (_total > FirstShown + _rows.Count - 1)
+                                {
+                                    <div class="zauber-list-more">
+                                        <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Icon="expand_more"
+                                                      Text="@ShowMoreText" Click="@ShowMoreAsync"/>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </ChildContent>
+                </AdminLoadRegion>
+            </div>
+        </div>
+    </div>
+}
 
 @code {
     [Parameter] public Guid? RoleId { get; set; }
-    
+
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
-    
-    private IEnumerable<User> Users { get; set; } = [];
+
+    [Inject] private ZauberCMS.Core.Shared.AppState AppState { get; set; } = null!;
+    [Inject] private IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
+    [Inject] private AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+    [Inject] private ILogger<UsersList> Logger { get; set; } = null!;
+
+    /// <summary>How many users a page shows: 50, as Umbraco's collections (RV-42).</summary>
+    internal const int PageSize = 50;
+
+    private Role? _role;
+    private bool _notFound;
+    private bool _mayEditRole;
+    private int? _roleTotal;
+    private List<User> _rows = [];
+    private int _total;
+    // The first page the rows hold (1-based); "Show more" adds the pages after it
+    private int _page = 1;
+    private bool _loading = true;
+    private bool _failed;
+    private string _filter = string.Empty;
+    private string _appliedFilter = string.Empty;
+    private CancellationTokenSource? _filterDelay;
     private Guid? _loadedFor;
-    private bool _loaded;
 
-    protected override async Task OnParametersSetAsync()
+    private int FirstShown => (_page - 1) * PageSize + 1;
+
+    // A role made without an icon shows Umbraco's user group icon (RV-42)
+    private string RoleIcon => string.IsNullOrWhiteSpace(_role?.Icon) ? "shield_person" : _role.Icon;
+
+    // The table's and the region's name: "Users in Editor"
+    private string ListName => L["users_usersInRole", _role?.Name ?? string.Empty].Value;
+
+    // Up to seven page numbers round the current one
+    private IEnumerable<int> PageNumbers
     {
-        // Only when the role changes, and a role that isn't found lists nobody, not the last role's users (ZA-127)
-        if (_loaded && RoleId == _loadedFor)
+        get
         {
-            return;
+            var pages = (_total + PageSize - 1) / PageSize;
+            var first = Math.Max(1, Math.Min(_page - 3, pages - 6));
+            return Enumerable.Range(first, Math.Min(7, pages));
         }
+    }
 
-        _loaded = true;
-        _loadedFor = RoleId;
-        Users = [];
-        if (RoleId != null)
+    private string ShowMoreText
+    {
+        get
         {
-            var role = await MembershipService.GetRoleAsync(new GetRoleParameters {Id = RoleId.Value});
-            if (role?.Name != null)
-            {
-                var items = await MembershipService.QueryUsersAsync(new QueryUsersParameters
-                {
-                    AmountPerPage = 200,
-                    OrderBy = GetUsersOrderBy.DateCreatedDescending,
-                    Roles = [role.Name]
-                });
-                Users = items.Items;
-            }
+            var notShown = _total - (FirstShown + _rows.Count - 1);
+            return L.Plural("shared_treeShowMore", Math.Min(PageSize, notShown), L.Plural("shared_treeNotShown", notShown).Value).Value;
         }
     }
 
     protected override void OnInitialized()
     {
         Layout?.SetSection(Constants.Sections.UsersSection);
+        AppState.OnUserChanged += HandleUsersChanged;
     }
-    
-    private void OnRowSelect(object value)
+
+    protected override async Task OnParametersSetAsync()
     {
-        if (value is User selectedRow)
+        // Only when the role changes: a re-render of the layout sets the parameters again (ZA-127)
+        if (_loadedFor == RoleId && (_role != null || _notFound))
         {
-            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminUsersEdit}/{selectedRow.Id}"));
+            return;
         }
+
+        _loadedFor = RoleId;
+        _filterDelay?.Cancel();
+        _filter = string.Empty;
+        _appliedFilter = string.Empty;
+        _rows = [];
+        _roleTotal = null;
+        await LoadRoleAsync();
+        if (_role != null)
+        {
+            await LoadAsync(1, append: false);
+        }
+    }
+
+    private async Task LoadRoleAsync()
+    {
+        _role = RoleId is { } id ? await MembershipService.GetRoleAsync(new GetRoleParameters { Id = id }) : null;
+        // A role that isn't there (deleted, a stale address) is said in place, with the way to the section (RV-27)
+        _notFound = _role?.Name == null;
+        if (_role?.Name == null)
+        {
+            _role = null;
+            return;
+        }
+
+        // Edit role only for a role the signed-in user may change (D68: one they are in, never Admin unless they are an
+        // administrator), so the refusal comes before the button (RV-350)
+        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        _mayEditRole = (await BackOfficeAccess.CanEditRoleAsync(user, _role.Id)).Allowed;
+    }
+
+    // Bumped by every load: a load that ends after a later one was asked for (a filter typed on, a page) is not shown
+    private int _loadVersion;
+
+    private async Task LoadAsync(int page, bool append)
+    {
+        if (_role?.Name is not { } roleName)
+        {
+            return;
+        }
+
+        var version = ++_loadVersion;
+        _failed = false;
+        if (!append)
+        {
+            _loading = true;
+        }
+
+        try
+        {
+            var filter = string.IsNullOrWhiteSpace(_appliedFilter) ? null : _appliedFilter;
+            var result = await MembershipService.QueryUsersAsync(new QueryUsersParameters
+            {
+                Roles = [roleName],
+                PageIndex = page,
+                AmountPerPage = PageSize,
+                SearchTerm = filter,
+                // Newest updated first: the rows read in "Last updated" order (RV-42)
+                OrderBy = GetUsersOrderBy.DateUpdatedDescending
+            });
+            if (version != _loadVersion)
+            {
+                return;
+            }
+
+            _total = result.TotalItems;
+            if (filter == null)
+            {
+                // "Role · {n} users" counts the role, not the filter's matches (p10-b)
+                _roleTotal = result.TotalItems;
+            }
+            else if (_roleTotal == null)
+            {
+                _roleTotal = await CountRoleAsync(roleName);
+            }
+
+            if (append)
+            {
+                // Rows are keyed by id: one already shown (the list changed since) is not drawn twice
+                var shown = _rows.Select(r => r.Id).ToHashSet();
+                _rows.AddRange(result.Items.Where(item => shown.Add(item.Id)));
+            }
+            else if (!result.Items.Any() && page > 1 && result.TotalItems > 0)
+            {
+                // The page shown emptied (its last user deleted): the last page there is now
+                await LoadAsync((result.TotalItems - 1) / PageSize + 1, append: false);
+                return;
+            }
+            else
+            {
+                _rows = result.Items.DistinctBy(item => item.Id).ToList();
+                _page = page;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "The users of role {RoleId} could not be loaded", RoleId);
+            if (version == _loadVersion)
+            {
+                _failed = true;
+            }
+        }
+        finally
+        {
+            if (version == _loadVersion)
+            {
+                _loading = false;
+            }
+        }
+    }
+
+    private async Task<int> CountRoleAsync(string roleName) =>
+        (await MembershipService.QueryUsersAsync(new QueryUsersParameters { Roles = [roleName], AmountPerPage = 1 })).TotalItems;
+
+    private Task ReloadAsync() => LoadAsync(_page, append: false);
+
+    private Task GoToPageAsync(int page) => LoadAsync(Math.Max(1, page), append: false);
+
+    // Once at a time: a second press while it loads would ask for the same rows
+    private bool _showingMore;
+
+    private async Task ShowMoreAsync()
+    {
+        if (_showingMore)
+        {
+            return;
+        }
+
+        _showingMore = true;
+        try
+        {
+            await LoadAsync(_page + _rows.Count / PageSize, append: true);
+        }
+        finally
+        {
+            _showingMore = false;
+        }
+    }
+
+    // Filtered on the server as it is typed, 500 ms after the last key, as Umbraco's collection filter waits
+    // (core/collection/components/collection-filter-field.element.ts:18)
+    private async Task OnFilterInput(ChangeEventArgs e)
+    {
+        _filter = e.Value?.ToString() ?? string.Empty;
+        _filterDelay?.Cancel();
+        _filterDelay = new CancellationTokenSource();
+        var token = _filterDelay.Token;
+        try
+        {
+            await Task.Delay(500, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        _appliedFilter = _filter.Trim();
+        await LoadAsync(1, append: false);
+    }
+
+    private async Task ClearFilterAsync()
+    {
+        _filterDelay?.Cancel();
+        _filter = string.Empty;
+        _appliedFilter = string.Empty;
+        await LoadAsync(1, append: false);
+    }
+
+    private void EditRole() =>
+        NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminUsersEditRole}/{_role!.Id}"));
+
+    private string UserUrl(User row) => NavigationManager.ToSiteUrl($"{Urls.AdminUsersEdit}/{row.Id}");
+
+    /// <summary>A person keeps one of four tones, chosen by who they are (the mock-ups' c1–c3 and the default), as the
+    /// versions' avatars (ContentVersions).</summary>
+    internal static string AvatarClass(User user) => ((user.Id.GetHashCode() & int.MaxValue) % 4) switch
+    {
+        1 => "zauber-avatar is-small is-accent",
+        2 => "zauber-avatar is-small is-positive",
+        3 => "zauber-avatar is-small is-warning",
+        _ => "zauber-avatar is-small"
+    };
+
+    // At 390: "clara@whitfield.co · Today, 08:40" (p10-c)
+    private static string RowMeta(User row) => string.Join(" · ", new[]
+    {
+        row.Email, ZauberCMS.Components.Admin.Shared.RecycleBinList.When(row.DateUpdated)
+    }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    /// <summary>The stored role as the Users tree gives it to its context menus, read when the Actions menu opens.</summary>
+    private async Task<object?> LoadStoredRoleAsync() =>
+        _role != null && await MembershipService.GetRoleAsync(new GetRoleParameters { Id = _role.Id }) is { } stored
+            ? Navigation.UsersSectionTree.RoleNode(stored)
+            : null;
+
+    // A user saved, deleted or given roles anywhere, or this role renamed or deleted: the list and its count load again
+    private Task HandleUsersChanged(User? changed, string username) => InvokeAsync(async () =>
+    {
+        if (RoleId == null)
+        {
+            return;
+        }
+
+        await LoadRoleAsync();
+        if (_role == null)
+        {
+            _rows = [];
+        }
+        else
+        {
+            _roleTotal = await CountRoleAsync(_role.Name!);
+            await ReloadAsync();
+        }
+
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        AppState.OnUserChanged -= HandleUsersChanged;
+        _filterDelay?.Cancel();
+        _filterDelay?.Dispose();
     }
 }

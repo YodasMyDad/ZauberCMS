@@ -6295,4 +6295,27 @@ button.zauber-tree-load-more {
   .zauber-listbox .rz-listbox-filter-container .rz-inputtext {
     min-height: var(--zauber-size-touch-target);
   }
+/* ---- Users (UI redesign R7.6–R7.8; guide §7.10; mock-ups screens-05-12/s09-b, admin/p10-*, p04-*, p11-*, p12-*): a
+   role's users list on the list view's pattern, the user and role pages on the one editor surface ---- */
+
+/* A read-only title's meta line under it: "Role · 6 users" (zauber-surface.css .zauber-ws-title .meta) */
+.zauber-ws-title > .meta {
+  margin: 0;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A user's initials before their name in a role's users list (28px, s09-b, p10-c): no ring, which only the versions'
+   avatars need, over their line */
+.zauber-list-name > .zauber-avatar.is-small,
+.zauber-list-stack > li > .zauber-avatar.is-small {
+  box-shadow: none;
+}
+
+/* A role's users: the name the widest column, then the address, then the date, as s09-b draws them */
+.zauber-users-table th:nth-child(2) {
+  width: 33%;
 }

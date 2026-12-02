@@ -70,7 +70,6 @@ public class DataGridKeyboardTests(AdminSite site)
         { "languages", 0 },
         { "dictionary", 0 },
         { "audit-log", 0 },
-        { "users", 0 },
         { "content-dashboard", 0 },
         { "content-dashboard", 1 },
         { "media-folder", 0 }
@@ -156,7 +155,6 @@ public class DataGridKeyboardTests(AdminSite site)
             "languages" => "/admin/settings/languages",
             "dictionary" => "/admin/settings/languagedictionaries",
             "audit-log" => "/admin/settings/auditlog",
-            "users" => $"/admin/users/list/{site.Data.EditorRoleId}",
             "content-dashboard" => "/admin/content",
             "media-folder" => $"/admin/media/folder/{site.Data.ImagesFolderId}",
             _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, null)

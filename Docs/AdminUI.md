@@ -631,6 +631,15 @@ to the page shown is marked as the current page (`aria-current="page"`) with the
 There are no user nodes. The installer gives the Admin role `admin_panel_settings` and the standard Member role
 `badge` (the seeded Editor role has `edit_note`); roles made before have no icon until one is chosen on the role page.
 
+**A role's users list** (`UsersList.razor`, R7.6, I02; the list view's pattern, as `ContentListView`): the band has
+the role's icon, its name as the h1 and "Role · {n} users" (the role's count, not the filter's), Edit role (only for a
+role the signed-in user may change, `CanEditRoleAsync`, RV-350) and the role's Actions (the Users tree's items for the
+role node, so a plugin's item for a role shows there too; the Admin role has none, so no button). One filter box over
+username and email (`QueryUsersParameters.SearchTerm`, which matches either, case-insensitive on every provider),
+no column filters or sorting; the users newest updated first, 50 a page on the server (`PageIndex`, no cap), with
+the pager; at 768px and below the stacked list with "Show 50 more". A role nobody has says so with no action
+(RV-351); a role that isn't there shows "Role not found" in place with Go to Users.
+
 ## Errors in the admin (D32)
 
 One exception in an editor, dashboard or plugin no longer ends the circuit. `ZauberCMS.Components.Shared.AdminErrorBoundary`
