@@ -343,6 +343,7 @@ else
 
             args.Children!.Data = children;
             args.Children.Text = TreeExtensions.TreeNodeText(L);
+            // The top level's template: in a picker an opened level's pages are ticked and greyed out too (R3.16, R3.19)
             args.Children.Template = TreeExtensions.CreateContentTreeTemplate<RadzenTreeItem>(this, LoadMoreAsync, L, IsUnsaved,
                 Selectable, Chosen);
             args.Children.HasChildren = HasChildren;
