@@ -246,7 +246,9 @@
                 Cached = false,
                 OrderBy = GetSeoRedirectOrderBy.DateUpdatedDescending
             });
-            Apply(_skip);
+            // Every page shown, the ones Show more added too: an edit or a delete keeps the rows, so the focus goes to
+            // the row now in the deleted one's place (ZA-1217)
+            Apply(_skip, ListPages.ReloadTake(_rows.Count, PageSize));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -282,7 +284,8 @@
         return sorted.ThenBy(r => r.Id).ToList();
     }
 
-    private void Apply(int skip)
+    // take: how many rows from skip (a page when not given)
+    private void Apply(int skip, int? take = null)
     {
         var arranged = Arrange(_all, _appliedFilter, _order, _descending, _domains, L["seo_anyDomain"]);
         _total = arranged.Count;
@@ -293,7 +296,7 @@
         }
 
         _skip = Math.Max(0, skip);
-        _rows = arranged.Skip(_skip).Take(PageSize).ToList();
+        _rows = arranged.Skip(_skip).Take(take ?? PageSize).ToList();
     }
 
     private void GoToPage(int page) => Apply(Math.Max(0, (page - 1) * PageSize));

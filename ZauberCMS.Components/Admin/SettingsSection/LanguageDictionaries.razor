@@ -249,7 +249,8 @@
     // shown, so the list always matches the filter and the order shown
     private int _loadVersion;
 
-    private async Task LoadAsync(int skip, bool append)
+    // take: how many rows from skip (a page when not given)
+    private async Task LoadAsync(int skip, bool append, int? take = null)
     {
         var version = ++_loadVersion;
         _failed = false;
@@ -268,7 +269,7 @@
             var result = await LanguageService.GetDataGridLanguageDictionaryAsync(new DataGridLanguageDictionaryParameters
             {
                 Skip = skip,
-                Take = PageSize,
+                Take = take ?? PageSize,
                 Filter = SettingsFilters.Contains(nameof(LanguageDictionary.Key), _appliedFilter),
                 // The id after the key, so items keep one order from page to page
                 Order = $"{nameof(LanguageDictionary.Key)} {(_descending ? "desc" : "asc")}, {nameof(LanguageDictionary.Id)}"
@@ -314,7 +315,9 @@
         }
     }
 
-    private Task ReloadAsync() => LoadAsync(_skip, append: false);
+    // Every page shown, the ones Show more added too: an edit or a delete keeps the rows, and the next row's "…" for
+    // the focus (ZA-1217)
+    private Task ReloadAsync() => LoadAsync(_skip, append: false, ListPages.ReloadTake(_rows.Count, PageSize));
 
     private Task GoToPageAsync(int page) => LoadAsync(Math.Max(0, (page - 1) * PageSize), append: false);
 

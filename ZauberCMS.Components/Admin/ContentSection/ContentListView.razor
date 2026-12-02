@@ -308,7 +308,8 @@
     // not shown, so the list always matches the filter and the order shown
     private int _loadVersion;
 
-    private async Task LoadAsync(int skip, bool append)
+    // take: how many rows from skip (a page when not given)
+    private async Task LoadAsync(int skip, bool append, int? take = null)
     {
         var version = ++_loadVersion;
         _failed = false;
@@ -323,7 +324,7 @@
             {
                 ParentId = ContentId,
                 Skip = skip,
-                Take = PageSize,
+                Take = take ?? PageSize,
                 SearchTerm = string.IsNullOrWhiteSpace(_appliedFilter) ? null : _appliedFilter,
                 // The id after the column, so pages with the same name or date keep one order from page to page
                 Order = $"{_orderBy} {(_descending ? "desc" : "asc")}, Id"
@@ -371,7 +372,8 @@
 
     [Inject] private Microsoft.Extensions.Logging.ILogger<ContentListView> Logger { get; set; } = null!;
 
-    private Task ReloadAsync() => LoadAsync(_skip, append: false);
+    // Every page shown, the ones Show more added too: a change keeps the rows and the focus (ZA-1217)
+    private Task ReloadAsync() => LoadAsync(_skip, append: false, ListPages.ReloadTake(_rows.Count, PageSize));
 
     private Task GoToPageAsync(int page) => LoadAsync(Math.Max(0, (page - 1) * PageSize), append: false);
 

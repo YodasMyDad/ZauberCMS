@@ -70,6 +70,28 @@ public class ContentListViewTests
         Assert.Equal(2, Rows(list).Count);
     }
 
+    // ZA-1217: a page under the list changed elsewhere (the tree, the page's own Actions) after "Show N more" loaded one
+    // page again from the first row shown, so the rows Show more added went, and the focus with them
+    [Fact]
+    public async Task ZA1217_a_change_after_show_more_keeps_the_rows_it_added()
+    {
+        using var site = new ListSite(rows: 45);
+        var list = site.Render();
+        list.WaitForAssertion(() => Assert.Equal(20, StackRows(list).Count));
+        await list.Find(".zauber-list-more button").ClickAsync(new MouseEventArgs());
+        list.WaitForAssertion(() => Assert.Equal(40, StackRows(list).Count));
+
+        await list.InvokeAsync(() => site.Context.Services.GetRequiredService<ZauberCMS.Core.Shared.AppState>()
+            .NotifyContentChanged(site.Child(30), "someone"));
+
+        // Loaded again, every page shown
+        list.WaitForAssertion(() => Assert.Equal(40, site.Takes[^1]));
+        Assert.Equal(40, StackRows(list).Count);
+        Assert.Contains("Show 5 more", list.Find(".zauber-list-more button").TextContent, StringComparison.Ordinal);
+    }
+
+    private static IReadOnlyList<IElement> StackRows(IRenderedComponent<ListHost> list) => list.FindAll("ul.zauber-list-stack > li");
+
     private static IReadOnlyList<IElement> Rows(IRenderedComponent<ListHost> list) => list.FindAll(".zauber-list-table tbody tr");
 
     private static IElement SortButton(IRenderedComponent<ListHost> list, string column) =>
@@ -101,13 +123,15 @@ public class ContentListViewTests
         private readonly List<Content> _rows;
         private TaskCompletionSource? _hold;
 
-        public ListSite(bool deleteThrows = false)
+        public ListSite(bool deleteThrows = false, int rows = 0)
         {
-            _rows =
-            [
-                new Content { Name = "Lime plaster", ParentId = _pageId, Published = true },
-                new Content { Name = "Sash windows", ParentId = _pageId, Published = true }
-            ];
+            _rows = rows > 0
+                ? Enumerable.Range(1, rows).Select(i => new Content { Name = $"Page {i:00}", ParentId = _pageId, Published = true }).ToList()
+                :
+                [
+                    new Content { Name = "Lime plaster", ParentId = _pageId, Published = true },
+                    new Content { Name = "Sash windows", ParentId = _pageId, Published = true }
+                ];
             Context.Services.AddSingleton<TimeProvider>(Time);
             Context.Services.AddSingleton<ILoggerProvider>(new RecordingLoggerProvider(Logged));
             AdminRenderer.AddActionsMenuServices(Context.Services);
@@ -115,7 +139,7 @@ public class ContentListViewTests
                 throw new InvalidOperationException($"{method.Name} was not expected")));
             Context.Services.AddSingleton(Fake<IContentService>.Create((method, args) => method.Name switch
             {
-                nameof(IContentService.GetDataGridContentAsync) => LoadAsync(),
+                nameof(IContentService.GetDataGridContentAsync) => LoadAsync((DataGridContentParameters)args![0]!),
                 nameof(IContentService.QueryContentTypesAsync) => Task.FromResult(new PaginatedList<ContentType>()),
                 nameof(IContentService.GetContentAsync) => Task.FromResult<Content?>(null),
                 nameof(IContentService.DeleteContentAsync) when deleteThrows =>
@@ -130,18 +154,24 @@ public class ContentListViewTests
 
         public IRenderedComponent<ListHost> Render() => Context.Render<ListHost>(p => p.Add(h => h.PageId, _pageId));
 
+        /// <summary>How many rows each load asked for, in order.</summary>
+        public List<int> Takes { get; } = [];
+
+        public Content Child(int number) => _rows[number - 1];
+
         public TaskCompletionSource HoldNextLoad() =>
             _hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        private async Task<DataGridResult<Content>> LoadAsync()
+        private async Task<DataGridResult<Content>> LoadAsync(DataGridContentParameters parameters)
         {
+            Takes.Add(parameters.Take);
             if (_hold is { } hold)
             {
                 _hold = null;
                 await hold.Task;
             }
 
-            return new DataGridResult<Content> { Items = _rows.ToList(), Count = _rows.Count };
+            return new DataGridResult<Content> { Items = _rows.Skip(parameters.Skip).Take(parameters.Take).ToList(), Count = _rows.Count };
         }
 
         public void Dispose() => Context.Dispose();
