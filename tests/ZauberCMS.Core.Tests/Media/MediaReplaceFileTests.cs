@@ -100,6 +100,25 @@ public class MediaReplaceFileTests : IAsyncLifetime
         Assert.Equal(0, await _site.QueryDatabaseAsync(db => db.Medias.CountAsync(x => x.Id == item.Id, Ct)));
     }
 
+    // A later step of the save failing after the row was stored (a save hook, no transaction): the row points at the
+    // new file, so it stays, and the item keeps its new file's fields (lane p6f's review)
+    [Fact]
+    public async Task ZA1260_A_file_a_stored_row_points_at_stays_when_a_later_step_of_the_save_fails()
+    {
+        var item = new MediaItem { Name = "Kept", MediaType = MediaType.Image };
+        HandlerResult<MediaItem> result;
+        using (var recorder = SaveHookRecorder.Start())
+        {
+            recorder.ThrowAfterSaveFor = typeof(MediaItem);
+            result = await SaveAsync(new SaveMediaParameters { MediaToSave = item, FileToSave = new PngFile("kept.png") });
+        }
+
+        Assert.False(result.Success);
+        var stored = await StoredAsync(item.Id);
+        Assert.Equal(stored.Url, item.Url);
+        Assert.True(File.Exists(PhysicalPath(stored.Url!)), "a stored row points at a file the failed save removed");
+    }
+
     [Fact]
     public async Task ZA1260_A_file_saved_under_the_same_name_is_the_new_file()
     {

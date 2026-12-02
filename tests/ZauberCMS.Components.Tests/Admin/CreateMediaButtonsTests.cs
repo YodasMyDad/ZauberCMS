@@ -21,15 +21,17 @@ public class CreateMediaButtonsTests
     {
         public readonly MediaItem A = new() { Name = "Hackney", MediaType = MediaType.Folder };
         public readonly MediaItem B = new() { Name = "Projects", MediaType = MediaType.Folder };
-        public TaskCompletionSource HoldB { get; private set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource HoldB { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public void HoldAgain() => HoldB = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        /// <summary>B's answer has been handed back (its caller's continuation is queued on the renderer).</summary>
+        public volatile bool BAnswered;
 
         public async Task<MediaItem?> GetAsync(GetMediaParameters parameters)
         {
             if (parameters.Id == B.Id)
             {
                 await HoldB.Task;
+                BAnswered = true;
                 return B;
             }
 
@@ -80,7 +82,9 @@ public class CreateMediaButtonsTests
         cut.Render(p => p.Add(c => c.ParentId, (Guid?)library.B.Id));
         cut.Render(p => p.Add(c => c.ParentId, (Guid?)library.A.Id));
         library.HoldB.SetResult();
-        await Task.Delay(50, Xunit.TestContext.Current.CancellationToken);
+        cut.WaitForAssertion(() => Assert.True(library.BAnswered));
+        // The late answer's continuation runs on the renderer before this
+        await cut.InvokeAsync(() => { });
 
         await cut.InvokeAsync(() => cut.Find(".rz-splitbutton > button").Click());
         cut.WaitForAssertion(() => Assert.Equal(library.A.Id, PanelFolder(panels)));

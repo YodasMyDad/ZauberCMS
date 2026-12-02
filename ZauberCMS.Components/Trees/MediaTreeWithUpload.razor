@@ -235,8 +235,9 @@ else
     private int _fullLoads;
     private bool _showingMore;
 
-    // Where the focus goes once the grid is drawn (ZA-1262, guide §9): opening a folder from its card or the path, and
-    // the last Show more, take away the control that was pressed. The selectors are tried in order
+    // Where the focus goes once the grid is drawn (ZA-1262, guide §9): opening a folder from its card or the path takes
+    // away the control that was pressed, and Show more hands it to the first card it added. The selectors are tried in
+    // order; typing a search or changing tab drops it
     private string[]? _focusAfterLoad;
     private bool _skeletonShown;
     private IJSObjectReference? _script;
@@ -307,7 +308,12 @@ else
         }
     }
 
-    private void TabChanged(int index) => SelectedIndex = index;
+    private void TabChanged(int index)
+    {
+        SelectedIndex = index;
+        // The person moved on: a folder still loading does not take the focus back later
+        _focusAfterLoad = null;
+    }
 
     // A folder's card, or a place in the path: its items, from the first page. Pressed (focus), the focus goes to the
     // folder's first card once it is drawn, else to the place in the path (ZA-1262)
@@ -369,7 +375,8 @@ else
                 var added = result.Items.Where(item => shown.Add(item.Id)).ToList();
                 _items.AddRange(added);
                 _pages = page;
-                // The last Show more goes with its press: the focus to the first card it added (as the folder view)
+                // Show more: the focus to the first card it added, as the folder view's (R6.1); the last one takes its own
+                // button away
                 if (added.FirstOrDefault() is { } first)
                 {
                     _focusAfterLoad = [$"#{_gridId} [data-zauber-media-item=\"{first.Id:D}\"]", $"#{_placeId}"];
@@ -451,6 +458,8 @@ else
     // Searched once the typing pauses; the box is bound, so what is typed while a search runs is never written over
     private async Task OnSearchAsync()
     {
+        // The person is typing: a folder still loading does not take the focus from the box
+        _focusAfterLoad = null;
         _searchCancel?.Cancel();
         _searchCancel?.Dispose();
         var cancel = _searchCancel = new CancellationTokenSource();

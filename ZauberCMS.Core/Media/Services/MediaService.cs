@@ -337,28 +337,29 @@ public class MediaService(
     }
 
     /// <summary>
-    /// After a save that failed (ZA-1260): the file it wrote goes, unless it is the item's own file (written over it at
-    /// the same address) or another item points at it, and the item handed in gets its file's fields back, so a form
-    /// shows the file it had, not one that is not stored.
+    /// After a save that failed (ZA-1260): the file it wrote goes, and the item handed in gets its file's fields back, so
+    /// a form shows the file it had, not one that is not stored. A file any row points at stays as it is: the item's own
+    /// (written over it at the same address), another item's, or the item's row stored with it before a later step of
+    /// the save failed (a save hook's second save).
     /// </summary>
     private async Task RemoveUnstoredFileAsync(IZauberDbContext dbContext, FileReplacement file, Models.Media? item)
     {
-        if (item != null)
-        {
-            (item.Url, item.FileSize, item.MediaType, item.Width, item.Height, item.Name) = file.Before;
-        }
-
         var written = file.Written!;
         var previous = file.Previous ?? file.Before.Url;
-        if (!previous.IsNullOrWhiteSpace() && NormaliseMediaPath(previous) == NormaliseMediaPath(written))
-        {
-            return;
-        }
-
         try
         {
-            if (providerService.StorageProvider is { } storage &&
-                !await FileUsedByAnotherAsync(dbContext, written, item?.Id, CancellationToken.None))
+            if ((!previous.IsNullOrWhiteSpace() && NormaliseMediaPath(previous) == NormaliseMediaPath(written)) ||
+                await FileUsedByAnotherAsync(dbContext, written, null, CancellationToken.None))
+            {
+                return;
+            }
+
+            if (item != null)
+            {
+                (item.Url, item.FileSize, item.MediaType, item.Width, item.Height, item.Name) = file.Before;
+            }
+
+            if (providerService.StorageProvider is { } storage)
             {
                 await storage.DeleteFile(written);
             }
@@ -371,18 +372,24 @@ public class MediaService(
         }
     }
 
-    /// <summary>Whether a media item other than <paramref name="id"/> (one in the recycle bin too) points at the file.</summary>
-    private static async Task<bool> FileUsedByAnotherAsync(IZauberDbContext dbContext, string url, Guid? id,
+    /// <summary>
+    /// Whether a media item (one in the recycle bin too) points at the file: any item but <paramref name="exceptId"/>, or
+    /// any item at all when it is null.
+    /// </summary>
+    private static async Task<bool> FileUsedByAnotherAsync(IZauberDbContext dbContext, string url, Guid? exceptId,
         CancellationToken cancellationToken)
     {
         // Stored URLs may differ in a leading slash or the slash direction: look for each form, compare normalised
         var core = url.Replace('\\', '/').TrimStart('/');
         var forms = new[] { url, core, "/" + core }.Distinct().ToList();
         var normalised = NormaliseMediaPath(url);
-        var others = await dbContext.Medias.AsNoTracking()
-            .Where(x => x.Id != id && x.Url != null && forms.Contains(x.Url))
-            .Select(x => x.Url!)
-            .ToListAsync(cancellationToken);
+        var rows = dbContext.Medias.AsNoTracking().Where(x => x.Url != null && forms.Contains(x.Url));
+        if (exceptId is { } id)
+        {
+            rows = rows.Where(x => x.Id != id);
+        }
+
+        var others = await rows.Select(x => x.Url!).ToListAsync(cancellationToken);
         return others.Any(other => NormaliseMediaPath(other) == normalised);
     }
 
@@ -841,7 +848,8 @@ public class MediaService(
                 return result;
             }
 
-            await transaction.CommitAsync(cancellationToken);
+            // Not cancelled now: the files may be gone already (a purge's, a replaced one, ZA-1260), so the rows go with them
+            await transaction.CommitAsync(CancellationToken.None);
             // Again after the commit: SaveChangesAndLog cleared before it, and a read in between cached the old rows
             cacheService.ClearCachedItemsWithPrefix(nameof(Models.Media));
             return result;

@@ -34,6 +34,12 @@ public sealed class SaveHookRecorder : IDisposable
     /// <summary>When set, <see cref="ThrowingMediaCommitHook"/> (which runs first) throws for every media row.</summary>
     public bool ThrowOnCommit { get; set; }
 
+    /// <summary>
+    /// When set, the recording after-save hook throws for a row of this type: a later step of a save failing after the
+    /// first <c>SaveChanges</c> stored the row (no transaction), as a plugin's hook can.
+    /// </summary>
+    public Type? ThrowAfterSaveFor { get; set; }
+
     public static SaveHookRecorder Start() => CurrentRecorder.Value = new SaveHookRecorder();
 
     public void Dispose() => CurrentRecorder.Value = null;
@@ -91,7 +97,9 @@ public abstract class RecordingSaveHook<T> : IBeforeEntitySave<T>, IAfterEntityS
     public bool AfterSave(T entity, EntityState entityState)
     {
         SaveHookRecorder.Current?.Record(SaveHookRecorder.Hook.After, entity, entityState);
-        return false;
+        return SaveHookRecorder.Current?.ThrowAfterSaveFor == typeof(T)
+            ? throw new InvalidOperationException("after-save hook failure for the test")
+            : false;
     }
 
     public Task AfterCommitAsync(T entity, EntityState entityState, CancellationToken cancellationToken = default)
