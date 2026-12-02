@@ -154,6 +154,100 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 - Fix: each pager named after its grid, in the dashboard's rebuild. Test: axe on C01 with the best-practice rules
   reports no `landmark-unique`, seen failing first.
 
+### ZA-964 [Medium/High] A list's reload draws the hidden skeleton in place of the rows, so the rows go and the focus falls to the page
+- Where: `ZauberCMS.Components/Shared/AdminLoadRegion.razor:13-37` (the waiting phase draws `.zauber-skeleton.is-waiting`) · `Admin/ContentSection/ContentListView.razor:93, 100, 143-161` (sort headers, pager), `Admin/Shared/RecycleBinList.razor:133, 447-452` (the bin's pager, `PageChangedAsync` loads without `quiet`) · Category: E (UI guide §6.12, §9; WCAG 2.4.3) · Since: 2026-12-01 (UI programme R3.3, R3.16, R3.22) · Roadmap: UI programme P3 review (fresh review at `a78a6384`)
+- Issue / Trigger: a sort header, a page number or the pager of the list view, the bin's pager, or a row moved to the
+  bin: the page sets `Loading` and the region draws its skeleton, hidden for the first 300 ms, in place of the rows
+  already shown, so the rows blink out and the control that had the focus is gone with them (the focus falls to
+  `<body>`). Only where a load yields (SQL Server, PostgreSQL); SQLite's calls complete at once.
+- Fix: a reload (the region showed its content when the load started) keeps the content drawn while it waits; the
+  skeleton comes only after 300 ms, and when it takes the place of content that had the focus, the focus goes to the
+  region first (as Retry's does). Test: bUnit, a load that yields keeps the rows and the sort button for 300 ms, then
+  the region holds the focus; the bin's pager stays through a page turn, seen failing first.
+
+### ZA-965 [Medium/High] The list view's Move to recycle bin fails silently
+- Where: `ZauberCMS.Components/Admin/ContentSection/ContentListView.razor:474` (`_ = InvokeAsync(() => MoveToRecycleBin(row))`) · Category: A · Since: 2026-12-01 (UI programme R3.16) · Roadmap: UI programme P3 review
+- Issue / Trigger: a row's "…", Move to recycle bin, Move: when the service throws (the database is down, a hook
+  throws), the task is never observed, so nothing is logged with the page and nothing is said; the row stays.
+- Fix: the action runs in a try/catch that logs and shows the "Action failed" toast, as `ContentInfoRowMenu.RunAsync`
+  does (ZA-081). Test: bUnit, a service that throws gives the error toast and a log entry, seen failing first.
+
+### ZA-966 [Low/High] Empty recycle bin can run twice
+- Where: `ZauberCMS.Components/Admin/Shared/RecycleBinList.razor:41-43, 472-494`; `Admin/Shared/RecycleBinEmpty.cs:79-92` · Category: C · Since: 2026-12-01 (UI programme R3.22) · Roadmap: UI programme P3 review
+- Issue / Trigger: the header's Empty recycle bin, confirmed: the deletes run with no busy state, so the button can be
+  pressed again while they run and the second run deletes the same items (each refused, an error toast). When the
+  bin is empty the button goes, and the focus with it (to `<body>`).
+- Fix: the button shows its busy face ("Emptying…", `aria-busy`, `aria-disabled`) once the confirm says yes, and
+  ignores a press while it runs; when the bin is empty the focus goes to the bin's region. Test: bUnit, a second press
+  while the deletes run asks nothing, and the region takes the lost focus, seen failing first.
+
+### ZA-967 [Low/High] In a side panel, Save and preview says Ctrl Shift P, which does nothing there
+- Where: `ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor:559-565` (`aria-keyshortcuts="Control+Shift+P"` and the keys in the tooltip on every editor) against `ContentEditor.razor.js:201` (the keys do nothing while a panel is open) · Category: E (WCAG 4.1.2) · Since: 2026-12-01 (UI programme R3.12) · Roadmap: UI programme P3 review
+- Issue / Trigger: the list view's Edit opens the editor in a side panel: its Save and preview announces and shows Ctrl
+  Shift P, which the script ignores in a panel.
+- Fix: `aria-keyshortcuts` only on the page (`IsPage`, as Save's), and the tooltip's keys only there. Test: E2E, the
+  panel's button has no `aria-keyshortcuts` and no keys in its tooltip, seen failing first.
+
+### ZA-968 [Low/High] Ctrl Shift P loses the focus of the field it was pressed in
+- Where: `ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor.js:205-211` against `Shared/AdminFooterActions.razor.js:51-55` (Ctrl S's `keepFocus`, ZA-821) · Category: E (UI guide §9) · Since: 2026-12-01 (UI programme R3.12) · Roadmap: UI programme P3 review
+- Issue / Trigger: Ctrl Shift P typed in a property's field: the save draws the fields again, the field is gone and the
+  focus falls to the page (Ctrl S keeps it since ZA-821).
+- Fix: the preview's keys call the same `keepFocus`. Test: E2E, the field typed in has the focus after Ctrl Shift P,
+  seen failing first.
+
+### ZA-969 [Low/High] A focused toast replaced by the same toast leaves every toast held open
+- Where: `ZauberCMS.Components/Shared/AdminToastHost.razor:172-192` (`_focusWithin` cleared only by a user's Close or when no toast is left) against `Core/Extensions/AdminToast.cs:60-63` (the same toast again takes the open one's place) · Category: E (UI guide §6.7) · Since: 2026-12-01 (UI programme R3.2) · Roadmap: UI programme P3 review
+- Issue / Trigger: the focus on a toast's Close, then the same toast again (a second save): the focused toast goes with
+  no `focusout`, `_focusWithin` stays true, and success and info toasts stop closing by themselves until the stack
+  empties.
+- Fix: a toast closed elsewhere that held the focus lets go of it. Test: bUnit, after the replace the new toast closes
+  after 6 s; a toast closed elsewhere that did not hold the focus leaves the hold, seen failing first.
+
+### ZA-970 [Low/Medium] The confirm's polite progress sits inside an `aria-busy` body
+- Where: `ZauberCMS.Components/Shared/AdminConfirm.razor:35-38` · Category: E (UI guide §6.12, §9) · Since: 2026-12-02 (UI programme R3.13) · Roadmap: UI programme P3 review
+- Issue / Trigger: Publish with descendants while it runs: the `role="status"` progress text is inside
+  `aria-busy="true"` for the whole run, and screen readers may hold a busy region's updates until it ends.
+- Fix: `aria-busy` on the progress bar only. Test: bUnit, while it runs no ancestor of the status is busy and the bar
+  is, seen failing first.
+
+### ZA-971 [Low/High] A content page that fails to load shows the error boundary, not the inline error with Retry
+- Where: `ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor:300` (the region has no `Failed`/`OnRetry`), `:713-786` (`LoadAsync`, no try/catch) · Category: E (UI guide §7.9) · Since: 2026-12-01 (UI programme R3.4) · Roadmap: UI programme P3 review
+- Issue / Trigger: the page's load throws (the database is down): the exception goes to the page's error boundary
+  ("… could not be shown"), where §7.9 wants a load's failure shown in place with Retry.
+- Fix: the load is caught and logged, the region shows "{0} could not be loaded" with Retry, which loads again; the
+  band keeps Back. Test: bUnit, a load that throws shows the inline error and no boundary, Retry loads the page,
+  seen failing first.
+
+### ZA-972 [Low/High] JS calls made while a component goes away can throw `TaskCanceledException` or `ObjectDisposedException`
+- Where: `ZauberCMS.Components/Shared/AdminConfirm.razor:236, 253`; `Shared/AdminLoadRegion.razor:158`; `Shared/FormErrorSummary.razor:251` · Category: A · Since: 2026-12-01 (UI programme R3.3, R3.9) · Roadmap: UI programme P3 review
+- Issue / Trigger: the circuit ends or the dialog closes while a focus call or a module's dispose is under way: the
+  catches miss `TaskCanceledException` and `ObjectDisposedException` (`AdminFooterActions.razor:173` has them), so they
+  reach the renderer as unhandled.
+- Fix: catch them there too. Test: bUnit, each component with a focus or a dispose that throws them ends quietly,
+  seen failing first.
+
+### ZA-973 [Low/High] The version history loads twice on every save
+- Where: `ZauberCMS.Components/Admin/ContentSection/ContentVersions.razor:166-167` (handles `OnContentSaved` and `OnContentChanged`) against `ZauberCMS.Core/Shared/AppState.cs:163-167` (`NotifyContentSaved` raises both) · Category: B · Since: 2026-12-01 (UI programme R3.10) · Roadmap: UI programme P3 review
+- Issue / Trigger: a page saved with its Info view drawn: the history runs its queries twice.
+- Fix: only `OnContentChanged`, which every save raises. Test: bUnit, one save loads the history once, seen failing
+  first.
+
+### ZA-974 [Low/High] Clear changes or a version restore that fails drops the "unsaved" mark of edits still on screen
+- Where: `ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor:1741-1755` (`DiscardChangesFirstAsync` remembers the edits as saved before the action runs) · Category: C · Since: before the rework (ZA-372) · Roadmap: UI programme P3 review
+- Issue / Trigger: unsaved edits, then Clear changes or Restore on a version, Discard: the edits are marked as saved
+  at once; when the action then fails, they stay on screen with no "Unsaved changes", no guard on leaving, and the
+  next Save writes them.
+- Fix: the edits are dropped only once the action has worked (Clear changes' result; a restore through a callback the
+  history calls once it has restored). Test: bUnit, a failed Clear changes and a failed restore keep the edits marked
+  unsaved, seen failing first.
+
+### ZA-991 [Low/Medium] A bin row opened while the bin reloads can close by itself
+- Where: `ZauberCMS.Components/Admin/Shared/RecycleBinList.razor:418-439` (`ToggleAsync` checks only that `_version` is unchanged) against `:267-296` and `:319-321` (`LoadAsync`, `LoadOpenedAsync`, `_expanded.IntersectWith`) · Category: A · Since: 2026-12-01 (UI programme R3.22) · Roadmap: UI programme P3 review (second reviewer)
+- Issue / Trigger: another admin bins a page (a quiet reload starts) while the user opens row R: when R's children come
+  after the reload has passed R and before it ends, the reload's `IntersectWith` drops R and the row closes.
+- Fix: a row opened while a reload ran keeps what its own load read, when the reload did not read it. Test: bUnit, the
+  race above leaves R open, seen failing first.
+
 ## Improvement proposals
 
 ### ZP-340 [Medium/Small] The snapshot suite shoots every state P2 built
