@@ -16,7 +16,6 @@ using ZauberCMS.Components.Admin.UsersSection;
 using ZauberCMS.Components.Admin.UsersSection.Navigation;
 using ZauberCMS.Components.ContextMenus;
 using ZauberCMS.Components.ContextMenus.UsersMenus;
-using ZauberCMS.Components.Editors;
 using ZauberCMS.Components.Shared;
 using ZauberCMS.Components.Tests.Editors;
 using ZauberCMS.Components.Tests.Shared;
@@ -300,7 +299,7 @@ public class UsersReviewFixesTests
                 services.AddSingleton<NavigationManager, LockableNavigationManager>();
                 services.AddSingleton<IModalService, ModalService>();
                 services.AddSingleton<IUnsavedChangesPrompt>(new UnsavedChangesTests.FakePrompt(true, false));
-                services.AddSingleton<Microsoft.AspNetCore.Components.Web.IErrorBoundaryLogger, FailingErrorBoundaryLogger>();
+                services.AddSingleton<IErrorBoundaryLogger, FailingErrorBoundaryLogger>();
             });
             var site = new PanelSite(provider);
             await site.Renderer.RenderAsync<CascadingBlazoredModal>();
@@ -326,7 +325,7 @@ public class UsersReviewFixesTests
     }
 
     // A panel's content that throws is caught by the panel's boundary: here, a test failure
-    private sealed class FailingErrorBoundaryLogger : Microsoft.AspNetCore.Components.Web.IErrorBoundaryLogger
+    private sealed class FailingErrorBoundaryLogger : IErrorBoundaryLogger
     {
         public ValueTask LogErrorAsync(Exception exception) => throw new InvalidOperationException("The panel failed", exception);
     }
