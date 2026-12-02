@@ -19,6 +19,7 @@ ZauberCMS.Components: Blazored.Modal.Services.ModalResult
 ZauberCMS.Components: Blazored.Modal.Services.ModalService
 ZauberCMS.Components: Blazored.Modal._Imports
 ZauberCMS.Components: ZauberCMS.Components.Account.Pages.AccessDenied
+ZauberCMS.Components: ZauberCMS.Components.Account.Pages.AdminAddressRefused
 ZauberCMS.Components: ZauberCMS.Components.Account.Pages.ConfirmEmail
 ZauberCMS.Components: ZauberCMS.Components.Account.Pages.ExternalLogin
 ZauberCMS.Components: ZauberCMS.Components.Account.Pages.ForgotPassword

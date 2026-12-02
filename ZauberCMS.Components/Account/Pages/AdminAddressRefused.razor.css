@@ -1,0 +1,27 @@
+/* Static IP allow-list refusal page (account/j07-a): lede and remote IP address pill, on tokens only. */
+.zauber-refused-lede {
+    margin: 0 0 var(--zauber-space-6);
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-refused-address {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--zauber-space-2);
+    align-self: flex-start;
+    max-width: 100%;
+    margin: 0 0 var(--zauber-space-6);
+    padding: var(--zauber-space-2) var(--zauber-space-3);
+    border-radius: var(--zauber-radius-md);
+    background: var(--zauber-color-surface-alt);
+    border: 1px solid var(--zauber-color-divider);
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-refused-address-value {
+    font: var(--zauber-type-small) var(--zauber-font-mono);
+    font-weight: 500;
+    color: var(--zauber-color-text-title);
+}

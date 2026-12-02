@@ -1,0 +1,55 @@
+@page "/Account/AdminAddressRefused"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Http
+@using Microsoft.Extensions.Options
+@using ZauberCMS.Core.Membership.Interfaces
+@using ZauberCMS.Core.Plugins
+@using ZauberCMS.Core.Settings
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+
+@* Static IP allow-list refusal page (UI redesign R8.6, RV-11, RV-44; mock-up account/j07-a): rendered outside /admin
+   in the site's IAccountLayout (BlankLayout by default) with HTTP status 403 when AdminAccessMiddleware refuses a
+   request whose remote IP address is not in GlobalSettings.AllowedAdminIpAddress. *@
+<LayoutView Layout="LayoutType">
+    <PageTitle>@L["account_adminAddressRefused"]</PageTitle>
+    <h1 class="zauber-page-title">@L["account_adminAddressRefused"]</h1>
+    <p class="zauber-refused-lede">@L["account_adminAddressRefusedDetail"]</p>
+    @if (!string.IsNullOrWhiteSpace(_remoteAddress))
+    {
+        <p class="zauber-refused-address">@L["account_yourAddress"] <strong class="zauber-refused-address-value">@_remoteAddress</strong></p>
+    }
+    <ul class="zauber-account-links">
+        <li><a href="@NavigationManager.ToSiteUrl("/")">@L["account_goToHomePage"]</a></li>
+    </ul>
+</LayoutView>
+
+@code {
+    [Inject] public IOptions<ZauberSettings> Settings { get; set; } = null!;
+    [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
+
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    private Type LayoutType { get; set; } = typeof(ZauberCMS.Components.Pages.BlankLayout);
+    private string? _remoteAddress;
+
+    protected override void OnInitialized()
+    {
+        var allLayouts = ExtensionManager.GetImplementations<IAccountLayout>(true);
+        if (Settings.Value.Identity.AccountLayout is { Length: > 0 } configured &&
+            allLayouts.TryGetValue(configured, out var accountLayout))
+        {
+            LayoutType = accountLayout;
+        }
+
+        if (HttpContext != null)
+        {
+            HttpContext.SetStatusCodeWhenResponseStarts(StatusCodes.Status403Forbidden);
+            HttpContext.Response.Headers.CacheControl = "no-store";
+            if (HttpContext.Connection.RemoteIpAddress is { } ip)
+            {
+                _remoteAddress = ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4().ToString() : ip.ToString();
+            }
+        }
+    }
+}

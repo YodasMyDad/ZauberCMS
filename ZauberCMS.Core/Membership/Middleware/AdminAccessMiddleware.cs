@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ZauberCMS.Core.Data.Interfaces;
 using ZauberCMS.Core.Extensions;
@@ -50,6 +52,12 @@ internal class AdminAccessMiddleware(RequestDelegate next, ILogger<AdminAccessMi
             logger.LogWarning("Admin request from {RemoteIp} refused: not in the allowed admin IP addresses",
                 context.Connection.RemoteIpAddress);
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            context.Response.Headers.CacheControl = "no-store";
+            if (HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method))
+            {
+                await RenderAddressRefusedPageAsync(context);
+            }
+
             return;
         }
 
@@ -87,6 +95,50 @@ internal class AdminAccessMiddleware(RequestDelegate next, ILogger<AdminAccessMi
         }
 
         await next(context);
+    }
+
+    // Re-executes the static /Account/AdminAddressRefused Blazor endpoint outside /admin with HTTP 403 (R8.6, RV-11,
+    // account/j07-a), so it renders in the site's IAccountLayout (BlankLayout by default) with no interactive circuit
+    // or admin assets, and falls back to bare 403 when no endpoint data source is registered (e.g. unit tests).
+    private static async Task RenderAddressRefusedPageAsync(HttpContext context)
+    {
+        var endpointDataSource = context.RequestServices.GetService<EndpointDataSource>();
+        var refusedEndpoint = endpointDataSource?.Endpoints
+            .OfType<RouteEndpoint>()
+            .FirstOrDefault(e => e.RequestDelegate != null &&
+                string.Equals("/" + (e.RoutePattern.RawText ?? string.Empty).TrimStart('/'),
+                    Urls.Account.AdminAddressRefused, StringComparison.OrdinalIgnoreCase));
+        if (refusedEndpoint?.RequestDelegate == null)
+        {
+            return;
+        }
+
+        var originalPath = context.Request.Path;
+        var originalQuery = context.Request.QueryString;
+        var originalEndpoint = context.GetEndpoint();
+        var originalRouteValues = new RouteValueDictionary(context.Request.RouteValues);
+
+        try
+        {
+            context.Request.Path = Urls.Account.AdminAddressRefused;
+            context.Request.QueryString = QueryString.Empty;
+            context.Request.RouteValues.Clear();
+            context.SetEndpoint(refusedEndpoint);
+            context.SetStatusCodeWhenResponseStarts(StatusCodes.Status403Forbidden);
+            await refusedEndpoint.RequestDelegate(context);
+        }
+        finally
+        {
+            context.Request.Path = originalPath;
+            context.Request.QueryString = originalQuery;
+            context.Request.RouteValues.Clear();
+            foreach (var kv in originalRouteValues)
+            {
+                context.Request.RouteValues[kv.Key] = kv.Value;
+            }
+
+            context.SetEndpoint(originalEndpoint);
+        }
     }
 }
 

@@ -70,6 +70,8 @@ public static class Urls
         /// <summary>Where a signed-in user is sent when a page refuses them: the cookie's default access-denied
         /// address (Roadmap D67).</summary>
         public const string AccessDenied = "/account/accessdenied";
+        /// <summary>Static page shown with status 403 when the admin IP allow-list refuses a request (R8.6, J07-a).</summary>
+        public const string AdminAddressRefused = "/account/adminaddressrefused";
         public const string ConfirmEmail = "/account/confirmemail";
         public const string ConfirmEmailChange = "/account/confirmemailchange";
         public const string ExternalLogin = "/account/externallogin";

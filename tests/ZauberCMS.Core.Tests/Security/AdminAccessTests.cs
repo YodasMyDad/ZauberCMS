@@ -1,10 +1,15 @@
 using System.Net;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using ZauberCMS.Core.Data.Interfaces;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Membership.Middleware;
@@ -159,8 +164,102 @@ public class AdminAccessTests : IAsyncLifetime
 
         Assert.False(refusedPassedOn);
         Assert.Equal(StatusCodes.Status403Forbidden, refused.Response.StatusCode);
+        Assert.Equal("no-store", refused.Response.Headers.CacheControl.ToString());
         Assert.True(allowedPassedOn);
         Assert.True(publicPassedOn);
+    }
+
+    [Fact]
+    public async Task R86_IP_refusal_reexecutes_static_account_page_for_GET_and_restores_request_path()
+    {
+        using (var scope = _site.CreateScope())
+        {
+            var dataService = scope.ServiceProvider.GetRequiredService<IDataService>();
+            Assert.True(await dataService.SaveGlobalSettings(new GlobalSettings { AllowedAdminIpAddress = ["203.0.113.5"] }));
+        }
+
+        using var reqScope = _site.CreateScope();
+        var invokedPath = (string?)null;
+        var invoked = 0;
+        var refusedEndpoint = new RouteEndpoint(
+            ctx =>
+            {
+                invoked++;
+                invokedPath = ctx.Request.Path.Value;
+                return ctx.Response.WriteAsync("Refused page body");
+            },
+            RoutePatternFactory.Parse("/Account/AdminAddressRefused"),
+            order: 0,
+            new EndpointMetadataCollection(),
+            "AdminAddressRefused");
+
+        var services = new ServiceCollection();
+        services.AddSingleton<EndpointDataSource>(new DefaultEndpointDataSource(refusedEndpoint));
+        await using var sp = services.BuildServiceProvider();
+
+        var passedOn = false;
+        var middleware = new AdminAccessMiddleware(_ =>
+        {
+            passedOn = true;
+            return Task.CompletedTask;
+        }, NullLogger<AdminAccessMiddleware>.Instance);
+
+        var context = new DefaultHttpContext { RequestServices = sp };
+        context.Request.Method = HttpMethods.Get;
+        context.Request.Path = "/admin/content";
+        context.Response.Body = new MemoryStream();
+        context.Connection.RemoteIpAddress = IPAddress.Parse("198.51.100.7");
+        context.User = User(Constants.Roles.AdminRoleName);
+
+        await middleware.InvokeAsync(context, reqScope.ServiceProvider.GetRequiredService<IDataService>(),
+            reqScope.ServiceProvider.GetRequiredService<IBackOfficeAccessService>());
+
+        Assert.False(passedOn);
+        Assert.Equal(1, invoked);
+        Assert.Equal("/account/adminaddressrefused", invokedPath, ignoreCase: true);
+        Assert.Equal("/admin/content", context.Request.Path.Value);
+        Assert.Equal(StatusCodes.Status403Forbidden, context.Response.StatusCode);
+        Assert.Equal("no-store", context.Response.Headers.CacheControl.ToString());
+
+        // POST is refused with bare 403 without invoking the static GET page
+        var postContext = new DefaultHttpContext { RequestServices = sp };
+        postContext.Request.Method = HttpMethods.Post;
+        postContext.Request.Path = "/admin/content";
+        postContext.Response.Body = new MemoryStream();
+        postContext.Connection.RemoteIpAddress = IPAddress.Parse("198.51.100.7");
+        await middleware.InvokeAsync(postContext, reqScope.ServiceProvider.GetRequiredService<IDataService>(),
+            reqScope.ServiceProvider.GetRequiredService<IBackOfficeAccessService>());
+
+        Assert.Equal(1, invoked);
+        Assert.Equal(StatusCodes.Status403Forbidden, postContext.Response.StatusCode);
+    }
+
+    [Fact]
+    public async Task R86_Refused_admin_GET_redirects_users_with_a_section_to_admin_no_access_and_others_to_AccessDenied()
+    {
+        using var scope = _site.CreateScope();
+        var options = scope.ServiceProvider.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
+            .Get(Microsoft.AspNetCore.Identity.IdentityConstants.ApplicationScheme);
+
+        // Editor (seeded with Content + Media sections) refused Settings -> /admin/noaccess?path=%2Fadmin%2Fsettings
+        var editorContext = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        editorContext.Request.Method = HttpMethods.Get;
+        editorContext.Request.Path = "/admin/settings";
+        editorContext.User = User("Editor");
+        await options.Events.OnRedirectToAccessDenied(new RedirectContext<CookieAuthenticationOptions>(
+            editorContext, new AuthenticationScheme("Identity.Application", null, typeof(CookieAuthenticationHandler)),
+            options, new AuthenticationProperties(), "/Account/AccessDenied?ReturnUrl=%2Fadmin%2Fsettings"));
+        Assert.Equal("/admin/noaccess?path=%2Fadmin%2Fsettings", editorContext.Response.Headers.Location.ToString());
+
+        // Member (0 sections) refused Settings -> /Account/AccessDenied
+        var memberContext = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        memberContext.Request.Method = HttpMethods.Get;
+        memberContext.Request.Path = "/admin/settings";
+        memberContext.User = User("Member");
+        await options.Events.OnRedirectToAccessDenied(new RedirectContext<CookieAuthenticationOptions>(
+            memberContext, new AuthenticationScheme("Identity.Application", null, typeof(CookieAuthenticationHandler)),
+            options, new AuthenticationProperties(), "/Account/AccessDenied?ReturnUrl=%2Fadmin%2Fsettings"));
+        Assert.Equal("/Account/AccessDenied?ReturnUrl=%2Fadmin%2Fsettings", memberContext.Response.Headers.Location.ToString());
     }
 
     [Theory]

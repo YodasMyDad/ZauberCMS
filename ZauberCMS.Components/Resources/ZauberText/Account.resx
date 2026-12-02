@@ -224,4 +224,16 @@
     <value>An unhandled error has occurred.</value>
     <comment>Account and site pages: bar shown on an unhandled error</comment>
   </data>
+  <data name="account_adminAddressRefused" xml:space="preserve">
+    <value>The admin isn't available here</value>
+    <comment>Static IP allow-list refusal page (j07-a): heading and browser title</comment>
+  </data>
+  <data name="account_adminAddressRefusedDetail" xml:space="preserve">
+    <value>The admin opens only from the network addresses this site allows. To use it from here, ask an administrator to add your address.</value>
+    <comment>Static IP allow-list refusal page (j07-a): lede explaining why the admin is refused</comment>
+  </data>
+  <data name="account_yourAddress" xml:space="preserve">
+    <value>Your address</value>
+    <comment>Static IP allow-list refusal page (j07-a): label before the visitor's remote IP address</comment>
+  </data>
 </root>
