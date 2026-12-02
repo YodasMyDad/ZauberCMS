@@ -99,6 +99,11 @@ else
     private RadzenTextBox? _addressBox;
     private bool _focusAddress;
 
+    // Run, which takes the focus when Stop goes with it (pressed, or the run ended while Stop had the focus; ZA-1218)
+    private AdminStateButton? _runButton;
+    private bool _stopFocused;
+    private bool _focusRun;
+
     // The URL being checked, typed by the editor: the parent passes FullUrl again on every render, which would
     // otherwise overwrite what was typed (ZA-127)
     private string? _url;
@@ -133,6 +138,21 @@ else
             }
         }
 
+        if (_focusRun && _runButton != null)
+        {
+            // Stop is gone and had the focus: Run, beside where it was, takes it (WCAG 2.4.3), never the page or the panel
+            _focusRun = false;
+            try
+            {
+                await _runButton.FocusAsync();
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException
+                                           or TaskCanceledException)
+            {
+                // The page is gone, or Run is not on it any more
+            }
+        }
+
         if (firstRender && RunNow && !_ranOnOpen)
         {
             // The panel runs as it opens (C16), once it is drawn, so its address and the busy Run show at once
@@ -155,13 +175,18 @@ else
                                    @bind-Value:after="@(() => _validation.ClearField(AddressField))"
                                    inputmode="url" autocomplete="url"
                                    @attributes="@_validation.InputAttributes(AddressId, AddressField, HelpId)"/>
-                    <AdminStateButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["seo_runChecks"]"
+                    <AdminStateButton @ref="_runButton" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["seo_runChecks"]"
                                       BusyText="@L["seo_runningChecks"]" IsBusy="@_running" BusyOnClick="false"
                                       Click="@(() => RunSeoChecks())" data-zauber-seo-run=""/>
                     @if (_running)
                     {
-                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["seo_stop"]"
-                                      Click="@StopSeoChecks" data-zauber-seo-stop=""/>
+                        @* Whether Stop has the focus: it goes when the run ends, and Run takes the focus then (ZA-1218).
+                           The span has no box of its own (display: contents), so Stop stays the row's flex item *@
+                        <span class="zauber-seo-stop" @onfocusin="@(() => _stopFocused = true)"
+                              @onfocusout="@(() => _stopFocused = false)">
+                            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["seo_stop"]"
+                                          Click="@StopSeoChecks" data-zauber-seo-stop=""/>
+                        </span>
                     }
                 </div>
                 <FieldMessage Validation="@_validation" For="@AddressId" Field="@AddressField"/>
@@ -334,7 +359,9 @@ else
         {
             if (ReferenceEquals(_run, run))
             {
-                // Not a newer run's state
+                // Not a newer run's state. Stop goes: when it was pressed or has the focus, Run takes the focus
+                _focusRun = _stopped || _stopFocused;
+                _stopFocused = false;
                 _running = false;
                 _stopped = false;
                 if (_notice != null)

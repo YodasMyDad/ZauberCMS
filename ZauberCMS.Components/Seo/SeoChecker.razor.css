@@ -18,6 +18,11 @@
     flex: 0 0 auto;
 }
 
+/* Stop's wrapper, which only follows its focus (ZA-1218): no box, so Stop stays the row's flex item */
+.zauber-seo-stop {
+    display: contents;
+}
+
 /* On a page and in a panel: the address card, the notice (p23-d) and the results card a step apart, as the
    workspace's cards */
 .zauber-seo-checker:not(.is-property) {

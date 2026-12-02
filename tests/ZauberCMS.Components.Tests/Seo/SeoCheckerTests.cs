@@ -2,6 +2,7 @@ using System.Net;
 using System.Reflection;
 using Blazored.Modal;
 using Blazored.Modal.Services;
+using Bunit;
 using HtmlAgilityPack;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -138,7 +139,7 @@ public class SeoCheckerTests
             });
 
             // Not run: no RunNow; no results card yet (p23-a)
-            await Task.Delay(100, TestContext.Current.CancellationToken);
+            await Task.Delay(100, Xunit.TestContext.Current.CancellationToken);
             Assert.Empty(PageRecordingCheck.Seen);
             Assert.DoesNotContain(renderer.Elements(), e => e.Name == "h2" && e.Text.Contains("Results"));
 
@@ -196,6 +197,69 @@ public class SeoCheckerTests
             Assert.DoesNotContain(renderer.Elements(), e => e.Name == "li" && e["class"]?.Contains("is-loading") == true);
             Assert.Null(renderer.Elements().Single(e => e.Name == "button" && e.Attributes.ContainsKey("data-zauber-seo-run"))["aria-busy"]);
             Assert.Contains(renderer.Elements(), e => e.Name == "strong" && e.Text.Contains(PageRecordingCheck.CheckName));
+        }
+        finally
+        {
+            GateCheck.Gate.TrySetResult();
+            GateCheck.Gate = null;
+            AssemblyManager.SetAssemblies(previous);
+            ExtensionManager.ClearCaches();
+        }
+    }
+
+    // ZA-1218: Stop is drawn only while the checks run; pressing it, or the run ending while it had the focus, removed
+    // the focused button and the focus fell to the page or the panel. Run takes it then; a run that ends with the focus
+    // elsewhere moves nothing
+    [Theory]
+    [InlineData("stop")]
+    [InlineData("finish with the focus on Stop")]
+    [InlineData("finish with the focus elsewhere")]
+    public async Task ZA1218_run_takes_the_focus_when_stop_goes_with_it(string how)
+    {
+        var previous = AssemblyManager.Assemblies.ToArray();
+        AssemblyManager.SetAssemblies([typeof(PageRecordingCheck).Assembly]);
+        ExtensionManager.ClearCaches();
+        GateCheck.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            using var context = new AdminTestContext();
+            context.Services.AddSingleton<ExtensionManager>();
+            context.Services.AddSingleton(Fake<IHttpClientFactory>.Create((method, _) => method.Name == nameof(IHttpClientFactory.CreateClient)
+                ? new HttpClient(new PageHandler())
+                : throw new InvalidOperationException($"{method.Name} was not expected")));
+            var checker = context.Render<SeoChecker>(p => p
+                .Add(c => c.FullUrl, "https://example.test/")
+                .Add(c => c.RunNow, true));
+            var stop = checker.WaitForElement("button[data-zauber-seo-stop]");
+            if (how != "finish with the focus elsewhere")
+            {
+                // Tab reaches Stop
+                await checker.Find("span.zauber-seo-stop").TriggerEventAsync("onfocusin", new Microsoft.AspNetCore.Components.Web.FocusEventArgs());
+            }
+
+            var focusedBefore = context.JSInterop.Invocations.Count(i => i.Identifier.EndsWith(".focus", StringComparison.Ordinal));
+            if (how == "stop")
+            {
+                await stop.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+            }
+            else
+            {
+                GateCheck.Gate.SetResult();
+            }
+
+            checker.WaitForAssertion(() => Assert.Empty(checker.FindAll("button[data-zauber-seo-stop]")));
+            var focused = context.JSInterop.Invocations.Where(i => i.Identifier.EndsWith(".focus", StringComparison.Ordinal)).Skip(focusedBefore).ToList();
+            if (how == "finish with the focus elsewhere")
+            {
+                Assert.Empty(focused);
+            }
+            else
+            {
+                // Run, beside where Stop was
+                var run = checker.FindComponents<Radzen.Blazor.RadzenButton>()
+                    .Single(b => b.Instance.Attributes?.ContainsKey("data-zauber-seo-run") == true).Instance;
+                Assert.Equal(run.Element.Id, ((ElementReference)Assert.Single(focused).Arguments[0]!).Id);
+            }
         }
         finally
         {
@@ -264,7 +328,7 @@ public class SeoCheckerTests
                 return value;
             }
 
-            await Task.Delay(50, TestContext.Current.CancellationToken);
+            await Task.Delay(50, Xunit.TestContext.Current.CancellationToken);
         }
 
         return read();

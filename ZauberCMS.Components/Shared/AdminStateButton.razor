@@ -8,7 +8,7 @@
    disabled, which drops the keyboard focus), and clicks are ignored while it runs. Every face sits in one grid cell
    (zauber-btn-state), so the button keeps the width of its longest label. Attributes it does not declare (class, id,
    aria-keyshortcuts …) go to the button. *@
-<RadzenButton ButtonType="@(IsShowingBusy ? ButtonType.Button : ButtonType)" ButtonStyle="@ButtonStyle" Variant="@Variant" Size="@Size" Shade="@Shade"
+<RadzenButton @ref="_button" ButtonType="@(IsShowingBusy ? ButtonType.Button : ButtonType)" ButtonStyle="@ButtonStyle" Variant="@Variant" Size="@Size" Shade="@Shade"
               Disabled="@(Disabled && !IsShowingBusy)" Click="@OnClickAsync" class="@ButtonClass"
               aria-busy="@(IsShowingBusy ? "true" : null)" aria-disabled="@(IsShowingBusy ? "true" : null)"
               @attributes="OtherAttributes">
@@ -135,6 +135,14 @@
     /// while it is busy or disabled.
     /// </summary>
     public Task RunAsync() => RunCoreAsync(new MouseEventArgs());
+
+    private RadzenButton? _button;
+
+    /// <summary>
+    /// Gives the button the keyboard focus: when the control that had it is gone (the SEO checker's Stop, once the
+    /// checks it stopped have ended, ZA-1218). Call it once the button is drawn; nothing before that.
+    /// </summary>
+    public ValueTask FocusAsync() => _button is { } button ? button.Element.FocusAsync() : ValueTask.CompletedTask;
 
     private Task OnClickAsync(MouseEventArgs args) => RunCoreAsync(args);
 

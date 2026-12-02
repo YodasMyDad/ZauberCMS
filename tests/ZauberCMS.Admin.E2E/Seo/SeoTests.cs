@@ -258,6 +258,55 @@ public class SeoTests(AdminSite site)
         }
     }
 
+    // ZA-1218: Stop is drawn only while the checks run, so pressing it, or the run ending while it had the focus, took
+    // the focused button away and the focus fell to the page. Run, beside it, takes the focus then
+    [Fact]
+    public async Task Page_checker_stop_by_keyboard_gives_the_focus_to_run()
+    {
+        var made = await CheckedPageAsync("SEO checker stop keys");
+        HeldSeoCheck.Hold(made.Url);
+        try
+        {
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await context.NewPageAsync();
+            await AdminPage.GotoAsync(page, Checker);
+            var run = page.Locator("[data-zauber-seo-run]");
+            var stop = page.Locator("[data-zauber-seo-stop]");
+            await page.GetByRole(AriaRole.Textbox, new() { Name = "Page address" }).FocusAsync();
+            await page.Keyboard.TypeAsync(made.Url);
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(run).ToBeFocusedAsync();
+
+            // Run, Tab to Stop beside it, Enter: stopped, and the focus on Run
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(stop).ToBeVisibleAsync(new() { Timeout = 30_000 });
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(stop).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(page.Locator(".zauber-seo-notice")).ToContainTextAsync("The checks were stopped.");
+            await Assertions.Expect(stop).ToHaveCountAsync(0);
+            await Assertions.Expect(run).ToBeFocusedAsync();
+
+            // Run again; the checks end while Stop has the focus: the focus on Run
+            HeldSeoCheck.Hold(made.Url);
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(stop).ToBeVisibleAsync(new() { Timeout = 30_000 });
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(stop).ToBeFocusedAsync();
+            HeldSeoCheck.Release(made.Url);
+            await Assertions.Expect(stop).ToHaveCountAsync(0, new() { Timeout = 60_000 });
+            await Assertions.Expect(run).ToBeFocusedAsync();
+            await Assertions.Expect(page.Locator("[data-zauber-seo-results] li[data-zauber-seo-status]")
+                .Filter(new() { HasText = "Keyword match check" })).ToHaveCountAsync(1);
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            HeldSeoCheck.Release(made.Url);
+            await site.Data.DeletePageAsync(made.Id);
+        }
+    }
+
     // ---- Sitemaps (p25-a…p25-d) ----
 
     [Fact]
