@@ -31,6 +31,12 @@ public partial class ContentService
             return await SaveWithBlocksAsync(parameters, cancellationToken);
         }
 
+        if (parameters.CheckBlocksOnly)
+        {
+            // A save that leaves values and blocks alone has no blocks to check, and a check stores nothing (R4.18)
+            return new HandlerResult<Models.Content> { Success = parameters.Content != null, Entity = parameters.Content };
+        }
+
         // Sort, move, restore, restrict access, culture: where or how the item is shown, not its values or blocks
         using var scope = serviceScopeFactory.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IZauberDbContext>();

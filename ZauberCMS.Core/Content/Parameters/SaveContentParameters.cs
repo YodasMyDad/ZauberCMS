@@ -33,6 +33,28 @@ public class SaveContentParameters
     public List<Content.Models.Content> Blocks { get; set; } = [];
 
     /// <summary>
+    /// Check every block the item's values reach, and each block's settings row, with the discovered
+    /// <c>IValidate&lt;Content&gt;</c> (a property's Required and pattern, and a site's own validators), as the admin
+    /// checks a block in its panel, and refuse the save while one has a problem: nothing is stored, and each problem is
+    /// an error keyed <c>ValidationFields.BlockPropertyValue(rowId, propertyId)</c> (the block's or settings row's id;
+    /// <see cref="System.Guid.Empty"/> for one about the row as a whole). Blocks the values no longer reach are not
+    /// checked. Off by default: code that saves content (an import, a starter kit, a site's own code) is not checked,
+    /// as the item's own values are not (Docs/Services.md "Validation"); the admin's editor, the tree's Publish and
+    /// publish with descendants set it (UI redesign R4.18). Ignored with <see cref="ExcludePropertyData"/>.
+    /// </summary>
+    public bool ValidateBlocks { get; set; }
+
+    /// <summary>
+    /// Run the checks the save makes of the item's blocks before it writes anything, and stop there: the tree's limits
+    /// and owners, the Block Lists' rules and, with <see cref="ValidateBlocks"/>, each block's values. Nothing is
+    /// stored (no version, no audit row); the result succeeds when they pass, else it holds their messages, as a save
+    /// would. The item's own fields, its place, URL and publish rules are not checked here (a save checks them as it
+    /// stages the item). The admin asks it when the page itself is refused, so one summary lists every problem
+    /// (UI redesign R4.18). With <see cref="ExcludePropertyData"/> there are no blocks to check: it succeeds.
+    /// </summary>
+    public bool CheckBlocksOnly { get; set; }
+
+    /// <summary>
     /// The audit row a <see cref="SaveUnpublishedOnly"/> save writes with the draft, in the same save; a plain "Save
     /// only" writes none. A version restore of a published page sets it (R3.10).
     /// </summary>

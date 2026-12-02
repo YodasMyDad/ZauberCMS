@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ZauberCMS.Core.Content.Mapping;
@@ -9,6 +9,8 @@ using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Shared.Models;
 using ZauberCMS.Core.Shared.Validation;
+using ZauberCMS.Core.Shared.Validation.Interfaces;
+using ZauberCMS.Core.Shared.Validation.Models;
 using ZauberCMS.Core.Tags.Services;
 
 namespace ZauberCMS.Core.Content.Services;
@@ -138,9 +140,23 @@ public partial class ContentService
             storedValues.TryAdd(node.Id, node.Values);
         }
 
-        if (!await CheckBlockListsAsync(dbContext, tree, root, newTree, storedValues, parameters.BlockListRulesWarnOnly,
-                handlerResult, cancellationToken))
+        var listsKept = await CheckBlockListsAsync(dbContext, tree, root, newTree, storedValues,
+            parameters.BlockListRulesWarnOnly, handlerResult, cancellationToken);
+
+        // Every block the new values reach, opened in the editor or not, checked as its panel checks it (R4.18): with the
+        // lists' refusals, so one answer says all of them
+        var blocksValid = !parameters.ValidateBlocks ||
+                          await ValidateBlocksAsync(dbContext, newTree, handlerResult, cancellationToken);
+        if (!listsKept || !blocksValid)
         {
+            return handlerResult;
+        }
+
+        if (parameters.CheckBlocksOnly)
+        {
+            // The blocks pass; nothing is stored (R4.18)
+            handlerResult.Success = true;
+            handlerResult.Entity = root;
             return handlerResult;
         }
 
@@ -475,6 +491,87 @@ public partial class ContentService
         }
 
         return !refused;
+    }
+
+    /// <summary>
+    /// Checks each block and settings row of <paramref name="walk"/> (what the new values reach, never a removed block)
+    /// with the discovered <see cref="IValidate{T}"/> of <see cref="Models.Content"/>, as the admin checks a block in its
+    /// panel (UI redesign R4.18, Lee's B5): each problem an error keyed
+    /// <see cref="ValidationFields.BlockPropertyValue"/>(the row, its property), <see cref="Guid.Empty"/> for one about
+    /// the row as a whole. A block has no name to give in the editor (R4.4), so a message about its name is not one;
+    /// it is left out. Nothing more is read per block: the walk has every row's values (the caller's drafts, else the
+    /// stored drafts), and each type's properties are read once for the run. False when one has a problem.
+    /// </summary>
+    private async Task<bool> ValidateBlocksAsync(IZauberDbContext dbContext, NestedContentTree.Walk walk,
+        HandlerResult<Models.Content> handlerResult, CancellationToken cancellationToken)
+    {
+        if (walk.Nodes.Count == 0)
+        {
+            return true;
+        }
+
+        // The type's properties with its compositions', once per type (null: the type is gone)
+        var types = new Dictionary<Guid, IReadOnlyList<PropertyType>?>();
+        async Task<IReadOnlyList<PropertyType>?> PropertiesOfType(Guid typeId)
+        {
+            if (types.TryGetValue(typeId, out var known))
+            {
+                return known;
+            }
+
+            var type = await dbContext.ContentTypes.AsNoTracking().FirstOrDefaultAsync(x => x.Id == typeId,
+                cancellationToken);
+            IReadOnlyList<PropertyType>? properties = type == null
+                ? null
+                : ContentTypeCompositions.PropertiesOf(type,
+                    await ContentTypeCompositions.LoadCompositionsAsync(dbContext, type, cancellationToken));
+            types[typeId] = properties;
+            return properties;
+        }
+
+        // Made for this run, as the admin's ValidateService makes them; ZauberCMS's own reads the types above
+        var validators = extensionManager.GetInstances<IValidate<Models.Content>>(true).Values.ToList();
+        foreach (var validateContent in validators.OfType<Validation.ValidateContent>())
+        {
+            validateContent.PropertiesOfType = PropertiesOfType;
+        }
+
+        var valid = true;
+        foreach (var node in walk.Nodes)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var found = new ValidateResult();
+            foreach (var validator in validators)
+            {
+                var result = await validator.Validate(node.Values);
+                found.ErrorMessages.AddRange(result.ErrorMessages);
+                found.FieldErrors.AddRange(result.FieldErrors);
+            }
+
+            var problems = found.FieldErrors.Where(e => e.Field != nameof(Models.Content.Name)).ToList();
+            if (problems.Count == 0 && found.ErrorMessages.Count == 0)
+            {
+                continue;
+            }
+
+            valid = false;
+            var properties = await PropertiesOfType(node.Values.ContentTypeId) ?? [];
+            foreach (var problem in problems)
+            {
+                var propertyId = properties.FirstOrDefault(p => ValidationFields.PropertyValue(p.Id) == problem.Field)?.Id
+                                 ?? Guid.Empty;
+                handlerResult.AddMessage(problem.Message, ResultMessageType.Error,
+                    ValidationFields.BlockPropertyValue(node.Id, propertyId));
+            }
+
+            foreach (var message in found.ErrorMessages.Distinct())
+            {
+                handlerResult.AddMessage(message, ResultMessageType.Error,
+                    ValidationFields.BlockPropertyValue(node.Id, Guid.Empty));
+            }
+        }
+
+        return valid;
     }
 
     /// <summary>What breaks one of a list's rules (see <see cref="FindBlockListProblems"/>).</summary>

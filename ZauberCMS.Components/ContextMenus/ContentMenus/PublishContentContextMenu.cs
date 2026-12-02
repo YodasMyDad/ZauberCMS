@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Blazored.Modal.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -13,7 +13,9 @@ using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Sections.Interfaces;
 using ZauberCMS.Core.Shared;
+using ZauberCMS.Core.Shared.Models;
 using ZauberCMS.Core.Shared.Services;
+using ZauberCMS.Core.Shared.Validation;
 
 namespace ZauberCMS.Components.ContextMenus.ContentMenus;
 
@@ -141,9 +143,21 @@ internal static class ContentPublishing
             return false;
         }
 
-        var result = await contentService.SaveContentAsync(new SaveContentParameters { Content = content });
+        // Its blocks too, every one its values reach, as the editor's save checks them (UI redesign R4.18)
+        var result = await contentService.SaveContentAsync(new SaveContentParameters
+        {
+            Content = content, ValidateBlocks = true
+        });
         if (!result.Success)
         {
+            if (result.Messages.Exists(m => m.MessageType == ResultMessageType.Error &&
+                                            ValidationFields.TryParseBlockPropertyValue(m.Field, out _, out _)))
+            {
+                // A block's problem names a field only the page's editor shows: where to fix it, in "Not saved"
+                notificationService.ToastError(text["shared_saveRefused"], text["content_blockProblemsOnPage"]);
+                return false;
+            }
+
             notificationService.ToastMessages(result.Messages, text);
             return false;
         }

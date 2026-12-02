@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Localization;
 using ZauberCMS.Core.Content.Interfaces;
+using ZauberCMS.Core.Shared.Models;
 using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
@@ -12,6 +13,13 @@ namespace ZauberCMS.Core.Content.Validation;
 public class ValidateContent(IContentService contentService, IStringLocalizer<ZauberText> text)
     : IValidate<Models.Content>
 {
+    /// <summary>
+    /// A type's properties with its compositions' (null: no such type), read once per type by whoever checks many items
+    /// in one run: the page save's check of its blocks (UI redesign R4.18) gives the types its walk read, so a page of
+    /// many blocks is not one query per block. Unset, each item's type is read through <see cref="IContentService"/>.
+    /// </summary>
+    internal Func<Guid, Task<IReadOnlyList<PropertyType>?>>? PropertiesOfType { get; set; }
+
     public async Task<ValidateResult> Validate(Models.Content item)
     {
         var validateResult = new ValidateResult();
@@ -21,25 +29,16 @@ public class ValidateContent(IContentService contentService, IStringLocalizer<Za
         }
         
         // This might be new content, so we need to get the content type manually! 
-        var contentType = await contentService.GetContentTypeAsync(new GetContentTypeParameters { Id = item.ContentTypeId });
-        if (contentType == null)
+        var properties = PropertiesOfType != null
+            ? await PropertiesOfType(item.ContentTypeId)
+            : await LoadPropertiesAsync(item.ContentTypeId);
+        if (properties == null)
         {
             validateResult.ErrorMessages.Add(text["content_pageContentTypeNotFound"]);
         }
         else
         {
             var valuesInDict = item.PropertyData.ToDictionary(x => x.ContentTypePropertyId, x => x);
-            // The page edits its compositions' properties too, so their "required" holds as the type's own (ZA-385)
-            // By the one rule (ContentTypeCompositions, COMP-8)
-            var compositionIds = ContentTypeCompositions.CompositionIdsOf(contentType).ToList();
-            var compositions = compositionIds.Count == 0
-                ? []
-                : (await contentService.QueryContentTypesAsync(new QueryContentTypesParameters
-                {
-                    Ids = compositionIds, OnlyCompositions = true, AmountPerPage = compositionIds.Count
-                })).Items;
-            var properties = ContentTypeCompositions.PropertiesOf(contentType, compositions);
-
             foreach (var p in properties)
             {
                 // A property with no value row (added to the type after the page was saved, the page checked as stored
@@ -61,5 +60,25 @@ public class ValidateContent(IContentService contentService, IStringLocalizer<Za
         }
         
         return validateResult;
+    }
+
+    // The type and its compositions' properties: the page edits its compositions' properties too, so their "required"
+    // holds as the type's own (ZA-385), by the one rule (ContentTypeCompositions, COMP-8)
+    private async Task<IReadOnlyList<PropertyType>?> LoadPropertiesAsync(Guid contentTypeId)
+    {
+        var contentType = await contentService.GetContentTypeAsync(new GetContentTypeParameters { Id = contentTypeId });
+        if (contentType == null)
+        {
+            return null;
+        }
+
+        var compositionIds = ContentTypeCompositions.CompositionIdsOf(contentType).ToList();
+        var compositions = compositionIds.Count == 0
+            ? []
+            : (await contentService.QueryContentTypesAsync(new QueryContentTypesParameters
+            {
+                Ids = compositionIds, OnlyCompositions = true, AmountPerPage = compositionIds.Count
+            })).Items;
+        return ContentTypeCompositions.PropertiesOf(contentType, compositions);
     }
 }

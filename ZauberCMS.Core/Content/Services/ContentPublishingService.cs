@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
@@ -13,6 +13,7 @@ using ZauberCMS.Core.Membership.Interfaces;
 using ZauberCMS.Core.Plugins;
 using ZauberCMS.Core.Shared.Models;
 using ZauberCMS.Core.Shared.Services;
+using ZauberCMS.Core.Shared.Validation;
 using ZauberCMS.Core.Shared.Validation.Interfaces;
 
 namespace ZauberCMS.Core.Content.Services;
@@ -339,11 +340,21 @@ public class ContentPublishingService(
                 return string.Join(" ", problems.Distinct());
             }
 
-            var saved = await contentService.SaveContentAsync(new SaveContentParameters { Content = content },
-                cancellationToken);
+            // Its blocks too, every one its values reach, as the editor's save checks them (UI redesign R4.18)
+            var saved = await contentService.SaveContentAsync(new SaveContentParameters
+            {
+                Content = content, ValidateBlocks = true
+            }, cancellationToken);
             if (saved.Success)
             {
                 return null;
+            }
+
+            if (saved.Messages.Exists(m => m.MessageType == ResultMessageType.Error &&
+                                           ValidationFields.TryParseBlockPropertyValue(m.Field, out _, out _)))
+            {
+                // A block's problem names no field this summary can show: where to fix it, in one sentence
+                return text["content_blockProblemsOnPage"];
             }
 
             var errors = saved.Messages.Where(m => m.MessageType == ResultMessageType.Error).Select(m => m.Message)
