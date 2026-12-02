@@ -127,7 +127,8 @@ and ZA-369 in Phase 10s, ZA-429, as Phase 10t did, in Phase 10w, and ZA-417, as 
 (owner, 2026-11-27).
 The UI programme's open findings are assigned in `Docs/ui-ux/ROADMAP.md`'s phases: ZA-713 to R8.2. ZA-654 was fixed in
 R3.18 (P3h, `872a45d1`); ZA-868, ZA-940, ZA-941 and ZA-781 in P3s (2 Dec), where ZA-942 was decided (RV-256);
-ZA-960–ZA-963, from the P3 review, in P3t, and its docs findings ZA-987 and ZA-988 in P3w (`history.md`).
+ZA-960–ZA-963, from the P3 review, in P3t, and its docs findings ZA-987 and ZA-988 in P3w (`history.md`). ZA-1005–ZA-1018,
+from the after-P3 comparison with the mock-ups (`pairs-p3`), are P3x's.
 The run's two owner questions were answered and built in the Phase 11 audit follow-ups: ZA-185 (D60) and ZA-198 (D61).
 ZA-151 was declined (D39). What each phase fixed and how it was
 verified: [history.md](history.md); the earlier after-phase status lines are in its run log.
@@ -153,6 +154,105 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
   landmarks with the same name, so a screen reader's landmark list cannot tell the two pagers apart.
 - Fix: each pager named after its grid, in the dashboard's rebuild. Test: axe on C01 with the best-practice rules
   reports no `landmark-unique`, seen failing first.
+
+### ZA-1005 [Low/High] A destructive menu item's icon is grey, not red
+- Where: `ZauberCMS.Components/wwwroot/css/zauber-components.css:3276-3280` (`.zauber-menu-item--danger … .rzi`, 0,3,0), `ContextMenus/ActionMenu.cs:74-77` · Radzen 13.4 `.rz-context-menu .rz-menu:not(.rz-profile-menu) .rz-navigation-item-link .rzi:not(…)` (0,6,0) · Category: E · Since: 2026-12-02 (the after-P3 comparison with the mock-ups, `pairs-p3` a1) · Roadmap: UI programme P3x
+- Issue / Trigger: every destructive item of a menu built on `ActionMenu` (a tree's "…", Actions, a bin row's "…", a
+  redirect's "…") draws its text in the danger colour and its icon in text-secondary (#555B6A / #A1A1AA), where
+  `c06-a`, `p08-c` and `p08-d` draw both #C62B3B / #FF6467 (guide §6.13).
+- Fix: the item sets Radzen's menu item colour variables (`--rz-menu-item-icon-color` and the hover ones) to
+  `color-danger-text`, so Radzen's own rule draws it red. Test: E2E, the icon's colour is the token's.
+
+### ZA-1006 [Low/High] At 768px and below a property's field is 36px and its text area 96px
+- Where: `zauber-components.css` the EditorRow ≤768 block (~`:578-590`); the 44px rule only in `.zauber-current-user-card` (`:2727`) · Category: E · Since: 2026-12-02 (`pairs-p3` a2) · Roadmap: UI programme P3x
+- Issue / Trigger: `02d`, `c17-e`, `e01-b` and `e09-d` draw a text box and a drop-down 44px and a text area 128px at
+  390 (`mockups/css/zauber-surface.css:121, 149`; guide §6.2, §10); built 36px and 96px, the Navigation item panel's
+  Name and URL too.
+- Fix: the EditorRow ≤768 block gives `.zauber-prop-editor`'s text box and drop-down `size-touch-target` and its text
+  area 128px; a value to read (`.zauber-ro`) keeps its height; the current-user card's own rule goes. Test: E2E at 390.
+
+### ZA-1007 [Low/High] At 768px and below the workspace header's first line is 4px short
+- Where: `zauber-components.css:1492-1496` (≤768 `.zauber-ws-row > .rz-button:first-child`) · Category: E · Since: 2026-12-02 (`pairs-p3` a3) · Roadmap: UI programme P3x
+- Issue / Trigger: the mock-ups give Back `margin-top: 4px` (`zauber-surface.css:126`), so the first line is 48px;
+  built, the title and everything under it sit 4px high on C02, C09 and C14 at 390.
+- Fix: Back's `space-1` top margin. Test: E2E, Back 12px below the row's top at 390.
+
+### ZA-1008 [Low/High] A closed drop-down shows Radzen's filled triangle in the value's colour
+- Where: `zauber-components.css:4400-4411` (only the chips variant styles `.rz-dropdown-trigger`); Radzen 13.4 `.rz-dropdown-trigger .rzi-chevron-down:before { content: "arrow_drop_down" }` · Category: E · Since: 2026-12-02 (`pairs-p3` a4) · Roadmap: UI programme P3x
+- Issue / Trigger: every RadzenDropDown (Culture and hostnames, Colours and Topics, link Target and Rel, Map key,
+  Sidebar, the rich text toolbar's Paragraph and Font) draws an 8×4 caret in `color-text`, 8px from its end; the
+  mock-ups draw Material's `expand_more` in text-secondary, 13px from the end (guide §6.2, `.zauber-dd`).
+- Fix: the trigger's glyph is `expand_more` in `color-text-secondary`, its end `space-3` in from the border (the
+  chips' too); the toolbar's in the tool's text colour, `space-2` in (`e07-a`). Test: E2E, the glyph, colour and place.
+
+### ZA-1009 [Low/High] The Save and publish menu's icon sits 8px too close to its text
+- Where: `zauber-components.css:1434-1440` (`.zauber-publish-item`, `gap: space-2`), `.zauber-publish-menu` · Category: E · Since: 2026-12-02 (`pairs-p3` a5) · Roadmap: UI programme P3x
+- Issue / Trigger: `03` and `c02-a` draw Radzen's menu item: the icon 16px before the text, the items 240px and the
+  menu 248px; built 8px and 240px.
+- Fix: the item's gap is `space-4`; the menu's minimum is its items' width, its padding outside it. Test: E2E.
+
+### ZA-1010 [Low/High] Inline notices are 4–6px short and their icons are filled
+- Where: `zauber-components.css:598` (`.zauber-alert`, 12px), `:657-660`, `.zauber-form-errors`, `.zauber-alert-compact`; `Shared/TailwindAlert.razor:43, 67-68` (Heroicons paths); `RecycledItemNotice.razor.css:4-7` · Category: E · Since: 2026-12-02 (`pairs-p3` a6) · Roadmap: UI programme P3x
+- Issue / Trigger: the mock-ups pad a notice 14px top and bottom (`.zauber-alert`: c11-b, p08-a, the validation
+  summary), a small one 10px (`.zeb-alert-sm`: e11-a, e13-a), and the bin notice's title has 2px under it; built 12px,
+  8px and none. The info, warning, error and success icons are filled Heroicons, where the mock-ups draw Material's
+  outlined `info`, `warning`, `error`. Colours are exact.
+- Fix: 14px (`space-3` and half a `space-1`) on `.zauber-alert` and the summary, 10px and a 10px gap on the compact
+  one, 2px under the bin notice's title; `TailwindAlert` draws the tone's Material Symbols glyph (outlined, the admin's
+  one icon set). Test: bUnit, the glyph; E2E, the padding.
+
+### ZA-1011 [Low/High] Sort children's "Sort by" bar is 57px, not 61px
+- Where: `zauber-components.css:5275` (`.zauber-flow-head`, 12px) against `.zauber-box-head` (`:1777`, 14px) · Category: E · Since: 2026-12-02 (`pairs-p3` a7) · Roadmap: UI programme P3x
+- Issue / Trigger: `c10-c` draws the bar as a box head, 14px above and below, so 61px; built 57px and every row under
+  it 4px high. Culture and hostnames' Domains head is the same row (`c12-a`, 52px).
+- Fix: the flow head pads as the box head. Test: E2E, the bar's height.
+
+### ZA-1012 [Low/High] Publish with descendants: the title sits 5px above its icon's centre, the summary's banner 4px low
+- Where: `zauber-components.css:3463-3476` (`.zauber-dlg-head`, no offset), `:3635-3640` (`.zauber-dlg-done`, a `space-1` top margin) · Category: E · Since: 2026-12-02 (`pairs-p3` a8) · Roadmap: UI programme P3x
+- Issue / Trigger: the mock-up pads the title 5px (`mockups/workspace/css/zauber-publish.css:17`), centring its first
+  line on the 36px lead (c19-a, c19-c, c19-d; at 390 everything under the two-line title moves with it, c19-e); its
+  summary banner has no top margin (c19-c, c19-f). The other confirms match their mock-ups.
+- Fix: `.zauber-dlg-run`'s title 5px down, the banner's margin 0. Test: E2E, the title's and the banner's places.
+
+### ZA-1013 [Medium/High] In light, the code editor draws an HTML attribute's name at 4.0:1
+- Where: `ZauberCMS.Components/Editors/CodeEditorProperty.razor:80` (Monaco's stock `vs`, `vs-dark`) · Category: E (D150) · Since: 2026-12-02 (`pairs-p3` a9; axe `color-contrast`, serious) · Roadmap: UI programme P3x
+- Issue / Trigger: Monaco's `vs` theme draws `attribute.name` (and `metatag.content.html`, `string.sql`) #FF0000 on
+  #FFFFFE, 4.0:1, and its greys (an annotation, an XML tag's) 3.95:1; `vs-dark` draws a comment 4.21:1 and an HTML
+  delimiter 4.22:1 on #1E1E1E. The mock-up draws #E50000 (`e08-a`).
+- Fix: our themes, `zauber-vs` and `zauber-vs-dark`, are Monaco's with those tokens in a design token's colour, read
+  from the page (the danger, secondary, accent and positive text), switched with the admin's tokens; measured in
+  `contrast.md` (RV-286). Test: E2E, every token Monaco draws is at least 4.5:1 in both themes.
+
+### ZA-1014 [Low/High] At 390 the numeric stepper's buttons are stacked chevrons, up then down
+- Where: `zauber-components.css:3956-3962` (≤768 `.zauber-num`) · Category: E · Since: 2026-12-02 (`pairs-p3` a10) · Roadmap: UI programme P3x
+- Issue / Trigger: `e01-b` draws "−" then "+", 44px each; built the up chevron then the down one. (`e09-d` draws the
+  chevrons up then down: one stepper, one way, RV-285.)
+- Fix: at 768px and below the decrease button first with `remove`, then the increase with `add`; the buttons are out
+  of the tab order, so no focus order changes. Test: E2E at 390.
+
+### ZA-1015 [Low/High] The navigation item panel's Sort order is a bare RadzenNumeric
+- Where: `ZauberCMS.Components/Editors/Dialogs/NavigationItemEditor.razor:89` (no `zauber-num`) · Category: E · Since: 2026-12-02 (`pairs-p3` a11) · Roadmap: UI programme P3x
+- Issue / Trigger: 228px wide with Radzen's small stacked arrows, 36px at 390; `e09-b` draws the 120px stepper and
+  guide §6.2 wants 44×44 buttons at 768px and below (`e09-d`, 200px).
+- Fix: the stepper class, 120px. Test: E2E, its width at 1440 and its buttons at 390.
+
+### ZA-1016 [Low/High] The picker panels' cards have no 1px edge
+- Where: `RadzenCard class="zauber-picker-box"` (`Editors/Dialogs/ContentPickerPanel.razor:52, 88`, `Trees/MediaTreeWithUpload.razor:17`), `zauber-components.css:4201` · Category: E · Since: 2026-12-02 (`pairs-p3` a12) · Roadmap: UI programme P3x
+- Issue / Trigger: Radzen 13.4 draws `--rz-card-border` on an outlined card only; `e04-b`, `e04-c` and `e05-i` draw
+  the content picker's results and tree and the media picker's tree with a #E4E6EB / #2F2F32 edge (as ZA-870).
+- Fix: `.rz-card.zauber-picker-box` draws `--rz-card-border`, as `.rz-card.zauber-box`. Test: E2E, its border.
+
+### ZA-1017 [Low/High] The content picker's search box shows the browser's own clear "×"
+- Where: `Editors/Dialogs/ContentPickerPanel.razor:16` (`type="search"`), `Shared/ItemChooser.razor:6` · Category: E · Since: 2026-12-02 (`pairs-p3` a13) · Roadmap: UI programme P3x
+- Issue / Trigger: Chromium draws its clear button in #3D68AE, no token, the same in dark; the mock-up draws none.
+- Fix: an admin search box (`.rz-textbox[type="search"]`) draws no cancel button; Escape still clears it. Test: E2E,
+  the box's end is its background.
+
+### ZA-1018 [Low/High] The media picker draws a 2px line under its tabs
+- Where: `zauber-components.css:4757` (`.zauber-panel-body > .zauber-media-picker-tabs`'s border) over the tab strip's own (`zauber-theme.css:531`) · Category: E · Since: 2026-12-02 (`pairs-p3` a14) · Roadmap: UI programme P3x
+- Issue / Trigger: the band's hairline and `.rz-tabview-nav`'s sit one on the other; `e05-i` draws 1px.
+- Fix: the tab strip draws none there, so the band's line is theirs, as the workspace's tabs (`.zauber-ws-tabs`).
+  Test: E2E, the strip's border is 0 and the band's 1px.
 
 ## Improvement proposals
 
