@@ -7199,28 +7199,6 @@ the content workspace.
     (ZA-969); the running confirm's progress is no longer inside a busy region (ZA-970); JS teardown errors are caught
     (ZA-972); the version history loads once a save (ZA-973); a bin row opened during a reload stays open (ZA-991).
 
-## Open questions for the owner
-
-- Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),
-  the Phase 11 audit's two (2026-11-27): antiforgery attributes, register the view features (D60); background
-  jobs, a `Zauber:Jobs` setting (D61).
-- Closed 2026-11-27 (the owner asked for nothing to be left parked):
-  - From Phase 7, kept as built unless the owner says otherwise: the installer does not restart the site; an Admin
-    Email Address is promoted by a social login or by setting the password from an emailed link, not by an opened
-    confirmation link; starter content ships in the template only; `IMembershipService.RegisterUserAsync` does not
-    check `AllowRegistration` (the built-in page and the external sign-in do, so a site's own form keeps working, as
-    Umbraco's member service does not check either).
-  - Answered: the installer keeps writing `appsettings.json` (D40); its pages stay fixed (D39, ZA-151 declined).
-- From the Phase 10i audit (2026-11-28), proposals for the owner (full text in `.audit/report.md`):
-  - **ZP-021** an Actions menu on the content and media pages with the tree's context-menu items (as Umbraco's
-    workspace "Actions"): answered (owner, 2026-11-28, "build it Umbraco-style"), built in Phase 10o (D220–D224).
-  - ZP-020 (an image cropper, crops as data; from Phase 10i): answered (owner, 2026-11-28, build it Umbraco-style),
-    built in Phase 10q (D240–D244).
-  - ZP-022, ZP-024, ZP-026 (panel titles, page titles, a full picker) were built in Phase 10m (D207–D209), ZP-023
-    (validation by the field) in Phase 10p (D230–D234), ZP-025 (block labels) in Phase 10n (D212–D215).
-- From Phase 10m, proposals for the owner: ZP-040 (the unsaved-changes question in the other editors); ZP-041
-  (dictionary keys looked up in any case) was built in Phase 10u (D280), delegated to Umbraco parity.
-
 ### UI redesign P3h — the property editors E07–E14 and the rich text toolbar (R3.17 for E07–E14, R3.18, `Docs/ui-ux/ROADMAP.md`)
 
 The plan's decisions for this part are RV-190–RV-199 in `Docs/ui-ux/ROADMAP.md`; its findings (ZA-654, ZA-860…ZA-867,
@@ -7268,3 +7246,125 @@ ZA-869) are in `.audit/history.md`, ZA-868 in `.audit/report.md`. How the editor
     `editors_rteHeadingsTooltip`, `editorDialogs_switchToContentTitle`, `editorDialogs_switchToContentBody`,
     `editorDialogs_switchToContent`, `editorDialogs_navigationItemLinked`, `editors_chooseIconCurrent`,
     `shared_valueInList`, `shared_keyTaken`, `shared_keyRequired`.
+
+### UI redesign P3w — P3's release notes completed: a break, new parameters, every text key P3 added (ZA-988, `Docs/ui-ux/ROADMAP.md`)
+
+The finding (ZA-988) is in `.audit/history.md`. P3's public API was checked again against its whole diff
+(`098d5b05..aef188f3`): every type it added to the `PublicApiTests` snapshot is named in a section above, it removed
+none, and the members it changed on the public types it already had are named above, apart from these (and the
+`[Inject]` services some components gained, which DI fills).
+
+- **Release notes (D18):**
+  - **Breaking (v5):** `ContentListView` is `IAsyncDisposable` in place of `IDisposable` (R3.16's list view lets go
+    of its name filter's delay, its row menus and its script when it goes), and its `Dispose()` is gone: code that
+    disposes it calls `DisposeAsync()`. `AdminFooterActions` is `IAsyncDisposable` now too (its Ctrl S script, R3.7);
+    it had no `Dispose()`, so nothing is removed.
+  - New parameters: `AdminFooterActions.SaveText` and `SaveBusyText`, the Save button's verb and its busy text in a
+    panel that does something other than save (R3.16: "Copy" and "Copying…"; none: "Save" and "Saving…");
+    `MediaPickerItemCrops.PropertyName`, the crops panel's subtitle ("For {name}"; none: no subtitle);
+    `MultipleMediaUpload.AdditionalAttributes`, the attributes it doesn't declare, given to its form (the media
+    picker's tab panel role and label); `EditContent.ContentTypeId`, read from `?contentType=` (R3.16's Create).
+  - The editors `ColourThemePickerProperty`, `ContentPickerProperty`, `GoogleMapsProperty`, `ImageCropperProperty`,
+    `MaterialIconsPickerProperty`, `MediaPickerProperty`, `RadioButtonListProperty` and `ZauberCMSEditorProperty` take
+    the page's host of the editor (`DynamicContentProperty`) as the cascading parameter `Host`, as `ListEditor` and
+    `DictionaryEditor` do (P3h): its property's name names the editor's group, area or panel, and its validation
+    message marks the editor's control. A site has nothing to do; a plugin's editor can take it the same way.
+  - `ContentEditor.OpenPublishMenu` and `ClosePublishMenu` are public only for the page's script (`[JSInvokable]`,
+    the Save and publish ▾ by keyboard); a site's code doesn't call them.
+  - **Text keys P3 added**, 230 in the English files (`Resources/ZauberText/<Area>.resx` of Components, and of Core
+    for the messages Core's services return; each plural form counts as a key), for a language pack to translate: a
+    key it leaves out shows in English. The keys P3 removed (80) are named in the sections that removed them, checked
+    against the same diff; a translation of one of them is no longer read.
+    - Components `Content.resx` (104): `content_accessSetByAncestorText`, `content_accessSetByAncestorTitle`,
+      `content_backTo`, `content_byUser`, `content_changes`, `content_changesNotCleared`,
+      `content_chooseContentType`, `content_chooseCopyPlace`, `content_chooseMovePlace`, `content_contentType`,
+      `content_contentTypes`, `content_copiedNamed`, `content_copyFailed`, `content_copyGoesIn`,
+      `content_copyGoesToTopLevel`, `content_copyId`, `content_copyLink`, `content_copyOptions`,
+      `content_copyTreeLabel`, `content_create`, `content_createType`, `content_createUnder`,
+      `content_deleteDomainText`, `content_deleteDomainTitle`, `content_deleteRedirectText`,
+      `content_deleteRedirectTitle`, `content_exitPreview`, `content_fixProblems_one`/`_other`,
+      `content_fixProblemsSave_one`/`_other`, `content_general`, `content_goToContent`, `content_goToStructure`,
+      `content_idCopied`, `content_includeDescendantsHelp`, `content_itemPublished`, `content_itemUnpublished`,
+      `content_linkCopied`, `content_links`, `content_listEmpty`, `content_listEmptyText`, `content_listLoadFailed`,
+      `content_listNoMatches`, `content_listNoMatchesText`, `content_moveDestination`, `content_movedNamed`,
+      `content_moveToRecycleBinDetail`, `content_moveToTheTopLevel`, `content_moveTreeLabel`, `content_nextPage`,
+      `content_noChangesBetweenVersionsHelp`, `content_notAllowedAtTopLevel`, `content_notFoundText`,
+      `content_notFoundTitle`, `content_notPublishedLink`, `content_noTypesAtRoot`, `content_noTypesHere`,
+      `content_noTypesTitle`, `content_pageNumber`, `content_places`, `content_placesGreyedOut`,
+      `content_previewFrameTitle`, `content_previewMode`, `content_previousPage`, `content_problemOnTab`,
+      `content_publicAccessScope`, `content_publishDescendantsConfirm`, `content_publishDescendantsDraftsText`,
+      `content_publishDescendantsFinishedTitle`, `content_publishDescendantsIncludeUnpublished`,
+      `content_publishDescendantsNothingPublished`, `content_publishDescendantsNotPublishedGroup`,
+      `content_publishDescendantsProgress`, `content_publishDescendantsProgressLabel`,
+      `content_publishDescendantsProgressValue_one`/`_other`, `content_publishDescendantsPublished_one`/`_other`,
+      `content_publishDescendantsPublishedOnly`, `content_publishDescendantsRunningTitle`,
+      `content_publishDescendantsText`, `content_publishDescendantsTitle`,
+      `content_publishDescendantsUnpublishedGroup`, `content_publishing`, `content_publishOptions`,
+      `content_publishWithDescendants`, `content_redirectActions`, `content_redirectsHere`, `content_redirectSince`,
+      `content_saveAndPreview`, `content_saveAndPreviewKeys`, `content_saveAndPreviewTooltip`,
+      `content_statusInRecycleBin`, `content_theTopLevel`, `content_typesAllowedAtRoot`,
+      `content_typesAllowedUnder`, `content_typeTabs`, `content_unsavedChanges`, `content_versionActions`,
+      `content_versionNotRestored`, `content_versionPagesLabel`, `content_versions`, `content_versionsRange`.
+    - Components `ContextMenus.resx` (12): `contextMenus_cultureAndHostnames`,
+      `contextMenus_deletePermanentlyConfirmWithChildren`, `contextMenus_deletePermanentlyTitle`,
+      `contextMenus_emptyRecycleBinTitle`, `contextMenus_itemNotDeleted`, `contextMenus_itemNotMovedToRecycleBin`,
+      `contextMenus_itemNotSorted`, `contextMenus_noChildren`, `contextMenus_nothingToSortIn`,
+      `contextMenus_recycleBinEmptied`, `contextMenus_recycleBinNotEmptied`, `contextMenus_recycleBinPartlyEmptied`.
+    - Components `EditorDialogs.resx` (4): `editorDialogs_navigationItemLinked`, `editorDialogs_switchToContent`,
+      `editorDialogs_switchToContentBody`, `editorDialogs_switchToContentTitle`.
+    - Components `Editors.resx` (43): `editors_blockChangesNotKeptText`, `editors_cannotCrop`,
+      `editors_characterCount`, `editors_characterCountLabel_one`/`_other`, `editors_chooseIconCurrent`,
+      `editors_cropImageTypes`, `editors_datePickerOpen`, `editors_deletedItemsRemovedText_one`/`_other`,
+      `editors_dropFilesHere`, `editors_fileSizeBytes`, `editors_fileSizeGigabytes`, `editors_fileSizeKilobytes`,
+      `editors_fileSizeMegabytes`, `editors_linksUpdatedText_one`/`_other`, `editors_mediaDimensions`,
+      `editors_navigationItemDeleteConfirm`, `editors_navigationItemDeleteDetail`,
+      `editors_navigationItemDeleteDetailWithChildren`, `editors_orDropThemHere`, `editors_pickedDraft`,
+      `editors_pickerCannotChoose`, `editors_pickerChosen_one`/`_other`, `editors_pickerChosenItem`,
+      `editors_pickerPanelFor`, `editors_pickerPanelMax_one`/`_other`, `editors_pickerTypesNotAllowed`,
+      `editors_ratingValue_one`/`_other`, `editors_rteHeadings`, `editors_rteHeadingsNamed`,
+      `editors_rteHeadingsTooltip`, `editors_searchContent`, `editors_searchResults`, `editors_selectAtMost`,
+      `editors_switchOff`, `editors_switchOn`, `editors_textStyleNormal`, `editors_tooManySelected`.
+    - Components `General.resx` (7): `general_copying`, `general_moving`, `general_openNamed`, `general_retry`,
+      `general_saved`, `general_saving`, `general_sorting`.
+    - Components `Layout.resx` (3): `layout_notifications`, `layout_recycleBinItems_one`/`_other`.
+    - Components `Media.resx` (3): `media_itemSaved`, `media_notFound`, `media_notFoundDetail`.
+    - Components `Seo.resx` (2): `seo_sitemapDomainIsLocal`, `seo_sitemapDomainIsLocalText`.
+    - Components `Settings.resx` (2): `settings_globalSettingsSaved`, `settings_itemDeleted`.
+    - Components `Shared.resx` (36): `shared_childrenOf`, `shared_clearFilter`, `shared_discard`,
+      `shared_filterByName`, `shared_filterNamed`, `shared_itemNotFound`, `shared_itemNotFoundDetail`,
+      `shared_keepEditing`, `shared_keyRequired`, `shared_keyTaken`, `shared_loaded`, `shared_loadFailed`,
+      `shared_mediaUpdatedText_one`/`_other`, `shared_nextPage`, `shared_pageNumber`, `shared_pagerNavigation`,
+      `shared_pagerNext`, `shared_pagerPrevious`, `shared_pagerRange`, `shared_pages`, `shared_previousPage`,
+      `shared_problemItem`, `shared_recycleBinEmptyContentHelp`, `shared_recycleBinEmptyMediaHelp`,
+      `shared_recycleBinExpand`, `shared_requiredSuffix`, `shared_restorePlaces`, `shared_restorePlacesGreyedOut`,
+      `shared_saveShortcutHint`, `shared_saveShortcutKeys`, `shared_tagNotAdded`, `shared_tagNotRenamed`,
+      `shared_tagNotSorted`, `shared_valueFor`, `shared_valueInList`.
+    - Components `Structure.resx` (1): `structure_missingEditorText`.
+    - Components `Users.resx` (4): `users_notAddedToRole`, `users_passwordNotUpdated`, `users_rolesNotUpdated`,
+      `users_userNotChanged`.
+    - Core `Content.resx` (9): `content_placeRefusedParentInBin`, `content_placeRefusedTopLevel`,
+      `content_placeRefusedUnderPage`, `content_publishFailed`, `content_publishRefusedAncestorNotPublished`,
+      `content_publishRefusedInRecycleBin`, `content_publishRefusedParentNotPublished`,
+      `content_publishSkippedAncestorNotPublished`, `content_publishSkippedParentNotPublished`.
+
+## Open questions for the owner
+
+- Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),
+  the Phase 11 audit's two (2026-11-27): antiforgery attributes, register the view features (D60); background
+  jobs, a `Zauber:Jobs` setting (D61).
+- Closed 2026-11-27 (the owner asked for nothing to be left parked):
+  - From Phase 7, kept as built unless the owner says otherwise: the installer does not restart the site; an Admin
+    Email Address is promoted by a social login or by setting the password from an emailed link, not by an opened
+    confirmation link; starter content ships in the template only; `IMembershipService.RegisterUserAsync` does not
+    check `AllowRegistration` (the built-in page and the external sign-in do, so a site's own form keeps working, as
+    Umbraco's member service does not check either).
+  - Answered: the installer keeps writing `appsettings.json` (D40); its pages stay fixed (D39, ZA-151 declined).
+- From the Phase 10i audit (2026-11-28), proposals for the owner (full text in `.audit/report.md`):
+  - **ZP-021** an Actions menu on the content and media pages with the tree's context-menu items (as Umbraco's
+    workspace "Actions"): answered (owner, 2026-11-28, "build it Umbraco-style"), built in Phase 10o (D220–D224).
+  - ZP-020 (an image cropper, crops as data; from Phase 10i): answered (owner, 2026-11-28, build it Umbraco-style),
+    built in Phase 10q (D240–D244).
+  - ZP-022, ZP-024, ZP-026 (panel titles, page titles, a full picker) were built in Phase 10m (D207–D209), ZP-023
+    (validation by the field) in Phase 10p (D230–D234), ZP-025 (block labels) in Phase 10n (D212–D215).
+- From Phase 10m, proposals for the owner: ZP-040 (the unsaved-changes question in the other editors); ZP-041
+  (dictionary keys looked up in any case) was built in Phase 10u (D280), delegated to Umbraco parity.
