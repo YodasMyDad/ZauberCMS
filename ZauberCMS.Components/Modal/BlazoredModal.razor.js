@@ -69,8 +69,9 @@ function escapeIsTheControls(target) {
     }
 
     // A field being typed in keeps Escape too: nothing tells the panel whether it holds unsaved typing, and Escape
-    // would drop it without a question (ZA-317). Tab to a button, or use the close button, to close from there
-    if (target.matches('textarea, select, input:not([type="checkbox"]):not([type="radio"]):not([type="button"])' +
+    // would drop it without a question (ZA-317). A read-only field cannot be typed in, so Escape still closes a
+    // read-only panel (ZA-1509). Tab to a button, or use the close button, to close from an editable field
+    if (target.matches('textarea:not([readonly]), select, input:not([readonly]):not([type="checkbox"]):not([type="radio"]):not([type="button"])' +
         ':not([type="submit"]):not([type="reset"]):not([type="range"]):not([type="color"]):not([type="file"])')) {
         return true;
     }
