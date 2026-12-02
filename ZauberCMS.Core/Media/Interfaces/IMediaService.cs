@@ -20,7 +20,11 @@ public interface IMediaService
     /// <summary>Permanently deletes everything in the media recycle bin; <c>Entity</c> is the number of items deleted.</summary>
     Task<HandlerResult<int?>> EmptyMediaRecycleBinAsync(EmptyMediaRecycleBinParameters parameters, CancellationToken cancellationToken = default);
 
-    /// <summary>The pages (and blocks) and members whose property values point at the given media items.</summary>
+    /// <summary>
+    /// The pages and members whose property values point at the given media items. A use inside a block is reported as
+    /// the page that holds it (once per page, with the page's id, name and bin state); a block whose chain reaches no
+    /// page is reported as itself.
+    /// </summary>
     Task<List<Models.MediaUsage>> GetMediaUsageAsync(GetMediaUsageParameters parameters, CancellationToken cancellationToken = default);
     Task<bool> HasChildMediaAsync(HasChildMediaParameters parameters, CancellationToken cancellationToken = default);
 

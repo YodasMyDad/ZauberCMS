@@ -258,7 +258,13 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   to change an item that is in the bin (that would move its stamp off the group) and refuses to put anything into a
   binned folder; a move refuses a folder below the item (or the item itself) and rewrites the `Path` of everything
   below it (ZA-620); a new item in a folder someone has sorted (a sort order above 0) goes after the others (its
-  highest + 1), in one never sorted it keeps 0 (D471); included `Children` never contain binned items. `DeleteMediaAsync` with `MoveToRecycleBin = false`
+  highest + 1), in one never sorted it keeps 0 (D471); included `Children` never contain binned items. A save with a
+  new file in place of the item's (`FileToSave` on an update) removes the old file and its resized copies
+  (`IStorageProvider.DeleteFile`) with the change, after the row is written and before the commit, as a permanent
+  delete's files go: a file left on disk would still be served at its old address, outside the restricted list, which
+  knows a file only through its row. One that can't be removed rolls the save back (`media_replacedFileNotRemoved`);
+  one another item points at, or one written over at the same address, stays. A save that fails after the provider
+  wrote the file removes that file and gives the item handed in its file fields back, unless a row points at it (the item's own address, or its row stored before a later step failed) (ZA-1260). `DeleteMediaAsync` with `MoveToRecycleBin = false`
   deletes the rows (refused while anything below is live) and the files (`DeleteFile`, default true) together: the
   files go before the commit, and one that can't be removed rolls the rows back, because a file left without its row
   is served to anyone. A file another media row still points at is kept. `EmptyMediaRecycleBinAsync` does the same
@@ -267,7 +273,9 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   emptied bin's included; a veto on any of them stops the whole call (D28). `IAfterEntityCommit<Media>` hears of a
   permanent delete only when its files are gone and the rows are committed (D62). `GetMediaUsageAsync` finds the content and members whose property values contain the media's id
   (pickers, and the `media/{id}/` folder of a disk file) or URL: a scan of every property value, for a delete
-  confirmation, never for a hot path; drafts are not searched.
+  confirmation, never for a hot path; drafts are not searched. A use inside a block is reported as the page that holds
+  it (its `ItemId` and name are the page's, once however many of its blocks use the item, with the page's bin state);
+  a block whose chain reaches no page is reported as itself (RV-381, ZA-1166).
   Recycled media is not served: `RestrictedMediaMiddleware` answers 404 to anyone who may not open the Media section
   (administrators and roles given Media, Roadmap D67), unless a live
   public item has the same file, and marks every restricted or binned file it lets through `Cache-Control: private,

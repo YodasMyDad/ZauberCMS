@@ -8132,6 +8132,47 @@ Import" and [Services.md](Services.md) "Content types".
     `content_propertyAliasRequired`, `structure_cannotMoveContentType`, `structure_cannotCreateTypeFolder`,
     `structure_cannotImportContentType`, `structure_copyOfNumbered`, `structure_templatesCardHelp`,
     `structure_listAnd`. None removed; `structure_reorderHint` and three data source descriptions reworded.
+### UI redesign P6f — the Media section's review fixes and the view bar's Tab (ZA-1165, ZA-1260–ZA-1279, `Docs/ui-ux/ROADMAP.md`)
+
+Lane p6f fixed what a fresh review of P6 found (14 findings, all confirmed), the view bar that held the first Tab, and
+what axe and the comparison with the approved mock-ups found on the P6 screens (ZA-1274–ZA-1279). Decisions RV-440–RV-447 (`Docs/ui-ux/ROADMAP.md`); how it works: [AdminUI.md](AdminUI.md) "Media",
+[Editors.md](Editors.md) (the media picker), [Services.md](Services.md) "Deletes".
+
+- **Release notes (D18):**
+  - **Security, Core: a replaced media file is removed** (ZA-1260). Saving a media item with a new file in place of
+    its file (the item page's Remove file, a new file, Save; a plugin or an import through `SaveMediaAsync`) left the
+    old file on disk, still served at its old address and outside the restricted list (which knows a file only by
+    its row), and no delete ever removed it. `SaveMediaAsync` now removes the old file and its resized copies
+    (`IStorageProvider.DeleteFile`) with the change, after the row is written and before the commit; a file that
+    can't be removed refuses the save (new Core text `media_replacedFileNotRemoved`). A file another item points at,
+    or one written over at the same address, stays. A save that fails after the file was written removes that file
+    and gives the item handed in its `Url`, `FileSize`, `MediaType`, `Width`, `Height` and `Name` back. No new
+    `IStorageProvider` member. Old files that earlier replacements left behind are not cleaned up by this release.
+  - **The media picker: Allowed media types "Folder" alone takes folders only** (ZA-1261). Since P6a such a property
+    let the editor choose any file (an empty list of file types was read as "any"); every file is greyed out now.
+    Values already saved are kept as they are.
+  - **Every select bar leaves with one Tab** (ZA-1165): Radzen's `RadzenSelectBar` held the first Tab (and the first
+    after an arrow key); `admin-accessibility.js` moves it on, as it does for the grid and the tree. A plugin's admin
+    page with a select bar gets it too.
+  - **The media picker and the folder view** move the focus to the new view when a folder opens (ZA-1262), ignore Show
+    more while a folder or a search loads (ZA-1263), follow a change without holding up the save that raised it
+    (ZA-1265), name the folder an upload goes to after the page moves on (ZA-1266), follow a rename of a folder above
+    (ZA-1267), and grey out the Upload buttons with their reason while files upload (ZA-1268). Create folder ▾ acts
+    on the folder shown (ZA-1264).
+  - **The media item page** moves the focus to the chosen file's Remove (ZA-1269) and shows Details when a save is
+    refused for one of its fields while Info shows (ZA-1270).
+  - **The old Create folder addresses** (`/admin/media/createfolder/{parent}`) refuse a parent that is not a live folder
+    with its reason and go to the Media start (ZA-1271); before, they opened the item's page with no panel.
+  - **The P6 screens against their mock-ups** (ZA-1274–ZA-1279): a media card's picture is cut to 4:3 whatever the
+    image's shape; the folder's order menu shows its seven orders; Create folder ▾ draws `expand_more` and wraps under
+    Actions and Edit at 390; the upload's drop zone stays as drawn while files upload (it was dimmed past the contrast
+    rule); the picker's folder card is named by its text ("Hackney Folder", was "Open Hackney"); the panels' spacing,
+    Move's chosen top level and the footer's current crumb (`aria-current="page"`) as drawn.
+  - New, additive: `MultipleMediaUpload.BusyChanged` (`EventCallback<bool>`, raised when a run of files starts and
+    ends); `MediaTreeWithUpload` implements `IAsyncDisposable` too (its focus script). New text keys:
+    `media_uploadWaitForQueue` (Components), `media_replacedFileNotRemoved` (Core). No key removed.
+  - Docs: `IMediaService.GetMediaUsageAsync`, `MediaUsage` and Services.md say a use inside a block is reported as
+    its page (ZA-1272).
 
 ## Open questions for the owner
 

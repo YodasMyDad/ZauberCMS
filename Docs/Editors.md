@@ -126,7 +126,10 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   Picker's and the Image Cropper's; UI redesign R6.6) is Umbraco's grid of cards: a folder's card opens it (and sets the
   Upload tab's folder), a file's is chosen up to the property's maximum (`MaxAllowed`), types it doesn't take are
   greyed out with a line saying why, and a folder is chosen by its corner checkbox only when Allowed media types tick
-  Folder (ZA-993); search spans every folder. It opens with the picks chosen (`Chosen`) and Choose closes it with the
+  Folder (ZA-993); Folder alone takes folders only, so every file is greyed out (ZA-1261; none ticked is any type).
+  Search spans every folder. A folder's card is named by its text ("Hackney Folder", RV-446). Opening a folder (its card or the path) moves the focus to its first card, else to the
+  place in the path, and Show more to the first card it added, as the folder view's (ZA-1262); Show more waits while a folder or a
+  search loads (ZA-1263). It opens with the picks chosen (`Chosen`) and Choose closes it with the
   chosen items, the picks first: the Media Picker keeps each kept pick's crops and focal point by id. Images show as
   pictures (RV-336); Docs/AdminUI.md "Media" has the rest.
 - **API keys** are stored by name, never by value (ZA-214, Roadmap D73): the API Key Picker and TinyMCE's settings

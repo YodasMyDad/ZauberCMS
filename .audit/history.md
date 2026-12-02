@@ -11,6 +11,7 @@ one line at the top of the run log.
 
 UI programme P7x (2026-12-02, lane p7x on `ui-p7x`, RV-430–RV-436; not an audit run): the after-P7 comparison with the approved mock-ups (`pairs-p7`): ZA-1240 (the snapshot suite's users list at 768px and below), ZA-1243…ZA-1257 (the pairs' defects), and the lead's items ZA-1241, ZA-1242 (a role property's panels) and ZA-1258 (a confirm took a moved-on focus back to Cancel: the SEO redirect test's flake), each fixed with its regression test. Used: ZA-1240…ZA-1258, RV-430…RV-436 (ZA-1259 and RV-437…RV-439 unused, skipped, not to be filled).
 UI programme p5f (2026-12-02, lane p5f on `ui-p5f`, RV-450–RV-455; not an audit run): the P5 review's fixes, ZA-1280…ZA-1298 (the import's pages, access at the write, null shapes, parent kinds, the unpublished badge, the second copy, live reads, the folder flip, Used by reads, the empty alias, the type page's focus, Enter in the tags, one confirm, Change tab with one tab, a describedby, Change alias's tests), and ZA-1299, the after-P5 comparison with the approved mock-ups (`pairs-p5`), its (a)s in part (the rest open in `report.md`). Used: ZA-1280…ZA-1299, RV-450…RV-455 (RV-456…RV-459 unused, skipped, not to be filled).
+UI programme p6f (2026-12-02, lane p6f on `ui-p6f`, RV-440–RV-447; not an audit run): P6's fix lane. The fresh P6 review's 14 findings (ZA-1260…ZA-1273, among them a replaced media file left on disk and served, ZA-1260, and a Folder-only picker taking files, ZA-1261), ZA-1165 (one Tab leaves every view bar), ZA-1274 and ZA-1275 (axe on every P6 screen) and ZA-1276…ZA-1279 (the after-P6 comparison with the mock-ups, `pairs-p6`), each fixed with its regression test seen failing first. Used: ZA-1165, ZA-1260…ZA-1279, RV-440…RV-447 (RV-448, RV-449 unused, skipped, not to be filled).
 UI programme p7f (2026-12-02, lane p7f on `ui-p7f`, RV-410–RV-415; not an audit run): the P7 review's fixes, ZA-1210…ZA-1220 (the D68 check asked again at the write, the users list's stale role and Show more, Delete on a role you may delete, the users' paging test, the sitemaps' repeated root, Show more after an edit or a delete, the SEO Stop's focus, the confirm's alert, AdminUI.md) and ZA-1221 (a flaky axe run, the same as ZA-1207), each with its regression test. Used: ZA-1210…ZA-1221, RV-410…RV-415 (ZA-1222…ZA-1229 and RV-416…RV-419 unused, skipped, not to be filled).
 UI programme p6b (2026-12-02, lane p6b on `ui-p6b`, RV-380–RV-385; not an audit run): R6.3, the media item workspace, and R6.4's last part (the old Create folder addresses). ZA-1166 (a media use inside a block named the block) fixed with its test; ZA-1165 (a view bar keeps the first Tab) found and left open in `report.md` (its fix is shared by every workspace). A fresh review of the lane's diff found its own slips (Details removed while Info showed, Info given the unsaved item, the focus after Remove, a binned image with no file, the "first 100" line at exactly 100, a block no page holds dropped), fixed in `dc0cacb9` with tests. Used: ZA-1165, ZA-1166, RV-380…RV-385 (ZA-1167…ZA-1179 and RV-386…RV-389 unused, skipped, not to be filled).
 UI programme p5d (2026-12-02, lane p5d on `ui-p5d`, RV-400–RV-404; not an audit run): R5.6, R5.7, R5.12 and R5.16's last part, the type page's Structure and Settings views, a composition's Used by, create, copy and folders. ZA-1195 and ZA-1196 (lane p5a's two leftovers) recorded and fixed, each with a regression test seen failing first. Used: ZA-1195, ZA-1196, RV-400…RV-404 (ZA-1197…ZA-1204 unused, skipped, not to be filled).
@@ -290,6 +291,81 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     fields at their drawn width; date-only Min and Max dates; full stops on three source descriptions. The rest is open
     in `report.md` (ZA-1299).
 
+- **UI programme p6f (2026-12-02, P6's review fixes and the view bar's Tab: ZA-1165, ZA-1260…ZA-1273; on `ui-p6f`).**
+  Not an audit run. A fresh review of P6 at `e5bee3d1` (two reviewers, reading only) found 14 defects; each was
+  confirmed in the code (and in a test seen failing first) and fixed with its regression test. Release notes in
+  `Docs/Roadmap.md` ("UI redesign P6f"); decisions RV-440–RV-445 in `Docs/ui-ux/ROADMAP.md`.
+  - **ZA-1165 (Low)**: every view bar held the first Tab, and the first after an arrow key: Radzen's `RadzenSelectBar`
+    (13.4) prevents the key's default by a flag (`preventKeyPress`) that starts true and is cleared only on the server.
+    `admin-accessibility.js` section 6 moves a Tab prevented on `.rz-selectbar` to the next Tab stop, as it does for
+    the grid and the tree (RV-440). Fixed in `aa1208bb`; E2E `ViewBarKeyboardTests.ZA1165_one_tab_goes_into_a_view_bar_and_one_out_of_it`
+    (content page, content type, media item, media folder), seen failing first on all four.
+  - **ZA-1260 (Medium, security)**: replacing a media item's file left the old file on disk, served at its old address
+    outside the restricted list, never removed by a delete; a save that failed after the file was written left the new
+    file with no row and the form showing it as stored. `SaveMediaAsync` removes the replaced file and its copies with
+    the change, removes a file written for a failed save and gives the item handed in its file fields back (RV-441).
+    Fixed in `428f536a`, `18c6f826` and `e664dee4` (the lane's self-review: a file a stored row points at stays, the commit is not cancelled once files go); Core `MediaReplaceFileTests` (six, SQLite, PostgreSQL, SQL Server; four seen failing first),
+    E2E `MediaItemTests.Remove_image_without_new_file_is_refused` (the old address is 404).
+  - **ZA-1261 (Medium)**: a Media Picker whose Allowed media types is Folder alone let any file be chosen (Folder alone
+    left no file type, read as "any"). Fixed in `0465bd97`; bUnit `MediaTreeWithUploadVisualStateTests.ZA1261_a_property_that_takes_folders_only_greys_out_every_file`.
+  - **ZA-1262 (Medium, a11y)**: in the media picker, opening a folder (its card, the path) or the last Show more lost
+    the focus to the page. The focus goes to the first card, else the place in the path (RV-442). Fixed in `d9c1453d` and `e664dee4` (a waiting focus dropped when a search is typed or the tab changes);
+    bUnit `MediaPickerFixesTests.ZA1262_show_more_hands_the_focus_to_the_first_card_it_added`, E2E
+    `MediaAccessibilityTests.The_folder_and_the_picker_work_by_keyboard` (document.activeElement after Enter, no
+    focus by hand).
+  - **ZA-1263 (Low)**: the picker's Show more pressed while a folder or a search loaded mixed two lists. Fixed in
+    `d9c1453d`; bUnit `MediaPickerFixesTests.ZA1263_show_more_waits_while_a_folder_loads`.
+  - **ZA-1264 (Low)**: Create folder ▾ on a folder page acted on the folder before while the next loaded, and a late
+    answer for a folder left behind won. Fixed in `5957142f`; bUnit `CreateMediaButtonsTests` (two).
+  - **ZA-1265 (Low)**: an upload's every file waited for the folder page's reload (every circuit's). The handler is no
+    longer awaited by the save (RV-445). Fixed in `5957142f`; E2E `MediaFolderFixesTests.ZA1265_an_upload_is_not_held_up_by_the_folder_s_reload`.
+  - **ZA-1266 (Low)**: after moving to another folder during an upload, the queue named the new folder. Fixed in
+    `5957142f`; E2E `MediaFolderFixesTests.ZA1266_the_queue_names_its_folder_after_the_page_moves_and_the_upload_buttons_wait`.
+  - **ZA-1267 (Low)**: a rename of a folder above left the meta line and Back stale. Fixed in `5957142f`; E2E
+    `MediaFolderFixesTests.ZA1267_a_folder_renamed_above_updates_the_place_and_back`.
+  - **ZA-1268 (Low, a11y)**: the Upload buttons stayed enabled and did nothing while a queue ran; now aria-disabled
+    with their reason (RV-443). Fixed in `5957142f`; E2E the ZA1266 test above.
+  - **ZA-1269 (Medium, a11y)**: choosing a file in the item's drop zone hid the focused input, so the focus fell to the
+    page; it goes to the chosen file's Remove. Fixed in `ccbffdc8`; E2E `MediaItemTests.Remove_image_without_new_file_is_refused`.
+  - **ZA-1270 (Low)**: a save refused for a Details field while Info showed left the field hidden; Details shows.
+    Fixed in `ccbffdc8`; bUnit `MediaItemWorkspaceTests.ZA1270_a_save_refused_for_a_details_field_while_info_shows_shows_details`.
+  - **ZA-1271 (Low)**: `/admin/media/createfolder/{id}` with a file's, a binned folder's or an unknown id opened the
+    item's page with no panel and no reason; it says why and goes to the Media start (RV-444). Fixed in `ccbffdc8`; bUnit
+    `MediaItemWorkspaceTests.ZA1271_an_old_create_folder_address_under_no_live_folder_says_why_and_goes_to_the_start` (three).
+  - **ZA-1272 (Low, docs)**: Services.md, `IMediaService.GetMediaUsageAsync` and `MediaUsage` did not say a use inside
+    a block is its page's. Fixed in the docs commit. The `ui-p6b` hashes cited in ROADMAP R6.3 and the guide's p6b row
+    are left for the lead's remap at the end, as briefed.
+  - **ZA-1273 (Low, tests)**: three claims unchecked: the cropper's value after a focal point move and a view switch
+    (bUnit `MediaItemWorkspaceTests.ZA1273_a_focal_point_moved_stays_through_info_and_is_saved`), Info asked for its
+    uses once (`R63_info_shows_the_item_as_stored_and_details_stay_drawn_while_it_shows` now counts the calls), the
+    switch's place in the Tab order (`MediaItemTests.The_keyboard_reaches_every_part_in_order_and_saves_with_Ctrl_S`).
+    In `ccbffdc8`.
+  - **ZA-1274 (Low, a11y)**: while files uploaded, the panel's and the picker's drop zone was drawn at the disabled
+    opacity, which `editors/e05-d` and `media/g06-c` do not draw, and its text failed the contrast (axe
+    color-contrast, found by axe on lane p6f's shots). It stays as drawn. Fixed in `1f242110`; E2E
+    `MediaFolderFixesTests.ZA1274_the_upload_panel_s_drop_zone_keeps_its_contrast_while_files_upload` (seen failing first).
+  - **ZA-1275 (Low, a11y)**: the picker's folder card was labelled "Open {name}", leaving its shown "Folder" out of its
+    name (WCAG 2.5.3, axe label-content-name-mismatch); it is named by its text (RV-446). Fixed in `1f242110`; E2E
+    `MediaAccessibilityTests.The_folder_and_the_picker_work_by_keyboard` (axe in a folder with a folder in it, seen
+    failing first), bUnit `MediaTreeWithUploadVisualStateTests`.
+  - **ZA-1276 (Low)** (after-P6 pairs): a media card's picture grew past 4:3 for an image of another shape, so its row
+    stretched (`s07-a`, `e05-b`). Fixed in `d7e88e53`; E2E `MediaMockupPairsTests.ZA1276_a_card_s_picture_is_4_by_3_whatever_the_image_s_shape`.
+  - **ZA-1277 (Low)** (after-P6 pairs): the folder's band and toolbar against `s07-a`, `s07-f`, `s07-h`: the order's
+    menu cut at five and a half of its seven orders (Radzen's 200px popup), Create folder ▾ with Radzen's caret
+    instead of `expand_more`, at 390 the band's actions running off the page with a 36px ▾, Filter by name 280px
+    where 320px is drawn. Fixed in `d7e88e53`; E2E `MediaMockupPairsTests.ZA1277_the_folder_band_and_toolbar_are_as_s07_draws_them`.
+  - **ZA-1278 (Low)** (after-P6 pairs): the media item against `g05-b`, `g05-f`, `k07-b`: Referenced by without its
+    body's step above and below, the single-file drop zone's padding and icon smaller than drawn, a binned item's Info
+    40px under the notice where 20px is drawn, and the footer's current crumb without `aria-current` (so not in the
+    title colour the theme gives it). Fixed in `d7e88e53`; E2E `MediaMockupPairsTests.ZA1278_the_media_item_is_as_g05_and_k07_draw_it`.
+    The same footer crumb in the content, type, role, user and Global settings pages is left to their lanes (reported).
+  - **ZA-1279 (Low)** (after-P6 pairs): the panels against `g06-b`, `g06-c`, `g06-d`, `g07-b`, `e05-b`, `e05-d`,
+    `e05-g`: the upload zone 210px where 160px is drawn, its notice spacing (16px, 36px in a panel, where 12px is
+    drawn), a panel's error summary 16px over its card (guide §6.6: 20px), Move's chosen "The top level" without its
+    accent bar, greyed files keeping their full-strength pictures, the picker's search 36px at 390 (44px), Select
+    folder disabled with no reason while files upload (guide §2.1), the path's slash 4px from the names (8px), and
+    the browser's own focus ring round a panel opened from an address. Fixed in `d7e88e53`; E2E
+    `MediaMockupPairsTests.ZA1279_…` (two). Every pair and its verdict: `C:/Projects/ZauberCMS-artifacts/pairs-p6/README.md`.
 - **UI programme p7f (2026-12-02, the P7 review's fixes: ZA-1210…ZA-1221; on `ui-p7f`).** Not an audit run. The
   fresh review of P7 (`review-p7/users-findings.md`, `settings-seo-findings.md`): all eleven findings checked in the
   code at `af009fbf` and found as written (ZA-1214's cause is more than the review saw, below), recorded (`db5845b0`),

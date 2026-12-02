@@ -75,6 +75,8 @@ After Roadmap Phase 11 (audit, 2026-11-27): Build PASS · Warnings: 0 · Vulnera
 | High | 0 | 5 | 5 (ZA-661, ZA-662, ZA-671, ZA-673, ZA-675) |
 | Medium | 1 (ZA-1299) | 29 | 29 |
 | Low | 3 (ZA-472, ZA-713, ZA-1165) | 68 | 66 |
+| Medium | 0 | 29 | 29 |
+| Low | 2 (ZA-472, ZA-713) | 68 | 66 |
 
 Proposals: one open, ZP-340 (UI programme P2: the snapshot screens still missing). ZP-210 (Phase 10ui-2a: one link
 colour with the theme's contrast) was adopted and built in Phase 10ui-3 (D401). ZP-290 (the sitemap
@@ -150,18 +152,6 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
   list); until then a level cannot be redrawn in place (D322). Not fixed in Phase 10y or 10y-2 (D341): 13.3.0, 13.4.0
   and Radzen's master branch have the same tree code, no public API reaches it, reflection is rejected (D322) and a
   script pressing Radzen's keys is not robust. Test: `TreeRevealTests.ZA472_…` (two, skipped until a Radzen has it).
-
-### ZA-1165 [Low/High] A workspace's view bar keeps the first Tab: leaving it takes two
-- Where: every `RadzenSelectBar` used as a view bar or a toggle: `ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor` (Content and Info), `Admin/StructureSection/ContentTypeEditor.razor` (Design … Settings), `Admin/MediaSection/Dialogs/UpdateMediaForm.razor` (Details and Info), `Admin/MediaSection/Folder.razor` (Grid and Table) · Radzen `RadzenSelectBar` (its `@onkeydown:preventDefault` follows a flag its key handler sets, a server round trip late) · Category: E (WCAG 2.1.1, 2.4.3) · Since: R3.4 (the view bar) · Roadmap: UI programme P9 (`Docs/ui-ux/ROADMAP.md`), or a lane the lead names
-- Issue / Trigger: Tab into the view bar, then Tab again: the focus stays on the bar (the browser's Tab is prevented),
-  and only the next Tab moves on; after an arrow key the same again. Seen in a browser by lane p6b (2 Dec, a probe
-  test with 700 ms between presses) on the content page and the media item page alike. Not a trap, but every
-  keyboard user pays one extra Tab per view bar and per arrow key used in it.
-- Fix: one shared fix for every view bar, not in one page's file: a small admin script that lets Tab through a
-  `.rz-selectbar` (a capture listener that stops the Tab key reaching Blazor's handler, so Radzen never prevents it), or
-  one `AdminViewBar` component over the select bar used by the three workspaces and the folder; or report it to
-  Radzen when the packages move (as ZA-472). Test: an E2E keyboard step that Tabs from the name box through the view
-  bar to Actions in two presses, seen failing first.
 
 ### ZA-713 [Low/High] The Content dashboard's two grid pagers are both named "Pagination"
 - Where: `ZauberCMS.Components/Admin/Dashboards/MainContentDashboard.razor:37, 81` (the Recent activity and Your activity grids, each with `AllowPaging`; Radzen names each pager's `nav` "Pagination") · Category: E (D150) · Since: 2026-12-01 (the UI programme's P2a run, with axe's best-practice rules) · Roadmap: UI programme R8.2 (`Docs/ui-ux/ROADMAP.md`)

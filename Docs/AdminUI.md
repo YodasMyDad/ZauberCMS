@@ -957,8 +957,14 @@ RV-330–RV-338, RV-380–RV-385).
   formatted ("—" for a folder), Last updated as `Humanize()` writes it. Loading is the grid's skeleton (ten cards) or
   the table's rows after 300 ms (`AdminLoadRegion`); an empty folder says so with Upload files and Create folder
   (`s10-a`); a filter that finds nothing says so with Clear filter; a failed load is the region's error with Retry
-  (`s07-h`). A change elsewhere (the tree, an upload, a move) loads the list again with the pages shown, once for a
-  run of changes.
+  (`s07-h`). A change elsewhere (the tree, an upload, a move) loads the list again with the pages shown; the folder's
+  handler is not awaited by the save that raised it, and changes that come while a reload runs load it once more
+  when it ends, so an upload's queue never waits for a page's reload (ZA-1265). A rename or move of the folder, or of
+  a folder above it, reads its place again: the meta line and Back follow (ZA-1267). While files upload, the
+  folder's Upload and the empty state's Upload files are `aria-disabled` (the focus stays) with "Files are
+  uploading: wait until they're done" as their tooltip (ZA-1268; `MultipleMediaUpload.BusyChanged`). Create folder ▾
+  acts on the folder shown: pressed while the next folder loads, it waits for it, and a late answer for a folder
+  left behind is dropped (ZA-1264).
 - **The media card** (`Shared/MediaCard.razor`, public, RV-47: one card for the folder view and the picker): the
   picture at 4:3 (an image through the site's `IImageUrlGenerator`, 352px wide, so it is signed when the site signs; a
   folder's or a file's icon, a file's type as a badge), the name and one meta line ("JPG · 412 KB", with when it was
@@ -970,8 +976,9 @@ RV-330–RV-338, RV-380–RV-385).
   provider's `CanUseFile`): a refused one is listed under "These files weren't added" as "name – reason" (the reason
   is the provider's, RV-330) and never queued; too many files and no storage provider are one-line alerts. The queue,
   "Uploading 3 files to Hackney", shows each file Waiting, Uploading…, then Uploaded, never a percentage; when it is
-  done it goes, a toast says "3 files uploaded" and `ValueChanged` has the new items. A drop while it runs is
-  ignored. Closing its panel lets the queue finish (RV-331). Select folder's choice stays when the page round it
+  done it goes, a toast says "3 files uploaded" and `ValueChanged` has the new items. The queue keeps the folder it
+  started in, by name too: a page that moves to another folder meanwhile still says where the files go (ZA-1266).
+  `BusyChanged` says when a run of files starts and ends (`IsBusy`). A drop while it runs is ignored. Closing its panel lets the queue finish (RV-331). Select folder's choice stays when the page round it
   renders again (ZA-1090). Where files land: its drop zone (`DropZone`, the panels
   and the picker's Upload tab), or a page's own target (`DropTargetId`, the folder's canvas, which shows "Drop files to
   upload to {folder}" while files are dragged over it; pointer only), whose Upload buttons, marked
@@ -989,7 +996,9 @@ RV-330–RV-338, RV-380–RV-385).
   opened through `MediaPanels` (internal). The old `/admin/media/createmedia[/{parent}]` addresses open the upload
   panel over the folder's page or the Media start (`?panel=upload`, opened once the query has left the address, since
   a navigation closes every panel); `/admin/media/createfolder[/{parent}]` opens Create folder the same way
-  (`CreateMediaFolder`, `?panel=createfolder`).
+  (`CreateMediaFolder`, `?panel=createfolder`). A parent that is not a live folder (a file, a folder in the recycle
+  bin, an id not stored) is refused with its reason as a toast ("Media can only go into a folder", "The folder is in
+  the recycle bin: restore it first", "Media item not found") and the address goes to the Media start (ZA-1271).
 - **A media item** (`Admin/MediaSection/UpdateMedia.razor` with `Dialogs/UpdateMediaForm.razor`,
   `/admin/media/updatemedia/{id}`; R6.3, RV-40, RV-380–RV-385) is the content workspace's surface, as the type
   workspace is: the band (Back to its folder, or the Media start at the top level, or the recycle bin for a binned
@@ -1001,8 +1010,11 @@ RV-330–RV-338, RV-380–RV-385).
   Remove through `FileActions`, the name through `FileName`), an SVG's or other image's picture, or a file's tile (its
   type's icon and name); after Remove, the single-file drop zone (the file input over the zone: click, drop or the
   keyboard), and a file chosen there shows by name with its tile until Save (the input stays in the page, hidden, so
-  the file can be read); Save with no file is the service's refusal under the zone ("Choose a file for this item.")
-  with the summary and no toast. Then Alt text (an image) and Requires authentication. **Info** is `MediaInfoView`
+  the file can be read; the focus goes to the chosen file's Remove, ZA-1269); Save with no file is the service's
+  refusal under the zone ("Choose a file for this item.") with the summary and no toast, and a refusal about a field
+  of Details made while Info shows shows Details, so the field takes the focus (ZA-1270). A new file in place of the
+  item's file replaces it: the old file and its resized copies are removed with the save (ZA-1260; `Docs/Services.md`
+  "Deletes"). Then Alt text (an image) and Requires authentication. **Info** is `MediaInfoView`
   (public): Links (the file's address, opened in a new tab, Copy link; none for a folder), Referenced by
   (`GetMediaUsageAsync` for the item alone, pages then members by name, ten a page with the version history's pager,
   "In the recycle bin" on a binned page, "The first 100 are shown." when there are more, one line when nothing
