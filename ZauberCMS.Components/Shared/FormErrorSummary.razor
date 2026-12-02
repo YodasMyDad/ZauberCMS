@@ -218,9 +218,9 @@
                 await _module.InvokeVoidAsync("focusFirstError", _element);
             }
         }
-        catch (JSDisconnectedException)
+        catch (Exception ex) when (ex is JSDisconnectedException or ObjectDisposedException)
         {
-            // The circuit has gone: there is nothing to focus
+            // The circuit has gone, or is going (ZA-972): there is nothing to focus
         }
         catch (JSException ex)
         {
@@ -248,9 +248,9 @@
             {
                 await _module.DisposeAsync();
             }
-            catch (JSDisconnectedException)
+            catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or ObjectDisposedException)
             {
-                // The circuit has gone, and the module with it
+                // The circuit has gone, and the module with it, or is going (ZA-972)
             }
         }
     }

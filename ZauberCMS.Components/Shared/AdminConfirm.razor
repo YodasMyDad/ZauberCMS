@@ -233,9 +233,10 @@
                 await _close.Element.FocusAsync();
             }
         }
-        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException
+                                              or TaskCanceledException or ObjectDisposedException)
         {
-            // The dialog closed before it was drawn, or the circuit has gone
+            // The dialog closed before it was drawn, or the circuit has gone (or is going, ZA-972)
         }
     }
 
@@ -250,9 +251,9 @@
         {
             await _script.DisposeAsync();
         }
-        catch (JSDisconnectedException)
+        catch (Exception exception) when (exception is JSDisconnectedException or TaskCanceledException or ObjectDisposedException)
         {
-            // The circuit has gone with the page
+            // The circuit has gone with the page, or is going (ZA-972)
         }
     }
 }

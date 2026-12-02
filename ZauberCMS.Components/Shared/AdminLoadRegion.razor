@@ -155,9 +155,10 @@
         {
             await _region.FocusAsync();
         }
-        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException
+                                              or TaskCanceledException or ObjectDisposedException)
         {
-            // The region is gone, or the circuit has
+            // The region is gone, or the circuit has (or is going, ZA-972)
         }
     }
 
