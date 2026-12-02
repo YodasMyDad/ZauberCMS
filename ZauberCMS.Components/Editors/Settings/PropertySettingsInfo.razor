@@ -26,6 +26,13 @@
     /// <summary>The type (or role) the property is on; null when the panel's opener did not say.</summary>
     [Parameter] public string? OwnerName { get; set; }
 
+    /// <summary>
+    /// The sentence for a property on one type, when the form has its own ("Each switch shows or hides one toolbar
+    /// button for {0} on {1}.", <c>f10-n</c>): <c>{0}</c> the property, <c>{1}</c> the type, in bold. Unused for a
+    /// composition's property, whose sentence says every type that uses it has the settings (S4), and with no type.
+    /// </summary>
+    [Parameter] public string? Format { get; set; }
+
     private RenderFragment Sentence
     {
         get
@@ -36,7 +43,7 @@
             {
                 (true, not null) => EmphasisedText.Format(L["structure_settingsBelongToComposition"], property, owner),
                 (true, null) => EmphasisedText.Format(L["structure_settingsBelongToCompositionProperty"], property),
-                (false, not null) => EmphasisedText.Format(L["structure_settingsBelongTo"], property, owner),
+                (false, not null) => EmphasisedText.Format(Format ?? L["structure_settingsBelongTo"], property, owner),
                 _ => EmphasisedText.Format(L["structure_settingsBelongToProperty"], property)
             };
         }

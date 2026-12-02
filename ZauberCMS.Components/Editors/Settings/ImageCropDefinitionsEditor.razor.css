@@ -3,15 +3,51 @@
     margin-bottom: var(--zauber-space-2);
 }
 
-/* A crop's row: its alias three 64px steps wide, its width and height two each, a step between rows */
-::deep .zauber-crop-row {
-    margin-bottom: var(--zauber-space-2);
+/* Each crop on its own card (editor-settings/f10-h, .z6-crop; ZA-1299): its alias across it, then its width and height
+   (120px each) and Remove, its field names in the small role, the cards 10px apart. At 768px and below the fields stack,
+   each across the card, as the number box is at least 200px there (guide §6.2) */
+.zauber-crop-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(2, calc(var(--zauber-space-10) * 2 - var(--zauber-space-2))) auto;
+    gap: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2);
+    align-items: start;
+    margin-bottom: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2);
+    padding: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2) var(--zauber-space-3);
+    border: var(--rz-border-width) solid var(--zauber-color-divider);
+    border-radius: var(--zauber-radius-md);
+    background-color: var(--zauber-color-surface-alt);
 }
 
-::deep .zauber-crop-alias {
-    width: calc(var(--zauber-space-10) * 3);
+.zauber-crop-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--zauber-space-1);
+    min-width: 0;
 }
 
-::deep .zauber-crop-size {
-    width: calc(var(--zauber-space-10) * 2);
+.zauber-crop-field ::deep .rz-numeric,
+.zauber-crop-field ::deep .rz-textbox {
+    width: 100%;
+}
+
+.zauber-crop-label {
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    font-weight: 500;
+    color: var(--zauber-color-text-title);
+}
+
+@media (max-width: 768px) {
+    .zauber-crop-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .zauber-crop-spacer {
+        display: none;
+    }
+
+    /* Remove a 44px target (.z6-crop .rz-button) */
+    .zauber-crop-field ::deep .rz-button {
+        min-width: var(--zauber-size-touch-target);
+        min-height: var(--zauber-size-touch-target);
+    }
 }

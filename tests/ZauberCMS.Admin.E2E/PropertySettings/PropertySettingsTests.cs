@@ -41,9 +41,11 @@ public class PropertySettingsTests(AdminSite site)
             await Assertions.Expect(panel).ToBeVisibleAsync();
             await Assertions.Expect(panel).ToContainTextAsync($"{test.Editor.Name} settings");
             await Assertions.Expect(panel.Locator(".zauber-editor-chip")).ToContainTextAsync(test.Editor.Alias);
-            // The type editor names the type the property is on (S4)
-            await Assertions.Expect(panel.Locator(".zauber-settings-info"))
-                .ToContainTextAsync($"These settings belong to {name} on Settings {editor} only.");
+            // The type editor names the type the property is on (S4); the rich text editor's switches say what they do
+            // (f10-n; ZA-1299)
+            await Assertions.Expect(panel.Locator(".zauber-settings-info")).ToContainTextAsync(editor == "RadzenRte"
+                ? $"Each switch shows or hides one toolbar button for {name} on Settings {editor}. 26 buttons, all on by default."
+                : $"These settings belong to {name} on Settings {editor} only.");
 
             await test.Change(page, panel);
             await panel.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();

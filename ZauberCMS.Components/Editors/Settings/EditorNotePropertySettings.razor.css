@@ -1,4 +1,0 @@
-/* The note's text editor: five 64px steps high */
-::deep .zauber-note-editor {
-    height: calc(var(--zauber-space-10) * 5);
-}

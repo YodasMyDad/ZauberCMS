@@ -8,8 +8,11 @@
             <PropertyInfo Name="@L["editors_tinyMceApiKey"]" Description="@L["editors_tinyMceApiKeyInfo"]"/>
         </LeftColumn>
         <CentreColumn>
-            <ApiKeysPickerProperty Value="@Settings.SelectedApiKey" 
-                                   ValueChanged="@(value => Settings.SelectedApiKey = value)" />
+            @* A choice of a few words, 320px (f10-q; ZA-1299): the drop-down's width is where it sits (guide §6.2) *@
+            <div class="zauber-field-choice">
+                <ApiKeysPickerProperty Value="@Settings.SelectedApiKey"
+                                       ValueChanged="@(value => Settings.SelectedApiKey = value)" />
+            </div>
         </CentreColumn>
     </EditorRow>
 

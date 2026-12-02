@@ -1,6 +1,6 @@
 ﻿@using ZauberCMS.Components.Editors.Dialogs
+@using ZauberCMS.Components.Editors.Dialogs.RichTextEditor
 @using ZauberCMS.Components.Editors.Models
-@using Microsoft.Extensions.DependencyInjection
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<EditorNotesSettingsModel>
 
 @* The editor notes' settings (mock-up editor-settings/f10-f), on the one form pattern (R5.5) *@
@@ -19,10 +19,18 @@
             <PropertyInfo Name="@L["editors_noteText"]" Description="@L["editors_noteTextInfo"]"/>
         </LeftColumn>
         <CentreColumn>
-            @* Radzen's editor takes no name: its toolbar and text are a group named by the row's name. Its table tools
-               are named through TableStrings (ZA-350, D282) *@
-            <RadzenHtmlEditor @bind-Value="@Settings.Note" class="zauber-note-editor" role="group" aria-label="@L["editors_noteText"]"
-                              TableStrings="@_tableStrings" />
+            @* Radzen's editor takes no name: its toolbar and text are a group named by the row's name. The rich text
+               editor's frame with the six tools f10-f draws, the link ZauberCMS's own panel (ZA-531), its text at least
+               160px high (ZA-1299) *@
+            <RadzenHtmlEditor @bind-Value="@Settings.Note" class="zauber-html-editor zauber-note-editor" role="group"
+                              aria-label="@L["editors_noteText"]">
+                <RadzenHtmlEditorBold/>
+                <RadzenHtmlEditorItalic/>
+                <RadzenHtmlEditorUnderline/>
+                <RadzenHtmlEditorUnorderedList/>
+                <RadzenHtmlEditorOrderedList/>
+                <InsertLink/>
+            </RadzenHtmlEditor>
         </CentreColumn>
     </EditorRow>
 
@@ -31,16 +39,20 @@
             <PropertyInfo Name="@L["editors_noteBackground"]" Description="@L["editors_noteBackgroundInfo"]"/>
         </LeftColumn>
         <CentreColumn>
-            <RadzenColorPicker @ref="_colorPicker" @bind-Value="@Settings.BackgroundColor" ShowHSV="true" ShowRGBA="true" ShowArrow="false" aria-label="@L["editors_noteBackground"]" />
-            @if (!Settings.BackgroundColor.IsNullOrWhiteSpace())
-            {
-                <div>
+            @* The colour editor's box (its swatch, hatched with none; no arrow, ZA-311), Clear beside it while there is a
+               colour (f10-f; ZA-1299, RV-474) *@
+            <span class="zauber-inline-row">
+                <span class="@(Settings.BackgroundColor.IsNullOrWhiteSpace() ? "zauber-colour is-empty" : "zauber-colour")">
+                    <RadzenColorPicker @ref="_colorPicker" @bind-Value="@Settings.BackgroundColor" ShowHSV="true" ShowRGBA="true" ShowArrow="false" aria-label="@L["editors_noteBackground"]" />
+                </span>
+                @if (!Settings.BackgroundColor.IsNullOrWhiteSpace())
+                {
                     <RadzenButton Variant="Variant.Text"
                                   Size="ButtonSize.Small"
                                   Click=@(ClearColor) Text="@L["general_clear"]"
                                   ButtonStyle="ButtonStyle.Base" />
-                </div>
-            }
+                }
+            </span>
         </CentreColumn>
     </EditorRow>
 
@@ -70,11 +82,7 @@
 
 @code {
     [Inject] public IModalService DialogService { get; set; } = null!;
-    // Radzen's text bridge (D93), when the site has one: a site's translation of Radzen's own table tool titles
-    [Inject] private IServiceProvider ServiceProvider { get; set; } = null!;
 
-    private Radzen.Blazor.HtmlEditorTableStrings _tableStrings = new();
-    
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     
@@ -83,7 +91,6 @@
     protected override void OnInitialized()
     {
         Settings = this.GetPropertySettings();
-        _tableStrings = HtmlEditorTableTitles.Create(L, ServiceProvider.GetService<Radzen.ILocalizer>());
     }
     
     private async Task Save()

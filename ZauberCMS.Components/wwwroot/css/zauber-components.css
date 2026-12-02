@@ -176,26 +176,24 @@ a.zauber-plain-button:hover {
   border-radius: var(--zauber-radius-sm);
 }
 
-/* A colour to remove (the colour theme picker's settings): each a plain button holding a swatch in its colour (the
-   one custom property set on it, --zc-swatch-colour), framed in the theme's border, holding a white cross (marks
-   drawn on a colour stay white, D382). The editor's own swatches are zauber-colour-swatch (R3.17). */
+/* A colour to remove (the colour theme picker's settings, f10-d; ZA-1299): each a plain button holding a 52px swatch in
+   its colour (the one custom property set on it, --zc-swatch-colour), 10px apart from the column's start, framed in the
+   divider, holding a white cross on a dark disc, so it reads on any colour (marks drawn on a colour stay white, D382).
+   The editor's own swatches are zauber-colour-swatch (R3.17). */
 .zauber-swatches {
   display: flex;
   flex-wrap: wrap;
-}
-
-.zauber-swatches > * {
-  margin: var(--zauber-space-3);
+  gap: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2);
 }
 
 .zauber-swatch {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--zauber-space-10);
-  height: var(--zauber-space-10);
-  border-radius: var(--zauber-radius-sm);
-  border: var(--zauber-space-1) solid var(--rz-base-300);
+  width: calc(var(--zauber-space-9) + var(--zauber-space-1));
+  height: calc(var(--zauber-space-9) + var(--zauber-space-1));
+  border-radius: var(--zauber-radius-md);
+  border: calc(var(--zauber-space-1) * 3 / 4) solid var(--zauber-color-divider);
   background-color: var(--zc-swatch-colour);
 }
 
@@ -205,7 +203,15 @@ button:not(:disabled):hover > .zauber-swatch {
 }
 
 .zauber-swatch .zauber-swatch-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--zauber-space-6);
+  height: var(--zauber-space-6);
+  border-radius: var(--zauber-radius-full);
+  background-color: var(--rz-base-900);
   color: var(--rz-white);
+  font-size: var(--zauber-space-4);
 }
 
 /* The icon chooser beside a name (a type's, a role's): a 40px box (zauber-type-icon) with a control's boundary, so
@@ -7860,4 +7866,45 @@ input[type="search"]::-webkit-search-cancel-button {
 /* t35-d: the type's name's message in the name's column, a step under its alias */
 .zauber-ws-sub > .zauber-field-message {
   margin-top: var(--zauber-space-1);
+}
+
+/* f10-a, f10-k: a vertical list of choices (RadzenCheckBoxList) starts on its label's line: 36px rows, 2px apart, the
+   box a step from its name (.z6-chklist, .z6-chk); 44px rows at 768px and below */
+.zauber-choices-vertical .rz-checkbox-list > .rz-stack {
+  gap: calc(var(--zauber-space-1) / 2);
+}
+
+.zauber-choices-vertical .rz-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2);
+  min-height: var(--zauber-size-control-md);
+}
+
+.zauber-choices-vertical .rz-chkbox-label {
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .zauber-choices-vertical .rz-checkbox {
+    min-height: var(--zauber-size-touch-target);
+  }
+}
+
+/* f10-f: the editor note's text at least 160px high, under its six tools (.z6-he-area); its background colour's box with
+   Clear beside it (.z6-row) */
+.zauber-note-editor .rz-html-editor-content {
+  min-height: calc(var(--zauber-space-10) * 2.5);
+}
+
+.zauber-inline-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--zauber-space-2);
+}
+
+/* f10-n: a form of many switches on tight rows (.z6-tight), its first and last too (PropertySettingsForm CompactRows) */
+.zauber-tabcard.zauber-tabcard-compact .zauber-box-body > .zauber-prop-row > .zauber-prop {
+  padding-block: var(--zauber-space-3);
 }

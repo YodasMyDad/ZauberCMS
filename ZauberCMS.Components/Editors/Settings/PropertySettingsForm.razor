@@ -27,19 +27,19 @@
     }
     @if (Context is { PanelShowsInfo: false })
     {
-        <PropertySettingsInfo Property="@Context.Property" Editor="@Context.Editor" OwnerName="@Context.OwnerName"/>
+        <PropertySettingsInfo Property="@Context.Property" Editor="@Context.Editor" OwnerName="@Context.OwnerName" Format="@Info"/>
     }
     @Before
     @if (Views is { Count: > 1 })
     {
-        <AdminBox Body="AdminBoxBody.Rows" class="zauber-tabcard" role="tabpanel"
+        <AdminBox Body="AdminBoxBody.Rows" class="@CardClass" role="tabpanel"
                   aria-labelledby="@TabLabelId(View)">
             @ChildContent
         </AdminBox>
     }
     else
     {
-        <AdminBox Body="AdminBoxBody.Rows" class="zauber-tabcard">
+        <AdminBox Body="AdminBoxBody.Rows" class="@CardClass">
             @ChildContent
         </AdminBox>
     }
@@ -81,6 +81,20 @@
     /// <summary>Raised when another view is chosen.</summary>
     [Parameter] public EventCallback<int> ViewChanged { get; set; }
 
+    /// <summary>
+    /// The rows a step apart (<c>space-3</c> above and under each, not <c>space-5</c>): a form of many switches, one a
+    /// row, as the rich text editor's (mock-up <c>editor-settings/f10-n</c>).
+    /// </summary>
+    [Parameter] public bool CompactRows { get; set; }
+
+    /// <summary>
+    /// In a property's settings panel, the line's sentence for a property on one type in place of "These settings belong
+    /// to {0} on {1} only.": <c>{0}</c> the property, <c>{1}</c> the type, each in bold (the rich text editor's, which
+    /// says what its switches do, <c>f10-n</c>). A composition's property, or a panel that does not name the type, keeps
+    /// its own sentence.
+    /// </summary>
+    [Parameter] public string? Info { get; set; }
+
     [CascadingParameter] private BlazoredModalInstance? Panel { get; set; }
 
     // In a property's settings panel: whose settings these are; the panel draws no line of its own when this one does
@@ -97,6 +111,8 @@
             Context.InfoShown = true;
         }
     }
+
+    private string CardClass => CompactRows ? "zauber-tabcard zauber-tabcard-compact" : "zauber-tabcard";
 
     private string? TabsLabel => ViewsLabel ?? (Context != null ? L["structure_editorSettings", Context.Editor.Name].Value : null);
 

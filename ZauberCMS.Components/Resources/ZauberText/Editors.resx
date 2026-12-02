@@ -162,7 +162,7 @@
     <value>Content types</value>
   </data>
   <data name="editors_contentTypesInfo" xml:space="preserve">
-    <value>The content types editors can pick.</value>
+    <value>The content types editors can pick. None: any type.</value>
   </data>
   <data name="editors_customComponentPicker" xml:space="preserve">
     <value>Custom component picker</value>
@@ -362,7 +362,7 @@
     <value>Media types</value>
   </data>
   <data name="editors_mediaTypesInfo" xml:space="preserve">
-    <value>The media types editors can pick.</value>
+    <value>The media types editors can pick. None: any type.</value>
   </data>
   <data name="editors_mediaTypeSpreadsheet" xml:space="preserve">
     <value>Spreadsheet</value>
@@ -1800,5 +1800,9 @@
   <data name="editors_blockListProblems_other" xml:space="preserve">
     <value>{0} problems in these blocks</value>
     <comment>Under a block list whose blocks, or blocks inside them, have problems (UI redesign R4.6, bl-27). {0} = how many problems</comment>
+  </data>
+  <data name="editors_rteSettingsInfo" xml:space="preserve">
+    <value>Each switch shows or hides one toolbar button for {0} on {1}. 26 buttons, all on by default.</value>
+    <comment>The line at the top of the Radzen rich text editor's settings panel, in place of "These settings belong to…" (editor-settings/f10-n). {0} = the property's name, {1} = the type's name, each in bold</comment>
   </data>
 </root>

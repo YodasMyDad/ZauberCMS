@@ -20,8 +20,9 @@
             <PropertyInfo Name="@L["editors_mediaTypes"]" Description="@L["editors_mediaTypesInfo"]" LabelId="mediaPickerSettingsMediaTypesLabel"/>
         </LeftColumn>
         <CentreColumn>
-            @* The list is a group named by the row's name: Radzen names a checkbox list by its Name only *@
-            <div role="group" aria-labelledby="mediaPickerSettingsMediaTypesLabel">
+            @* The list is a group named by the row's name: Radzen names a checkbox list by its Name only. Its choices start
+               on the name's line, 36px rows (f10-a, f10-k; ZA-1299) *@
+            <div role="group" aria-labelledby="mediaPickerSettingsMediaTypesLabel" class="zauber-choices-vertical">
                 <RadzenCheckBoxList Orientation="Orientation.Vertical" Data="@Data" @bind-Value="@Settings.AllowedMediaTypes" TValue="MediaType" TextProperty="Name" ValueProperty="Value"/>
             </div>
         </CentreColumn>
