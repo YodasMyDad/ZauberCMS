@@ -37,7 +37,7 @@ How Core services are built. Paths relative to `ZauberCMS.Core/`. Standards: [St
   - `WhereClause` (expression) is always applied on top of standard filters.
   - `Query` (`Func<IQueryable<T>>`) **replaces** the whole query — including the soft-delete filter. Callers own it.
 
-**Block copy and paste** (UI redesign R4.9): `IBlockClipboardService` (scoped, replaceable; default internal
+**Block copy and paste** (UI redesign R4.9): `IBlockClipboardService` (scoped, replaceable; default public
 `BlockClipboardService`) gives `CopyBlockAsync(CopyBlockParameters)` → `HandlerResult<BlockClipboardEntry>` and
 `PasteBlockAsync(PasteBlockParameters)` → `HandlerResult<PastedBlock>`. Neither writes: a paste gives unsaved blocks that
 the page's save stores. The entries are kept by `IBlockClipboardStore` (default in the browser, per user). Rules and

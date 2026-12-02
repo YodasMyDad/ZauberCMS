@@ -873,7 +873,7 @@ Two columns, `1fr 350px` as Umbraco's: Links and History on the left, General an
 **UI spec (rules that apply whatever the mock-ups show):**
 1. **Block row (D01, D02):**
    - A compact card on `color-surface` with a `color-divider` border and `radius-lg`.
-   - **Left:** a drag handle (it's also a "Move" button for screen readers, with the existing Move up/down buttons).
+   - **Left:** a drag handle (a keyboard grab button: Space/Enter lifts, ↑/↓ move, Space/Enter/Tab drop, Esc cancels; Move up/down live in the ⋮ menu and via Alt+↑/↓, R4.15 / RV-301).
    - **Then:** the type icon (neutral: no per-type tint), the **label** (`IBlockLabelService` output, `type-label`), a meta line of type name · description (`type-small`, secondary; never counts or values) and a status badge (Unpublished).
    - **Right:** Edit, Settings (only when the type has a settings element type), a ⋮ menu button (`aria-haspopup="menu"`: Edit, Settings, Copy to clipboard (R4.9), Move up, Move down, Delete…; no Move to position) and collapse (RV-35, RV-467).
    - The actions show on hover and focus and are always visible on touch.
@@ -881,7 +881,7 @@ Two columns, `1fr 350px` as Umbraco's: Links and History on the left, General an
    - The whole row is a labelled group (`aria-label` = label).
 2. **Collapse (D12):** each row collapses to its header row, and the list has a "Collapse all / Expand all" toggle. The state is kept for the editor session only (no data, no localStorage). A collapsed block with errors still shows its error mark.
 3. **Insert points (D03):** before each row (none after the last), an "Add here" button labelled "Add a block before …" appears on hover and focus (always on touch). The "Add block" button at the end of the list is secondary, not full width (`bl-01`).
-4. **Drag (D04):** while dragging, the row lifts (`elevation-2`) and a dashed drop slot shows where it will land (`bl-08`; R4.2). Invalid targets show nothing. Keyboard users use Move up/down, with live announcements (existing).
+4. **Drag (D04):** while dragging, the row lifts (`elevation-2`) and a dashed drop slot shows where it will land (`bl-08`; R4.2). Invalid targets show nothing. Keyboard users use Space/Enter on the handle (↑/↓ move, Space/Enter/Tab drop, Esc cancels), Alt+↑/↓ from row actions, or Move up/down in the ⋮ menu, all with live announcements (R4.15).
 5. **Catalogue (D05):** its own side panel (the one width, L-6), whose breadcrumb ends "Add block". It has a search field over name and description (always shown, focused on open), one card layout with the cover image or, where there is none, the type's icon, name and description, and allowed types only, with no disabled cards. Group headings only when a listed type sits in a folder; at ≤768 cards are at least 160px. The empty result reads "No block types match". One allowed type skips the catalogue; a new block's panel is titled "Add {type}" (`bl-02`, `bl-13`…`bl-15`, `bl-18`; RV-35). With a copy on the clipboard that the list can take, the catalogue has Create new | Clipboard tabs in its header band (`bl-02x`, `bl-06`; R4.9, RV-467).
 6. **Editing panel (D06–D08):**
    - It uses the side-panel shell, one per level, stacked with offsets.
@@ -938,7 +938,7 @@ The existing `BlockListKeyboardTests`, `ContentTreeSaveTests`, `ContentEditScope
 | Menus | ↑ / ↓, Enter, Esc | Move, run, close (focus returns to the opener) |
 | Tabs / select bar | ← / → | Move between tabs or views |
 | Side panel / dialog | Esc | Close the top one (asking first if it has unsaved changes) |
-| Block list | Move up / Move down buttons; Enter on the handle | Reorder with announcements |
+| Block list | Space/Enter on handle (↑/↓, Space/Tab, Esc); Alt+↑/↓; Delete; Move up/down in ⋮ menu | Reorder and delete with live announcements |
 | Split button | Alt+↓ | Open the publish menu |
 
 - **Focus management:**

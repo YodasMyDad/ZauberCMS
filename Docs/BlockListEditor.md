@@ -411,7 +411,7 @@ opens, moves and deletes, and a save that changes the list refuses it (`content_
 row's badge only. The
 page's editor shows a refusal of its own list under the list and in the summary (a list on another tab switches to it);
 a refusal of a list inside a block has no field on the page, so it joins the summary headed by its block and list
-("Our services › Tabs: This list needs at least 2 blocks. Add 1 more."), not the "Not saved" toast; the summary's item
+("Page sections › Our services › Tabs: This list needs at least 2 blocks. Add 1 more."), not the "Not saved" toast; the summary's item
 opens the block (R4.14, §3). An open block checks its own lists in the browser too (R4.6, `bl-29`): Done and Back hold
 a list changed in its panel, or any list of a new block, to its minimum and maximum, with the same words under the
 list and in its tab's count (§3).

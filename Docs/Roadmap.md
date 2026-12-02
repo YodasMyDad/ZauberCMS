@@ -8245,7 +8245,7 @@ editor settings and contract: [Editors.md](Editors.md); validation and clipboard
     patterns, and a site's own validators). The admin enables it on **Save, Save and publish, Save and preview, tree
     Publish, and Publish with descendants**: unopened invalid blocks no longer save from the admin, and **tree Publish
     and Publish with descendants now refuse a page whose stored blocks fail validation** with
-    `content_blockProblemsOnPage` ("Blocks on this page have problems. Open the page to fix them.").
+    `content_blockProblemsOnPage` ("Blocks on this page have problems: open the page to fix them.").
     `SaveContentParameters.CheckBlocksOnly` runs the block tree, list rule and (with `ValidateBlocks`) value checks
     without writing anything, so the editor shows one complete summary.
   - **Limits (R4.13):** `BlockLimits.MaxDepth` (20) and `BlockLimits.MaxBlocks` (5,000) are public in Core, and a save
@@ -8274,45 +8274,46 @@ editor settings and contract: [Editors.md](Editors.md); validation and clipboard
     also opens a new block directly on its type; block panels have no Name box and their primary button is **Done**,
     D392).
 - **Clipboard extension points (R4.9):**
-  - `IBlockClipboardService` (`CopyBlockAsync`, `PasteBlockAsync`, scoped, replaceable; default internal
+  - `IBlockClipboardService` (`CopyBlockAsync`, `PasteBlockAsync`, scoped, replaceable; default public
     `BlockClipboardService`) walks a block, its settings row and all nested blocks through
     `INestedContentReferenceProvider`, validates a paste whole (deleted types, allowed types, max count, depth, nested
     list rules, 5,000-block page cap; stale settings rows are dropped per RV-420), and remaps all ids (`RemapIds`) into
     unsaved blocks (`PastedBlock`).
   - `IBlockClipboardStore` (`GetEntriesAsync`, `AddAsync`, `RemoveAsync`, `Changed`, scoped, replaceable; default
-    internal `BrowserBlockClipboardStore` registered via `TryAddScoped` in `ZauberCMS.Components`) stores up to 20
+    public `BrowserBlockClipboardStore` registered via `TryAddScoped` in `ZauberCMS.Components`) stores up to 20
     entries per user in browser `localStorage` (keyed by SHA-256 of user id, no expiry). Register a custom
     `IBlockClipboardStore` after `AddZauberCms` for cross-browser or server-backed clipboards.
   - Models and UI: `BlockClipboardEntry` (persisted JSON format), `BlockClipboardBlock`, `PastedBlock`,
     `CopyBlockParameters`, `PasteBlockParameters`; `BlockClipboardView`; `ListContentTypes` (`ClipboardEntries`,
     `ClipboardLeftOut`, `StartOnClipboard`); `BlockListItem.OnCopy`.
-- **P4 public types added (17 total, 0 removed — verified against `PublicTypes.txt`):**
-  - **ZauberCMS.Core (12):** `ZauberCMS.Core.Content.Interfaces`: `IBlockClipboardService`, `IBlockClipboardStore`,
+- **P4 public types added (19 total, 0 removed — verified against `PublicTypes.txt`):**
+  - **ZauberCMS.Core (13):** `ZauberCMS.Core.Content.Interfaces`: `IBlockClipboardService`, `IBlockClipboardStore`,
     `IContentBlockSettings`; `ZauberCMS.Core.Content.Models`: `BlockClipboardBlock`, `BlockClipboardEntry`, `BlockItem`,
     `BlockLimits`, `BlockListEntry`, `BlockListValue`, `PastedBlock`; `ZauberCMS.Core.Content.Parameters`:
-    `CopyBlockParameters`, `PasteBlockParameters`.
-  - **ZauberCMS.Components (5):** `ZauberCMS.Components.Editors.Components.BlockRowMenu`;
+    `CopyBlockParameters`, `PasteBlockParameters`; `ZauberCMS.Core.Content.Services`: `BlockClipboardService`.
+  - **ZauberCMS.Components (6):** `ZauberCMS.Components.Editors.Components.BlockRowMenu`;
     `ZauberCMS.Components.Editors.Dialogs`: `BlockClipboardView`, `ElementTypePickerPanel`;
-    `ZauberCMS.Components.Editors.Models`: `BlockEditResult`, `BlockListBlockType`.
+    `ZauberCMS.Components.Editors.Models`: `BlockEditResult`, `BlockListBlockType`, `BrowserBlockClipboardStore`.
   - **Notable new public members on existing types:** `SaveContentParameters.ValidateBlocks` / `CheckBlocksOnly`;
-    `ValidationFields.BlockPropertyValue` / `TryParseBlockPropertyValue`; `ContentExtensions.GetBlockItems` (×2);
+    `PasteBlockParameters.RootContent`; `ValidationFields.BlockPropertyValue` / `BlockSettingsPropertyValue` /
+    `TryParseBlockPropertyValue` (3- and 4-arg); `ContentExtensions.GetBlockItems` (×2);
     `ContentEditScope.Depth`; `BlockListState.Expanded` / `IsExpanded` / `SetExpanded` / `AnyExpanded` /
     `SetAllExpanded`; `BlockListEditorSettingsModel.Blocks` / `MinBlocks` / `MaxBlocks` / `CreateLabel` /
     `SettingsElementTypeOf`; `RenderBlock.Settings`; `BlockPreview.Settings`; `ContentEditor.Settings` /
     `SettingsContentTypeId` / `ShowSettingsView`; `ListContentTypes.ListName` / `PageName` / `ClipboardEntries` /
     `ClipboardLeftOut` / `StartOnClipboard`; `BlockListEditorProperty.Host`; `BlockListItem.PreviewSettings` /
     `Expanded` / `ShowPreview` / `NestedBlocks` / `ShowSettings` / `NotAllowed` / `Problems` / `ContainsProblems` /
-    `Lifted` / `HelpId` / `OnSettings` / `OnCopy` / `OnToggleExpanded` / `OnLift` / `OnLiftedKey` / `OnDragEnterItem`;
+    `Lifted` / `IsDragSource` / `HelpId` / `OnSettings` / `OnCopy` / `OnToggleExpanded` / `OnLift` / `OnLiftedKey` / `OnDragEnterItem`;
     `BlockListDropZone.OnDragEnter` / `ShowSlot` / `SlotText`; `FormErrorSummaryField.Opens`; `FieldErrorCount.Extra`;
     `ContentTypeTree.Selectable` / `Chosen`.
-- **P4 `.resx` text keys (127 added, 5 changed, 9 removed — verified against `.resx` files):**
+- **P4 `.resx` text keys (133 added, 5 changed, 9 removed — verified against `.resx` files):**
   - **Core `Content.resx` — added (15):** `content_blockListOverMax_one`, `content_blockListOverMax_other`,
     `content_blockListUnderMin_one`, `content_blockListUnderMin_other`, `content_blockListWarning`,
     `content_blockProblemsOnPage`, `content_blocksTooDeep`, `content_pasteListFull_one`, `content_pasteListFull_other`,
     `content_pasteNestedList`, `content_pasteNestedTypeDeleted`, `content_pasteNotAllowed`, `content_pasteTypeDeleted`,
     `content_pasteUnreadable`, `content_wrongBlockSettingsType`; **changed (2):** `content_disallowedBlockType`,
     `content_tooManyBlocks_other`; **removed (1):** `content_nestingLevels_other`.
-  - **Components `Editors.resx` — added (109):** `editors_addBlockOfType`, `editors_addBlockTo`, `editors_addBlockToEnd`,
+  - **Components `Editors.resx` — added (115):** `editors_addBlockOfType`, `editors_addBlockTo`, `editors_addBlockToEnd`,
     `editors_addBlockToStart`, `editors_addHere`, `editors_blockAmount`, `editors_blockAmountInfo`,
     `editors_blockAtLeast`, `editors_blockBack`, `editors_blockContainsProblems`, `editors_blockCopied`,
     `editors_blockCopiedText`, `editors_blockCount_one`, `editors_blockCount_other`, `editors_blockCountOfMax_one`,
@@ -8320,25 +8321,28 @@ editor settings and contract: [Editors.md](Editors.md); validation and clipboard
     `editors_blockDepthLimit`, `editors_blockDropHere`, `editors_blockDropped`, `editors_blockGoBackTo`,
     `editors_blockGoBackToInfo`, `editors_blockGrabHelp`, `editors_blockHandle`, `editors_blockKeptUntilSave`,
     `editors_blockLevel`, `editors_blockLevelItem`, `editors_blockLevelPage`, `editors_blockLevelsAbove`,
-    `editors_blockLevelTitle`, `editors_blockLifted`, `editors_blockLiftedNamed`, `editors_blockListProblems_one`,
+    `editors_blockLevelTitle`, `editors_blockLifted`, `editors_blockLiftedNamed`, `editors_blockListEmptyMin_one`,
+    `editors_blockListEmptyMin_other`, `editors_blockListProblems_one`,
     `editors_blockListProblems_other`, `editors_blockMaximum`, `editors_blockMaxReached_one`,
     `editors_blockMaxReached_other`, `editors_blockMinimum`, `editors_blockMinOverMax`, `editors_blockMoveCancelled`,
     `editors_blockNoLimit`, `editors_blockNotAllowed`, `editors_blockNotCopied`, `editors_blockNotCopiedText`,
     `editors_blockNotPasted`, `editors_blockPasted`, `editors_blockPosition`, `editors_blockPositionNew`,
     `editors_blockProblems_one`, `editors_blockProblems_other`, `editors_blockSettingsFor`,
-    `editors_blockTypeNotAllowed`, `editors_blockTypePickerSearch`, `editors_blockTypePickerTitle`,
+    `editors_blockTypeNotAllowed`, `editors_blockTypePickerFor`, `editors_blockTypePickerSearch`, `editors_blockTypePickerTitle`,
     `editors_blockTypePickerUsed`, `editors_blockTypeRemoveBody`, `editors_blockTypeRemoveBody2`,
     `editors_blockTypeRemoveTitle`, `editors_blockTypes`, `editors_blockTypesAdd`, `editors_blockTypesElementType`,
     `editors_blockTypesInfo`, `editors_blockTypesNoSettings`, `editors_blockTypesSettingsFor`,
     `editors_blockTypesSettingsType`, `editors_blockView`, `editors_catalogueAddFrom`, `editors_catalogueCreateNew`,
     `editors_catalogueHintAdd`, `editors_catalogueHintAddKey`, `editors_catalogueHintMove`,
     `editors_catalogueHintMoveKeys`, `editors_catalogueTypes`, `editors_clearClipboard`, `editors_clearClipboardText`,
-    `editors_clearClipboardTitle`, `editors_clearSearch`, `editors_clipboard`, `editors_clipboardEntryMeta`,
+    `editors_clearClipboardTitle`, `editors_clearSearch`, `editors_clipboard`, `editors_clipboardCleared`,
+    `editors_clipboardEntryFrom`, `editors_clipboardEntryMeta`,
     `editors_clipboardHelp`, `editors_clipboardKept`, `editors_clipboardLeftOut`, `editors_clipboardRemove`,
     `editors_clipboardRemoved`, `editors_closeAllBlocksText`, `editors_closeAllBlocksTitle`, `editors_closeAllPanels`,
     `editors_collapseAll`, `editors_collapseBlock`, `editors_copiedBlocks`, `editors_copyToClipboard`,
     `editors_deleteBlockMenu`, `editors_deleteBlockNested`, `editors_expandAll`, `editors_expandBlock`,
-    `editors_keepChanges`, `editors_moveDown`, `editors_moveUp`, `editors_nestedBlocks`, `editors_noBlockTypes`,
+    `editors_keepChanges`, `editors_moveDown`, `editors_moveUp`, `editors_nestedBlocks`, `editors_noBlocksYet`,
+    `editors_noBlockTypes`,
     `editors_noBlockTypesHelp`, `editors_noBlockTypesMatch`, `editors_noBlockTypesMatchHelp`, `editors_paste`,
     `editors_pasteBlockFor`, `editors_searchBlockTypes_one`, `editors_searchBlockTypes_other`,
     `editors_searchBlockTypesLabel`; **changed (3):** `editors_blockStylesheetsInfo`, `editors_deleteBlock`,
