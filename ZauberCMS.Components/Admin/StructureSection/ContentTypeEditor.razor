@@ -632,25 +632,33 @@
             var tab = tabs[i];
             var index = i;
             // The type's own and its compositions' together, as the content page shows them (D300)
-            var tabProperties = TabPropertyOrder.Order(AllProperties, tab.Alias, IsOwnProperty);
+            var tabProperties = TabPropertyOrder.Order(AllProperties, tab.Alias, IsOwnProperty).ToList();
             <div role="tabpanel" aria-labelledby="@TabLabelId(index)" hidden="@(index != SelectedTabIndex)">
                 <RadzenCard class="zauber-box zauber-tabcard">
                     <div class="zauber-box-body">
-                        @if (tabProperties.Any())
+                        @if (tabProperties.Count > 0)
                         {
-                            @foreach (var property in tabProperties)
+                            @for (var r = 0; r < tabProperties.Count; r++)
                             {
+                                var property = tabProperties[r];
+                                var row = r;
                                 if (ContentProperties.TryGetValue(property.Component ?? string.Empty, out var contentProperty))
                                 {
+                                    @* The first row can't move up nor the last down; a new property's alias follows its
+                                       name until the type is saved with it (RV-38) *@
                                     <PropertyEditor @key="property.Id" Property="property"
                                                     ContentProperty="@(contentProperty)"
                                                     OnSortUp="@(prop => SortProperty(prop, false))"
                                                     OnSortDown="@(prop => SortProperty(prop, true))"
-                                                    OnDelete="@(prop => DeleteProperty(prop))"
+                                                    OnDelete="@(prop => DeletePropertyAsync(prop))"
                                                     OnChangeTab="@(async (prop) => await ChangeTab(prop))"
                                                     OnSettings="@(async (prop) => await Settings(prop))"
                                                     SlugHelper="@_slugHelper"
-                                                    ContentTypeIsComposition="@(ContentType.IsComposition)" />
+                                                    ContentTypeIsComposition="@(ContentType.IsComposition)"
+                                                    CanMoveUp="@(row > 0)" CanMoveDown="@(row < tabProperties.Count - 1)"
+                                                    CompositionName="@CompositionNameOf(property)"
+                                                    AliasFollowsName="@_aliasFollows.Contains(property.Id)"
+                                                    AliasFollowsNameChanged="@(follows => AliasFollowsChanged(property, follows))"/>
                                 }
                                 else
                                 {
@@ -659,7 +667,7 @@
                                                    Title="@L["structure_editorNotFound", property.Component ?? string.Empty]"/>
                                     <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Icon="delete"
                                                   Text="@L["structure_deleteThisProperty"]"
-                                                  Click="@(() => DeleteProperty(property))"/>
+                                                  Click="@(() => DeletePropertyAsync(property))"/>
                                 }
                             }
                         }
@@ -668,13 +676,31 @@
                             <AdminEmptyState Icon="tab" Title="@L["structure_emptyTab"]" Text="@L["structure_emptyTabHint"]"
                                              ActionText="@L["structure_addProperty"]" ActionIcon="add" OnAction="@AddProperty"
                                              SecondaryActionText="@L["structure_deleteThisTab"]" SecondaryActionIcon="delete"
-                                             OnSecondaryAction="@(() => DeleteTab(tab))"/>
+                                             OnSecondaryAction="@(() => DeleteTabAsync(tab))"/>
                         }
                     </div>
                 </RadzenCard>
             </div>
         }
     </text>;
+
+    // The new properties whose alias still follows the name: added since the type was loaded or saved, and their
+    // alias not set by Change alias (RV-38)
+    private readonly HashSet<Guid> _aliasFollows = [];
+
+    private void AliasFollowsChanged(PropertyType property, bool follows)
+    {
+        if (!follows)
+        {
+            _aliasFollows.Remove(property.Id);
+        }
+    }
+
+    // The composition a type's read-only row comes from, for its "From {composition}" (t01-a)
+    private string? CompositionNameOf(PropertyType property) =>
+        ContentType.IsComposition || !property.IsFromComposition
+            ? null
+            : SelectedCompositions.FirstOrDefault(c => c.ContentProperties.Any(p => p.Id == property.Id))?.Name;
 
     // The Settings view's first card has rows: a composition's page has none of them (only Details, t08-b)
     private bool HasSettingsRows => ContentType is { IsComposition: false, IsFolder: false };
@@ -839,8 +865,9 @@
         InitializeContentViews();
         SortTabsInOrder();
         SelectedTabIndex = 0;
-        // A new type's alias follows its name; a saved one's is locked (RV-38)
+        // A new type's alias follows its name; a saved one's is locked (RV-38); so do the properties added from now on
         _aliasFollowsName = ContentTypeId == null;
+        _aliasFollows.Clear();
         _aliasUnlocked = false;
         await LoadFoldersAsync();
         await LoadLastUpdatedByAsync();
@@ -1168,21 +1195,29 @@
     }
 
 
-    private void DeleteProperty(PropertyType property)
+    // Deleting a property asks first, in red (RV-39; t33-b, t39-a, t39-c): with what saving deletes when it has values
+    private async Task DeletePropertyAsync(PropertyType property)
     {
-        // A removed property's message is about nothing on the page any more (ZA-386)
-        _validation.ClearField(ValidationFields.PropertyName(property.Id));
-        _validation.ClearField(ValidationFields.PropertyValidation(property.Id));
         if (!ContentType.IsComposition && property.IsFromComposition)
         {
             NotificationService.ToastWarning(L["structure_propertyFromComposition"]);
+            return;
         }
-        else
+
+        if (!await ConfirmPropertyRemovalAsync(property))
+        {
+            return;
+        }
+
+        // A removed property's message is about nothing on the page any more (ZA-386)
+        _validation.ClearField(ValidationFields.PropertyName(property.Id));
+        _validation.ClearField(ValidationFields.PropertyValidation(property.Id));
         {
             // Remove the specified property from the list, and from the page's (after a save they are two lists, and
             // the property stayed on the page and was saved again, ZA-415)
             ContentType.ContentProperties.Remove(property);
             AllProperties.Remove(property);
+            _aliasFollows.Remove(property.Id);
 
             // The others keep their places and their numbers, a gap left (D350, as Umbraco): numbering them again
             // moved the types' own properties that sit between a composition's (ZA-429, ZA-455)
@@ -1195,11 +1230,15 @@
             .Where(x => !x.IsSystemTab)
             .OrderBy(x => x.SortOrder)
             .ToList();
-        var dialog = ModalService.OpenSidePanel<ChangeTab>(L["shared_changeTab"],
+        // Every tab shown, the compositions' too, the property's own one there but not to be chosen (t04-b)
+        var dialog = ModalService.OpenSidePanel<ChangeTab>(L["structure_moveToTabTitle"], PropertyNameOf(property), icon: "drive_file_move",
             new Dictionary<string, object>
             {
                 { nameof(Dialogs.ChangeTab.ContentTypeId), ContentType.Id },
-                { nameof(Dialogs.ChangeTab.Tabs), tabs }
+                { nameof(Dialogs.ChangeTab.Tabs), tabs },
+                { nameof(Dialogs.ChangeTab.CurrentTabAlias), property.TabAlias ?? string.Empty },
+                { nameof(Dialogs.ChangeTab.PropertyName), PropertyNameOf(property) },
+                { nameof(Dialogs.ChangeTab.TypeName), HeaderTitle }
             });
         var result = await dialog.Result;
         if (result is { Confirmed: true, Data: Guid newTabId })
@@ -1228,13 +1267,31 @@
         }
     }
 
-    private void DeleteTab(Tab tab)
+    // Deleting a tab asks first (RV-39): an empty one t33-a's confirm, one with properties t39-d's, which deletes its own
+    // properties with it (a composition's stay, with the tab while the composition has it). True when it was deleted
+    private async Task<bool> DeleteTabAsync(Tab tab)
     {
         if (!ContentType.IsComposition && tab.IsCompositionTab)
         {
             NotificationService.ToastWarning(L["structure_tabFromComposition"]);
+            return false;
         }
-        else
+
+        var own = AllProperties.Where(p => p.TabAlias == tab.Alias && IsOwnProperty(p)).ToList();
+        if (!await ConfirmTabRemovalAsync(tab, own))
+        {
+            return false;
+        }
+
+        foreach (var property in own)
+        {
+            _validation.ClearField(ValidationFields.PropertyName(property.Id));
+            _validation.ClearField(ValidationFields.PropertyValidation(property.Id));
+            ContentType.ContentProperties.Remove(property);
+            AllProperties.Remove(property);
+            _aliasFollows.Remove(property.Id);
+        }
+
         {
             // Remove the specified tab from the list of tabs
             ContentType.Tabs.Remove(tab);
@@ -1243,7 +1300,154 @@
             // The tab at its place now is shown, not one past the end (ZA-483). The strip has no System tab.
             SelectedTabIndex = Math.Clamp(SelectedTabIndex, 0, Math.Max(0, DesignTabs.Count - 1));
         }
+
+        StateHasChanged();
+        return true;
     }
+
+    // A property's name in a sentence: its name, else its alias
+    private static string PropertyNameOf(PropertyType property) =>
+        string.IsNullOrWhiteSpace(property.Name) ? property.Alias ?? string.Empty : property.Name.Trim();
+
+    // The stored type, a fresh copy a dry run may change; null for a type not saved yet
+    private async Task<ContentType?> StoredCopyAsync() => ContentTypeId is { } id
+        ? await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = id })
+        : null;
+
+    // RB.5's dry run: what saving the stored type as changed here would delete (nothing is saved)
+    private async Task<ContentTypeRemovalImpact> ImpactAsync(ContentType candidate)
+    {
+        var parameters = new SaveContentTypeParameters { ContentType = candidate, ImpactOnly = true };
+        await ContentService.SaveContentTypeAsync(parameters);
+        return parameters.RemovalImpact ?? new ContentTypeRemovalImpact();
+    }
+
+    // The confirm before a property goes (t33-b; with values t39-a, a composition's t39-c): RB.5's count is of the
+    // stored type without that property; a property not saved yet has none
+    private async Task<bool> ConfirmPropertyRemovalAsync(PropertyType property)
+    {
+        var name = PropertyNameOf(property);
+        var stored = await StoredCopyAsync();
+        var impact = new ContentTypeRemovalImpact();
+        if (stored != null && stored.ContentProperties.Any(p => p.Id == property.Id))
+        {
+            stored.ContentProperties.RemoveAll(p => p.Id == property.Id);
+            impact = await ImpactAsync(stored);
+        }
+
+        RenderFragment? body = null;
+        if (impact.DeletesContent)
+        {
+            body = ContentType.IsComposition && await TypesUsingThisAsync() is { Count: > 0 } usedBy
+                ? ImpactBody(EmphasisedText.Format(L.Plural("structure_compositionPropertyRemoval", usedBy.Count,
+                    HeaderTitle, string.Join(", ", usedBy)).Value), impact, ofTypes: true)
+                : ImpactBody(EmphasisedText.Format(L["structure_removalDeletes", "{0}", HeaderTitle].Value, name), impact);
+        }
+
+        return await DialogService.ConfirmAsync(new AdminConfirmOptions
+        {
+            Title = L["structure_deletePropertyTitle", name],
+            Text = body == null ? L["structure_deletePropertyNoValues", HeaderTitle].Value : null,
+            Body = body,
+            ConfirmText = L["general_delete"],
+            Danger = true,
+            Icon = "delete"
+        });
+    }
+
+    // The confirm before a tab goes (t33-a; with its own properties t39-d, with RB.5's count for them)
+    private async Task<bool> ConfirmTabRemovalAsync(Tab tab, List<PropertyType> own)
+    {
+        var tabName = tab.Name ?? string.Empty;
+        if (own.Count == 0)
+        {
+            return await DialogService.ConfirmAsync(new AdminConfirmOptions
+            {
+                Title = L["structure_deleteTabTitle", tabName],
+                Text = L["structure_deleteTabEmpty", HeaderTitle],
+                ConfirmText = L["general_delete"],
+                Danger = true,
+                Icon = "delete"
+            });
+        }
+
+        var names = string.Join(", ", own.Select(PropertyNameOf));
+        var impact = new ContentTypeRemovalImpact();
+        if (await StoredCopyAsync() is { } stored)
+        {
+            var ids = own.Select(p => p.Id).ToHashSet();
+            if (stored.ContentProperties.RemoveAll(p => ids.Contains(p.Id)) > 0)
+            {
+                impact = await ImpactAsync(stored);
+            }
+        }
+
+        return await DialogService.ConfirmAsync(new AdminConfirmOptions
+        {
+            Title = L["structure_deleteTabTitle", tabName],
+            Text = impact.DeletesContent ? null : L.Plural("structure_deleteTabHoldsNoValues", own.Count, tabName, names).Value,
+            Body = impact.DeletesContent
+                ? ImpactBody(L.Plural("structure_deleteTabHolds", own.Count, tabName, names, HeaderTitle).Value, impact)
+                : null,
+            ConfirmText = L["general_delete"],
+            Danger = true,
+            Icon = "delete"
+        });
+    }
+
+    // The names of the types that use this composition, in name order (RB.7's usage query)
+    private async Task<List<string>> TypesUsingThisAsync()
+    {
+        if (ContentTypeId is not { } id)
+        {
+            return [];
+        }
+
+        var usedBy = await ContentService.QueryContentTypesAsync(new QueryContentTypesParameters
+        {
+            UsingCompositionId = id, AmountPerPage = 1000, OrderBy = GetContentTypesOrderBy.Name
+        });
+        return usedBy.Items.Select(t => t.Name ?? string.Empty).ToList();
+    }
+
+    // A counted removal's body (RB.5; t39-a…t39-d): the lead, the values and where they are, the blocks they held, what
+    // stays, and "This can't be undone." A line for nothing is left out
+    private RenderFragment ImpactBody(string lead, ContentTypeRemovalImpact impact, bool ofTypes = false,
+        string? stays = null) => ImpactBody(builder => builder.AddContent(0, lead), impact, ofTypes, stays);
+
+    // Where the values are: on pages (a composition's property: on pages of the types using it); an element type's on
+    // blocks, no page holding them itself
+    private string ImpactWhere(ContentTypeRemovalImpact impact, bool ofTypes) => impact.Pages > 0
+        ? ofTypes
+            ? L.Plural("structure_removalPagesOfTypes", impact.Pages).Value
+            : L.Plural("structure_removalPages", impact.Pages).Value
+        : L.Plural("structure_removalBlocksHolding", impact.ChangedBlocks).Value;
+
+    private RenderFragment ImpactBody(RenderFragment lead, ContentTypeRemovalImpact impact, bool ofTypes = false,
+        string? stays = null) => @<text>
+        <p class="zauber-dlg-text">@lead</p>
+        <ul class="zauber-type-impact">
+            @if (impact.Values > 0)
+            {
+                <li>
+                    <RadzenIcon Icon="description" aria-hidden="true"/>
+                    <span>@L.Plural("structure_removalValues", impact.Values, ImpactWhere(impact, ofTypes))</span>
+                </li>
+            }
+            @if (impact.DeletedBlocks > 0)
+            {
+                <li>
+                    <RadzenIcon Icon="view_agenda" aria-hidden="true"/>
+                    <span>@L.Plural("structure_removalBlocks", impact.DeletedBlocks)</span>
+                </li>
+            }
+        </ul>
+        @if (!string.IsNullOrEmpty(stays))
+        {
+            <p class="zauber-dlg-text">@stays</p>
+        }
+        <p class="zauber-dlg-text">@L["shared_cannotBeUndone"]</p>
+    </text>;
 
     private async Task Save()
     {
@@ -1315,8 +1519,9 @@
                     await LoadLastUpdatedByAsync();
                 }
 
-                // Saved: the alias no longer follows the name (RV-38)
+                // Saved: the aliases no longer follow the names (RV-38)
                 _aliasFollowsName = false;
+                _aliasFollows.Clear();
 
                 _changedElsewhereBy = null;
                 NotificationService.ToastSuccess(L["structure_contentTypeSaved", ContentType.Name ?? string.Empty]);
@@ -1370,16 +1575,32 @@
     {
         // The panel edits the tab itself: what it was, to put back on Cancel and to move its properties with a new name
         var (oldName, oldSortOrder, oldAlias) = (tab?.Name, tab?.SortOrder, tab?.Alias);
+        var parameters = new Dictionary<string, object>
+        {
+            { nameof(AddTab.Tab), tab! },
+            // A new tab after every tab shown, the compositions' too (ZA-484)
+            { nameof(AddTab.DefaultSortOrder), tab?.SortOrder ?? TabPropertyOrder.NextTabSortOrder(ContentType, SelectedCompositions) },
+            { nameof(AddTab.IsComposition), ContentType.IsComposition }
+        };
+        if (DesignTabs.FirstOrDefault() is { } firstTab)
+        {
+            parameters[nameof(AddTab.FirstTab)] = firstTab;
+        }
+        // The type's own tab can be deleted from its Edit tab panel (t04-c, t04-d); a composition's can't, from a type
+        if (tab != null && (ContentType.IsComposition || !tab.IsCompositionTab))
+        {
+            parameters[nameof(AddTab.DeleteTab)] = (Func<Task<bool>>)(() => DeleteTabAsync(tab));
+        }
+
         var dialog = ModalService.OpenSidePanel<AddTab>(tab == null ? L["structure_addTab"] : L["structure_updateTab", tab.Name ?? string.Empty],
-            new Dictionary<string, object>
-            {
-                { nameof(AddTab.Tab), tab! },
-                // A new tab after every tab shown, the compositions' too (ZA-484)
-                { nameof(AddTab.DefaultSortOrder), tab?.SortOrder ?? TabPropertyOrder.NextTabSortOrder(ContentType, SelectedCompositions) },
-                { nameof(AddTab.IsComposition), ContentType.IsComposition },
-                
-            });
+            HeaderTitle, icon: "tab", parameters);
         var result = await dialog.Result;
+        if (tab != null && !ContentType.Tabs.Contains(tab) && !OrderedTabs.Contains(tab))
+        {
+            // Deleted from its panel (Delete tab, after the confirm)
+            return;
+        }
+
         if (tab != null && result is not { Confirmed: true })
         {
             // Cancelled: the tab keeps its name (it was renamed by typing, ZA-425)
@@ -1462,7 +1683,7 @@
                 // TabForNewProperty wants a TabIndex key; the strip's index is mapped both ways.
                 var (_, tabToAddTo) = ContentTypeTabs.TabForNewProperty(TabIndex, TabIndexKeyOfDesign(SelectedTabIndex));
                 SelectedTabIndex = DesignIndexOf(tabToAddTo);
-                AllProperties.Add(new PropertyType
+                var added = new PropertyType
                 {
                     Component = property.GetType().FullName ?? string.Empty,
                     // At the end of the tab, after the composition's on a tab shared with one (ZA-429)
@@ -1472,7 +1693,10 @@
                     FullWidth = property.FullWidth,
                     ComponentAlias = property.Alias,
                     IsFromComposition = ContentType.IsComposition
-                });
+                };
+                AllProperties.Add(added);
+                // Its alias follows its name until the type is saved with it (RV-38)
+                _aliasFollows.Add(added.Id);
             }
         }
     }

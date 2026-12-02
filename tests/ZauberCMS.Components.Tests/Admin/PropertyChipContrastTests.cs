@@ -18,17 +18,17 @@ public class PropertyChipContrastTests
         var css = File.ReadAllText(Path.Combine(shared, "PropertyEditor.razor.css"));
 
         // The Radzen utility fill is gone from the chip, and so is the on-base text
-        var chip = Regex.Match(markup, "<RadzenCard [^>]*zauber-property-card[^>]*>").Value;
+        var chip = Regex.Match(markup, "<div class=\"zauber-type-chip\">").Value;
         Assert.NotEmpty(chip);
         Assert.DoesNotContain("rz-background-color", chip, StringComparison.Ordinal);
         Assert.DoesNotContain("--rz-on-base", css, StringComparison.Ordinal);
 
         // The chip on the sidebar's surface, its name in the body text and its alias in the secondary text
-        var card = Rule(css, @"::deep \.zauber-property-card");
+        var card = Rule(css, @"\.zauber-type-chip");
         Assert.Contains("background-color: var(--zauber-color-surface-alt)", card, StringComparison.Ordinal);
         Assert.Contains("color: var(--zauber-color-text)", card, StringComparison.Ordinal);
-        Assert.Contains("color: var(--zauber-color-text)", Rule(css, @"\.zauber-property-card \.zauber-label"), StringComparison.Ordinal);
-        Assert.Contains("color: var(--zauber-color-text-secondary)", Rule(css, @"\.zauber-property-card \.zauber-meta"), StringComparison.Ordinal);
+        Assert.Contains("color: var(--zauber-color-text)", Rule(css, @"\.zauber-type-chip-name"), StringComparison.Ordinal);
+        Assert.Contains("color: var(--zauber-color-text-secondary)", Rule(css, @"\.zauber-type-chip-alias"), StringComparison.Ordinal);
 
         // Both pairs are measured and pass in the light and the dark theme
         var contrast = File.ReadAllText(Path.Combine(root, "Docs", "ui-ux", "contrast.md"));

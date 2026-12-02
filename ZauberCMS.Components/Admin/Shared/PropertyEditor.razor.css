@@ -1,129 +1,174 @@
-/* A property on the design canvas. The name, the editor chip and the actions are one row.
-   Description and switches sit under the name, so the tools are not floating halfway down a tall block.
-   The chip's name and alias are in its own colours (ZA-318, ZA-653). ::deep reaches Radzen's card. */
-.zauber-design-property {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    column-gap: var(--zauber-space-3);
-    row-gap: var(--zauber-space-2);
-    align-items: center;
-    padding: var(--zauber-space-3) 0;
-    border-bottom: var(--rz-border-base-300);
-}
+/* A property on a type's design canvas (R5.2; mock-ups types/t01-a, t21-a; zauber-screens.css .zt-prow, .zt-chip,
+   .zt-flags): the content inside the one editor surface's row (.zauber-prop.has-actions, zauber-components.css). Token
+   values only. ::deep reaches Radzen's boxes. */
 
-.zauber-design-property-head {
-    display: contents;
-}
-
-.zauber-design-property-fields {
-    grid-column: 1;
-    grid-row: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--zauber-space-1);
-}
-
-.zauber-design-property-editor {
-    grid-column: 2;
-    grid-row: 1;
-}
-
-.zauber-design-property-actions {
-    grid-column: 3;
-    grid-row: 1;
-}
-
-.zauber-design-property-rest {
-    grid-column: 1;
-    grid-row: 2;
-    display: flex;
-    flex-direction: column;
-    gap: var(--zauber-space-2);
-    min-width: 0;
-}
-
-.zauber-design-property-rest ::deep textarea {
+/* The label column: the name, the alias under it, the description */
+.zauber-prop-label ::deep .zauber-type-prop-name {
     width: 100%;
-    box-sizing: border-box;
+    font-weight: 500;
+    color: var(--zauber-color-text-title);
 }
 
-.zauber-design-property-flags {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--zauber-space-3) var(--zauber-space-5);
-}
-
-
-/* The editor chip: text and secondary text on the sidebar's surface, pairs measured AA in both themes
-   (Docs/ui-ux/contrast.md). Radzen's base-200 fill with its on-base text failed in the dark theme (ZA-653) */
-::deep .zauber-property-card {
-    background-color: var(--zauber-color-surface-alt);
+.zauber-prop-label ::deep .zauber-type-prop-description {
+    width: 100%;
+    min-height: calc(var(--zauber-space-9) + var(--zauber-space-icon-gap));
+    padding-block: var(--zauber-space-2);
+    font: var(--zauber-type-small) var(--zauber-font-sans);
     color: var(--zauber-color-text);
-    display: inline-flex;
-    align-items: center;
-    gap: var(--zauber-space-2);
-    width: auto;
-    margin: 0;
+    resize: vertical;
 }
 
-.zauber-property-card .zauber-label {
-    color: var(--zauber-color-text);
-}
-
-.zauber-property-card .zauber-meta {
-    color: var(--zauber-color-text-secondary);
-}
-
-.zauber-design-property-actions {
-    display: flex;
-    align-items: center;
-    gap: 0;
-}
-
-.zauber-design-property-actions ::deep .rz-button {
-    margin: 0;
-}
-
-/* The alias, a button that changes it: underlined until hovered */
-/* A target at least 24px each way and only as wide as the alias (WCAG 2.5.8: it was 18px high under the name, and
-   axe's target-size failed) */
-.zauber-alias-button {
+/* The alias, a button that changes it: mono, underlined until hovered, a target at least 24px each way and only as
+   wide as the alias (WCAG 2.5.8; ZA-697) */
+.zauber-type-prop-alias {
     align-self: flex-start;
     display: inline-flex;
     align-items: center;
     min-width: var(--zauber-space-6);
     min-height: var(--zauber-space-6);
-    text-decoration: underline;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: var(--zauber-type-small) var(--zauber-font-mono);
+    color: var(--zauber-color-text-secondary);
     text-align: start;
+    text-decoration: underline;
+    text-decoration-color: var(--zauber-color-border-control);
+    text-underline-offset: var(--zauber-space-1);
+    cursor: pointer;
 }
 
-.zauber-alias-button:hover {
+.zauber-type-prop-alias:hover {
     text-decoration: none;
 }
 
-.zauber-sort-pair {
-    display: inline-flex;
-    align-items: center;
+.zauber-type-prop-alias:disabled {
+    cursor: default;
+    text-decoration: none;
 }
 
-/* The guide's one breakpoint (§4.12): the row stacks */
+/* The editor chip: its icon on the accent tint, its name and its full alias, on the sidebar's surface. The pairs are
+   measured AA in both themes (Docs/ui-ux/contrast.md; ZA-318, ZA-653) */
+.zauber-type-chip {
+    display: flex;
+    align-items: center;
+    gap: var(--zauber-space-3);
+    min-height: var(--zauber-size-control-md);
+    padding: var(--zauber-space-1) var(--zauber-space-3) var(--zauber-space-1) var(--zauber-space-icon-gap);
+    border: var(--rz-border-width) solid var(--zauber-color-divider);
+    border-radius: var(--zauber-radius-md);
+    background-color: var(--zauber-color-surface-alt);
+    color: var(--zauber-color-text);
+}
+
+.zauber-type-chip-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: calc(var(--zauber-space-6) + var(--zauber-space-1) / 2);
+    height: calc(var(--zauber-space-6) + var(--zauber-space-1) / 2);
+    border-radius: var(--zauber-radius-md);
+    background: var(--zauber-color-accent-tint);
+    color: var(--zauber-color-on-accent-tint);
+}
+
+.zauber-type-chip-icon ::deep .rzi {
+    font-size: var(--zauber-size-icon-sm);
+}
+
+.zauber-type-chip-name {
+    font-weight: 500;
+    color: var(--zauber-color-text);
+}
+
+.zauber-type-chip-alias {
+    margin-inline-start: auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: var(--zauber-type-small) var(--zauber-font-mono);
+    color: var(--zauber-color-text-secondary);
+}
+
+/* Value required and Full width, each a switch with its label */
+.zauber-type-flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--zauber-space-icon-gap) var(--zauber-space-5);
+    margin-top: var(--zauber-space-3);
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-type-flag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--zauber-space-2);
+}
+
+.zauber-type-flag ::deep .rz-label {
+    font: inherit;
+    color: inherit;
+}
+
+.zauber-prop-editor ::deep .zauber-validation-setting {
+    margin-top: var(--zauber-space-icon-gap);
+    margin-inline-start: calc(var(--zauber-space-2) * -1);
+}
+
+.zauber-prop-editor ::deep .zauber-type-prop-sort {
+    margin-top: var(--zauber-space-3);
+}
+
+/* An editor without settings keeps the Settings button's place (t21-a) */
+.zauber-type-action-slot {
+    flex: none;
+    width: var(--zauber-size-control-sm);
+    height: var(--zauber-size-control-sm);
+}
+
+/* A composition's row: "From {composition}" with a lock in the actions column, the fields read only */
+.zauber-type-from {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--zauber-space-1);
+    padding-top: var(--zauber-space-2);
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+    white-space: nowrap;
+}
+
+.zauber-type-from ::deep .rzi {
+    font-size: var(--zauber-size-icon-sm);
+}
+
+.zauber-prop.is-inherited ::deep .zauber-type-prop-name,
+.zauber-prop.is-inherited ::deep .zauber-type-prop-description {
+    background: var(--zauber-color-surface-alt);
+    border-color: var(--zauber-color-divider);
+    color: var(--zauber-color-text-secondary);
+}
+
+/* The guide's one breakpoint (§4.12): 44px targets, the actions at the start under the stacked row */
 @media (max-width: 768px) {
-    .zauber-design-property,
-    .zauber-design-property-fields,
-    .zauber-design-property-editor,
-    .zauber-design-property-actions,
-    .zauber-design-property-rest {
-        grid-column: 1;
-        grid-row: auto;
+    .zauber-prop-label ::deep .zauber-type-prop-name,
+    .zauber-prop-label ::deep .zauber-type-prop-description {
+        min-height: var(--zauber-size-touch-target);
     }
 
-    .zauber-design-property {
-        grid-template-columns: minmax(0, 1fr);
+    .zauber-type-prop-alias {
+        min-width: var(--zauber-size-touch-target);
+        min-height: var(--zauber-size-touch-target);
     }
 
-    .zauber-design-property-actions {
-        justify-content: flex-end;
+    .zauber-type-flag {
+        min-height: var(--zauber-size-touch-target);
+    }
+
+    .zauber-type-action-slot {
+        width: var(--zauber-size-touch-target);
+        height: var(--zauber-size-touch-target);
     }
 }

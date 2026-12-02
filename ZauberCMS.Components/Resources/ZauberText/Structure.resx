@@ -181,10 +181,6 @@
     <value>Select content views</value>
     <comment>Content type editor: placeholder and screen-reader label of the Allowed Views list</comment>
   </data>
-  <data name="structure_selectNewTab" xml:space="preserve">
-    <value>select new tab</value>
-    <comment>Change tab side panel: screen-reader label of the list of tabs</comment>
-  </data>
   <data name="structure_selectProperty" xml:space="preserve">
     <value>Search property editors</value>
     <comment>Add property side panel: screen-reader label of the search box over the property editors</comment>
@@ -198,7 +194,7 @@
     <comment>Tab side panel: placeholder and label of the name box</comment>
   </data>
   <data name="structure_tabSortOrder" xml:space="preserve">
-    <value>Tab sort order</value>
+    <value>Sort order</value>
     <comment>Tab side panel: screen-reader label of the sort order box</comment>
   </data>
   <data name="structure_updateTab" xml:space="preserve">
@@ -384,6 +380,118 @@
   <data name="structure_lastUpdatedBy" xml:space="preserve">
     <value>{0}, by {1}</value>
     <comment>Content type workspace, Settings view, Details: when the type was last saved and by whom (t07-a). {0} = when (as Humanize writes it, "2 hours ago"); {1} = the user's name</comment>
+  </data>
+  <data name="structure_deleteTab" xml:space="preserve">
+    <value>Delete tab</value>
+    <comment>Content type workspace, Edit tab panel: the danger text button at the start of the footer that deletes the tab, after a confirm (t04-c, t04-d)</comment>
+  </data>
+  <data name="structure_deleteTabTitle" xml:space="preserve">
+    <value>Delete the {0} tab?</value>
+    <comment>Content type workspace: the title of the confirm before a tab is deleted (t33-a, t39-d). {0} = the tab's name</comment>
+  </data>
+  <data name="structure_deleteTabEmpty" xml:space="preserve">
+    <value>It has no properties. It goes from {0} when you save.</value>
+    <comment>Content type workspace: the text of the confirm before an empty tab is deleted (t33-a). {0} = the type's name</comment>
+  </data>
+  <data name="structure_deletePropertyTitle" xml:space="preserve">
+    <value>Delete {0}?</value>
+    <comment>Content type workspace: the title of the confirm before a property is deleted (t33-b, t39-a, t39-c). {0} = the property's name</comment>
+  </data>
+  <data name="structure_deletePropertyNoValues" xml:space="preserve">
+    <value>No page has a value for it yet. It goes from {0} when you save.</value>
+    <comment>Content type workspace: the text of the confirm before a property with no stored values is deleted (t33-b). {0} = the type's name</comment>
+  </data>
+  <data name="structure_removalDeletes" xml:space="preserve">
+    <value>{0} has values on pages of {1}. When you save {1}, these are deleted:</value>
+    <comment>Content type workspace, the confirm before a property is deleted: the lead of what the save deletes (t39-a). {0} = the property's name (bold); {1} = the type's name</comment>
+  </data>
+  <data name="structure_removalValues_one" xml:space="preserve">
+    <value>{0} value, {1}</value>
+    <comment>Content type workspace, a removal confirm's list: how many values the save deletes, and where (t39-a). Plural form, by the values. {0} = how many; {1} = where they are (structure_removalPages, structure_removalPagesOfTypes or structure_removalBlocksHolding)</comment>
+  </data>
+  <data name="structure_removalValues_other" xml:space="preserve">
+    <value>{0} values, {1}</value>
+    <comment>Content type workspace, a removal confirm's list: how many values the save deletes, and where (t39-a). Plural form, by the values. {0} = how many; {1} = where they are (structure_removalPages, structure_removalPagesOfTypes or structure_removalBlocksHolding)</comment>
+  </data>
+  <data name="structure_removalPages_one" xml:space="preserve">
+    <value>on {0} page</value>
+    <comment>Content type workspace, a removal confirm's list: the pages the values are on (t39-a). Plural form, by the pages. {0} = how many</comment>
+  </data>
+  <data name="structure_removalPages_other" xml:space="preserve">
+    <value>on {0} pages</value>
+    <comment>Content type workspace, a removal confirm's list: the pages the values are on (t39-a). Plural form, by the pages. {0} = how many</comment>
+  </data>
+  <data name="structure_removalPagesOfTypes_one" xml:space="preserve">
+    <value>on {0} page of those types</value>
+    <comment>Composition workspace, the confirm before a property is deleted: the pages of the types using the composition that the values are on (t39-c). Plural form, by the pages. {0} = how many</comment>
+  </data>
+  <data name="structure_removalPagesOfTypes_other" xml:space="preserve">
+    <value>on {0} pages of those types</value>
+    <comment>Composition workspace, the confirm before a property is deleted: the pages of the types using the composition that the values are on (t39-c). Plural form, by the pages. {0} = how many</comment>
+  </data>
+  <data name="structure_removalBlocksHolding_one" xml:space="preserve">
+    <value>on {0} block</value>
+    <comment>Content type workspace, a removal confirm's list: the blocks the values are on, for an element type's property (no page holds them itself). Plural form, by the blocks. {0} = how many</comment>
+  </data>
+  <data name="structure_removalBlocksHolding_other" xml:space="preserve">
+    <value>on {0} blocks</value>
+    <comment>Content type workspace, a removal confirm's list: the blocks the values are on, for an element type's property (no page holds them itself). Plural form, by the blocks. {0} = how many</comment>
+  </data>
+  <data name="structure_removalBlocks_one" xml:space="preserve">
+    <value>{0} block in those values, with everything inside it</value>
+    <comment>Content type workspace, a removal confirm's list: the blocks the deleted values held (t39-a). Plural form, by the blocks. {0} = how many</comment>
+  </data>
+  <data name="structure_removalBlocks_other" xml:space="preserve">
+    <value>{0} blocks in those values, with everything inside them</value>
+    <comment>Content type workspace, a removal confirm's list: the blocks the deleted values held (t39-a). Plural form, by the blocks. {0} = how many</comment>
+  </data>
+  <data name="structure_compositionPropertyRemoval_one" xml:space="preserve">
+    <value>{1} is on one content type: {2}. When you save {1}, these are deleted:</value>
+    <comment>Composition workspace: the lead of the confirm before a property with values is deleted (t39-c). Plural form, by the types using the composition. {0} = how many; {1} = the composition; {2} = the types' names</comment>
+  </data>
+  <data name="structure_compositionPropertyRemoval_other" xml:space="preserve">
+    <value>{1} is on {0} content types: {2}. When you save {1}, these are deleted:</value>
+    <comment>Composition workspace: the lead of the confirm before a property with values is deleted (t39-c). Plural form, by the types using the composition. {0} = how many; {1} = the composition; {2} = the types' names</comment>
+  </data>
+  <data name="structure_deleteTabHolds_one" xml:space="preserve">
+    <value>The {1} tab holds one property: {2}. It is deleted with the tab. When you save {3}, these are deleted:</value>
+    <comment>Content type workspace: the lead of the confirm before a tab with one property that has values is deleted (t39-d). Plural form, by the properties. {0} = how many; {1} = the tab; {2} = the property's name; {3} = the type</comment>
+  </data>
+  <data name="structure_deleteTabHolds_other" xml:space="preserve">
+    <value>The {1} tab holds {0} properties: {2}. They are deleted with the tab. When you save {3}, these are deleted:</value>
+    <comment>Content type workspace: the lead of the confirm before a tab with properties that have values is deleted (t39-d). Plural form, by the properties. {0} = how many; {1} = the tab; {2} = the properties' names; {3} = the type</comment>
+  </data>
+  <data name="structure_deleteTabHoldsNoValues_one" xml:space="preserve">
+    <value>The {1} tab holds one property: {2}. It is deleted with the tab; no page has a value for it yet.</value>
+    <comment>Content type workspace: the text of the confirm before a tab with one property and no stored values is deleted. Plural form, by the properties. {0} = how many; {1} = the tab; {2} = the property's name</comment>
+  </data>
+  <data name="structure_deleteTabHoldsNoValues_other" xml:space="preserve">
+    <value>The {1} tab holds {0} properties: {2}. They are deleted with the tab; no page has a value for them yet.</value>
+    <comment>Content type workspace: the text of the confirm before a tab with properties and no stored values is deleted. Plural form, by the properties. {0} = how many; {1} = the tab; {2} = the properties' names</comment>
+  </data>
+  <data name="structure_tabSortOrderHelp" xml:space="preserve">
+    <value>Tabs show in this order.</value>
+    <comment>Content type workspace, Add tab and Edit tab panels: the help under Sort order (t04-a, t04-c)</comment>
+  </data>
+  <data name="structure_moveToTabTitle" xml:space="preserve">
+    <value>Move to another tab</value>
+    <comment>Content type workspace: the title of the panel that moves a property to another tab (t04-b)</comment>
+  </data>
+  <data name="structure_moveToTabLede" xml:space="preserve">
+    <value>Move {0} to another tab on {1}. Its value is kept.</value>
+    <comment>Content type workspace, the move-to-tab panel: its lede (t04-b). {0} = the property (bold); {1} = the type</comment>
+  </data>
+  <data name="structure_currentTab" xml:space="preserve">
+    <value>current tab</value>
+    <comment>Content type workspace, the move-to-tab panel: the note on the property's own tab, which can't be chosen (t04-b)</comment>
+  </data>
+  <data name="structure_tabs" xml:space="preserve">
+    <value>Tabs</value>
+    <comment>Content type workspace, the move-to-tab panel: the accessible name of the list of tabs (t04-b)</comment>
+  </data>
+  <data name="structure_tabSortOrderHelpFirst" xml:space="preserve">
+    <value>Tabs show in this order. {0} is {1}.</value>
+    <comment>Content type workspace, Add tab and Edit tab panels: the help under Sort order, with the first tab as the example (t04-a, t04-c). {0} = the first tab; {1} = its sort order</comment>
   </data>
   <data name="structure_addPropertyHelp" xml:space="preserve">
     <value>Choose its editor. You name it on the row.</value>

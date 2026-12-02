@@ -1,9 +1,16 @@
-/* The list of tabs fills the panel (R1.6: was an inline style) */
-.zauber-change-tab {
-    height: 100%;
+/* Move to another tab (t04-b): the lede over the list of tabs, each with its note when it is the property's own */
+.zauber-change-tab-lede {
+    margin: 0 0 var(--zauber-space-4);
 }
 
-.zauber-change-tab ::deep .zauber-change-tab-list {
+.zauber-change-tab-current {
+    margin-inline-start: var(--zauber-space-2);
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+}
+
+/* The list is the card's body: the card's edge is its edge */
+form ::deep .zauber-change-tab-list {
     width: 100%;
-    height: 100%;
+    border: 0;
 }

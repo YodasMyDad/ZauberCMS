@@ -38,7 +38,10 @@ public class AuditFixTests
         Assert.Contains("title", html);
         Assert.DoesNotContain("color: #000", html);
         Assert.DoesNotContain("text-gray-700", html);
-        // The alias is in the meta role since Phase 10ui-2c: zauber-components.css gives it the secondary text colour
-        Assert.Matches("<button[^>]*class=\"[^\"]*zauber-meta[^\"]*\"[^>]*>title</button>", html);
+        // The alias is a button in the secondary text colour (R5.2: PropertyEditor.razor.css, .zauber-type-prop-alias;
+        // it was the meta role's since Phase 10ui-2c)
+        Assert.Matches("<button[^>]*class=\"[^\"]*zauber-type-prop-alias[^\"]*\"[^>]*>title</button>", html);
+        var css = EditorPanelFixesTests.Source("Admin/Shared/PropertyEditor.razor.css");
+        Assert.Matches(@"\.zauber-type-prop-alias\s*\{[^}]*color: var\(--zauber-color-text-secondary\);", css);
     }
 }

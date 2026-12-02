@@ -1,32 +1,67 @@
-﻿@* A side-panel dialog, not a page: it had a route ("/ChangeTab/{id}") outside /admin (ZA-213) *@
+﻿@* Move a property to another tab (R5.2; mock-up types/t04-b): the lede, then every tab the type shows, its compositions'
+   too, the property's own tab there but not to be chosen ("current tab"); Cancel and Move. A side-panel dialog, not a
+   page: it had a route ("/ChangeTab/{id}") outside /admin (ZA-213) *@
 @using ZauberCMS.Core.Shared.Models
 
-@* aria-label names the list itself (Radzen gives it to the listbox); InputAttributes go to its filter box. The list
-   fills the panel: the wrapper passes the panel's height on (ChangeTab.razor.css, R1.6: was an inline style) *@
-<div class="zauber-change-tab">
-<RadzenListBox @bind-Value="@SelectedTabId"
-               aria-label="@(L["structure_selectNewTab"].Value)"
-               Data="@Tabs"
-               TextProperty="Name"
-               ValueProperty="Id"
-               class="zauber-change-tab-list"
-               InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["structure_selectNewTab"].Value } })"
-               Change="@OnPropertySelected">
-    <Template>
-        @((context as Tab)?.Name)
-    </Template>
-</RadzenListBox>
-</div>
+<form @onsubmit="MoveAsync" @onsubmit:preventDefault>
+    <p class="zauber-help zauber-change-tab-lede">@EmphasisedText.Format(L["structure_moveToTabLede", "{0}", TypeName].Value, PropertyName)</p>
+    @* aria-label names the list itself (Radzen gives it to the listbox) *@
+    <RadzenCard class="zauber-box zauber-tabcard">
+    <div class="zauber-box-body is-flush">
+    <RadzenListBox @bind-Value="@SelectedTabId" Data="@Options" TextProperty="Name" ValueProperty="Id"
+                   DisabledProperty="Disabled" aria-label="@L["structure_tabs"].Value" class="zauber-change-tab-list">
+        <Template>
+            @if (context is TabOption option)
+            {
+                <span>@option.Name</span>
+                @if (option.Disabled)
+                {
+                    <small class="zauber-change-tab-current">@L["structure_currentTab"]</small>
+                }
+            }
+        </Template>
+    </RadzenListBox>
+    </div>
+    </RadzenCard>
+    <AdminFooterActions SaveSubmitsForm="true" SaveText="@L["general_move"]" SaveDisabled="@(SelectedTabId == Guid.Empty)"
+                        Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
 
 @code {
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-    
+
     [Parameter] public Guid ContentTypeId { get; set; }
     [Parameter] public List<Tab> Tabs { get; set; } = [];
+
+    /// <summary>The alias of the property's own tab: listed, not to be chosen.</summary>
+    [Parameter] public string CurrentTabAlias { get; set; } = string.Empty;
+
+    /// <summary>The property's name, for the lede.</summary>
+    [Parameter] public string PropertyName { get; set; } = string.Empty;
+
+    /// <summary>The type's name, for the lede.</summary>
+    [Parameter] public string TypeName { get; set; } = string.Empty;
+
     private Guid SelectedTabId { get; set; }
 
-    private async Task OnPropertySelected()
+    private List<TabOption> Options { get; set; } = [];
+
+    protected override void OnInitialized()
     {
-        await BlazoredModal.CloseAsync(ModalResult.Ok(SelectedTabId));
+        Options = Tabs.Select(t => new TabOption(t.Id, t.Name ?? string.Empty,
+            string.Equals(t.Alias, CurrentTabAlias, StringComparison.Ordinal))).ToList();
+        // The first tab it can go to, chosen; none when it is on the only one
+        SelectedTabId = Options.FirstOrDefault(o => !o.Disabled)?.Id ?? Guid.Empty;
     }
+
+    private async Task MoveAsync()
+    {
+        if (SelectedTabId != Guid.Empty)
+        {
+            await BlazoredModal.CloseAsync(ModalResult.Ok(SelectedTabId));
+        }
+    }
+
+    /// <summary>A tab in the list: its id and name, and whether it is the property's own.</summary>
+    private sealed record TabOption(Guid Id, string Name, bool Disabled);
 }

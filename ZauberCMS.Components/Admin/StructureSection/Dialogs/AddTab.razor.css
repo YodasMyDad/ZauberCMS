@@ -1,0 +1,4 @@
+/* Add tab and Edit tab (t04-a, t04-c): the sort order is a short number box */
+form ::deep .zauber-tab-sort-order {
+    width: calc(var(--zauber-space-10) + var(--zauber-space-6));
+}

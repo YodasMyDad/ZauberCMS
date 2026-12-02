@@ -579,6 +579,10 @@
     <value>{0} media links now go to their new addresses: save to keep them.</value>
     <comment>Plural form. Text of the shared_mediaUpdated toast. {0} = the number of media links updated</comment>
   </data>
+  <data name="shared_cannotBeUndone" xml:space="preserve">
+    <value>This can't be undone.</value>
+    <comment>A confirm before something is deleted for good: its last line (types/t39-a…t39-d)</comment>
+  </data>
   <data name="shared_deleteNamedTitle" xml:space="preserve">
     <value>Delete '{0}'?</value>
     <comment>A delete confirm's title. {0} = the name of what is deleted</comment>

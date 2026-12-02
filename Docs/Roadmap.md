@@ -7548,6 +7548,24 @@ workspace". Decisions RV-310 and on, findings ZA-1060 and on (`.audit/history.md
   - Text keys added (Components `Structure.resx`): `structure_backTo`, `structure_chooseIconCurrent`,
     `structure_unlockAlias`, `structure_lockAlias`, `structure_aliasLocked`, `structure_typeTabs`,
     `structure_templatesNote`, `structure_lastUpdatedBy`.
+  - The Design view's property row is the shared row now: `PropertyEditor` renders `.zauber-prop-row` >
+    `.zauber-prop.has-actions.zauber-type-prop` (its `.zauber-design-property*` and `.zauber-property-card` classes are
+    gone; a site's CSS for them no longer matches). New optional parameters, none required: `PropertyEditor.AliasFollowsName`
+    (default true, as before) and `AliasFollowsNameChanged`, `CanMoveUp`, `CanMoveDown` (default true), `CompositionName`;
+    `AdminFooterActions.StartContent` (a panel's own destructive action at the footer's start); `AddTab.DeleteTab` and
+    `AddTab.FirstTab`; `ChangeTab.CurrentTabAlias`, `PropertyName`, `TypeName`. The role page's rows (the same component)
+    look the same way.
+  - Deleting a property or a tab on a type now asks first, with what saving deletes (RB.5); a tab with properties can
+    be deleted (its own properties with it). Change tab no longer moves on the click in its list: choose, then Move.
+  - Text keys added (Components `Structure.resx`): `structure_deleteTab`, `structure_deleteTabTitle`,
+    `structure_deleteTabEmpty`, `structure_deletePropertyTitle`, `structure_deletePropertyNoValues`,
+    `structure_removalDeletes`, `structure_removalValues_one`/`_other`, `structure_removalPages_one`/`_other`,
+    `structure_removalPagesOfTypes_one`/`_other`, `structure_removalBlocksHolding_one`/`_other`,
+    `structure_removalBlocks_one`/`_other`, `structure_compositionPropertyRemoval_one`/`_other`,
+    `structure_deleteTabHolds_one`/`_other`, `structure_deleteTabHoldsNoValues_one`/`_other`,
+    `structure_tabSortOrderHelp`, `structure_tabSortOrderHelpFirst`, `structure_moveToTabTitle`,
+    `structure_moveToTabLede`, `structure_currentTab`, `structure_tabs`; `Shared.resx` `shared_cannotBeUndone`.
+    Changed: `structure_tabSortOrder` "Tab sort order" is "Sort order". Removed: `structure_selectNewTab`.
   - No public type, schema or setting changed.
 
 ## Open questions for the owner

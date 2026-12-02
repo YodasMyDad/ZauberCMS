@@ -48,7 +48,7 @@ public class EditorDisplayNameTests
                     .Add(e => e.OnDelete, _ => { })
                     .Add(e => e.OnChangeTab, _ => { })
                     .Add(e => e.OnSettings, _ => { }));
-                rowNames[component] = row.Find(".zauber-property-card .zauber-label").TextContent.Trim();
+                rowNames[component] = row.Find(".zauber-type-chip-name").TextContent.Trim();
             }
 
             Assert.NotEmpty(pickerNames);

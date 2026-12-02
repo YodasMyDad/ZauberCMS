@@ -6665,3 +6665,67 @@ button.zauber-ws-icon:focus-visible {
     min-height: var(--zauber-size-touch-target);
   }
 }
+
+/* A type's property row (R5.2; t01-a, t21-a): the actions column one width, five 32px buttons (an editor without
+   settings keeps its slot), so every row's editor lines up; the name box starts the label column */
+.zauber-prop.has-actions.zauber-type-prop {
+  grid-template-columns: var(--zauber-size-label-column) minmax(0, 1fr) calc(var(--zauber-size-control-sm) * 5);
+}
+
+.zauber-type-prop .zauber-prop-label {
+  padding-top: 0;
+}
+
+.zauber-type-prop .zauber-prop-actions {
+  gap: 0;
+  padding-top: calc(var(--zauber-space-1) / 2);
+}
+
+@container (max-width: 699px) {
+  .zauber-prop.has-actions.zauber-type-prop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* What a removal deletes, in its confirm (R5.17; t39-a…t39-d): a bordered list, each line its icon and its count */
+.zauber-type-impact {
+  list-style: none;
+  margin: var(--zauber-space-3) 0;
+  padding: var(--zauber-space-1) var(--zauber-space-3);
+  border: var(--rz-border-width) solid var(--zauber-color-divider);
+  border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-surface);
+}
+
+.zauber-type-impact li {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-3);
+  min-height: var(--zauber-space-8);
+  font-variant-numeric: tabular-nums;
+}
+
+.zauber-type-impact li + li {
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-type-impact .rzi {
+  font-size: var(--zauber-size-icon);
+  color: var(--zauber-color-text-secondary);
+}
+
+@media (max-width: 768px) {
+  .zauber-prop.has-actions.zauber-type-prop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .zauber-type-prop .zauber-prop-actions {
+    flex-wrap: wrap;
+    margin-inline-start: calc(var(--zauber-space-2) * -1);
+  }
+
+  .zauber-type-prop .zauber-prop-actions .rz-button {
+    min-width: var(--zauber-size-touch-target);
+    min-height: var(--zauber-size-touch-target);
+  }
+}

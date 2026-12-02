@@ -96,7 +96,8 @@ public partial class TypographyGuardTests
     [Fact]
     public void Buttons_use_the_vocabulary() => AssertNoOffence(ButtonOffences,
         "Every button is one role of the vocabulary (guide §6.1): Primary+Filled, Success+Filled (Save and publish " +
-        "only), Base+Outlined, Base+Text, Danger+Filled or Danger+Flat+Lighter; Medium or Small; an icon-only " +
+        "only), Base+Outlined, Base+Text, Danger+Filled, Danger+Flat+Lighter or Danger+Text (a panel's own delete, at its " +
+        "footer's start); Medium or Small; an icon-only " +
         "button has an aria-label (IconButton: its Label). Its role must be readable here: enum values, not a variable.");
 
     [Fact]
@@ -804,7 +805,8 @@ public partial class TypographyGuardTests
         "Base/Outlined/Default",    // secondary
         "Base/Text/Default",        // tertiary
         "Danger/Filled/Default",    // danger in a confirm
-        "Danger/Flat/Lighter"       // danger in a page header or toolbar
+        "Danger/Flat/Lighter",      // danger in a page header or toolbar
+        "Danger/Text/Default"       // a side panel's own destructive action, at its footer's start (§6.1, types/t04-c)
     ];
 
     private static readonly string[] ButtonSizes = ["Medium", "Small"];

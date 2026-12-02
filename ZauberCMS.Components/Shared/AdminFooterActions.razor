@@ -22,6 +22,13 @@
             @Breadcrumb
         </div>
     }
+    else if (StartContent != null)
+    {
+        @* A panel's own destructive action at the start, apart from Cancel and Save (guide §6.1; types/t04-c) *@
+        <div class="zauber-footer-actions-start">
+            @StartContent
+        </div>
+    }
     <div class="zauber-footer-actions-end">
         @if (HasShortcut)
         {
@@ -53,6 +60,12 @@
 @code {
     /// <summary>The breadcrumb (where the item is), at the start of the row.</summary>
     [Parameter] public RenderFragment? Breadcrumb { get; set; }
+
+    /// <summary>
+    /// What sits at the start of the row when there is no <see cref="Breadcrumb"/>: a side panel's own destructive
+    /// action, apart from Cancel and Save at the end (UI-UX guide §6.1; the Edit tab panel's Delete tab, types/t04-c).
+    /// </summary>
+    [Parameter] public RenderFragment? StartContent { get; set; }
 
     /// <summary>Other buttons, at the end of the row before Cancel and Save.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }

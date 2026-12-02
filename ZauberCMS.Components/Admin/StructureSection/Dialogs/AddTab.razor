@@ -1,26 +1,70 @@
 ﻿@using ZauberCMS.Core.Shared.Models
-@* A form, so Enter in a box saves as the button does (Docs/AdminUI.md "Accessibility": Forms) *@
+@* Add tab and Edit tab (R5.2; mock-ups types/t04-a, t04-c, t04-d): the tab's name and sort order as property rows, the
+   footer's verb "Add tab" for a new one and "Save" for an edit; the type's own tab has Delete tab at the start of the
+   footer, apart from Cancel and Save (guide §6.1), which asks first (t33-a, or t39-d for a tab with properties). A form,
+   so Enter in a box saves as the button does (Docs/AdminUI.md "Accessibility": Forms) *@
 <form @onsubmit="Save" @onsubmit:preventDefault>
     <FormErrorSummary Validation="@_validation"/>
     <UnsavedChangesGuard HasChanges="@(() => _edited.Differ(EditedNow()))"/>
-    <RadzenStack Orientation="Orientation.Vertical" Gap="var(--zauber-space-4)" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center">
-        <RadzenStack Gap="var(--zauber-space-1)" class="zauber-full-width">
-        <RadzenTextBox class="zauber-full-width" Name="tabName" Placeholder="@L["structure_tabName"]" @bind-Value="@_tab.Name" Disabled="@(!IsComposition && _tab.IsCompositionTab)" aria-label="@L["structure_tabName"]"
-                       @attributes="@_validation.InputAttributes("tabName", nameof(Tab.Name))"/>
-        <FieldMessage Validation="@_validation" For="tabName" Field="@nameof(Tab.Name)"/>
-        </RadzenStack>
-        @* RadzenNumeric's own AriaLabel names its input; an aria-label attribute would go to its wrapper *@
-        <RadzenNumeric class="zauber-full-width" TValue="int" @bind-Value="@_tab.SortOrder" Disabled="@(!IsComposition && _tab.IsCompositionTab)" AriaLabel="@L["structure_tabSortOrder"]" />
-    </RadzenStack>
+    <RadzenCard class="zauber-box zauber-tabcard">
+    <div class="zauber-box-body">
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["structure_tabName"]" Required="true" For="tabName"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenTextBox class="zauber-full-width" Name="tabName" @bind-Value="@_tab.Name" Disabled="@Locked"
+                           @attributes="@_validation.InputAttributes("tabName", nameof(Tab.Name))"/>
+            <FieldMessage Validation="@_validation" For="tabName" Field="@nameof(Tab.Name)"/>
+        </CentreColumn>
+    </EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["structure_tabSortOrder"]" Description="@SortOrderHelp"
+                          LabelId="tabSortOrderLabel" DescriptionId="tabSortOrderHelp"/>
+        </LeftColumn>
+        <CentreColumn>
+            @* RadzenNumeric's own AriaLabel names its input; an aria-label attribute would go to its wrapper *@
+            <RadzenNumeric TValue="int" @bind-Value="@_tab.SortOrder" Disabled="@Locked" AriaLabel="@L["structure_tabSortOrder"]" class="zauber-tab-sort-order"
+                           InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "tabSortOrderHelp" })"/>
+        </CentreColumn>
+    </EditorRow>
+    </div>
+    </RadzenCard>
     @* The form's submit button in the footer, Cancel beside it (Docs/AdminUI.md "Typography and page layout", ZP-231):
        Enter in a box saves too *@
-    <AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+    <AdminFooterActions SaveSubmitsForm="true" SaveText="@(Tab == null ? L["structure_addTab"].Value : null)"
+                        Cancel="@(() => BlazoredModal.RequestCloseAsync())">
+        <StartContent>
+            @if (DeleteTab != null)
+            {
+                <RadzenButton ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text" Icon="delete" Text="@L["structure_deleteTab"]"
+                              Click="@DeleteAsync"/>
+            }
+        </StartContent>
+    </AdminFooterActions>
 </form>
 @code {
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
     [Parameter] public Tab? Tab { get; set; }
     [Parameter] public int DefaultSortOrder { get; set; }
     [Parameter] public bool IsComposition { get; set; }
+
+    /// <summary>The type's first tab, for the sort order's help ("Content is 1", t04-a); none for a type without tabs.</summary>
+    [Parameter] public Tab? FirstTab { get; set; }
+
+    private string SortOrderHelp => FirstTab is { Name: { Length: > 0 } first }
+        ? L["structure_tabSortOrderHelpFirst", first, FirstTab.SortOrder].Value
+        : L["structure_tabSortOrderHelp"].Value;
+
+    /// <summary>
+    /// Deletes the tab after its confirm, true when it went (the type's own tab only: a composition's can't be deleted
+    /// from a type, RV-39); the panel then closes. Null: no Delete tab.
+    /// </summary>
+    [Parameter] public Func<Task<bool>>? DeleteTab { get; set; }
+
+    // A composition's tab on a type's page: the composition's to change
+    private bool Locked => !IsComposition && _tab.IsCompositionTab;
 
     // The tab edited here: a copy of the one given, which Save gives back, so "Discard changes" leaves the type's tab
     // as it was (ZP-040). Kept in a field: a panel hands its parameters in again on every render (ZA-411)
@@ -54,5 +98,14 @@
         }
 
         await BlazoredModal.CloseAsync(ModalResult.Ok(_tab));
+    }
+
+    // Deleted (the confirm said yes): the panel's edits went with the tab, so it closes without asking
+    private async Task DeleteAsync()
+    {
+        if (DeleteTab != null && await DeleteTab())
+        {
+            await BlazoredModal.CloseAsync(ModalResult.Cancel());
+        }
     }
 }

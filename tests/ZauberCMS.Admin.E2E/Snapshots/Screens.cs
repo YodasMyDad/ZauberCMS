@@ -164,10 +164,10 @@ public static class Screens
 
         // Structure (P5): the Content page type, then a property's settings panel
         new("F02", "type-editor", site => $"/admin/structure/updatecontentype/{site.ContentPageTypeId}", (page, _) =>
-            Page(page, ".zauber-design-property")),
+            Page(page, ".zauber-type-prop")),
         new("F09", "property-settings", site => $"/admin/structure/updatecontentype/{site.ContentPageTypeId}", async (page, _) =>
         {
-            await Page(page, ".zauber-design-property");
+            await Page(page, ".zauber-type-prop");
             await page.Locator("button[aria-label^=\"Edit the settings of\"]").First.ClickAsync();
             await Visible(page, "[data-zauber-panel]");
             await AdminPage.WaitForLoadedAsync(page);

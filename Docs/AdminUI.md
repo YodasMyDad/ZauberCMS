@@ -539,6 +539,21 @@ locks it again, an emptied alias made from the name and a typed one cleaned as C
 type's alias stops the following (RV-38, RV-311). A changed alias is carried to the type's pages by the save (RB.8). An
 alias made from a name is camel case (`SlugHelper` with `UseCamelCase`: "Social sharing" is `socialSharing`, ZA-1060).
 
+**The type's Design view (R5.2; mock-ups `types/t01-a`, `t04-a`…`t04-d`, `t20-c`, `t21-a`, `t33-a`, `t33-b`, `t39-a`).**
+Each tab is a card; each property is `Admin/Shared/PropertyEditor.razor` on the shared property row with the type
+editor's actions column (`.zauber-prop.has-actions.zauber-type-prop`): its name edited inline, its alias under it (a
+button that opens Change alias), its description; the editor's chip (icon, sentence-case name, full alias); Value
+required, Full width and Validation; then Move up and Move down (off on the tab's first and last row, RV-312), Settings
+(left out, its slot kept, when the editor's `SettingsComponent` is null), Change tab and Delete. A composition's row on a
+type's page is read only, with "From {composition}" in place of the actions. A new property's alias follows its name
+until the type is saved with it (`AliasFollowsName`), and Change alias stops the following. **Deletes ask first**, in
+red: a property, with what saving deletes (RB.5's dry run, `SaveContentTypeParameters.ImpactOnly`, run on the stored
+type without it: values and the pages they are on, the blocks they held; RV-313); a tab, from the empty tab's "Delete
+this tab" or the Edit tab panel's Delete tab (at the footer's start, `AdminFooterActions.StartContent`; not on a
+composition's tab), which deletes its own properties with it after the counted confirm. Add tab and Edit tab are
+property rows in a card ("Add tab", "Save"); Change tab opens "Move to another tab" (every tab the type shows, its own
+listed but not chosen; Move).
+
 **A tab shared with a composition (Roadmap D275, D300, D350).** A content type's tab and a composition's tab of the same
 name are one tab on the content type page and the content page, and both order its properties the same way
 (`Admin/Shared/TabPropertyOrder`, internal): by sort order; at an equal one the type's own first, then the
