@@ -36,10 +36,11 @@ else if (ShowsPageWorkspace)
 {
     @PageWorkspace
 }
-else if (!IsPage && Loading)
+else if (!IsPage && (Loading || _loadFailed))
 {
-    @* A block's panel while it loads: the panel's header is the shell's, its body the cards' skeleton (guide §6.12) *@
-    <AdminLoadRegion Name="@L["content_workspaceContent"]" Loading="true">
+    @* A block's panel while it loads: the panel's header is the shell's, its body the cards' skeleton (guide §6.12);
+       a load that failed shows the inline error with Retry (ZA-971) *@
+    <AdminLoadRegion Name="@L["content_workspaceContent"]" Loading="@Loading" Failed="@_loadFailed" OnRetry="@RetryLoadAsync">
         <Skeleton>@CardSkeleton</Skeleton>
     </AdminLoadRegion>
 }
@@ -210,8 +211,8 @@ else if (!Loading)
     private bool HasWorkspace => ContentType != null && WorkingCopy != null;
 
     // The page's workspace: a stored page from the start of its load (the band stays, guide §7.3, c02-b), or a new page
-    // once its type is chosen
-    private bool ShowsPageWorkspace => IsPage && (HasWorkspace || (ContentId != null && (Loading || _skeletonShown)));
+    // once its type is chosen; a load that failed, with Back in the band and the inline error (ZA-971)
+    private bool ShowsPageWorkspace => IsPage && (HasWorkspace || _loadFailed || (ContentId != null && (Loading || _skeletonShown)));
 
     // The workspace shows the page: loaded, and its skeleton (if it showed) gone
     private bool ShowsLoaded => HasWorkspace && !Loading && !_skeletonShown;
@@ -297,7 +298,8 @@ else if (!Loading)
                 @* A page in the recycle bin has no footer: the canvas ends a step under its last card (p08-a, .no-foot) *@
                 <div class="@(ShowsLoaded && IsReadOnly ? "zauber-ws-scroll no-foot" : "zauber-ws-scroll")">
                     <div class="zauber-ws-inner">
-                        <AdminLoadRegion Name="@LoadRegionName" Loading="@Loading" SkeletonChanged="@OnSkeletonChanged">
+                        <AdminLoadRegion Name="@LoadRegionName" Loading="@Loading" Failed="@_loadFailed" OnRetry="@RetryLoadAsync"
+                                         SkeletonChanged="@OnSkeletonChanged">
                             <Skeleton>@CardSkeleton</Skeleton>
                             <ChildContent>
                                 @if (HasWorkspace)
@@ -714,10 +716,42 @@ else if (!Loading)
         await LoadAsync();
     }
 
+    // The page's or block's load failed (the database is down): the region shows "… could not be loaded" with Retry in
+    // place of the cards, as a load's failure shows (guide §7.9), never the page's error boundary (ZA-971)
+    private bool _loadFailed;
+
     private async Task LoadAsync()
     {
         Loading = true;
+        _loadFailed = false;
+        try
+        {
+            await LoadItemAsync();
+            RememberSavedValues();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "The content editor could not load {ContentId} (parent {ParentId})", ContentId, ParentId);
+            _loadFailed = true;
+            // Nothing half loaded is shown or saved; Retry loads it again from the start (a page this editor read
+            // itself is read again, one handed in is kept)
+            WorkingCopy = null;
+            ContentType = null;
+            if (ReferenceEquals(Content, _ownContent))
+            {
+                Content = null;
+            }
+        }
+        finally
+        {
+            Loading = false;
+        }
+    }
 
+    private Task RetryLoadAsync() => LoadAsync();
+
+    private async Task LoadItemAsync()
+    {
         AllContentTypeProperties = ExtensionManager.GetImplementations<IContentProperty>(true);
         AuthState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         if (Content == null)
@@ -784,11 +818,8 @@ else if (!Loading)
                 await SyncProperties(WorkingCopy, ContentType);
             }
         }
-
-        Loading = false;
-        RememberSavedValues();
     }
-    
+
     private void InitializeContentViews()
     {
         ContentViews = ContentType?.AvailableContentViews.Select(x =>
