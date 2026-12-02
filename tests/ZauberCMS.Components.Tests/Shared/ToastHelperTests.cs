@@ -116,6 +116,49 @@ public class ToastHelperTests
         site.Host.WaitForAssertion(() => Assert.Empty(site.Shown()));
     }
 
+    // ZA-969: the same toast again (a second save) takes the open one's place; when the focus was on the one taken away,
+    // its Close button goes with the focus and the browser says no focusout, so the hold let go of nothing and no
+    // success or info toast closed by itself again
+    [Fact]
+    public void ZA969_a_focused_toast_taken_away_by_the_same_toast_again_lets_go_of_the_hold()
+    {
+        using var site = new ToastSite();
+        // A warning stays until closed, so the stack never empties (an empty stack lets go of everything)
+        site.Toasts.ToastWarning("'Home' was changed elsewhere");
+        site.Toasts.ToastSuccess("'Home' saved");
+        site.Host.WaitForAssertion(() => Assert.Equal(2, site.Shown().Count));
+        site.Shown()[1].QuerySelector("button")!.TriggerEvent("onfocusin", new FocusEventArgs());
+        site.Time.Advance(TimeSpan.FromMinutes(1));
+        Assert.Equal(2, site.Shown().Count);
+
+        site.Toasts.ToastSuccess("'Home' saved");
+        site.Host.WaitForAssertion(() => Assert.Equal(2, site.Shown().Count));
+        site.Time.Advance(JustUnder);
+        Assert.Equal(2, site.Shown().Count);
+        site.Time.Advance(JustOver);
+        site.Host.WaitForAssertion(() => Assert.Single(site.Shown()));
+        Assert.Contains("warn", site.Shown()[0].ClassList);
+    }
+
+    // ZA-969: one taken away elsewhere that did not have the focus leaves the hold of the one that has it
+    [Fact]
+    public void ZA969_a_toast_taken_away_elsewhere_without_the_focus_keeps_the_hold()
+    {
+        using var site = new ToastSite();
+        site.Toasts.ToastInfo("There are no actions for this item.");
+        site.Toasts.ToastSuccess("'Home' saved");
+        site.Host.WaitForAssertion(() => Assert.Equal(2, site.Shown().Count));
+        site.Shown()[1].QuerySelector("button")!.TriggerEvent("onfocusin", new FocusEventArgs());
+
+        site.Toasts.ToastInfo("There are no actions for this item.");
+        site.Time.Advance(TimeSpan.FromMinutes(1));
+        Assert.Equal(2, site.Shown().Count);
+
+        site.Host.Find(".zauber-toasts").TriggerEvent("onfocusout", new FocusEventArgs());
+        site.Time.Advance(AdminToast.AutoCloseAfter + JustOver);
+        site.Host.WaitForAssertion(() => Assert.Empty(site.Shown()));
+    }
+
     [Fact]
     public void A_toast_that_comes_while_the_toasts_are_held_waits_too()
     {

@@ -32,10 +32,11 @@
 {
     <section class="zauber-toasts" aria-label="@L["layout_notifications"]"
              @onmouseenter="@(() => SetHeld(pointer: true))" @onmouseleave="@(() => SetHeld(pointer: false))"
-             @onfocusin="@(() => SetHeld(focus: true))" @onfocusout="@(() => SetHeld(focus: false))">
+             @onfocusin="@(() => SetHeld(focus: true))" @onfocusout="@LetGoOfFocus">
         @foreach (var toast in _toasts)
         {
-            <div @key="toast" class="zauber-toast rz-notification-item @toast.Tone">
+            @* The toast the focus is in, so one taken away with the focus lets go of it (ZA-969) *@
+            <div @key="toast" class="zauber-toast rz-notification-item @toast.Tone" @onfocusin="@(() => _focusedToast = toast)">
                 <RadzenIcon Icon="@toast.Icon" class="zauber-toast-icon"/>
                 <div class="zauber-toast-text">
                     <span class="zauber-toast-title">
@@ -74,6 +75,8 @@
     private TimeProvider _time = TimeProvider.System;
     private bool _pointerOver;
     private bool _focusWithin;
+    // The toast that has the focus, while the focus is in the toasts
+    private Toast? _focusedToast;
     private bool _disposed;
 
     private bool Held => _pointerOver || _focusWithin;
@@ -178,10 +181,13 @@
 
         toast.Timer?.Dispose();
         toast.Timer = null;
-        if (how == Closed.ByUser)
+        if (how == Closed.ByUser || ReferenceEquals(_focusedToast, toast))
         {
-            // Its Close button had the focus, and is gone with it: the browser need not say the focus left
+            // Its Close button had the focus, and is gone with it: the browser need not say the focus left. A toast
+            // taken away elsewhere with the focus in it (the same toast again takes its place) lets go too, or none
+            // would close by itself again (ZA-969)
             SetHeld(focus: false);
+            _focusedToast = null;
         }
 
         if (_toasts.Count == 0)
@@ -189,6 +195,7 @@
             // Nothing left to hover or focus: a toast that comes next starts its six seconds
             _pointerOver = false;
             _focusWithin = false;
+            _focusedToast = null;
         }
 
         if (how != Closed.Elsewhere)
@@ -197,6 +204,12 @@
             NotificationService.Messages.Remove(toast.Message);
             toast.Message.Close?.Invoke(toast.Message);
         }
+    }
+
+    private void LetGoOfFocus()
+    {
+        _focusedToast = null;
+        SetHeld(focus: false);
     }
 
     private void SetHeld(bool? pointer = null, bool? focus = null)
