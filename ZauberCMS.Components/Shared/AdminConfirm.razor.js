@@ -85,7 +85,13 @@ export function hold(cancel) {
     document.addEventListener('keydown', onKeyDown, true);
     dialog.addEventListener('click', onClick, true);
     observer.observe(document.body, { childList: true, subtree: true });
-    if (document.activeElement !== cancel) {
+    // Cancel has had the focus since the confirm was drawn; this script comes a moment later (it loads, then the circuit
+    // calls it), and a keyboard user may have moved on in the confirm by then (Tab to the verb): they keep their place,
+    // or their Enter would press Cancel (ZA-1258). Focus the page took meanwhile (a menu's late restore, ZA-770) comes back
+    const active = document.activeElement;
+    if (active instanceof Element && dialog.contains(active)) {
+        last = active;
+    } else {
         cancel.focus({ preventScroll: true });
     }
 }

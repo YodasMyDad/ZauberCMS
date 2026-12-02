@@ -104,6 +104,56 @@ public class ConfirmTests(AdminSite site)
         }
     }
 
+    // ZA-1258: a keyboard user who has moved on from Cancel before the confirm's script has come keeps their place. The
+    // script took the focus back to Cancel as it started, so Tab then Enter on the verb pressed Cancel: under load
+    // SeoTests.Redirect_deleted_by_keyboard_gives_the_focus_to_the_next_row saw its row stay. The script is held back
+    // here, as a slow circuit holds it
+    [Fact]
+    public async Task ZA1258_a_focus_moved_on_before_the_confirm_s_script_comes_stays_where_it_is()
+    {
+        var item = await site.Data.CreatePageAsync("Confirm script late", site.Data.LegalId);
+        try
+        {
+            await using var context = await site.NewContextAsync(width: 1440, height: 900);
+            var page = await context.NewPageAsync();
+            IRoute? held = null;
+            await page.RouteAsync("**/Shared/AdminConfirm.*js", route =>
+            {
+                held = route;
+                return Task.CompletedTask;
+            });
+            var confirm = await OpenConfirmAsync(page, item.Id);
+            var buttons = confirm.Locator(".zauber-dlg-btns button");
+            await Assertions.Expect(buttons.Nth(0)).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(buttons.Nth(1)).ToBeFocusedAsync();
+
+            // The script (its fingerprinted name, AdminConfirm.{hash}.razor.js) comes and starts: the verb keeps the focus
+            for (var i = 0; i < 100 && held == null; i++)
+            {
+                await page.WaitForTimeoutAsync(100);
+            }
+
+            Assert.NotNull(held);
+            var loaded = page.WaitForRequestFinishedAsync(new PageWaitForRequestFinishedOptions
+            {
+                Predicate = r => r.Url.Contains("/Shared/AdminConfirm.", StringComparison.Ordinal)
+            });
+            await held.ContinueAsync();
+            await loaded;
+            await page.WaitForTimeoutAsync(1000);
+            await Assertions.Expect(buttons.Nth(1)).ToBeFocusedAsync();
+
+            await page.Keyboard.PressAsync("Escape");
+            await confirm.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+            Assert.False((await site.Data.GetPageAsync(item.Id))!.Deleted);
+        }
+        finally
+        {
+            await site.Data.DeletePageAsync(item.Id);
+        }
+    }
+
     // The tree's "…" on the page, then Move to recycle bin: the confirm, once it shows
     private async Task<ILocator> OpenConfirmAsync(IPage page, Guid id, bool opened = false)
     {
