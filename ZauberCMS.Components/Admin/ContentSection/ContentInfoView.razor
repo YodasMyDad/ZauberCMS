@@ -37,7 +37,7 @@
                     {
                         @foreach (var link in _links)
                         {
-                            <li class="zauber-link-row" data-zauber-link="">
+                            <li @key="link.Href" class="zauber-link-row" data-zauber-link="">
                                 <RadzenIcon Icon="link" aria-hidden="true"/>
                                 <a class="rz-link" href="@link.Href" target="_blank" rel="noopener">
                                     <span class="rz-link-text">@link.Text</span>
@@ -55,7 +55,7 @@
                     @foreach (var redirect in _redirects)
                     {
                         var from = redirect.FromUrl ?? string.Empty;
-                        <li class="zauber-link-row" data-zauber-redirect="@redirect.Id">
+                        <li @key="redirect.Id" class="zauber-link-row" data-zauber-redirect="@redirect.Id">
                             <RadzenIcon Icon="alt_route" aria-hidden="true"/>
                             <span class="zauber-link-path">@from <span class="zauber-link-muted">@L["content_redirectsHere"]</span></span>
                             <span class="zauber-link-culture zauber-tabular-nums">@L["content_redirectSince", redirect.IsPermanent ? 301 : 302, AdminDay(redirect.DateCreated)]</span>
@@ -70,7 +70,7 @@
             </AdminBox>
 
             <ContentVersions ContentId="@Content.Id" PageName="@Content.Name" ConfirmRestoreAsync="@ConfirmRestoreAsync"
-                             ReadOnly="@Content.Deleted"/>
+                             ReadOnly="@ReadOnly"/>
         </div>
 
         <div class="zauber-info-col">
@@ -113,7 +113,7 @@
 
                     @if (Templates.Count > 0)
                     {
-                        <dt class="is-field" id="@_templateLabelId">@L["content_contentView"]</dt>
+                        <dt class="is-field">@L["content_contentView"]</dt>
                         <dd>
                             @if (ReadOnly)
                             {
@@ -121,9 +121,10 @@
                             }
                             else
                             {
+                                @* Named by aria-label: a Radzen drop-down is otherwise named by its chosen text (D152) *@
                                 <RadzenDropDown TValue="string" Value="@Content.ViewComponent" ValueChanged="@TemplateChanged"
                                                 Data="@Templates" TextProperty="Name" ValueProperty="FullName"
-                                                Name="contentEditorView" aria-labelledby="@_templateLabelId"/>
+                                                Name="contentEditorView" aria-label="@L["content_contentView"]"/>
                             }
                         </dd>
                     }
@@ -228,7 +229,6 @@
     // On a page the cards are h2s under the page's h1; in a side panel, h3s under the panel's h2 (guide §6.14)
     private int HeadingLevel => Panel == null ? 2 : 3;
 
-    private readonly string _templateLabelId = $"contentInfoTemplate{Guid.NewGuid():N}";
     private List<ContentInfoLink> _links = [];
     private List<SeoRedirect> _redirects = [];
     private User? _createdBy;
@@ -272,7 +272,7 @@
         }
 
         // The addresses and redirects again for another page, or once the page was saved (the workspace reloads it):
-        // the URL box holds the page's URL as it is typed, so the links follow only what is stored
+        // the URL box holds the page's URL as it is typed, so the links follow only what is live
         if (Content.Id != _linksFor || Content.DateUpdated != _linksStamp)
         {
             _linksFor = Content.Id;
@@ -301,7 +301,9 @@
                     defaultLanguage = Settings.Value.AdminDefaultLanguage;
                 }
 
-                _links = ContentInfoLinks.For(Content, domains, contentLanguages, names, defaultLanguage,
+                // The live page's URL and place: the editor shows a saved draft over it, whose URL is not live yet
+                var live = await ContentService.GetContentAsync(new GetContentParameters { Id = Content.Id });
+                _links = ContentInfoLinks.For(live ?? Content, domains, contentLanguages, names, defaultLanguage,
                     new Uri(NavigationManager.BaseUri)).ToList();
             }
             else
@@ -325,9 +327,11 @@
         }
     }
 
-    // Published, not published, or published with a saved draft over it (as the band's, c02-a), the tint with its dot
+    // In the recycle bin (the danger tint, as media/k07-b), published, not published, or published with a saved draft
+    // over it (as the band's, c02-a), the tint with its dot
     private RenderFragment StatusBadge => Content switch
     {
+        { Deleted: true } => @<RadzenBadge BadgeStyle="BadgeStyle.Danger" Shade="Shade.Lighter" class="zauber-status-badge">@L["content_statusInRecycleBin"]</RadzenBadge>,
         { Published: false } => @<RadzenBadge BadgeStyle="BadgeStyle.Base" Shade="Shade.Lighter" class="zauber-status-badge zauber-badge-neutral">@L["content_statusNotPublished"]</RadzenBadge>,
         _ when Content.UnpublishedContent != null || Content.UnpublishedContentId != null =>
             @<RadzenBadge BadgeStyle="BadgeStyle.Warning" Shade="Shade.Lighter" class="zauber-status-badge"><span class="zauber-dot" aria-hidden="true"></span>@L["content_containsUnpublishedChanges"]</RadzenBadge>,
@@ -376,7 +380,18 @@
         var copied = false;
         try
         {
-            _script ??= await JsRuntime.InvokeAsync<IJSObjectReference>("import", ScriptPath);
+            if (_script == null)
+            {
+                var script = await JsRuntime.InvokeAsync<IJSObjectReference>("import", ScriptPath);
+                if (_disposed)
+                {
+                    await script.DisposeAsync();
+                    return;
+                }
+
+                _script = script;
+            }
+
             copied = await _script.InvokeAsync<bool>("copy", text);
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
@@ -391,6 +406,7 @@
         }
 
         _copiedReset?.Cancel();
+        _copiedReset?.Dispose();
         _copiedReset = new CancellationTokenSource();
         var reset = _copiedReset.Token;
         _copied = text;

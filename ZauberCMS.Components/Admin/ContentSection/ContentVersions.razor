@@ -47,7 +47,7 @@
                         {
                             var who = Who(version);
                             var current = version.Id == _newest?.Id;
-                            <li data-zauber-version="@version.VersionNumber">
+                            <li @key="version.Id" data-zauber-version="@version.VersionNumber">
                                 <span class="@AvatarClass(version)" aria-hidden="true">@UserProfile.Initials(who)</span>
                                 <div>
                                     <div class="zauber-history-what">
@@ -84,13 +84,14 @@
             </ChildContent>
         </AdminLoadRegion>
     </div>
-    @if (!_loading && !_failed && PageCount > 1)
+    @* Kept while another page loads, so the pressed button keeps the focus *@
+    @if (!_failed && PageCount > 1)
     {
         <div class="zauber-pager">
             <span>@L["content_versionsRange", (_page - 1) * PageSize + 1, Math.Min(_page * PageSize, _total), _total]</span>
             <nav class="zauber-pager-pages" aria-label="@L["content_versionPagesLabel"]">
                 <IconButton Icon="chevron_left" Label="@L["content_previousPage"]" Size="ButtonSize.Small"
-                            Disabled="@(_page == 1)" Click="@(() => LoadAsync(_page - 1))"/>
+                            Disabled="@(_page == 1)" Click="@(() => LoadAsync(Math.Max(1, _page - 1)))"/>
                 @foreach (var number in PageNumbers)
                 {
                     var shown = number;
@@ -98,7 +99,7 @@
                             aria-label="@L["content_pageNumber", shown]" @onclick="@(() => LoadAsync(shown))">@(shown)</button>
                 }
                 <IconButton Icon="chevron_right" Label="@L["content_nextPage"]" Size="ButtonSize.Small"
-                            Disabled="@(_page == PageCount)" Click="@(() => LoadAsync(_page + 1))"/>
+                            Disabled="@(_page == PageCount)" Click="@(() => LoadAsync(Math.Min(PageCount, _page + 1)))"/>
             </nav>
         </div>
     }
@@ -143,6 +144,9 @@
     private bool _loading = true;
     private bool _failed;
     private Guid _loadedFor;
+
+    // The newest load wins: a reload on a save and a page chosen at the same moment
+    private int _loadNumber;
 
     private int PageCount => (int)Math.Ceiling(_total / (double)PageSize);
 
@@ -200,6 +204,7 @@
 
     private async Task LoadAsync(int page)
     {
+        var load = ++_loadNumber;
         _loading = true;
         _failed = false;
         try
@@ -212,20 +217,32 @@
                 result = await QueryAsync(page, PageSize);
             }
 
+            var newest = page <= 1 ? result.Items.FirstOrDefault() : (await QueryAsync(1, 1)).Items.FirstOrDefault();
+            if (load != _loadNumber)
+            {
+                return;
+            }
+
             _versions = result.Items.ToList();
             _total = result.TotalItems;
             _page = Math.Max(1, page);
-            _newest = _page == 1 ? _versions.FirstOrDefault() : (await QueryAsync(1, 1)).Items.FirstOrDefault();
+            _newest = newest;
         }
         catch (Exception ex)
         {
             // Shown in place, with Retry (guide §7.9: a load that fails is the inline error)
             Logger.LogError(ex, "The versions of {ContentId} could not be loaded", ContentId);
-            _failed = true;
+            if (load == _loadNumber)
+            {
+                _failed = true;
+            }
         }
         finally
         {
-            _loading = false;
+            if (load == _loadNumber)
+            {
+                _loading = false;
+            }
         }
     }
 

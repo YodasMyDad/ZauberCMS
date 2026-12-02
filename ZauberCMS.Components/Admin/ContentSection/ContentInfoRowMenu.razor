@@ -6,7 +6,8 @@
    a version's Compare and Restore, a redirect's Edit and Delete. A real button in the Tab order, pressed while its
    menu shows (.is-open); the menu (ActionMenu: a title row, then the items, a destructive one last in the danger
    colour after a separator) opens 4px below it with its end under the button's end, as drawn. Radzen's menu keeps
-   its keys: the arrows move, Enter runs, Escape closes. *@
+   its keys: the arrows move, Enter runs, Escape closes; the focus then goes back to the button when it fell to the
+   page (guide §9), as the page's Actions do. *@
 <RadzenButton @ref="_button" Icon="more_horiz" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
               Size="ButtonSize.Small" class="@(_open ? "is-open" : null)" aria-label="@Label" title="@Label"
               aria-haspopup="menu" aria-expanded="@(_open ? "true" : "false")" Click="@OpenAsync"
@@ -37,8 +38,12 @@
     private const string ScriptPath = "./_content/ZauberCMS.Components/Admin/Layout/UserProfile.razor.js";
     private const string MenuSelector = ".zauber-action-menu.is-row-menu";
 
+    // The Actions menu's script: the focus back on the button when the menu or its action left it on the page
+    private const string FocusScriptPath = "./_content/ZauberCMS.Components/Admin/Shared/EntityActionsMenu.razor.js";
+
     private RadzenButton? _button;
     private IJSObjectReference? _script;
+    private IJSObjectReference? _focusScript;
     private MouseEventArgs? _openedWith;
     private bool _open;
     private bool _disposed;
@@ -59,7 +64,9 @@
             return;
         }
 
-        var items = Items.Select((item, index) => new ActionMenuItem(item.Text, item.Icon, null,
+        // The items as they are now: a list redrawn while the menu is open (a save elsewhere) acts on what it showed
+        var shown = Items.ToList();
+        var items = shown.Select((item, index) => new ActionMenuItem(item.Text, item.Icon, null,
             item.Destructive ? ContextMenuGroup.Destructive : ContextMenuGroup.General, index)).ToList();
 
         // Below the button, whether it was clicked or pressed with a key (a key's click has no position)
@@ -91,9 +98,9 @@
         ContextMenuService.Open(args, ActionMenu.Content(Title, Label, items, e =>
         {
             ContextMenuService.Close();
-            if (e.Value is int index && index >= 0 && index < Items.Count)
+            if (e.Value is int index && index >= 0 && index < shown.Count)
             {
-                _ = InvokeAsync(() => RunAsync(Items[index]));
+                _ = InvokeAsync(() => RunAsync(shown[index]));
             }
         }, "is-row-menu"));
 
@@ -121,6 +128,46 @@
         {
             Logger.LogError(ex, "The Info view's action {Action} failed", item.Text);
             NotificationService.ToastError(L["general_actionFailed"], L["trees_actionFailedDetail"]);
+        }
+
+        await FocusIfLostAsync();
+    }
+
+    // Back on the button when the focus fell to the page (Escape, a confirm that closed); left alone when it is in a
+    // panel the action opened. A button the action's reload took away gives it to the page's Actions
+    private async Task FocusIfLostAsync()
+    {
+        IJSObjectReference? once = null;
+        try
+        {
+            var script = _disposed ? null : _focusScript;
+            if (script == null)
+            {
+                script = await JsRuntime.InvokeAsync<IJSObjectReference>("import", FocusScriptPath);
+                if (_disposed)
+                {
+                    // The action's reload took the row away: the module is this call's own, freed after it
+                    once = script;
+                }
+                else
+                {
+                    _focusScript = script;
+                }
+            }
+
+            await script.InvokeVoidAsync("focusIfLost", _disposed ? null : _button?.Element);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException
+                                       or ObjectDisposedException)
+        {
+            Logger.LogDebug(ex, "The focus was not put back on the row's button");
+        }
+        finally
+        {
+            if (once != null)
+            {
+                await DisposeScriptAsync(once);
+            }
         }
     }
 
@@ -166,7 +213,11 @@
 
         _open = false;
         _openedWith = null;
-        _ = InvokeAsync(StateHasChanged);
+        _ = InvokeAsync(async () =>
+        {
+            StateHasChanged();
+            await FocusIfLostAsync();
+        });
     }
 
     private sealed record Anchor(int X, int Y);
@@ -181,6 +232,12 @@
         {
             await DisposeScriptAsync(_script);
             _script = null;
+        }
+
+        if (_focusScript != null)
+        {
+            await DisposeScriptAsync(_focusScript);
+            _focusScript = null;
         }
     }
 

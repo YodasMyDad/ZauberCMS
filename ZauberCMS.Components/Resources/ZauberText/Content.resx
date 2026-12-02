@@ -437,6 +437,10 @@
     <value>Version {0}</value>
     <comment>{0} = the version number</comment>
   </data>
+  <data name="content_statusInRecycleBin" xml:space="preserve">
+    <value>In the recycle bin</value>
+    <comment>Info's Status for a page in the recycle bin, in the danger tint (as media/k07-b)</comment>
+  </data>
   <data name="content_links" xml:space="preserve">
     <value>Links</value>
     <comment>The Info view's card of the page's addresses and the redirects to it (R3.10, 04)</comment>

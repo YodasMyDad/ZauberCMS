@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
+using ZauberCMS.Admin.E2E.Accessibility;
 using ZauberCMS.Admin.E2E.Infrastructure;
 using ZauberCMS.Admin.E2E.Trees;
 using ZauberCMS.Core.Content.Interfaces;
@@ -152,6 +153,15 @@ public class InfoViewTests(AdminSite site)
             await OpenRowMenuAsync(page, row, "Actions for redirect /old-info-links");
             await Assertions.Expect(page.Locator(".is-row-menu .rz-navigation-item-text")).ToHaveTextAsync(["Edit", "Delete"]);
             await Assertions.Expect(page.Locator(".is-row-menu .zauber-menu-item--danger")).ToContainTextAsync("Delete");
+
+            // Escape closes the menu and gives the focus back to its "…" (guide §9)
+            var more = row.GetByRole(AriaRole.Button, new() { Name = "Actions for redirect /old-info-links" });
+            await page.Keyboard.PressAsync("Escape");
+            await Assertions.Expect(page.Locator(".is-row-menu")).ToBeHiddenAsync();
+            await Assertions.Expect(more).ToHaveAttributeAsync("aria-expanded", "false");
+            await Assertions.Expect(more).ToBeFocusedAsync();
+
+            await OpenRowMenuAsync(page, row, "Actions for redirect /old-info-links");
             await page.Locator(".is-row-menu").GetByRole(AriaRole.Menuitem, new() { Name = "Delete" }).ClickAsync();
 
             // The one confirm (guide §6.6): Cancel first and focused, a red Delete
@@ -252,6 +262,53 @@ public class InfoViewTests(AdminSite site)
         }
     }
 
+    // WCAG 2.2 AA (guide §9): the Info view with a version's "…" open, the comparison open, in both themes; Info at 390
+    [Fact]
+    public async Task Info_and_the_comparison_have_no_axe_violations()
+    {
+        var created = await site.Data.CreatePageAsync("Info axe", site.Data.LegalId, published: false);
+        try
+        {
+            foreach (var dark in new[] { false, true })
+            {
+                await using var context = await site.NewContextAsync(1440, 900, dark: dark);
+                var page = await OpenAsync(context, created.Id);
+                if (!dark)
+                {
+                    await Heading(page).FillAsync("Info axe, saved");
+                    await page.Locator($"{Footer} [data-zauber-save]").ClickAsync();
+                    await Assertions.Expect(page.Locator($"{Footer} [data-zauber-save]")).ToHaveAccessibleNameAsync("Saved");
+                }
+
+                await ShowInfoAsync(page);
+                var rows = page.Locator($"{History} .zauber-history > li");
+                await OpenRowMenuAsync(page, rows.Nth(1), "Actions for version 1");
+                var info = await AxeReport.RunAsync(page);
+                Assert.True(info.Count == 0, $"Info ({(dark ? "dark" : "light")}): " + Describe(info));
+
+                await page.Locator(".is-row-menu").GetByRole(AriaRole.Menuitem, new() { Name = "Compare" }).ClickAsync();
+                await page.Locator("[data-zauber-panel] .zauber-cmp").WaitForAsync();
+                var comparison = await AxeReport.RunAsync(page);
+                Assert.True(comparison.Count == 0, $"The comparison ({(dark ? "dark" : "light")}): " + Describe(comparison));
+            }
+
+            await using (var narrow = await site.NewContextAsync(390, 844))
+            {
+                var page = await OpenAsync(narrow, created.Id);
+                await ShowInfoAsync(page);
+                var info = await AxeReport.RunAsync(page);
+                Assert.True(info.Count == 0, "Info at 390: " + Describe(info));
+            }
+        }
+        finally
+        {
+            await site.Data.DeletePageAsync(created.Id);
+        }
+    }
+
+    private static string Describe(List<AxeViolation> violations) => string.Join(Environment.NewLine, violations.Select(v =>
+        $"{v.Rule} ({v.Impact}): {v.Help} " + string.Join(" | ", v.Nodes.Select(n => $"{n.Target} {n.Html}"))));
+
     private static async Task<IPage> OpenAsync(IBrowserContext context, Guid id)
     {
         var page = await context.NewPageAsync();
@@ -275,6 +332,9 @@ public class InfoViewTests(AdminSite site)
         await button.ClickAsync();
         await Assertions.Expect(button).ToHaveAttributeAsync("aria-expanded", "true");
         await Assertions.Expect(page.Locator(".is-row-menu")).ToBeVisibleAsync();
+        // Radzen's popup has faded in (axe reads colours through its opacity)
+        await page.WaitForFunctionAsync(
+            "() => { const p = document.querySelector('.is-row-menu')?.closest('.rz-popup'); return !!p && getComputedStyle(p).opacity === '1'; }");
     }
 
     private static ILocator Heading(IPage page) =>

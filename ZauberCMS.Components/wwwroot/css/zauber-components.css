@@ -2408,13 +2408,6 @@ button:not(:disabled):hover > .zauber-swatch {
   border-radius: var(--zauber-radius-sm);
 }
 
-@container (max-width: 699px) {
-  .zauber-cmp-versions,
-  .zauber-cmp-diff {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 768px) {
   .zauber-cmp-versions,
   .zauber-cmp-diff {
