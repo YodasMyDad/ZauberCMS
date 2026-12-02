@@ -510,10 +510,12 @@ public partial class MembershipService(
 
             if (!string.IsNullOrWhiteSpace(parameters.SearchTerm))
             {
-                // Lowered without the server's culture (ZA-017); LOWER() in SQL on the column
-                var searchTermLower = parameters.SearchTerm.ToLowerInvariant();
+                // Lowered without the server's culture (ZA-017); LOWER() in SQL on the column. The username or the
+                // email address, as Umbraco's user collection filter searches both (UI redesign R7.6, RV-42)
+                var searchTermLower = parameters.SearchTerm.Trim().ToLowerInvariant();
 #pragma warning disable CA1304, CA1311, CA1862 // EF translates ToLower() on the column to SQL LOWER(); the culture overloads are not translatable
-                query = query.Where(x => x.UserName != null && x.UserName.ToLower().Contains(searchTermLower));
+                query = query.Where(x => (x.UserName != null && x.UserName.ToLower().Contains(searchTermLower)) ||
+                                         (x.Email != null && x.Email.ToLower().Contains(searchTermLower)));
 #pragma warning restore CA1304, CA1311, CA1862
             }
 
@@ -534,7 +536,7 @@ public partial class MembershipService(
             query = query.Where(parameters.WhereClause);
         }
 
-        query = parameters.OrderBy switch
+        var ordered = parameters.OrderBy switch
         {
             GetUsersOrderBy.DateUpdated => query.OrderBy(p => p.DateUpdated),
             GetUsersOrderBy.DateUpdatedDescending => query.OrderByDescending(p => p.DateUpdated),
@@ -543,7 +545,9 @@ public partial class MembershipService(
             _ => query.OrderByDescending(p => p.DateCreated)
         };
 
-        return query;
+        // Then by id: users saved in the same instant keep one order from page to page, so a page never repeats or
+        // skips one (the users list's server paging, R7.6)
+        return ordered.ThenBy(p => p.Id);
     }
 
     /// <summary>

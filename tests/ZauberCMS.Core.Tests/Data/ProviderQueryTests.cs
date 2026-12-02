@@ -209,6 +209,46 @@ public class ProviderQueryTests : IAsyncLifetime
             CultureInfo.CurrentCulture = culture;
         }
     }
+
+    [Fact]
+    public async Task R7_6_users_are_found_by_username_or_email_and_paged_in_one_order()
+    {
+        // A user found by an address that is not in their name, and one by their name (UI redesign R7.6, RV-42)
+        using (var scope = _site.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<ZauberCMS.Core.Membership.Models.User>>();
+            foreach (var (name, email) in new[] { ("Priya Shah", "owner@fenwick.test"), ("Jonah Reyes", "jonah@elsewhere.test"),
+                         ("Amara Okafor", "amara@elsewhere.test"), ("Tom Ellery", "tom@elsewhere.test") })
+            {
+                var created = await users.CreateAsync(new ZauberCMS.Core.Membership.Models.User { UserName = name, Email = email });
+                Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
+            }
+        }
+
+        using var queryScope = _site.CreateScope();
+        var membership = queryScope.ServiceProvider.GetRequiredService<IMembershipService>();
+        var byEmail = await membership.QueryUsersAsync(new QueryUsersParameters { SearchTerm = "FENWICK", Cached = false }, Ct);
+        var byName = await membership.QueryUsersAsync(new QueryUsersParameters { SearchTerm = " jonah ", Cached = false }, Ct);
+        Assert.Equal(["Priya Shah"], byEmail.Items.Select(u => u.UserName));
+        Assert.Equal(["Jonah Reyes"], byName.Items.Select(u => u.UserName));
+
+        // Saved in the same instant: the pages still hold every user once, in one order
+        var when = new DateTime(2026, 11, 2, 9, 12, 0, DateTimeKind.Utc);
+        await _site.QueryDatabaseAsync(db => db.Users.ExecuteUpdateAsync(s => s.SetProperty(u => u.DateUpdated, when), Ct));
+        var all = await membership.QueryUsersAsync(new QueryUsersParameters { AmountPerPage = 100, Cached = false }, Ct);
+        var paged = new List<Guid>();
+        for (var page = 1; page <= all.TotalItems; page++)
+        {
+            paged.AddRange((await membership.QueryUsersAsync(new QueryUsersParameters
+            {
+                PageIndex = page, AmountPerPage = 1, OrderBy = GetUsersOrderBy.DateUpdatedDescending, Cached = false
+            }, Ct)).Items.Select(u => u.Id));
+        }
+
+        Assert.True(all.TotalItems >= 4);
+        Assert.Equal(all.Items.Select(u => u.Id).Order(), paged.Order());
+        Assert.Equal(paged.Count, paged.Distinct().Count());
+    }
 }
 
 /// <summary>The same tests on a real PostgreSQL (Roadmap D15); skipped without Docker.</summary>
