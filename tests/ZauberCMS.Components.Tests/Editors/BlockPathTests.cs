@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using ZauberCMS.Components.Editors.Models;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Shared.Models;
@@ -92,5 +92,33 @@ public class BlockPathTests
         // Removed from its list: no way to it, so its problems no longer count
         stepFree.PropertyData.Single().Value = Ids(accessibility);
         Assert.Null(await BlockPaths.FindAsync(page, gettingHere.Id, Load));
+    }
+
+    [Fact]
+    public async Task A_settings_field_is_named_after_settings()
+    {
+        // A block whose list gives it a settings row (R4.10d): its settings field's problem sits under the block
+        var settingsType = Guid.NewGuid();
+        var anchor = Guid.NewGuid();
+        var settings = Item(settingsType, "Settings", (anchor, ""));
+        var studio = Item(FaqType, "The studio", (Title, "The studio"));
+        var page = Item(PageType, "Visiting the studio",
+            (Sections, JsonSerializer.Serialize(new[] { new { contentId = studio.Id, settingsId = settings.Id } })));
+        Task<IReadOnlyDictionary<Guid, Content>> Load(IReadOnlyCollection<Guid> ids) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, Content>>(new[] { studio, settings }.Where(b => ids.Contains(b.Id))
+                .ToDictionary(b => b.Id));
+        Task<IReadOnlyList<PropertyType>> Types(Guid type) => type == settingsType
+            ? Task.FromResult<IReadOnlyList<PropertyType>>([new PropertyType { Id = anchor, Name = "Anchor" }])
+            : TypeOf(type);
+
+        var steps = await BlockPaths.FindAsync(page, studio.Id, Load);
+        Assert.NotNull(steps);
+        var label = await BlockPaths.LabelAsync(page, steps, anchor, Load, Types,
+            (block, _) => Task.FromResult(block.Name!), (before, after) => $"{before} › {after}", "Settings");
+        Assert.Equal("Page sections › The studio › Settings › Anchor", label);
+
+        // The block's own field is named as before
+        Assert.Equal("Page sections › The studio › Title", await BlockPaths.LabelAsync(page, steps, Title, Load, Types,
+            (block, _) => Task.FromResult(block.Name!), (before, after) => $"{before} › {after}", "Settings"));
     }
 }
