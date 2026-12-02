@@ -5,6 +5,8 @@
 // closes it. Enter and Space run an item, which is a button. The menu opens upward from the footer by its CSS
 // (zauber-publish-menu: Umbraco's workspace action menu, placement top-end; RV-162).
 
+import { keepFocus } from '../../Shared/AdminFooterActions.razor.js';
+
 const groups = new WeakMap();
 
 function menuOf(group) {
@@ -143,7 +145,8 @@ export function focusToggle(group) {
 // browser still counts it as the user's, so a popup blocker allows it; the editor saves, then points the tab at the
 // preview (showPreview), or closes the empty tab it opened when the save is refused or fails (cancelPreview). A tab
 // already showing the preview is kept. Ctrl Shift P (⌘ Shift P) presses the button, as Ctrl S presses Save, never
-// under a side panel or a dialog (Firefox keeps the keys for a private window, so the button is the main route). Its
+// under a side panel or a dialog (Firefox keeps the keys for a private window, so the button is the main route), and
+// keeps the focus of the field it was pressed in as Ctrl S does (keepFocus, ZA-821, ZA-968). Its
 // tooltip shows while the pointer is on it or on the tooltip, or the button has the keyboard's focus; Escape hides it.
 
 let preview = null;
@@ -202,10 +205,12 @@ function onPreviewKey(e) {
         return;
     }
 
-    // What is typed in the field that has the focus is sent first, as leaving it would
+    // What is typed in the field that has the focus is sent first, as leaving it would; the save draws the fields
+    // again, and the focus goes to the field in its place
     const active = document.activeElement;
     if (isTextField(active)) {
         active.dispatchEvent(new Event('change', { bubbles: true }));
+        keepFocus(button.closest('.zauber-ws'), active);
     }
 
     button.click();

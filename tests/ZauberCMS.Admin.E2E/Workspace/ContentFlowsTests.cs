@@ -579,4 +579,46 @@ public class ContentFlowsTests(AdminSite site)
                 .DeleteContentTypeAsync(new DeleteContentTypeParameters { ContentTypeId = listType.Id }));
         }
     }
+
+    // ZA-967: the list view's Edit opens the page's editor in a side panel, where Ctrl Shift P does nothing (the script
+    // leaves the keys alone under a panel): its Save and preview neither says nor shows them; the page's own does
+    [Fact]
+    public async Task ZA967_Save_and_preview_in_the_list_view_s_Edit_panel_has_no_keys()
+    {
+        var listType = await site.Data.AsAdministratorAsync(async sp =>
+        {
+            var saved = await sp.GetRequiredService<IContentService>().SaveContentTypeAsync(new SaveContentTypeParameters
+            {
+                ContentType = new ContentType
+                {
+                    Name = "Keys list", Alias = "keysList", Icon = "list", EnableListView = true,
+                    AllowedChildContentTypes = [site.Data.ContentPageTypeId]
+                }
+            });
+            return saved.Entity ?? throw new InvalidOperationException(string.Join("; ", saved.Messages.Select(m => m.Message)));
+        });
+        var list = await PageOfTypeAsync("Keys journal", listType.Id, site.Data.LegalId);
+        try
+        {
+            await using var context = await site.NewContextAsync(width: 1440, height: 900);
+            var page = await context.NewPageAsync();
+            await AdminPage.GotoAsync(page, $"/admin/content/updatecontent/{list.Id}");
+            await Assertions.Expect(page.Locator(".zauber-ws-head h1")).ToHaveTextAsync("Keys journal");
+
+            await page.GetByRole(AriaRole.Button, new() { Name = "Edit Keys journal", Exact = true }).ClickAsync();
+            var panel = page.Locator("[data-zauber-panel]");
+            var button = panel.Locator("[data-zauber-preview]");
+            await Assertions.Expect(button).ToHaveAccessibleNameAsync("Save and preview");
+            Assert.Null(await button.GetAttributeAsync("aria-keyshortcuts"));
+            await Assertions.Expect(panel.Locator(".zauber-preview-tip")).ToContainTextAsync("Save, then open the draft in a new tab");
+            await Assertions.Expect(panel.Locator(".zauber-preview-tip .zauber-kbd")).ToHaveCountAsync(0);
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await site.Data.DeletePageAsync(list.Id);
+            await site.Data.AsAdministratorAsync(sp => sp.GetRequiredService<IContentService>()
+                .DeleteContentTypeAsync(new DeleteContentTypeParameters { ContentTypeId = listType.Id }));
+        }
+    }
 }

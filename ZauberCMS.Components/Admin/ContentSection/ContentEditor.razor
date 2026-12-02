@@ -550,17 +550,21 @@ else if (!Loading)
         </Breadcrumb>
         <ChildContent>
             @* Its tooltip (c17-a) is shown on hover and focus by ContentEditor.razor.js, which also opens the preview's tab
-               on the click, so a popup blocker allows it (RV-228) *@
+               on the click, so a popup blocker allows it (RV-228). Its keys only on the page: the script leaves them
+               alone while a side panel is open (the list view's Edit), so there they are neither said nor shown (ZA-967) *@
             <div class="zauber-preview-action">
                 <AdminStateButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="visibility"
                                   Text="@L["content_saveAndPreview"]" Run="@SaveAndPreviewAsync" BusyChanged="@OnSavingChanged"
                                   Disabled="@_saving" class="zauber-preview-button"
                                   data-zauber-preview="@ZauberCMS.Core.Content.ContentPreview.WindowName(WorkingCopy!.Id)"
-                                  aria-keyshortcuts="Control+Shift+P" aria-describedby="@_previewTipId"/>
+                                  aria-keyshortcuts="@(IsPage ? "Control+Shift+P" : null)" aria-describedby="@_previewTipId"/>
                 <div class="rz-tooltip zauber-preview-tip" role="tooltip" id="@_previewTipId">
                     <div class="rz-tooltip-content rz-top-tooltip-content">
                         <span>@L["content_saveAndPreviewTooltip"]</span>
-                        <span class="zauber-kbd" aria-hidden="true">@L["content_saveAndPreviewKeys"]</span>
+                        @if (IsPage)
+                        {
+                            <span class="zauber-kbd" aria-hidden="true">@L["content_saveAndPreviewKeys"]</span>
+                        }
                     </div>
                 </div>
             </div>

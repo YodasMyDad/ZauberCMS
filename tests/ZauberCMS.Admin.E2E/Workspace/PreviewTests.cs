@@ -191,6 +191,39 @@ public class PreviewTests(AdminSite site)
         }
     }
 
+    // ZA-968: Ctrl Shift P typed in a property's field saves, and the save draws the fields again; the focus goes to the
+    // field in the same place, as Ctrl S's does (ZA-821), not to the page
+    [Fact]
+    public async Task ZA968_Ctrl_Shift_P_keeps_the_focus_in_the_field_it_was_pressed_in()
+    {
+        var created = await site.Data.CreatePageAsync($"Preview keys {Guid.NewGuid().ToString("N")[..6]}", site.Data.LegalId);
+        try
+        {
+            await using var context = await site.NewContextAsync(1440, 900);
+            var admin = await context.NewPageAsync();
+            await AdminPage.GotoAsync(admin, $"/admin/content/updatecontent/{created.Id}");
+            await AdminPage.WaitForLoadedAsync(admin);
+            var heading = admin.Locator(".zauber-ws-scroll [role=tabpanel]:visible input.rz-textbox").First;
+            var button = admin.Locator(".zauber-ws > .zauber-footer-actions [data-zauber-preview]");
+
+            await heading.FillAsync("Previewed by the keys");
+            await Assertions.Expect(heading).ToBeFocusedAsync();
+            var preview = await admin.RunAndWaitForPopupAsync(() => admin.Keyboard.PressAsync("Control+Shift+P"));
+            await AdminPage.WaitForUrlAsync(preview, url => new Uri(url).AbsolutePath == ContentPreview.Url(created.Id));
+            await Assertions.Expect(button).ToHaveAccessibleNameAsync("Saved");
+            var stored = await site.Data.GetPageAsync(created.Id);
+            Assert.Equal("Previewed by the keys", stored!.UnpublishedContent!.JsonContent.PropertyData
+                .First(p => p.Alias == "heading").Value);
+            await Assertions.Expect(heading).ToBeFocusedAsync();
+            await Assertions.Expect(heading).ToHaveValueAsync("Previewed by the keys");
+            await AdminPage.AssertNoErrorAsync(admin);
+        }
+        finally
+        {
+            await site.Data.DeletePageAsync(created.Id);
+        }
+    }
+
     // c17-e: at 390 Save and preview is its icon, a 44px target named by its words
     [Fact]
     public async Task Save_and_preview_is_an_icon_at_390()

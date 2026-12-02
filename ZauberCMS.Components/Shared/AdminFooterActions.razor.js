@@ -60,8 +60,9 @@ function onKeyDown(e) {
 const fieldSelector = 'input:not([type="hidden"]), textarea';
 
 // The field that had the focus is drawn again by the save's reload: the focus goes to the field in its place, unless
-// the page has put it somewhere already (a refused save focuses the first field in error). Watched for 10 s at most
-function keepFocus(scope, field) {
+// the page has put it somewhere already (a refused save focuses the first field in error). Watched for 10 s at most.
+// The content workspace's Ctrl Shift P (Save and preview) uses it too (ContentEditor.razor.js, ZA-968)
+export function keepFocus(scope, field) {
     if (!scope || !scope.contains(field)) {
         return;
     }
