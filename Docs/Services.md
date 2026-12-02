@@ -281,6 +281,15 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   reports progress before each page (`Progress`, page N of M) and returns `PublishWithDescendantsResult` (`Total`,
   `Published`, `AlreadyPublished`, `NotPublished` with `Reason`, `Skipped`). The caller checks the Content section
   first (D27).
+- Unpublishing (ZA-902, RV-235): `IContentPublishingService.UnpublishContentAsync(UnpublishContentParameters)` takes
+  the stored page off the site, as Umbraco's `ContentService.Unpublish`: only the row's `Published` (with
+  `DateUpdated` and `LastUpdatedById`) changes, in one `SaveChangesAndLog` with its audit row ("… Unpublished …"), so
+  an `IBeforeEntitySave<Content>` veto stops it and leaves no row. No field validation runs (a page with an empty
+  required field can be taken off) and nothing a caller has open is saved; the values, blocks and tag links stay as
+  stored, a saved draft stays a draft over the page (Umbraco keeps the edited version current), and no version is
+  made. The pages under it are left as they are. A page not found, a block or a page in the recycle bin fails
+  (`content_notFound`); one already unpublished succeeds with nothing written. The tree's Unpublish and the editor's
+  ▾ Unpublish both call it (`ContentPublishing.UnpublishAsync`) after the Content section check (D27).
 - Drafts (`UnpublishedContent`): `SaveUnpublishedOnly` stores one; a save with property data publishes over it and
   removes it; a save with `ExcludePropertyData` (sort, move, restrict, culture, restore) keeps it and the stored
   `UnpublishedContentId`, whatever the caller's copy says. The editor shows a

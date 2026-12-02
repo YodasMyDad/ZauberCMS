@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+UI programme P3o (2026-12-02, on `ui-p3o`, RV-235; not an audit run): ZA-902, Unpublish takes the stored page off the site with no validation and no save of the editor's edits. Tests at `2a81e068`: release build 0 warnings; the full Core suite on SQLite, PostgreSQL and SQL Server, 2550 passed, 0 skipped, 0 failed; Components 940 passed, 2 skipped (ZA-472); E2E `ContentWorkspaceTests`, `TreeActionsTests`, `PublishTests`, `ContentActionsMenuTests` 51 passed. ZA-902 fixed. Used: none of ZA-910…ZA-914 (unused, skipped, not to be filled); RV-235 (RV-236…RV-239 unused).
 UI programme P3i (2026-12-01, on `ui-p3i`, RV-200–RV-207; not an audit run): R3.22, the recycle bin link and pages; R3.16's C14 (the recycled-item notice, Restore to a chosen place) and C15 (the Delete confirm). ZA-783 and ZA-870 fixed; ZA-871 open. Tests at `01540764`: release build 0 warnings; E2E 205 (172 passed, 33 skipped: the gated snapshot screens and the wave-2 test), 0 failed. Used: ZA-870, ZA-871.
 UI programme P3n (2026-12-01, on `ui-p3n`, RV-225–RV-229; not an audit run): R3.8 (the content page's validation summary), R3.6's last parts, R3.12's Save and preview, R3.13's Publish with descendants dialog. Tests at `0b8f618c`: release build 0 warnings; the full solution run: Core 2051 passed, 487 skipped (the SQL Server and PostgreSQL variants: no server here), Components 940 passed, 2 skipped (ZA-472), E2E 180 passed, 32 skipped (the gated `BaselineSnapshotTests`), 0 failed. ZA-900 and ZA-901 fixed; ZA-902 open. Used: ZA-900…ZA-902 (ZA-903…ZA-909 unused, skipped, not to be filled).
 UI programme P3f (2026-12-01, on `ui-p3f`, RV-170–RV-177; not an audit run): R3.16, the content flows (Create, Copy, Move, Sort children, Public access, Culture and hostnames, the list view) apart from Restore and Delete permanently (`ui-p3i`). ZA-840, ZA-843 and ZA-844 fixed, ZA-841 fixed in part, ZA-842 and ZA-845 open. Used: ZA-840…ZA-845, RV-170…RV-177. Tests: see the section below
@@ -94,6 +95,21 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **UI programme P3o (2026-12-02, ZA-902; on `ui-p3o`, for the lead's merge into `rework-2026`).** Not an audit run.
+  The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decision (RV-235) in `Docs/ui-ux/ROADMAP.md`, the release notes
+  in `Docs/Roadmap.md` ("UI redesign P3o"). Used: none of ZA-910…ZA-914.
+  - **ZA-902 (Medium)** the content page's Unpublish was the editor's save with `Published = false`: it saved the
+    edits not saved yet and ran the field validators, so a page with an empty required field could not be taken off
+    the site; the tree's Unpublish validated the stored page too, and folded a saved draft into the page. Now both
+    call `IContentPublishingService.UnpublishContentAsync` (new), as Umbraco's `ContentService.Unpublish`: the stored
+    row's published state alone with its audit row ("… Unpublished …") in one `SaveChangesAndLog`, no validation, a
+    saved draft kept, no version, the save hooks run. The editor keeps its edits on top, still unsaved. Tests: Core
+    `ContentUnpublishTests` (an empty required field, nothing else saved and the draft kept, a veto leaves no audit
+    row, the tree's helper) on SQLite, PostgreSQL and SQL Server, 12 passed; E2E
+    `ContentWorkspaceTests.ZA902_an_edited_invalid_page_unpublishes_and_keeps_its_edits_unsaved` and
+    `TreeActionsTests.ZA902_unpublish_from_tree_takes_a_stored_page_with_an_empty_required_field_off_the_site`; each
+    failed before (on the old path: refused by validation, the draft folded in, the audit "Updated"). `2a81e068`.
 
 - **UI programme P3n (2026-12-01, R3.8, R3.6, R3.12, R3.13; on `ui-p3n`, for the lead's merge into `rework-2026`;
   L-10).** Not an audit run. The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-225–RV-229) in

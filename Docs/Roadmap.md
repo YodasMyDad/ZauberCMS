@@ -6951,6 +6951,23 @@ permanently (C14, C15) come with the recycle bin pages (R3.22).
     `contextMenus_onlyOneRootContent`, `contextMenus_sorry`, `contextMenus_sortRootItems`,
     `contextMenus_cultureAndDomainsOf`, `contextMenus_cultureOf`.
 
+### UI redesign P3o — Unpublish takes the stored page off the site (ZA-902, `Docs/ui-ux/ROADMAP.md`)
+
+The decision is RV-235 in `Docs/ui-ux/ROADMAP.md`; the finding (ZA-902) is in `.audit/history.md`. How it works:
+[Services.md](Services.md) "Unpublishing" and [AdminUI.md](AdminUI.md) on the tree's Publish and Unpublish.
+
+- **Release notes (D18):**
+  - Unpublish no longer saves the editor's edits or validates: the content page's ▾ Unpublish and the tree's take the
+    stored page off the site, as Umbraco's do, with no field validation (a page with an empty required field can be
+    unpublished); unsaved edits stay in the editor, still unsaved. A saved draft over the page stays a draft (it used
+    to become the page's values), and no version is made. A site's `IBeforeEntitySave<Content>` hook still runs and
+    can refuse it.
+  - Its audit row says "… Unpublished …" (it was "… Updated …"); new `AuditExtensions.AuditAction.Unpublish`.
+  - New `IContentPublishingService.UnpublishContentAsync` and `UnpublishContentParameters` (in the `PublicApiTests`
+    snapshot): a site that replaced `IContentPublishingService` (new in v5) implements it. `ContentPublishingService`
+    takes `ICacheService` and `ICurrentUserAccessor` too, and `UnpublishContentContextMenu` takes
+    `IContentPublishingService` in place of `IContentService` and `ValidateService<Content>`.
+
 ## Open questions for the owner
 
 - Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),

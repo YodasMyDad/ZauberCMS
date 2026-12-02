@@ -595,11 +595,15 @@ Dictionary node Create dictionary item… (each opens its page with the Create p
 list shows the new item); the other Settings nodes have none. Users: a role, Delete (none on Admin). Headers and
 captions: Content Create content… and Sort content…; Media Create folder… and Create media…; Users Create role…;
 Structure's captions Create (kind)… and Create folder…; Settings › Languages Create language… and Create dictionary
-item…. The tree's **Publish** and **Unpublish** (`ContextMenus/ContentMenus/PublishContentContextMenu.cs`) take the
-editor's path for the page as it is stored: they check the user may open Content (`IBackOfficeAccessService`; services
-do no authorisation, D27), load the page with its saved draft's values over it, run the editor's validators
-(`ValidateService<Content>`), save it with `SaveContentAsync` (published or not; its blocks' drafts go with it, which
-writes the audit row and the version) and raise `AppState.NotifyContentSaved`, so the trees and an open editor reload.
+item…. The tree's **Publish** and **Unpublish** (`ContextMenus/ContentMenus/PublishContentContextMenu.cs`) act on the
+page as it is stored, and check first that the user may open Content (`IBackOfficeAccessService`; services do no
+authorisation, D27). Publish takes the editor's path: it loads the page with its saved draft's values over it, runs the
+editor's validators (`ValidateService<Content>`) and saves it with `SaveContentAsync` (its blocks' drafts go with it,
+which writes the audit row and the version). Unpublish, the tree's and the editor's ▾ alike, is
+`IContentPublishingService.UnpublishContentAsync` (ZA-902, RV-235, as Umbraco's): only the stored page's published state
+changes, with no field validation, so a page with an empty required field can be taken off; a saved draft stays a draft,
+and the audit row ("… Unpublished …") is written in the same change. Both raise `AppState.NotifyContentSaved`, so the
+trees and an open editor reload.
 
 **Tree states** (R2.5, R2.8). A page not published as stored (never published, or a saved draft over it) has its name
 in italics in the secondary text colour, said as ", draft" or ", published, with changes"; a page with public access
@@ -1015,7 +1019,8 @@ save), the editor shows what is stored now with the unsaved changes kept on top 
 changed: a save then keeps the rest (the move) and replaces the fields you changed (ZA-372, D202); with no changes it
 reloads quietly, and so it does for the user's own change from the page's Actions menu or its tree row in the same
 browser tab (Publish or Unpublish of the stored page, D222: the unsaved edits stay on top, nothing is said; ZA-725,
-`ContentActionsInProgress`). Clear changes and restoring a version ask "Discard unsaved changes?" first (`ContentVersions`'
+`ContentActionsInProgress`), and for the footer ▾'s Unpublish, which takes the tree's path (ZA-902). Clear changes
+and restoring a version ask "Discard unsaved changes?" first (`ContentVersions`'
 `ConfirmRestoreAsync`). The content type page follows its stored type too (ZA-598, Roadmap D472, as Umbraco's workspace
 reloads an entity an action changed): on `AppState.OnContentTypeChanged` for its type, with no unsaved edits it reads the
 type again (on the tab that was open); with them it keeps them and says above its box, in a polite region, who changed
