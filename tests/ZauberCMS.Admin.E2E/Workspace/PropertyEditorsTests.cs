@@ -132,6 +132,13 @@ public class PropertyEditorsTests
             await PanelRow(page, site.Data.AboutId).Locator(".zauber-tree-name").ClickAsync();
             await Assertions.Expect(panel.Locator(".zauber-picker-count")).ToHaveTextAsync("2 of 5 chosen");
             await Assertions.Expect(panel.Locator(".zauber-tree-chosen")).ToHaveCountAsync(2);
+            // The same page clicked again is unchosen, and chosen again after that (the tree keeps no selection of
+            // its own in a picker of several)
+            await PanelRow(page, site.Data.AboutId).Locator(".zauber-tree-name").ClickAsync();
+            await Assertions.Expect(panel.Locator(".zauber-picker-count")).ToHaveTextAsync("1 of 5 chosen");
+            await Assertions.Expect(PanelRow(page, site.Data.AboutId).Locator(".zauber-tree-chosen")).ToHaveCountAsync(0);
+            await PanelRow(page, site.Data.AboutId).Locator(".zauber-tree-name").ClickAsync();
+            await Assertions.Expect(panel.Locator(".zauber-picker-count")).ToHaveTextAsync("2 of 5 chosen");
             await panel.Locator(".zauber-footer-actions").GetByRole(AriaRole.Button, new() { Name = "Choose" }).ClickAsync();
             await Assertions.Expect(panel).ToHaveCountAsync(0);
             await Assertions.Expect(related.Locator(".zauber-picked-name")).ToHaveTextAsync(["Features", "About us"]);

@@ -282,8 +282,9 @@ public class RatingPropertyVisualStateTests
     {
         using var context = new AdminTestContext();
         var cut = new EditorHost("Client rating").Render<RatingProperty>(context, "4", "{\"AmountOfStars\":5}");
-        Assert.NotNull(cut.Find(".rz-rating"));
-        Assert.Contains("Client rating", cut.Markup, StringComparison.Ordinal);
+        // The stars themselves are named by the property, not only the group round them
+        Assert.Equal("Client rating", cut.Find(".rz-rating").GetAttribute("aria-label"));
+        Assert.Contains("zauber-rating", cut.Find(".rz-rating").ClassList);
     }
 
     [Fact]

@@ -54,7 +54,7 @@ public class DropdownListPropertyVisualStateTests
         Assert.Contains("zauber-chips", box.ClassList);
         Assert.Equal("Rooms", box.GetAttribute("aria-label"));
         // Every chosen one is a chip, also at the most allowed: Radzen's MaxSelectedLabels, set to the most allowed,
-        // turned the two chips into "2 items selected"
+        // turned the two chips into "2 items selected" (ZA-855)
         Assert.Equal(["Kitchen", "Bedroom"], cut.FindAll(".rz-chip .rz-chip-text").Select(c => c.TextContent));
         Assert.DoesNotContain("items selected", cut.Markup, StringComparison.Ordinal);
         // No clear-all: each chip has its own remove
@@ -248,7 +248,7 @@ public class TagsPropertyVisualStateTests
         var all = JsonSerializer.Serialize(new[] { Retrofit.Id, Residential.Id, Conservation.Id, Extension.Id, Loft.Id });
         var cut = new EditorHost("Tags").Render<TagsProperty>(context, all);
 
-        // Radzen's MaxSelectedLabels (4 unless set) turned five chips into "5 items selected"
+        // Radzen's MaxSelectedLabels (4 unless set) turned five chips into "5 items selected" (ZA-855)
         Assert.Equal(5, cut.FindAll(".rz-chip").Count);
         Assert.DoesNotContain("items selected", cut.Markup, StringComparison.Ordinal);
     }
@@ -305,7 +305,7 @@ public class DatePickerPropertyVisualStateTests
         Assert.Contains("zauber-date", cut.Find(".rz-datepicker").ClassList);
         var input = cut.Find(".rz-datepicker > input");
         Assert.Equal("Publish date", input.GetAttribute("aria-label"));
-        // The short date only: with no format Radzen added the time, "00:00:00", after every date
+        // The short date only: with no format Radzen added the time, "00:00:00", after every date (ZA-856)
         Assert.Equal(Published.ToString("d", CultureInfo.CurrentCulture), input.GetAttribute("value"));
         Assert.Equal("Choose a date", cut.Find(".rz-datepicker-trigger").GetAttribute("aria-label"));
     }

@@ -195,7 +195,7 @@ public class MediaPickerPropertyVisualStateTests
     // ZA-853: a media item already picked, clicked again in the panel, was added a second time (and with the cards'
     // keys, two cards of one item stopped the render): a pick is a set, as Umbraco's picker keeps it
     [Fact]
-    public async Task ZA853_a_media_item_picked_again_is_not_added_twice_and_the_panel_names_the_property()
+    public async Task ZA853_a_media_item_picked_again_is_not_added_twice()
     {
         using var context = MediaFixture.Context();
         var panel = new RecordingPanels();

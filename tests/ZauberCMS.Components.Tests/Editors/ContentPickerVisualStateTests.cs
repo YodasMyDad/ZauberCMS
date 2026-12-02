@@ -170,3 +170,32 @@ public class PickedItemCardTests
         Assert.Equal("kitchen-extension.jpg", cut.Find(".zauber-picked-name").GetAttribute("title"));
     }
 }
+
+/// <summary>The panel's search marks the part of a name that matches, however long the culture's match is.</summary>
+public class ContentPickerPanelSearchTests
+{
+    [Fact]
+    public void The_match_is_marked_with_its_own_length()
+    {
+        Assert.Equal(("Planning in a ", "conservation", " area"),
+            ZauberCMS.Components.Editors.Dialogs.ContentPickerPanel.MatchOf("Planning in a conservation area", " Conservation "));
+        Assert.Null(ZauberCMS.Components.Editors.Dialogs.ContentPickerPanel.MatchOf("Planning", "zzz"));
+        Assert.Null(ZauberCMS.Components.Editors.Dialogs.ContentPickerPanel.MatchOf("Planning", " "));
+
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
+            // A match longer or shorter than the term never cuts past the name (it threw before)
+            var parts = ZauberCMS.Components.Editors.Dialogs.ContentPickerPanel.MatchOf("Hauptstraße", "strasse");
+            if (parts is { } found)
+            {
+                Assert.Equal("Hauptstraße", found.Before + found.Match + found.After);
+            }
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = culture;
+        }
+    }
+}

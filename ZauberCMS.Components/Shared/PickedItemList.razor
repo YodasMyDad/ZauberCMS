@@ -1,4 +1,4 @@
-@typeparam TItem
+@typeparam TItem where TItem : notnull
 
 @* A picker's picked items as a list of picked-item cards (PickedItemCard; guide §7.3, §7.6, RV-33, mock-ups
    editors/e04-a, e05-a): with two or more, each card is dragged by its handle or moved with its Move up and Move down,
@@ -27,7 +27,7 @@ else if (Items.Count > 0)
                 var name = Name(item);
             }
             <div @key="item" role="listitem">
-                <PickedItemCard @ref="_cards[item!]" Name="@name" Meta="@Meta?.Invoke(item)" Icon="@Icon?.Invoke(item)"
+                <PickedItemCard @ref="_cards[item]" Name="@name" Meta="@Meta?.Invoke(item)" Icon="@Icon?.Invoke(item)"
                                 ImageUrl="@ImageUrl?.Invoke(item)" Draft="@(Draft?.Invoke(item) == true)" ShowHandle="@sorts"
                                 MoveUp="@(sorts ? EventCallback.Factory.Create(this, () => MoveAsync(item, -1)) : default)"
                                 MoveDown="@(sorts ? EventCallback.Factory.Create(this, () => MoveAsync(item, 1)) : default)"
@@ -79,8 +79,9 @@ else if (Items.Count > 0)
     /// <summary>The list's id.</summary>
     [Parameter] public string Id { get; set; } = $"zauberPicks{Guid.NewGuid():N}";
 
-    private readonly Dictionary<object, PickedItemCard> _cards = new(ReferenceEqualityComparer.Instance);
-    private (object Item, bool Up)? _focusAfterMove;
+    // Each card by its item, to give the pressed Move button the focus back in the card's new place
+    private readonly Dictionary<TItem, PickedItemCard> _cards = [];
+    private (TItem Item, bool Up)? _focusAfterMove;
     private string _announcement = string.Empty;
 
     private async Task MoveAsync(TItem item, int step)
@@ -94,7 +95,7 @@ else if (Items.Count > 0)
 
         Items.RemoveAt(from);
         Items.Insert(to, item);
-        _focusAfterMove = (item!, step < 0);
+        _focusAfterMove = (item, step < 0);
         await MovedAsync(item, to);
     }
 
@@ -123,6 +124,12 @@ else if (Items.Count > 0)
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // The cards of items no longer in the list are gone from the page
+        foreach (var gone in _cards.Keys.Where(key => !Items.Contains(key)).ToList())
+        {
+            _cards.Remove(gone);
+        }
+
         // The card is in its new place: the browser drops the focus of an element moved in the page
         if (_focusAfterMove is { } moved)
         {

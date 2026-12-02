@@ -3915,6 +3915,12 @@ button.zauber-tree-load-more {
   color: var(--zauber-color-text-secondary);
 }
 
+/* In error: the input inside is aria-invalid, the stepper's own border draws the 2px danger edge (guide §6.2) */
+.rz-numeric.zauber-num:has(> .rz-numeric-input[aria-invalid="true"]) {
+  border-color: var(--zauber-color-danger);
+  box-shadow: 0 0 0 var(--rz-border-width) var(--zauber-color-danger);
+}
+
 .zauber-num .rz-numeric-up {
   grid-row: 1;
 }
@@ -4085,7 +4091,8 @@ button.zauber-tree-load-more {
   cursor: pointer;
 }
 
-.zauber-picks + .zauber-picker-add {
+/* Under the cards (the list's polite status sits between them) */
+.zauber-picks ~ .zauber-picker-add {
   margin-top: var(--zauber-space-2);
 }
 
@@ -4746,6 +4753,7 @@ button.zauber-tree-load-more {
 /* The media picker's Media | Upload tabs (MediaTreeWithUpload; mock-up editors/e05-i): in the panel's white header
    band, under its title with no line between, the hairline under the tabs, as a workspace's tabs sit in its band */
 .zauber-panel-body > .zauber-media-picker-tabs {
+  width: auto;
   margin: calc(var(--zauber-space-5) * -1) calc(var(--zauber-space-6) * -1) 0;
   padding-inline: var(--zauber-space-6);
   background: var(--zauber-color-surface);

@@ -13,7 +13,7 @@
 <div class="zauber-picker-panel">
     <span class="zauber-picker-search">
         <RadzenIcon Icon="search" aria-hidden="true"/>
-        <input type="search" class="rz-textbox zauber-full-width" value="@_search" @oninput="OnSearchAsync"
+        <input type="search" class="rz-textbox zauber-full-width" @bind="_search" @bind:event="oninput" @bind:after="OnSearchAsync"
                aria-label="@L["editors_searchContent"]" placeholder="@L["general_search"]"
                aria-controls="@(_results is { Count: > 0 } && Searching ? _resultsId : null)"
                autocomplete="off"/>
@@ -57,7 +57,7 @@
                         var choosable = IsChoosable(result);
                         <li @key="result.Id">
                             <button type="button" class="zauber-plain-button zauber-picker-result" aria-pressed="@(isChosen ? "true" : "false")"
-                                    aria-disabled="@(choosable ? null : "true")" @onclick="() => Toggle(result)">
+                                    aria-disabled="@(choosable || isChosen ? null : "true")" @onclick="() => Toggle(result)">
                                 <span class="@(isChosen ? "zauber-pick-check is-on" : "zauber-pick-check")" aria-hidden="true">
                                     @if (isChosen)
                                     {
@@ -158,12 +158,13 @@
 
     private void Toggle(Content page)
     {
-        if (!IsChoosable(page))
+        // A pick the settings no longer allow (its type, or below the top level) can still be unchosen, never chosen
+        var index = _chosen.FindIndex(x => x.Id == page.Id);
+        if (index < 0 && !IsChoosable(page))
         {
             return;
         }
 
-        var index = _chosen.FindIndex(x => x.Id == page.Id);
         if (!Multiple)
         {
             // A picker of one: the page is the choice
@@ -181,9 +182,9 @@
         }
     }
 
-    private async Task OnSearchAsync(ChangeEventArgs e)
+    // The box is bound (@bind), so what is typed while a search runs is never written over
+    private async Task OnSearchAsync()
     {
-        _search = e.Value?.ToString() ?? string.Empty;
         _searchCancel?.Cancel();
         _searchCancel?.Dispose();
         _searchCancel = null;
@@ -221,21 +222,37 @@
     // The name, with the part that matches the search in bold
     private RenderFragment Highlighted(string? name) => builder =>
     {
-        var text = name ?? string.Empty;
-        var term = _search.Trim();
-        var at = term.Length == 0 ? -1 : text.IndexOf(term, StringComparison.CurrentCultureIgnoreCase);
-        if (at < 0)
+        if (MatchOf(name, _search) is not { } parts)
         {
-            builder.AddContent(0, text);
+            builder.AddContent(0, name ?? string.Empty);
             return;
         }
 
-        builder.AddContent(1, text[..at]);
+        builder.AddContent(1, parts.Before);
         builder.OpenElement(2, "mark");
-        builder.AddContent(3, text.Substring(at, term.Length));
+        builder.AddContent(3, parts.Match);
         builder.CloseElement();
-        builder.AddContent(4, text[(at + term.Length)..]);
+        builder.AddContent(4, parts.After);
     };
+
+    /// <summary>
+    /// <paramref name="name"/> cut round the first part that matches <paramref name="search"/> in the admin's culture,
+    /// ignoring case; null when nothing matches. The match keeps its own length, which can differ from the term's
+    /// ("straße" for "strasse").
+    /// </summary>
+    internal static (string Before, string Match, string After)? MatchOf(string? name, string? search)
+    {
+        var text = name ?? string.Empty;
+        var term = search?.Trim() ?? string.Empty;
+        if (term.Length == 0)
+        {
+            return null;
+        }
+
+        var at = System.Globalization.CultureInfo.CurrentCulture.CompareInfo.IndexOf(text, term,
+            System.Globalization.CompareOptions.IgnoreCase, out var length);
+        return at < 0 || length == 0 ? null : (text[..at], text.Substring(at, length), text[(at + length)..]);
+    }
 
     private Task ChooseAsync() => BlazoredModal.CloseAsync(ModalResult.Ok(_chosen.ToList()));
 
