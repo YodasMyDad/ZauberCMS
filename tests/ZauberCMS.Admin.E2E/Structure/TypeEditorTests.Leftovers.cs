@@ -150,11 +150,14 @@ public partial class TypeEditorTests
             await Assertions.Expect(buttons.First).ToBeFocusedAsync();
             Assert.Contains("rz-danger", await buttons.Last.GetAttributeAsync("class") ?? "");
             await buttons.First.ClickAsync();
+            // Closed before the next one opens: a closing confirm and an opening one would be two dialogs
+            await Assertions.Expect(confirm).ToHaveCountAsync(0);
             await Assertions.Expect(tabs).ToHaveCountAsync(3);
 
             // Delete: the tab goes
             await page.Locator($"{Shown} .zauber-empty").GetByRole(AriaRole.Button, new() { Name = "Delete this tab" }).ClickAsync();
             await confirm.GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true }).ClickAsync();
+            await Assertions.Expect(confirm).ToHaveCountAsync(0);
             await Assertions.Expect(tabs).ToHaveTextAsync(["Content", "Extras"]);
 
             // The Edit tab panel's Delete tab on the other empty tab (t04-d) opens the same confirm

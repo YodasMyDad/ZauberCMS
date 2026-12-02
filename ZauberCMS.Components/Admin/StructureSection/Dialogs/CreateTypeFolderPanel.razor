@@ -19,7 +19,7 @@
             </LeftColumn>
             <CentreColumn>
                 <RadzenTextBox @ref="_nameBox" class="zauber-full-width" Name="@NameField" @bind-Value="_name"
-                               @bind-Value:after="@(() => _validation.ClearField(nameof(ContentType.Name)))"
+                               @bind-Value:after="@ClearNameMessages"
                                @attributes="@_validation.InputAttributes(NameField, NameFields)"/>
                 <FieldMessage Validation="@_validation" For="@NameField" Fields="@NameFields"/>
             </CentreColumn>
@@ -76,6 +76,13 @@
                 // The browser is gone: there is nothing to focus
             }
         }
+    }
+
+    // A name typed again: the messages about it, and about the alias made from it, go
+    private void ClearNameMessages()
+    {
+        _validation.ClearField(nameof(ContentType.Name));
+        _validation.ClearField(nameof(ContentType.Alias));
     }
 
     private async Task CreateAsync()

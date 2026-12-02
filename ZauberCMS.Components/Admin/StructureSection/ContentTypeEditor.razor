@@ -1012,7 +1012,7 @@
         });
     }
 
-    // The Settings view's first card has rows: a composition's page has none of them (only Details, t08-b)
+    // The Settings view's first card has rows: a composition's page has none of them (Details and Used by, t08-b)
     private bool HasSettingsRows => ContentType is { IsComposition: false, IsFolder: false };
 
     // A switch's state as the word beside it (T7; t05, t07-a): the switch itself says it to a screen reader
@@ -1479,7 +1479,8 @@
         }
 
         InitialCompositionIds = [.. ContentType.CompositionIds];
-
+        // The choices are made again from the compositions as loaded now
+        _compositionChoicesKey = null;
     }
 
     // A composition this type uses was saved (COMP-12, RV-404; Umbraco's workspace observes its compositions): their

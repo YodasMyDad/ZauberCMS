@@ -6777,9 +6777,27 @@ button.zauber-ws-icon:focus-visible {
   color: var(--zauber-color-text-secondary);
 }
 
-/* A composition's header link to its Used by (R5.12, t08-a): a text button in the meta line, in the link's colour */
-.zauber-ws-meta .rz-button.zauber-type-usedby-link {
+/* One that can't be ticked (Radzen 13.4 .rz-multiselect-item.rz-state-disabled, faded by
+   --rz-dropdown-item-disabled-opacity): its name in the disabled text colour, and why at full strength, so the reason
+   stays readable (guide §2.1: a disabled control says why) */
+.zauber-listbox .rz-multiselect-item.rz-state-disabled:has(.zauber-type-choice) {
+  --rz-dropdown-item-disabled-opacity: 1;
+  color: var(--zauber-color-text-disabled);
+}
+
+/* A composition's header link to its Used by (R5.12, t08-a): a text button in the meta line, in the link's colour (over
+   the theme's text button, .rz-button.rz-variant-text.rz-base and its icon) */
+.zauber-ws-meta .rz-button.rz-variant-text.rz-base.zauber-type-usedby-link,
+.zauber-ws-meta .rz-button.rz-variant-text.rz-base.zauber-type-usedby-link:not(.rz-state-disabled):hover,
+.zauber-ws-meta .rz-button.rz-variant-text.rz-base.zauber-type-usedby-link .rzi {
   color: var(--zauber-color-accent-text);
+}
+
+/* At 768px and below it is a 44px target, as every control there (guide §10) */
+@media (max-width: 768px) {
+  .zauber-ws-meta .rz-button.zauber-type-usedby-link {
+    min-height: var(--zauber-size-touch-target);
+  }
 }
 
 /* A composition's Used by (R5.12, t08-b): a row per type, its icon, its name as a link (one line, cut with an ellipsis,
@@ -6822,6 +6840,13 @@ button.zauber-ws-icon:focus-visible {
 .zauber-type-usedby-meta {
   font: var(--zauber-type-small) var(--zauber-font-sans);
   color: var(--zauber-color-text-secondary);
+}
+
+/* A removal's confirm whose count the service refused (ZA-1196): the service's reason, set in from the text around it */
+.zauber-dlg-text.zauber-type-refused {
+  padding-inline-start: var(--zauber-space-3);
+  border-inline-start: var(--zauber-size-underline) solid var(--zauber-color-divider);
+  color: var(--zauber-color-text-title);
 }
 
 .zauber-type-usedby-none {

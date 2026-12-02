@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
+using ZauberCMS.Admin.E2E.Accessibility;
 using ZauberCMS.Admin.E2E.Infrastructure;
 using ZauberCMS.Admin.E2E.RecycleBin;
 using ZauberCMS.Admin.E2E.Trees;
@@ -152,6 +153,169 @@ public class TypeStructureTests(AdminSite site)
         finally
         {
             await DeleteTypesAsync(type.Id, clashing.Id, free.Id, twin.Id);
+        }
+    }
+
+    // ---- Axe (guide §9): the lane's screens at 1440 in light and dark and at 390 ----
+
+    [Theory]
+    [InlineData(1440, false)]
+    [InlineData(1440, true)]
+    [InlineData(390, false)]
+    public async Task Structure_screens_have_no_axe_violation(int width, bool dark)
+    {
+        var suffix = Suffix();
+        var shared = await SaveTypeAsync(TypeWith($"Axe comp {suffix}", $"axeComp{suffix}", composition: true,
+            properties: ("Axe title", $"axeTitle{suffix}")));
+        var clash = await SaveTypeAsync(TypeWith($"Axe clash {suffix}", $"axeClash{suffix}", composition: true,
+            properties: ("Axe heading", $"axeHeading{suffix}")));
+        var type = await SaveTypeAsync(TypeWith($"Axe type {suffix}", $"axeType{suffix}", properties: ("Axe heading", $"axeHeading{suffix}")));
+        var user = await SaveTypeAsync(new ContentType { Name = $"Axe user {suffix}", Alias = $"axeUser{suffix}", CompositionIds = [shared.Id] });
+        var folder = await SaveTypeAsync(new ContentType { Name = $"Axe folder {suffix}", Alias = $"axeFolder{suffix}", IsFolder = true, Icon = "folder" });
+        try
+        {
+            await using var context = await site.NewContextAsync(width, 900, dark: dark);
+            var page = await context.NewPageAsync();
+            var found = new List<string>();
+            async Task CheckAsync(string screen)
+            {
+                foreach (var violation in await AxeReport.RunAsync(page))
+                {
+                    found.Add($"{screen}: {violation.Rule} {string.Join(" | ", violation.Nodes.Select(n => n.Target))}");
+                }
+            }
+
+            // t05, t07-a (a clashing composition off)
+            await OpenTypeAsync(page, type.Id);
+            await View(page, "Structure").ClickAsync();
+            await page.Locator(".rz-dropdown.zauber-chips").WaitForAsync();
+            await CheckAsync("structure");
+            await View(page, "Settings").ClickAsync();
+            await Assertions.Expect(page.Locator(".rz-multiselect-item.rz-state-disabled")).ToHaveCountAsync(1);
+            await CheckAsync("settings");
+
+            // t08-a, t08-b: a composition's Used by
+            await OpenTypeAsync(page, shared.Id);
+            await Assertions.Expect(page.Locator(".zauber-type-usedby-link")).ToBeVisibleAsync();
+            await CheckAsync("composition design");
+            await page.Locator(".zauber-type-usedby-link").ClickAsync();
+            await Assertions.Expect(page.Locator(".zauber-type-usedby li")).ToHaveCountAsync(1);
+            await CheckAsync("composition settings");
+
+            // t30-d: the Create folder panel; t30-a: a new type
+            await AdminPage.GotoAsync(page, "/admin/structure");
+            if (await AdminPage.IsNarrowAsync(page))
+            {
+                await AdminPage.OpenSidebarAsync(page);
+            }
+
+            var row = SidebarTree.Row(page, folder.Name!);
+            await row.WaitForAsync();
+            await (await SidebarTree.ActionAsync(row, "more")).ClickAsync();
+            await SidebarTree.ChooseAsync(page, "Create folder…");
+            await SidebarTree.PanelAsync(page);
+            await page.WaitForFunctionAsync("() => !document.getAnimations().some(a => a.playState === 'running')");
+            await CheckAsync("create folder");
+            await AdminPage.GotoAsync(page, "/admin/structure/createcomposition");
+            await page.Locator($"{Head} input.zauber-name-input").WaitForAsync();
+            await AdminPage.WaitForLoadedAsync(page);
+            await CheckAsync("new composition");
+
+            Assert.True(found.Count == 0, string.Join(Environment.NewLine, found));
+        }
+        finally
+        {
+            await DeleteTypesAsync(user.Id, type.Id, shared.Id, clash.Id, folder.Id);
+        }
+    }
+
+    // ---- Keyboard (guide §14.2): the lane's flows work from the keyboard alone ----
+
+    [Fact]
+    public async Task Structure_flows_by_keyboard()
+    {
+        var suffix = Suffix();
+        var shared = await SaveTypeAsync(TypeWith($"Keys comp {suffix}", $"keysComp{suffix}", composition: true,
+            properties: ("Keys title", $"keysTitle{suffix}")));
+        var type = await SaveTypeAsync(TypeWith($"Keys type {suffix}", $"keysType{suffix}"));
+        var user = await SaveTypeAsync(new ContentType { Name = $"Keys user {suffix}", Alias = $"keysUser{suffix}", CompositionIds = [shared.Id] });
+        Guid? folder = null;
+        try
+        {
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await context.NewPageAsync();
+            await OpenTypeAsync(page, type.Id);
+
+            // Structure: the views by arrow keys; a switch by Space; a child type chosen in the chips by the keys
+            await View(page, "Design").FocusAsync();
+            await page.Keyboard.PressAsync("ArrowRight");
+            await page.Keyboard.PressAsync("Enter");
+            var card = page.Locator(".zauber-ws-inner .zauber-tabcard");
+            await Assertions.Expect(card.Locator(".zauber-box-head h2")).ToHaveTextAsync("Structure");
+            var root = card.Locator(".zauber-type-switch").First;
+            await root.Locator("input[role=switch]").FocusAsync();
+            await page.Keyboard.PressAsync("Space");
+            await Assertions.Expect(root).ToHaveTextAsync("On");
+            var chips = card.Locator(".rz-dropdown.zauber-chips");
+            await chips.FocusAsync();
+            await page.Keyboard.PressAsync("Alt+ArrowDown");
+            var option = page.GetByRole(AriaRole.Option, new() { Name = "Article", Exact = true });
+            await Assertions.Expect(option).ToBeVisibleAsync();
+            for (var i = 0; i < 20 && await option.GetAttributeAsync("class") is { } css && !css.Contains("rz-state-focused"); i++)
+            {
+                await page.Keyboard.PressAsync("ArrowDown");
+            }
+
+            await page.Keyboard.PressAsync("Enter");
+            await page.Keyboard.PressAsync("Escape");
+            await Assertions.Expect(chips.Locator(".rz-chip")).ToHaveCountAsync(1);
+            await page.Keyboard.PressAsync("Control+s");
+            await WaitForStoredAsync(type.Id, t => t.AllowAtRoot && t.AllowedChildContentTypes.Count == 1);
+
+            // A composition's Used by from the keyboard: the header's button shows the list, its heading focused
+            await OpenTypeAsync(page, shared.Id);
+            var usedBy = page.Locator(".zauber-type-usedby-link");
+            await usedBy.FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(page.Locator("#typeUsedByHeading")).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = user.Name!, Exact = true })).ToBeFocusedAsync();
+
+            // Create folder from a caption's "+" by the keys: the menu, the panel, Enter creates
+            await AdminPage.GotoAsync(page, "/admin/structure");
+            var plus = page.Locator(".rz-sidebar button[aria-label=\"Create in Compositions\"]");
+            await plus.FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+            var menu = SidebarTree.Menu(page);
+            await Assertions.Expect(menu).ToBeVisibleAsync();
+            await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('.rz-context-menu')");
+            // The arrow key moves the menu's highlight (Radzen's focused item) from Create composition… to Create folder…
+            await page.Keyboard.PressAsync("ArrowDown");
+            await Assertions.Expect(menu.Locator(".rz-navigation-item").Filter(new() { HasText = "Create folder…" }))
+                .ToHaveClassAsync(new System.Text.RegularExpressions.Regex("rz-state-focused"));
+
+            await page.Keyboard.PressAsync("Enter");
+            var panel = await SidebarTree.PanelAsync(page);
+            await Assertions.Expect(panel.Locator("input[name=createTypeFolderName]")).ToBeFocusedAsync();
+            await page.Keyboard.TypeAsync($"Keys folder {suffix}");
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(page.Locator("[data-zauber-panel]")).ToHaveCountAsync(0);
+            folder = (await site.Data.AsAdministratorAsync(async sp => (await sp.GetRequiredService<IContentService>()
+                .QueryContentTypesAsync(new QueryContentTypesParameters
+                {
+                    IncludeFolders = true, IncludeCompositions = true, WhereClause = x => x.Name == $"Keys folder {suffix}"
+                })).Items.SingleOrDefault()))?.Id;
+            Assert.NotNull(folder);
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            if (folder is { } id)
+            {
+                await DeleteTypesAsync(id);
+            }
+
+            await DeleteTypesAsync(user.Id, type.Id, shared.Id);
         }
     }
 

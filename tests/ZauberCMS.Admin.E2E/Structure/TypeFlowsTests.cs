@@ -511,7 +511,7 @@ public class TypeFlowsTests(AdminSite site)
     public async Task Create_folder_from_panel()
     {
         var suffix = Suffix();
-        var parent = await SaveTypeAsync(new ContentType { Name = $"Flow parent {suffix}", Alias = $"flowParent{suffix}", IsFolder = true, Icon = "folder" });
+        var parent = await SaveTypeAsync(new ContentType { Name = $"Flow parent {suffix}", Alias = Alias($"Flow parent {suffix}"), IsFolder = true, Icon = "folder" });
         var made = new List<Guid>();
         try
         {
@@ -546,7 +546,7 @@ public class TypeFlowsTests(AdminSite site)
             await Assertions.Expect(page.Locator("[data-zauber-panel]")).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator(".zauber-toasts > .zauber-toast")).ToContainTextAsync($"'Flow made {suffix}' created");
             await Assertions.Expect(SidebarTree.Row(page, $"Flow made {suffix}")).ToBeVisibleAsync();
-            var top = await TypeByAliasAsync($"flowMade{suffix}");
+            var top = await TypeByAliasAsync(Alias($"Flow made {suffix}"));
             made.Add(top.Id);
             Assert.True(top is { IsFolder: true, IsElementType: true, IsComposition: false, ParentId: null });
 
@@ -558,7 +558,7 @@ public class TypeFlowsTests(AdminSite site)
             await panel.Locator("input[name=createTypeFolderName]").FillAsync(parent.Name!);
             await panel.Locator(".zauber-footer-actions button").Last.ClickAsync();
             await Assertions.Expect(page.Locator("[data-zauber-panel]")).ToHaveCountAsync(0);
-            var inner = await TypeByAliasAsync($"flowParent{suffix}2");
+            var inner = await TypeByAliasAsync(parent.Alias + "2");
             made.Add(inner.Id);
             Assert.True(inner is { IsFolder: true, IsElementType: false });
             Assert.Equal(parent.Id, inner.ParentId);
