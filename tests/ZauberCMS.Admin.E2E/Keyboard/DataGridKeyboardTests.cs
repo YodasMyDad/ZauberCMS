@@ -65,8 +65,8 @@ public class DataGridKeyboardTests(AdminSite site)
         };
         """;
 
-    // Languages, Dictionary, the audit log (R7.2–R7.4) and a role's users list (R7.6) are the admin's list pattern (a
-    // table with plain links and buttons, no Radzen grid), as the content list view is
+    // Languages, Dictionary, the audit log (R7.2–R7.4), a role's users list (R7.6) and a media folder (R6.1, cards or a
+    // table) are the admin's list pattern (plain links and buttons, no Radzen grid), as the content list view is
     public static TheoryData<string, int> Grids => new()
     {
         { "content-dashboard", 0 },
@@ -147,7 +147,7 @@ public class DataGridKeyboardTests(AdminSite site)
         }
     }
 
-    private async Task OpenAsync(IPage page, string screen)
+    private static async Task OpenAsync(IPage page, string screen)
     {
         var path = screen switch
         {
