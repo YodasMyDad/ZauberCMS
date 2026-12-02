@@ -44,7 +44,7 @@ else if (IsSidePanel)
                         @if (!HideHeader)
                         {
                             <div class="zauber-panel-head">
-                                @if (CrumbCount > 0)
+                                @if (CrumbCount > 0 || Level?.Level != null)
                                 {
                                     @* The item the stack is on (a block panel's page, R4.4), then the panels under this one,
                                        the first first, each a way back to it; a block panel's level chip at the end
@@ -59,7 +59,7 @@ else if (IsSidePanel)
                                                 Class="zauber-panel-crumbs-more" Items="@FoldedLevels"/>
                                             <span class="zauber-panel-crumb-separator zauber-panel-crumbs-more-separator" aria-hidden="true">/</span>
                                         }
-                                        @if (RootName != null)
+                                        @if (!string.IsNullOrWhiteSpace(RootName))
                                         {
                                             <button type="button" class="@(Folds(-1) ? "zauber-panel-crumb is-folded" : "zauber-panel-crumb")"
                                                     @onclick="() => Parent.GoingBackAsync(Parent.GoBackToRootAsync)">@RootName</button>

@@ -1698,7 +1698,14 @@ else if (!Loading)
     private sealed class BlockLevel(ContentEditor editor) : ISidePanelLevel
     {
         public ContentEditor Editor => editor;
-        public string? RootName => editor.EditScope?.Root.ItemName?.Invoke();
+        public string? RootName
+        {
+            get
+            {
+                var name = editor.EditScope?.Root.ItemName?.Invoke();
+                return string.IsNullOrWhiteSpace(name) ? editor.L["editors_blockLevelPage"].Value : name;
+            }
+        }
         public int? Level => editor.EditScope?.Depth;
         public string? BackLabel => editor.L["editors_blockBack"];
         public string? CloseLabel => editor.L["editors_closeAllPanels"];

@@ -115,8 +115,8 @@ public partial class BlazoredModalInstance : IDisposable
         _ = Parent.RefreshAsync();
     }
 
-    // The item the stack is on, the first crumb: the first panel's, when it is a level of a stack
-    private string? RootName => _stackRoot?.Level?.RootName;
+    // The item the stack is on, the first crumb: the first panel's, when it is a level of a stack (whitespace ignored, ZA-1366)
+    private string? RootName => _stackRoot?.Level?.RootName is { } name && !string.IsNullOrWhiteSpace(name) ? name : null;
     private BlazoredModalInstance? _stackRoot;
 
     // A slot in the title row after the title (R4.10d's Content | Settings views); nothing is drawn while it is empty

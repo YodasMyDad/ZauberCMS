@@ -240,6 +240,36 @@ public class SidePanelShellTests
         Assert.Equal("Centred", Assert.Single(site.Elements(), e => e.Name == "h2").Text);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task ZA1366_Empty_or_whitespace_RootName_renders_no_unnamed_crumb_and_keeps_level_1_chip(string? rootName)
+    {
+        await using var site = await Site.CreateAsync();
+        await site.OpenAsync("Hero");
+        var instance = site.Instances()[0];
+        await site.Renderer.Dispatcher.InvokeAsync(() => instance.SetLevel(new StubLevel(rootName, level: 1)));
+
+        // No empty or whitespace-only crumb button, no stray separator, and Level 1 chip stays visible (ZA-1366)
+        var crumbButtons = site.Elements().Where(e => e["class"]?.Contains("zauber-panel-crumb", StringComparison.Ordinal) == true && e.Name == "button").ToList();
+        Assert.Empty(crumbButtons);
+        Assert.DoesNotContain(site.Elements(), e => e["class"]?.Contains("zauber-panel-crumb-separator", StringComparison.Ordinal) == true);
+        var levelChip = Assert.Single(site.Elements(), e => e["class"] == "zauber-panel-level");
+        Assert.Contains("Level 1", levelChip.Text, StringComparison.Ordinal);
+    }
+
+    private sealed class StubLevel(string? rootName, int? level, string? backLabel = null, bool readOnly = false) : ISidePanelLevel
+    {
+        public string? RootName => rootName;
+        public int? Level => level;
+        public string? BackLabel => backLabel;
+        public string? CloseLabel => "Close all panels";
+        public bool ReadOnly => readOnly;
+        public Task<bool> GoBackAsync() => Task.FromResult(true);
+        public Task CloseAllAsync() => Task.CompletedTask;
+    }
+
     /// <summary>A panel's content that counts how often it is handed its parameters.</summary>
     internal sealed class Probe : ComponentBase
     {

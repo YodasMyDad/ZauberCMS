@@ -175,6 +175,24 @@ public class ContentEditorBlockBackTests
         Assert.Empty(root.ProblemsOf(legacy.Id));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task ZA1366_Blank_page_name_falls_back_to_Page_crumb_in_block_panel(string? pageName)
+    {
+        using var site = new BlockPanels();
+        var root = ContentEditScope.CreateRoot();
+        root.ItemName = () => pageName;
+        var level1 = site.Block("Hero", "Hero");
+        var scope1 = root.BeginChild();
+        await site.OpenAsync(level1, scope1);
+
+        var crumb = site.Host.Find("[data-zauber-panel] button.zauber-panel-crumb");
+        Assert.Equal("Page", crumb.TextContent.Trim());
+        Assert.Contains("Level 1", site.Host.Find("[data-zauber-panel] .zauber-panel-level").TextContent, StringComparison.Ordinal);
+    }
+
     /// <summary>
     /// Block panels on the side-panel shell, each a <see cref="ContentEditor"/> in block mode as the list opens it, with
     /// an element type whose Title is required.
