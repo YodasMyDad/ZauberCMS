@@ -40,6 +40,12 @@ public partial class ContentWorkspaceTests
             await Assertions.Expect(page.Locator(Summary)).ToHaveCountAsync(0);
             await page.Locator(MenuToggle).ClickAsync();
             await Assertions.Expect(page.Locator(MenuItemTexts)).ToHaveTextAsync([PublishWithDescendants]);
+
+            // One toast, the success above: the page's own reload says nothing about a change made elsewhere (ZA-725).
+            // The new status is the reload's render and the ▾ drawn open a round trip after it, so a warning the reload
+            // raised is on the page by now, and a warning stays until it is closed (ZA-989; the success closes by itself
+            // after 6 s, so it isn't counted again here)
+            await Assertions.Expect(page.Locator(".zauber-toasts > .zauber-toast:not(.ok)")).ToHaveCountAsync(0);
             await page.Keyboard.PressAsync("Escape");
 
             // The edits are still in the editor, unsaved
@@ -53,10 +59,6 @@ public partial class ContentWorkspaceTests
             Assert.Equal(name, stored.Name);
             Assert.Equal(name, Value(stored, "heading"));
             Assert.Null(stored.UnpublishedContent);
-
-            // One toast: the page's own reload says nothing about a change made elsewhere (ZA-725)
-            await page.WaitForTimeoutAsync(600);
-            Assert.Equal(1, await page.Locator(".zauber-toasts > .zauber-toast").CountAsync());
             await AdminPage.AssertNoErrorAsync(page);
         }
         finally

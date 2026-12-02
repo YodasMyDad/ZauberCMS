@@ -112,6 +112,14 @@ public sealed class EditorTestPage
         return values.TryGetValue(alias, out var value) ? value : null;
     }
 
+    /// <summary>How many versions the page has: every save writes one (RV-248), so it counts the saves.</summary>
+    public Task<int> VersionCountAsync() =>
+        _site.Data.AsAdministratorAsync(async sp => (await sp.GetRequiredService<IContentVersioningService>()
+            .GetContentVersionsAsync(new QueryContentVersionsParameters
+            {
+                ContentId = PageId, AmountPerPage = 1, IncludeSnapshots = false
+            })).TotalItems);
+
     /// <summary>Deletes the page and then the type for good; returns what could not be removed.</summary>
     public Task<List<string>> RemoveAsync() =>
         _site.Data.AsAdministratorAsync(async sp =>

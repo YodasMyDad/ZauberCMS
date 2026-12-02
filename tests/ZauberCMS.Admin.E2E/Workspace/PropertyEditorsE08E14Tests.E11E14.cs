@@ -30,6 +30,7 @@ public partial class PropertyEditorsE08E14Tests
         var passed = false;
         try
         {
+            var versionsBefore = await made.VersionCountAsync();
             (context, var page) = await OpenAsync(made);
             var team = page.Locator("[role=group][aria-label='Project team']");
             var facts = page.Locator("[role=group][aria-label='Project facts']");
@@ -43,13 +44,13 @@ public partial class PropertyEditorsE08E14Tests
             await Assertions.Expect(newValue).ToHaveValueAsync("Tom Fenwick");
             await Assertions.Expect(newValue).ToBeFocusedAsync();
 
-            // Typing clears it; Enter adds the value and does not save the page
+            // Typing clears it; Enter adds the value (and does not save the page: counted at the end, once a save it
+            // started has long been written)
             await newValue.FillAsync("Priya Hale");
             await Assertions.Expect(team.Locator(".zauber-field-message")).ToHaveCountAsync(0);
             await newValue.PressAsync("Enter");
             await Assertions.Expect(team.Locator("li.zauber-list-row input")).ToHaveCountAsync(3);
             await Assertions.Expect(newValue).ToHaveValueAsync(string.Empty);
-            Assert.Equal(0, await page.Locator(".zauber-toasts > .zauber-toast").CountAsync());
 
             // Remove the first: the focus goes to the next row's Remove
             await team.GetByRole(AriaRole.Button, new() { Name = "Remove Amara Okafor" }).ClickAsync();
@@ -71,6 +72,10 @@ public partial class PropertyEditorsE08E14Tests
             var warning = page.Locator("[role=group][aria-label='Map key'] .zauber-alert-warning");
             await Assertions.Expect(warning).ToContainTextAsync("The saved key is not one of the site's keys now");
 
+            // Nothing has saved the page yet: still unsaved, and no toast
+            await Assertions.Expect(page.Locator(".zauber-ws-head .zauber-unsaved-status")).ToHaveTextAsync("Unsaved changes");
+            await Assertions.Expect(page.Locator(".zauber-toasts > .zauber-toast")).ToHaveCountAsync(0);
+
             await SaveAsync(page);
             Assert.Equal(["Tom Fenwick", "Priya Hale"], JsonSerializer.Deserialize<string[]>((await made.ValueAsync("projectTeam"))!)!);
             Assert.Equal(new Dictionary<string, string> { ["Client"] = "Private client", ["Location"] = "Hackney, London" },
@@ -84,6 +89,11 @@ public partial class PropertyEditorsE08E14Tests
                 .ToHaveValueAsync("Hackney, London");
             await Assertions.Expect(warning).ToHaveCountAsync(1);
             await AdminPage.AssertNoErrorAsync(page);
+
+            // Neither Enter saved the page (ZA-989): every save writes a version, and the one written is the footer's
+            // Save. Counted after the reload, long after a save either Enter started would have been written (counting
+            // the toasts as the row was drawn could not see one)
+            Assert.Equal(versionsBefore + 1, await made.VersionCountAsync());
             passed = true;
         }
         finally
