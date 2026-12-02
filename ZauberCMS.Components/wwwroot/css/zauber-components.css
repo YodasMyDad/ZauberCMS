@@ -5324,13 +5324,15 @@ button.zauber-tree-load-more {
 /* ---- The content flows (R3.16; mock-ups workspace/c08 to c12, screens-05-12/s09-*; the mock-ups' zf- and zs- classes,
    RV-47). Their panels' cards are tab cards (zauber-tabcard): a head row (zauber-flow-head) and a body, flush for a list
    or padded for a form part. ---- */
+/* The head row: the box head's (.zauber-box-head), 14px above and below, so Sort children's "Sort by" bar is 61px and
+   Domains' 52px, as c10-c and c12-a draw them (ZA-1011) */
 .zauber-flow-head {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--zauber-space-3);
   min-height: calc(var(--zauber-space-9) + var(--zauber-space-1));
-  padding: var(--zauber-space-3) var(--zauber-space-6);
+  padding: calc(var(--zauber-space-3) + var(--zauber-space-1) / 2) var(--zauber-space-6);
   border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
 }
 

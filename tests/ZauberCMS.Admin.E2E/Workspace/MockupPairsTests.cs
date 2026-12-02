@@ -170,6 +170,23 @@ public class MockupPairsTests(AdminSite site)
         }
     }
 
+    // ZA-1011: Sort children's "Sort by" bar is a box head, 14px above and below its 32px buttons: 61px (c10-c)
+    [Fact]
+    public async Task ZA1011_the_sort_by_bar_is_61px()
+    {
+        await using var context = await site.NewContextAsync(1440, 900);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/content");
+        await SidebarTree.ExpandAsync(page, SidebarTree.Row(page, site.Data.HomeId));
+        await (await SidebarTree.ActionAsync(SidebarTree.Row(page, site.Data.ServicesId), "more")).ClickAsync();
+        await SidebarTree.ChooseAsync(page, "Sort children…");
+        var panel = await SidebarTree.PanelAsync(page);
+        var bar = panel.Locator(".zauber-flow-head").First;
+        await bar.WaitForAsync();
+
+        Assert.Equal(61, (await BoxAsync(bar)).Height, 1.0);
+    }
+
     // ---- Steps ----
 
     // Makes an editor page of these properties, opens it at this size and runs the check; removes the page after
