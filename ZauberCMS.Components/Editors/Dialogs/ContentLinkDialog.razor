@@ -9,8 +9,9 @@
    the switch confirm; RV-33, RV-34), opened by the rich text editors' Insert link. A form: Enter in a box adds the link,
    Cancel beside the main button (ZP-231, Roadmap D465), which is "Add" for a new link and "Update" for an existing one
    (Umbraco's link picker, multi-url-picker/link-picker-modal/link-picker-modal.element.ts:324). Content: the tree in a
-   card, the chosen page under it as a card with its address. Manual: the link's fields in one card. Leaving Manual for
-   Content with an address or text typed asks first, as Umbraco asks before it resets a typed URL (:251-260). *@
+   card, the chosen page under it on the picked-item card with its address. Manual: the link's fields in one card.
+   Leaving Manual for Content with an address or text typed asks first, as Umbraco asks before it resets a typed URL
+   (:251-260). *@
 <form @onsubmit="Submit" @onsubmit:preventDefault>
 <div class="zauber-link-dialog">
     <RadzenSelectBar TValue="string" Value="@_selectedTab" ValueChanged="@OnTabChange" class="zauber-link-type"
@@ -31,17 +32,12 @@
 
         @if (_selectedContent != null)
         {
-            @* The chosen page as a card: its type's icon, its name and its address (e07-b). Drawn here on the picked-item
-               card's look until the one picked-item card (UI redesign P3, lane ui-p3g) takes its place *@
-            <div>
+            @* The chosen page on the one picked-item card (RV-182, e07-b): its type's icon, its name, a "Draft" badge on a
+               page that isn't published, and its address; no actions (choosing another page in the tree replaces it) *@
+            <div role="group" aria-labelledby="zauberLinkChosen">
                 <p class="zauber-link-chosen-heading" id="zauberLinkChosen">@L["editorDialogs_selectedContent"]</p>
-                <div class="zauber-link-picked" role="group" aria-labelledby="zauberLinkChosen">
-                    <span class="zauber-link-picked-icon"><RadzenIcon Icon="@ContentIcon(_selectedContent)" /></span>
-                    <span class="zauber-link-picked-text">
-                        <span class="zauber-link-picked-name" title="@_selectedContent.Name">@_selectedContent.Name</span>
-                        <span class="zauber-link-picked-path">@_url</span>
-                    </span>
-                </div>
+                <PickedItemCard Name="@(_selectedContent.Name ?? string.Empty)" Meta="@_url" Icon="@ContentIcon(_selectedContent)"
+                                Draft="@(!_selectedContent.Published)"/>
             </div>
         }
 

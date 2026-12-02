@@ -47,11 +47,10 @@
     @if (!ReadOnly)
     {
         <div class="zauber-navtree-bar">
-            @* Umbraco's placeholder Add (look="placeholder"); in error, the property's message describes it *@
-            <button @ref="_add" type="button" class="@(Host?.AriaInvalid != null ? "zauber-picker-add is-invalid" : "zauber-picker-add")"
-                    aria-describedby="@Host.DescribedBy()" @onclick="@(() => AddNavigationItem())">
-                <RadzenIcon Icon="add" aria-hidden="true"/>@L["editors_addItem"]
-            </button>
+            @* Umbraco's placeholder Add (look="placeholder"), the pickers' one (RV-182); in error, the property's message
+               describes it *@
+            <PickerAddButton @ref="_add" Text="@L["editors_addItem"]" Invalid="@(Host?.AriaInvalid != null)"
+                             DescribedBy="@Host.DescribedBy()" Click="@(() => AddNavigationItem())"/>
             @* Nothing to sort with no items (it opened an empty panel) *@
             @if (Data.Count > 0)
             {
@@ -120,7 +119,7 @@
 
     // The tree's box and Add: where the focus goes after a row's action (the tree's script reads the box)
     private ElementReference _box;
-    private ElementReference _add;
+    private PickerAddButton? _add;
     private bool _focusAdd;
     private IJSObjectReference? _treeScript;
     private bool _disposed;
@@ -575,7 +574,10 @@
             _focusAdd = false;
             try
             {
-                await _add.FocusAsync();
+                if (_add != null)
+                {
+                    await _add.FocusAsync();
+                }
             }
             catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException or InvalidOperationException)
             {

@@ -3,7 +3,7 @@
    property's message, Invalid) its edge is the 2px danger edge and the message describes it; a picker at its
    maximum disables it and says why in the line it is described by (guide §2.1). Attributes it does not declare go to
    the button. *@
-<button type="button" class="@ButtonClass" disabled="@Disabled" aria-describedby="@DescribedBy" @onclick="@Click"
+<button @ref="_button" type="button" class="@ButtonClass" disabled="@Disabled" aria-describedby="@DescribedBy" @onclick="@Click"
         @attributes="AdditionalAttributes">
     <RadzenIcon Icon="@Icon" aria-hidden="true"/>@Text
 </button>
@@ -29,5 +29,10 @@
     /// <summary>Other attributes, given to the button.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IDictionary<string, object>? AdditionalAttributes { get; set; }
 
+    private ElementReference _button;
+
     private string ButtonClass => Invalid ? "zauber-picker-add is-invalid" : "zauber-picker-add";
+
+    /// <summary>Gives the button the focus (the navigation editor's Add, once its last item is deleted).</summary>
+    public ValueTask FocusAsync() => _button.FocusAsync();
 }

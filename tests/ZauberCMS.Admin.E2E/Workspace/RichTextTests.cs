@@ -54,12 +54,12 @@ public class RichTextTests(AdminSite site)
             await Assertions.Expect(panel.Locator(".zauber-link-type .rz-state-active")).ToHaveTextAsync("Content");
             Assert.Equal(0, await page.Locator(".rz-dialog.zauber-dlg").CountAsync());
 
-            // The page chosen in the tree shows as a card with its address under "Selected"
+            // The page chosen in the tree shows on the picked-item card, with its address, under "Selected"
             await ExpandAsync(page, panel, "Home");
             await panel.Locator(".zauber-tree-name[title='About us']").ClickAsync();
-            var card = panel.Locator(".zauber-link-picked");
-            await Assertions.Expect(card.Locator(".zauber-link-picked-name")).ToHaveTextAsync("About us");
-            await Assertions.Expect(card.Locator(".zauber-link-picked-path")).ToHaveTextAsync("/about-us");
+            var card = panel.Locator(".zauber-picked");
+            await Assertions.Expect(card.Locator(".zauber-picked-name")).ToHaveTextAsync("About us");
+            await Assertions.Expect(card.Locator(".zauber-picked-meta")).ToHaveTextAsync("/about-us");
             Assert.Empty(await AxeReport.RunAsync(panel));
             await add.ClickAsync();
             await Assertions.Expect(panel).ToHaveCountAsync(0);
