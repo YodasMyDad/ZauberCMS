@@ -166,13 +166,12 @@ public class BlockSettingsTests(AdminSite site)
             var anchor = panel.GetByRole(AriaRole.Textbox, new() { Name = "Anchor", Exact = true });
             await Assertions.Expect(anchor).ToBeVisibleAsync();
 
-            // Forward from the views: the close, the view's tab, then its first field (one extra Tab while Radzen's bar
-            // keeps the first one, ZA-1165, fixed for every view bar by lane p6f)
-            for (var tab = 0; tab < 5 && !await anchor.EvaluateAsync<bool>("e => e === document.activeElement"); tab++)
-            {
-                await page.Keyboard.PressAsync("Tab");
-            }
-
+            // Forward from the views (ZA-1165, ZA-1371): one Tab to the panel's close, one to the view's tab strip, one to its first field
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(panel.Locator(".bm-close")).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(panel.Locator(".zauber-block-tabs [role='tablist']")).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Tab");
             await Assertions.Expect(anchor).ToBeFocusedAsync();
             await page.Keyboard.TypeAsync("from-keys");
             await page.Keyboard.PressAsync("Shift+Tab");
