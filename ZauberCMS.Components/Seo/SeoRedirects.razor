@@ -333,6 +333,7 @@
     {
         _filter = e.Value?.ToString() ?? string.Empty;
         _filterDelay?.Cancel();
+        _filterDelay?.Dispose();
         _filterDelay = new CancellationTokenSource();
         var token = _filterDelay.Token;
         try

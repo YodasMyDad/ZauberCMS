@@ -157,6 +157,56 @@ public class SeoCheckerTests
     }
 
     [Fact]
+    public async Task While_it_runs_Run_is_busy_with_Stop_beside_it_and_Stop_says_so()
+    {
+        // p23-b: the results so far, a skeleton row for the next check, Run busy and Stop beside it
+        var previous = AssemblyManager.Assemblies.ToArray();
+        AssemblyManager.SetAssemblies([typeof(PageRecordingCheck).Assembly]);
+        ExtensionManager.ClearCaches();
+        PageRecordingCheck.Seen.Clear();
+        GateCheck.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            var provider = RenderServices();
+            await using var _ = provider;
+            await using var renderer = new InteractiveRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
+            await renderer.RenderAsync<SeoChecker>(new Dictionary<string, object?>
+            {
+                [nameof(SeoChecker.FullUrl)] = "https://example.test/",
+                [nameof(SeoChecker.RunNow)] = true
+            });
+
+            var loading = await WaitForAsync(() => renderer.Elements().Any(e => e.Name == "li" && e["class"]?.Contains("is-loading") == true),
+                shown => shown);
+            Assert.True(loading);
+            var run = renderer.Elements().Single(e => e.Name == "button" && e.Attributes.ContainsKey("data-zauber-seo-run"));
+            Assert.Equal("true", run["aria-busy"]);
+            Assert.Equal("true", run["aria-disabled"]);
+            Assert.Equal("true", renderer.Elements().Single(e => e.Name == "ul" && e.Attributes.ContainsKey("data-zauber-seo-results"))["aria-busy"]);
+            Assert.Contains(renderer.Elements(), e => e.Name == "strong" && e.Text.Contains(PageRecordingCheck.CheckName));
+            var stop = renderer.Elements().Single(e => e.Name == "button" && e.Attributes.ContainsKey("data-zauber-seo-stop"));
+
+            // Stop: the information notice, the results so far kept, Run idle again and Stop gone
+            await renderer.RaiseAsync(stop, "onclick", new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+            var said = await WaitForAsync(() => renderer.Elements().FirstOrDefault(e => e.Text == "The checks were stopped."),
+                e => e != null);
+            Assert.NotNull(said);
+            Assert.Contains(renderer.Elements(), e => e.Name == "div" && e["class"]?.Contains("zauber-alert-info") == true);
+            Assert.DoesNotContain(renderer.Elements(), e => e.Name == "button" && e.Attributes.ContainsKey("data-zauber-seo-stop"));
+            Assert.DoesNotContain(renderer.Elements(), e => e.Name == "li" && e["class"]?.Contains("is-loading") == true);
+            Assert.Null(renderer.Elements().Single(e => e.Name == "button" && e.Attributes.ContainsKey("data-zauber-seo-run"))["aria-busy"]);
+            Assert.Contains(renderer.Elements(), e => e.Name == "strong" && e.Text.Contains(PageRecordingCheck.CheckName));
+        }
+        finally
+        {
+            GateCheck.Gate.TrySetResult();
+            GateCheck.Gate = null;
+            AssemblyManager.SetAssemblies(previous);
+            ExtensionManager.ClearCaches();
+        }
+    }
+
+    [Fact]
     public async Task An_address_without_its_scheme_is_refused_under_the_box()
     {
         var provider = RenderServices();
@@ -254,5 +304,31 @@ public sealed class PageRecordingCheck : ISeoCheck
         var result = new SeoCheckResult(Name);
         result.Items.Add(new SeoCheckResultItem { Status = AlertType.Success, DefaultMessage = "Seen" });
         return Task.FromResult(result);
+    }
+}
+
+/// <summary>A site's own SEO check that waits, while a test holds its gate, so the run can be seen running.</summary>
+public sealed class GateCheck : ISeoCheck
+{
+    internal static TaskCompletionSource? Gate;
+
+    public string Name => "Gate check";
+
+    public int SortOrder => 1;
+
+    public Task<SeoCheckResult> Check(string url, HtmlDocument document, ContentItem content) =>
+        Check(url, document, content, CancellationToken.None);
+
+    public async Task<SeoCheckResult> Check(string url, HtmlDocument document, ContentItem content,
+        CancellationToken cancellationToken)
+    {
+        if (Gate is { } gate)
+        {
+            await gate.Task.WaitAsync(cancellationToken);
+        }
+
+        var result = new SeoCheckResult(Name);
+        result.Items.Add(new SeoCheckResultItem { Status = AlertType.Success, DefaultMessage = "Passed" });
+        return result;
     }
 }
