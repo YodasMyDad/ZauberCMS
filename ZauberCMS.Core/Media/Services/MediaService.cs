@@ -482,8 +482,8 @@ public class MediaService(
     /// Finds the pages and members whose property values contain a media item's id or URL: a media picker stores the
     /// id, rich text the URL. A use inside a block names the page that holds the block (followed up through
     /// <c>RelatedContentId</c>, however deep), once per page, as Umbraco's references name the document (UI redesign
-    /// R6.3, RV-40); a block no page holds any more is no use. Drafts of published pages (UnpublishedContent) are not
-    /// searched.
+    /// R6.3, RV-40, RV-381); a block whose chain reaches no page (data an older editor saved) is named as itself, as
+    /// before, so a delete still warns of it. Drafts of published pages (UnpublishedContent) are not searched.
     /// </summary>
     public async Task<List<Models.MediaUsage>> GetMediaUsageAsync(GetMediaUsageParameters parameters, CancellationToken cancellationToken = default)
     {
@@ -572,14 +572,10 @@ public class MediaService(
             foreach (var row in contentRows)
             {
                 var (itemId, name, deleted) = (row.ContentId, row.Name, row.Deleted);
-                if (row.IsNestedContent)
+                // A block whose chain reaches no page stays itself: still a use a delete should warn of
+                if (row.IsNestedContent && pageOfBlock.TryGetValue(row.ContentId, out var pageId) &&
+                    pages.TryGetValue(pageId, out var page))
                 {
-                    if (!pageOfBlock.TryGetValue(row.ContentId, out var pageId) || !pages.TryGetValue(pageId, out var page))
-                    {
-                        // No page holds the block any more: nothing on the site shows it
-                        continue;
-                    }
-
                     (itemId, name, deleted) = (pageId, page.Name, page.Deleted);
                 }
 

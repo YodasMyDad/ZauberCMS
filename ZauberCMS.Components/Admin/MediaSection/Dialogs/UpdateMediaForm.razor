@@ -55,7 +55,7 @@ else
                     @if (HasDetails)
                     {
                         @* Details and Info as a select bar (guide §6.4: views are not tabs) *@
-                        <RadzenSelectBar TValue="bool" Value="@_showInfo" ValueChanged="@((bool info) => _showInfo = info)"
+                        <RadzenSelectBar TValue="bool" Value="@_showInfo" ValueChanged="@ShowInfo"
                                          class="zauber-viewbar" AriaLabel="@L["content_workspaceViews"]">
                             <Items>
                                 <RadzenSelectBarItem Value="false" Icon="perm_media" Text="@L["general_details"]"/>
@@ -95,10 +95,13 @@ else
                             <FormErrorSummary Validation="@_validation"/>
                             @* An item in the recycle bin opens read-only, with Restore (ZA-524, Roadmap D421) *@
                             <RecycledItemNotice Binned="@Media.Deleted" Restore="@RestoreCallback"/>
-                            @if (HasDetails && !_showInfo)
+                            @if (HasDetails)
                             {
                                 @* Details (g05-a, g05-c, g05-d, g05-f, k07-a): the file's row, Alt text for an image, Requires
-                                   authentication; in the recycle bin the values as text (guide §6.2, .zauber-ro), nothing to press *@
+                                   authentication; in the recycle bin the values as text (guide §6.2, .zauber-ro), nothing to press.
+                                   Hidden, not removed, while Info shows (as the content workspace's views): a file chosen and a
+                                   focal point moved stay as they are *@
+                                <div hidden="@_showInfo">
                                 <RadzenCard class="zauber-box zauber-tabcard" data-zauber-media-details="">
                                     <ReadOnlyFields ReadOnly="@Media.Deleted" DisableNativeControls="false">
                                         <div class="zauber-box-body">
@@ -143,7 +146,7 @@ else
                                                             <RadzenIcon Icon="upload" class="zauber-mfile-drop-icon" aria-hidden="true"/>
                                                             <span class="zauber-mfile-drop-button" aria-hidden="true"><RadzenIcon Icon="attach_file"/>@L["media_chooseFile"]</span>
                                                             <span aria-hidden="true">@L["media_dropFileHere"]</span>
-                                                            <InputFile @key="_fileInputKey" OnChange="@OnChange" class="zauber-mfile-input" id="@FileField"
+                                                            <InputFile @key="_fileInputKey" @ref="_fileInput" OnChange="@OnChange" class="zauber-mfile-input" id="@FileField"
                                                                        aria-label="@L["media_chooseFile"]"
                                                                        @attributes="@_validation.InputAttributes(FileField, nameof(SaveMediaParameters.FileToSave))"/>
                                                         </div>
@@ -173,7 +176,7 @@ else
                                                                                   Click="@ClearUrl"/>
                                                                 }
                                                             </div>
-                                                            @if (Media.MediaType == MediaType.Image)
+                                                            @if (Media.MediaType == MediaType.Image && FileUrl != null)
                                                             {
                                                                 <span class="zauber-mfile-picture">
                                                                     <img src="@FileUrl" alt="@(string.IsNullOrWhiteSpace(Media.AltTag) ? FileName : Media.AltTag)"/>
@@ -229,10 +232,14 @@ else
                                         </div>
                                     </ReadOnlyFields>
                                 </RadzenCard>
+                                </div>
                             }
-                            else
+                            @if (_infoShown || !HasDetails)
                             {
-                                <MediaInfoView Media="@Media"/>
+                                @* Drawn once first asked for (its uses are read then), then kept and hidden with Details *@
+                                <div hidden="@(HasDetails && !_showInfo)">
+                                    <MediaInfoView Media="@_stored"/>
+                                </div>
                             }
                             </div>
                         }
@@ -312,6 +319,26 @@ else
     private IBrowserFile? NewFile { get; set; }
     private string _focalPointValue = string.Empty;
     private bool _showInfo;
+
+    // Info was shown once: it stays drawn (hidden) from then on
+    private bool _infoShown;
+
+    // The item as loaded or last saved, for Info (MediaInfoView): what the form edits is not stored yet
+    private Media _stored = new() { MediaType = MediaType.Folder };
+
+    private void ShowInfo(bool info)
+    {
+        _showInfo = info;
+        _infoShown |= info;
+    }
+
+    /// <summary>A copy of what Info shows of <paramref name="media"/>, so the form's edits don't reach it before Save.</summary>
+    internal static Media StoredCopy(Media media) => new()
+    {
+        Id = media.Id, Name = media.Name, Url = media.Url, MediaType = media.MediaType, FileSize = media.FileSize,
+        Width = media.Width, Height = media.Height, DateCreated = media.DateCreated, DateUpdated = media.DateUpdated,
+        Deleted = media.Deleted, ParentId = media.ParentId, Path = [.. media.Path]
+    };
     private bool _loading = true;
     private bool _skeletonShown;
     private bool _saving;
@@ -423,6 +450,7 @@ else
             ResolveBack(Media);
             _savedName = Media.Name;
             _savedValues = SavedValues();
+            _stored = StoredCopy(Media);
         }
         finally
         {
@@ -446,6 +474,10 @@ else
 
     // The name box, which takes the focus after Restore: the notice and its button are gone
     private RadzenTextBox? _nameBox;
+
+    // The drop zone's input, which takes the focus after Remove image or Remove file
+    private InputFile? _fileInput;
+    private bool _focusFileInput;
     private bool _focusName;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -455,6 +487,19 @@ else
             _leaveTo = null;
             NavigationManager.NavigateTo(address, replace: true);
             return;
+        }
+
+        if (_focusFileInput && _fileInput?.Element is { } fileInput)
+        {
+            _focusFileInput = false;
+            try
+            {
+                await fileInput.FocusAsync();
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException or InvalidOperationException)
+            {
+                // The browser is gone, or the input with a render since: there is no focus to move
+            }
         }
 
         if (!_focusName || _nameBox == null)
@@ -595,6 +640,7 @@ else
             return;
         }
 
+        _focalPointValue = value;
         Media.SetFocalPoint(ImageCropperValue.Parse(value).FocalPoint);
     }
 
@@ -610,6 +656,7 @@ else
     {
         NewFile = null;
         _fileInputKey++;
+        _focusFileInput = true;
     }
 
     // Remove image or Remove file (RV-40): the drop zone takes the file's place; Save without a new one is refused
@@ -617,6 +664,8 @@ else
     {
         Media.Url = string.Empty;
         Media.SetFocalPoint(null);
+        // The pressed button is gone: the focus goes to the drop zone's input that took its place
+        _focusFileInput = true;
     }
 
     private async Task Save()
@@ -655,6 +704,7 @@ else
                 _focalPointValue = new ImageCropperValue { Src = Media.Url, FocalPoint = Media.GetFocalPoint() }.ToJson();
                 _savedName = Media.Name;
                 _savedValues = SavedValues();
+                _stored = StoredCopy(Media);
                 NotificationService.ToastSuccess(L["media_itemSaved", Media.Name ?? string.Empty]);
                 if (ValueChanged.HasDelegate)
                 {

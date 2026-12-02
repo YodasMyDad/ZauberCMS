@@ -180,10 +180,11 @@ public class MediaItemTests(AdminSite site)
         await using var context = await site.NewContextAsync(width: 1440, height: 900);
         var page = await OpenItemAsync(context, image.Id);
 
-        // Remove image: the single-file drop zone takes the file's place (g05-f)
+        // Remove image: the single-file drop zone takes the file's place (g05-f), and the focus goes to it
         await page.Locator("[data-zauber-media-details]").GetByRole(AriaRole.Button, new() { Name = "Remove image" }).ClickAsync();
         var choose = page.Locator("[data-zauber-media-details] input[type=file]");
         await Assertions.Expect(choose).ToHaveAttributeAsync("aria-label", "Choose a file");
+        await Assertions.Expect(choose).ToBeFocusedAsync();
         await Assertions.Expect(page.Locator(".zauber-mfile-drop")).ToContainTextAsync("or drop it here");
 
         // Save without a new file: the summary, the zone's danger edge and its message; no toast
@@ -198,6 +199,11 @@ public class MediaItemTests(AdminSite site)
 
         // Choosing a file clears the refusal and shows it by name, ready to save
         await choose.SetInputFilesAsync(new FilePayload { Name = "new-window.png", MimeType = "image/png", Buffer = MediaTestData.PngBytes() });
+        await Assertions.Expect(page.Locator("[data-zauber-media-details] .zauber-mfile-name")).ToHaveTextAsync("new-window.png");
+        // Info and back keeps the chosen file (Details is hidden, not removed), and Info shows the stored item
+        await ShowInfoAsync(page);
+        await Assertions.Expect(page.Locator("[data-zauber-info-card=\"links\"] a.rz-link")).ToHaveTextAsync($"/{image.Url}");
+        await Views(page).GetByRole(AriaRole.Radio, new() { Name = "Details" }).ClickAsync();
         await Assertions.Expect(page.Locator("[data-zauber-media-details] .zauber-mfile-name")).ToHaveTextAsync("new-window.png");
         await Footer(page).GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
         await Assertions.Expect(Toast(page, "'sash-window.png' saved")).ToHaveCountAsync(1);

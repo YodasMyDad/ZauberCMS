@@ -209,6 +209,59 @@ public class MediaItemWorkspaceTests
     }
 
     [Fact]
+    public async Task R63_info_shows_the_item_as_stored_and_details_stay_drawn_while_it_shows()
+    {
+        var image = Image();
+        await using var page = await MediaPage.RenderAsync(Service(image), image.Id);
+
+        // Remove image (not saved), then Info: the link is the stored file's; Details is hidden, not gone, so its drop
+        // zone's input (which a chosen file is read through) is still in the page
+        await page.Renderer.RaiseAsync(Buttons(page, "Remove image").Single(), "onclick", new MouseEventArgs());
+        await page.Renderer.RaiseAsync(Buttons(page, "Info").Single(), "onclick", new MouseEventArgs());
+
+        Assert.Contains(page.Renderer.Elements(), e => e.Name == "h2" && e.Text == "Links");
+        Assert.Contains(page.Renderer.Elements(), e => e.Name == "span" && e.Text == "/media/sash/sash-window.jpg");
+        Assert.Single(page.Renderer.Elements(), e => e.Name == "input" && e["type"] == "file");
+        Assert.Single(page.Renderer.Elements(), e => e.Name == "div" && e.Attributes.ContainsKey("hidden") &&
+                                                     e["hidden"] != "False");
+
+        // Back to Details: Info is kept, hidden, and asked for its uses once
+        await page.Renderer.RaiseAsync(Buttons(page, "Details").Single(), "onclick", new MouseEventArgs());
+        Assert.Contains(page.Renderer.Elements(), e => e.Name == "h2" && e.Text == "Links");
+        Assert.Empty(page.Renderer.Errors);
+    }
+
+    [Fact]
+    public async Task R63_a_binned_image_with_no_file_shows_its_tile_not_a_broken_picture()
+    {
+        var image = Image(binned: true);
+        image.Url = string.Empty;
+        await using var page = await MediaPage.RenderAsync(Service(image), image.Id);
+
+        Assert.DoesNotContain(page.Renderer.Elements(), e => e.Name == "img");
+        Assert.DoesNotContain(page.Renderer.Elements(), e => e.Name == "input" && e["type"] == "file");
+        Assert.Contains(page.Renderer.Elements(), e => e.Name == "span" && e.Text == "Image");
+    }
+
+    [Theory]
+    [InlineData(100, false)]
+    [InlineData(101, true)]
+    public async Task R63_referenced_by_says_only_the_first_hundred_are_shown_when_there_are_more(int count, bool more)
+    {
+        var image = Image();
+        var uses = Enumerable.Range(1, count)
+            .Select(i => new MediaUsage(image.Id, MediaUsageSource.Content, Guid.NewGuid(), $"Page {i:000}", false)).ToList();
+        var asked = new List<GetMediaUsageParameters>();
+        await using var page = await MediaPage.RenderAsync(Service(image, uses, asked), image.Id);
+
+        await page.Renderer.RaiseAsync(Buttons(page, "Info").Single(), "onclick", new MouseEventArgs());
+
+        Assert.Equal(101, Assert.Single(asked).Max);
+        Assert.Equal(more, page.Renderer.Elements().Any(e => e.Text == "The first 100 are shown."));
+        Assert.Contains(page.Renderer.Elements(), e => e.Name == "span" && e.Text == "1–10 of 100");
+    }
+
+    [Fact]
     public void R63_Back_goes_to_the_item_s_folder_the_start_a_folder_s_own_page_or_the_bin()
     {
         var folder = new MediaItem { Name = "Hackney", MediaType = MediaType.Folder };

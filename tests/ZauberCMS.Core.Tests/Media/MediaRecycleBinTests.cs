@@ -333,8 +333,9 @@ public class MediaRecycleBinTests : IAsyncLifetime
     [Fact]
     public async Task Usage_inside_a_block_names_the_page_that_holds_it_once()
     {
-        // UI redesign R6.3 (RV-40): a use inside a block, however deep, is its page's, as Umbraco's references name the
-        // document; the page's own use and its blocks' are one row. A block no page holds any more is no use
+        // UI redesign R6.3 (RV-40, RV-381): a use inside a block, however deep, is its page's, as Umbraco's references
+        // name the document; the page's own use and its blocks' are one row. A block whose chain reaches no page is
+        // named as itself, as before, so a delete still warns of it
         var file = await AddMediaAsync("used.png", MediaType.Image);
         var pageType = await _site.CreateContentTypeAsync("page");
         var blockType = await _site.CreateContentTypeAsync("block", isElementType: true);
@@ -360,11 +361,13 @@ public class MediaRecycleBinTests : IAsyncLifetime
 
         var usages = await WithServiceAsync(s => s.GetMediaUsageAsync(new GetMediaUsageParameters { MediaIds = [file.Id] }));
 
-        Assert.Equal(2, usages.Count);
+        Assert.Equal(3, usages.Count);
         var held = Assert.Single(usages, u => u.ItemId == page.Id);
         Assert.Equal(("Holds the blocks", false, MediaUsageSource.Content), (held.ItemName, held.ItemInRecycleBin, held.Source));
         var binned = Assert.Single(usages, u => u.ItemId == binnedPage.Id);
         Assert.Equal(("In the bin", true), (binned.ItemName, binned.ItemInRecycleBin));
+        Assert.Equal("Nobody's", Assert.Single(usages, u => u.ItemId == orphan.Id).ItemName);
+        Assert.DoesNotContain(usages, u => u.ItemId == outer.Id || u.ItemId == inner.Id || u.ItemId == inBinnedPage.Id);
     }
 
     private static ContentItemModel Block(ContentType type, string name, Guid heldBy) => new()

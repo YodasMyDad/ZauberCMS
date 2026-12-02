@@ -86,9 +86,9 @@
                                         </li>
                                     }
                                 </ul>
-                                @if (_usages.Count >= MaxUsages)
+                                @if (_more)
                                 {
-                                    @* GetMediaUsageAsync stops at its maximum: say the list is not all of them *@
+                                    @* More than the first hundred: say the list is not all of them *@
                                     <p class="zauber-mref-none">@L["media_referencedByFirst", MaxUsages]</p>
                                 }
                             }
@@ -181,7 +181,7 @@
     /// <summary>Referenced by's page size (RV-40: Umbraco's reference info app pages by 10).</summary>
     internal const int PageSize = 10;
 
-    /// <summary>The most uses asked for (GetMediaUsageParameters' default): at it, the view says only the first are shown.</summary>
+    /// <summary>The most uses shown (GetMediaUsageParameters' default); past it the view says only the first are shown.</summary>
     internal const int MaxUsages = 100;
 
     // Copy link and Copy ID share the clipboard script of the content workspace's Info view
@@ -190,6 +190,7 @@
     private const string CopiedId = "id";
 
     private List<MediaUsage> _usages = [];
+    private bool _more;
     private Guid? _loadedFor;
     private bool _loading = true;
     private bool _failed;
@@ -250,13 +251,16 @@
         _failed = false;
         try
         {
+            // One more than are shown, so exactly a hundred is not said to be more
             var usages = await MediaService.GetMediaUsageAsync(new GetMediaUsageParameters
             {
                 MediaIds = [Media.Id],
                 IncludeDescendants = false,
-                Max = MaxUsages
+                Max = MaxUsages + 1
             });
-            _usages = usages.OrderBy(u => u.Source).ThenBy(u => u.ItemName, StringComparer.CurrentCultureIgnoreCase).ToList();
+            _more = usages.Count > MaxUsages;
+            _usages = usages.Take(MaxUsages).OrderBy(u => u.Source)
+                .ThenBy(u => u.ItemName, StringComparer.CurrentCultureIgnoreCase).ToList();
             _page = 1;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -264,6 +268,7 @@
             // The view's other cards stay; Referenced by says it could not load, with Retry
             Logger.LogError(ex, "The uses of media item {MediaId} could not be read", Media.Id);
             _usages = [];
+            _more = false;
             _failed = true;
         }
         finally
