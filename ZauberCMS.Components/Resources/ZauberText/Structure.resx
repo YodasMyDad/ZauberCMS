@@ -649,6 +649,54 @@
     <value>Pages with {0} blocks</value>
     <comment>Delete of an element type in use (types/t32-c): the list's name for screen readers. {0} = the element type's name</comment>
   </data>
+  <data name="structure_importTitle" xml:space="preserve">
+    <value>Import</value>
+    <comment>The import panel of a type (types/t36-c): its title, and its button</comment>
+  </data>
+  <data name="structure_importBusy" xml:space="preserve">
+    <value>Importing…</value>
+    <comment>The import panel's button while it imports</comment>
+  </data>
+  <data name="structure_importLede" xml:space="preserve">
+    <value>Import a type from a file exported from a ZauberCMS site. It goes into Content types, Element types or Compositions, as the file says.</value>
+    <comment>The import panel of a type (types/t36-c): what it does</comment>
+  </data>
+  <data name="structure_importDrop" xml:space="preserve">
+    <value>or drop it here</value>
+    <comment>The import panel's drop zone, under its Choose a file (media_chooseFile)</comment>
+  </data>
+  <data name="structure_importFileHelp" xml:space="preserve">
+    <value>A .json file made by Export on a type's “…” menu.</value>
+    <comment>The import panel: under the drop zone, which file it takes</comment>
+  </data>
+  <data name="structure_importChooseFirst" xml:space="preserve">
+    <value>Choose a file first</value>
+    <comment>The import panel: the tooltip of Import while no file is chosen</comment>
+  </data>
+  <data name="structure_importNotImported" xml:space="preserve">
+    <value>Not imported</value>
+    <comment>The import panel (types/t36-e): the title of the notice when the import is refused</comment>
+  </data>
+  <data name="structure_importedWithout" xml:space="preserve">
+    <value>{0} was imported, without what this site doesn't have</value>
+    <comment>The import panel (types/t36-f): the title of the notice listing what the file names but the site lacks. {0} = the imported type's name</comment>
+  </data>
+  <data name="structure_imported" xml:space="preserve">
+    <value>'{0}' imported</value>
+    <comment>Toast: a type was imported with nothing missing. {0} = its name</comment>
+  </data>
+  <data name="structure_importTooLarge" xml:space="preserve">
+    <value>This file is larger than {0} MB, so it isn't a type's export.</value>
+    <comment>The import panel: a file chosen that is too large to read. {0} = the largest size, in megabytes</comment>
+  </data>
+  <data name="structure_importNotRead" xml:space="preserve">
+    <value>This file could not be read. Choose it again.</value>
+    <comment>The import panel: a file chosen that the browser could not hand over</comment>
+  </data>
+  <data name="structure_cannotExportContentType" xml:space="preserve">
+    <value>You cannot export types: you may not open Structure.</value>
+    <comment>Toast text: Export on a type by someone who may not open the Structure section (a plugin page showing its trees)</comment>
+  </data>
   <data name="structure_typeInUseAllRecycled_one" xml:space="preserve">
     <value>It is in the recycle bin.</value>
     <comment>Plural form, after structure_typeInUsePages when every one of the type's pages is in the recycle bin. {0} = how many pages (not shown in English)</comment>

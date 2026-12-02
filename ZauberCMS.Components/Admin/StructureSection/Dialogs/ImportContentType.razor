@@ -1,0 +1,327 @@
+@using System.Text.RegularExpressions
+@using Microsoft.Extensions.Logging
+@using ZauberCMS.Core
+@using ZauberCMS.Core.Content.Parameters
+@using ZauberCMS.Core.Shared
+@using ZauberCMS.Core.Shared.Models
+@* Import a type from a file a type's Export made (R5.18; mock-ups types/t36-c…t36-g; RV-39, Umbraco's document type
+   import modal): a drop zone (Blazor's InputFile over it, so a click opens the chooser and a drop lands on it; guide
+   §6.13), the file read as soon as it is chosen and shown as a card (its type's icon, name, alias, kind and file
+   name, with Remove), Import unavailable until then. A type the site already has is not imported over: the refusal
+   names it, with a link to it, and the file stays to choose another (t36-e). Imported with warnings (what the file
+   names but the site lacks), the panel stays open with the report and Close (t36-f); with none it closes and says so.
+   Either way the trees reload. *@
+<p class="zauber-flow-lede">@L["structure_importLede"]</p>
+<RadzenCard class="zauber-box zauber-tabcard">
+    <div class="zauber-box-body zauber-import">
+        @if (_package == null)
+        {
+            <div class="@DropClass" @ondragenter="@(() => _dragOver = true)" @ondragover="@(() => _dragOver = true)"
+                 @ondragleave="@(() => _dragOver = false)" @ondrop="@(() => _dragOver = false)">
+                @* What the zone says is for the eye: the input over it is named by its button's words and described by the help *@
+                <RadzenIcon Icon="upload_file" class="zauber-import-drop-icon" aria-hidden="true"/>
+                <span class="zauber-import-drop-button" aria-hidden="true"><RadzenIcon Icon="attach_file"/>@L["media_chooseFile"]</span>
+                <span aria-hidden="true">@L["structure_importDrop"]</span>
+                <InputFile @ref="_input" OnChange="@OnFileChosenAsync" accept=".json" class="zauber-import-input"
+                           disabled="@_reading" aria-label="@L["media_chooseFile"]" aria-describedby="@_helpId"/>
+            </div>
+            <p class="zauber-import-help" id="@_helpId">@L["structure_importFileHelp"]</p>
+            @if (_readError != null)
+            {
+                <div class="zauber-alert zauber-alert-error" role="alert">
+                    <RadzenIcon Icon="error" class="zauber-alert-icon" aria-hidden="true"/>
+                    <div class="zauber-alert-body">
+                        <div class="zauber-alert-title">@_fileName</div>
+                        <div class="zauber-alert-text">@_readError</div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div @ref="_card" tabindex="-1" class="zauber-import-file">
+                <PickedItemCard Name="@TypeName" Icon="@TypeIcon" Meta="@FileMeta">
+                    <Actions>
+                        @if (_imported == null)
+                        {
+                            <IconButton Icon="close" Size="ButtonSize.Small" Label="@L["general_removeNamed", _fileName]"
+                                        Click="@RemoveAsync" Disabled="@_importing"/>
+                        }
+                    </Actions>
+                </PickedItemCard>
+            </div>
+            @if (_refusal != null)
+            {
+                <div class="zauber-alert zauber-alert-error" role="alert">
+                    <RadzenIcon Icon="error" class="zauber-alert-icon" aria-hidden="true"/>
+                    <div class="zauber-alert-body">
+                        <div class="zauber-alert-title">@L["structure_importNotImported"]</div>
+                        <div class="zauber-alert-text">@_refusal</div>
+                    </div>
+                </div>
+            }
+            @if (_imported != null)
+            {
+                <div class="zauber-alert zauber-alert-warning" role="status">
+                    <RadzenIcon Icon="warning" class="zauber-alert-icon" aria-hidden="true"/>
+                    <div class="zauber-alert-body">
+                        <div class="zauber-alert-title">@L["structure_importedWithout", _imported.Name ?? TypeName]</div>
+                        <ul class="zauber-alert-list">
+                            @foreach (var warning in _warnings)
+                            {
+                                <li>@warning</li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</RadzenCard>
+
+<AdminFooterActions>
+    @if (_imported != null)
+    {
+        <RadzenButton @ref="_close" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["general_close"]"
+                      Click="@(() => BlazoredModal.CloseAsync(ModalResult.Ok(_imported)))"/>
+    }
+    else
+    {
+        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_cancel"]"
+                      Click="@(() => BlazoredModal.RequestCloseAsync())" Disabled="@_importing"/>
+        @* Unavailable until a file is read, and the tooltip says why (guide §2 rule 1) *@
+        <AdminStateButton Text="@L["structure_importTitle"]" BusyText="@L["structure_importBusy"]" IsBusy="@_importing"
+                          Disabled="@(_package == null)" Click="@ImportAsync"
+                          title="@(_package == null ? L["structure_importChooseFirst"].Value : null)"/>
+    }
+</AdminFooterActions>
+
+@code {
+    /// <summary>The largest file read: a package with many pages is large, but not this large.</summary>
+    public const long MaxFileSize = 20 * 1024 * 1024;
+
+    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
+    [Inject] public NotificationService NotificationService { get; set; } = null!;
+    [Inject] public AppState AppState { get; set; } = null!;
+    [Inject] public ILogger<ImportContentType> Logger { get; set; } = null!;
+    [Inject] public Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+
+    private readonly string _helpId = $"zauberImportHelp{Guid.NewGuid():N}";
+    private InputFile? _input;
+    private ElementReference _card;
+    private RadzenButton? _close;
+
+    private string _fileName = string.Empty;
+    private string? _json;
+    private ContentTypePackage? _package;
+    private string? _readError;
+    private RenderFragment? _refusal;
+    private ContentType? _imported;
+    private List<string> _warnings = [];
+    private bool _reading;
+    private bool _importing;
+    private bool _dragOver;
+
+    // Where the focus goes once the panel is drawn again: the card once a file is read, the chooser once it is removed,
+    // Close once the report shows
+    private enum Focus { None, Card, Chooser, Close }
+    private Focus _focus;
+
+    private string DropClass => _dragOver ? "zauber-import-drop is-dragover" : "zauber-import-drop";
+
+    private string TypeName => string.IsNullOrWhiteSpace(_package?.Type.Name) ? _package?.Type.Alias ?? _fileName : _package.Type.Name;
+
+    private string TypeIcon => _package?.Type is { IsFolder: true } ? "folder"
+        : string.IsNullOrWhiteSpace(_package?.Type.Icon) ? "description" : _package.Type.Icon;
+
+    // Its alias, its kind and the file it came from: "event · Content type · event.json" (t36-d)
+    private string FileMeta => string.Join(" · ", new[] { _package?.Type.Alias, Kind, _fileName }
+        .Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    private string Kind => _package?.Type switch
+    {
+        { IsFolder: true } => L["general_folder"],
+        { IsComposition: true } => L["structure_kindComposition"],
+        { IsElementType: true } => L["structure_kindElementType"],
+        _ => L["content_contentType"]
+    };
+
+    private async Task OnFileChosenAsync(InputFileChangeEventArgs e)
+    {
+        _dragOver = false;
+        _readError = null;
+        _refusal = null;
+        var file = e.File;
+        _fileName = file.Name;
+        if (file.Size > MaxFileSize)
+        {
+            _readError = L["structure_importTooLarge", MaxFileSize / (1024 * 1024)];
+            return;
+        }
+
+        _reading = true;
+        try
+        {
+            using var reader = new StreamReader(file.OpenReadStream(MaxFileSize));
+            var json = await reader.ReadToEndAsync();
+            // The card shows what the file says it is; a file that isn't a package is said here, before Import
+            _package = ContentTypePackage.Read(json);
+            if (_package == null)
+            {
+                _readError = L["content_importInvalidJson"];
+                return;
+            }
+
+            _json = json;
+            _focus = Focus.Card;
+        }
+        catch (IOException exception)
+        {
+            Logger.LogWarning(exception, "The import panel could not read {File}", file.Name);
+            _readError = L["structure_importNotRead"];
+        }
+        finally
+        {
+            _reading = false;
+        }
+    }
+
+    private Task RemoveAsync()
+    {
+        _package = null;
+        _json = null;
+        _refusal = null;
+        _readError = null;
+        _focus = Focus.Chooser;
+        return Task.CompletedTask;
+    }
+
+    private async Task ImportAsync()
+    {
+        if (_importing || _package == null || _json == null)
+        {
+            return;
+        }
+
+        _importing = true;
+        _refusal = null;
+        try
+        {
+            var result = await ContentService.ImportContentTypeAsync(new ImportContentTypeParameters { Json = _json });
+            if (!result.Success)
+            {
+                _refusal = await RefusalAsync(result);
+                return;
+            }
+
+            var imported = result.Entity;
+            var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+            // The trees show it, in the group its file says
+            await AppState.NotifyContentTypeChanged(imported, user.GetUserName() ?? string.Empty);
+            _warnings = result.Messages.Where(m => m.MessageType == ResultMessageType.Warning).Select(m => m.Message ?? string.Empty)
+                .Where(m => m.Length > 0).ToList();
+            if (_warnings.Count == 0)
+            {
+                NotificationService.ToastSuccess(L["structure_imported", imported?.Name ?? TypeName]);
+                await BlazoredModal.CloseAsync(ModalResult.Ok(imported));
+                return;
+            }
+
+            // What the site lacks, said with the panel kept open (t36-f)
+            _imported = imported ?? new ContentType { Name = TypeName };
+            _focus = Focus.Close;
+        }
+        finally
+        {
+            _importing = false;
+        }
+    }
+
+    /// <summary>
+    /// Why the import was refused: a type the site has with that alias is named, with a link to it and its group
+    /// (t36-e); anything else is the service's reason as it says it.
+    /// </summary>
+    private async Task<RenderFragment> RefusalAsync(HandlerResult<ContentType> result)
+    {
+        var alias = _package?.Type.Alias;
+        if (!string.IsNullOrWhiteSpace(alias))
+        {
+            var existing = (await ContentService.QueryContentTypesAsync(new QueryContentTypesParameters
+            {
+                WhereClause = x => x.Alias == alias, IncludeFolders = true, IncludeElementTypes = true,
+                IncludeCompositions = true, AmountPerPage = 1
+            })).Items.FirstOrDefault();
+            if (existing != null)
+            {
+                var group = existing.IsComposition ? L["trees_compositions"]
+                    : existing.IsElementType ? L["trees_elementTypes"] : L["trees_contentTypes"];
+                // The sentence with its placeholders kept, for the alias, the link and the group in their places
+                return AliasExists(L["content_importAliasExists", "{0}", "{1}", "{2}"], alias, existing, group);
+            }
+        }
+
+        var messages = result.Messages.Select(m => m.Message).Where(m => !string.IsNullOrWhiteSpace(m)).ToList();
+        return @<text>@string.Join(" ", messages)</text>;
+    }
+
+    // The sentence with the alias as code, the type as a link to its page and its group: {0}, {1} and {2}, in the
+    // translation's own order
+    private RenderFragment AliasExists(string format, string alias, ContentType existing, string group) => builder =>
+    {
+        var at = 0;
+        foreach (Match placeholder in Regex.Matches(format, @"\{(\d)\}"))
+        {
+            builder.OpenRegion(0);
+            builder.AddContent(1, format[at..placeholder.Index]);
+            switch (placeholder.Groups[1].Value)
+            {
+                case "0":
+                    builder.OpenElement(2, "code");
+                    builder.AddContent(3, alias);
+                    builder.CloseElement();
+                    break;
+                case "1":
+                    builder.OpenElement(4, "a");
+                    builder.AddAttribute(5, "href", NavigationManager.ToSiteUrl($"{Urls.AdminStructureUpdateContentType}/{existing.Id}"));
+                    builder.AddAttribute(6, "class", "rz-link");
+                    builder.AddContent(7, existing.Name);
+                    builder.CloseElement();
+                    break;
+                default:
+                    builder.AddContent(8, group);
+                    break;
+            }
+
+            builder.CloseRegion();
+            at = placeholder.Index + placeholder.Length;
+        }
+
+        builder.AddContent(9, format[at..]);
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var focus = _focus;
+        _focus = Focus.None;
+        try
+        {
+            switch (focus)
+            {
+                case Focus.Card:
+                    await _card.FocusAsync();
+                    break;
+                case Focus.Chooser when _input?.Element is { } input:
+                    await input.FocusAsync();
+                    break;
+                case Focus.Close when _close != null:
+                    await _close.Element.FocusAsync();
+                    break;
+            }
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or TaskCanceledException
+                                              or InvalidOperationException)
+        {
+            // The panel closed before it was drawn, or the circuit has gone
+        }
+    }
+}

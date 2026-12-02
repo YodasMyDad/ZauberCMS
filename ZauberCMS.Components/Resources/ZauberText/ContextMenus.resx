@@ -310,4 +310,12 @@
     <value>'{0}' not deleted</value>
     <comment>Error toast title when a tree's Delete is refused; the reason is its text. {0} = the role, user or content type</comment>
   </data>
+  <data name="contextMenus_export" xml:space="preserve">
+    <value>Export</value>
+    <comment>A type's menu (types/t36-a): download the type as a .json file</comment>
+  </data>
+  <data name="contextMenus_import" xml:space="preserve">
+    <value>Import…</value>
+    <comment>A Structure caption's menu (types/t36-b): import a type from a file its Export made</comment>
+  </data>
 </root>

@@ -113,6 +113,7 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.Dialogs.AddTab
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.Dialogs.ChangeTab
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.Dialogs.ContentTypeDeleteRefusal
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.Dialogs.ContentTypePropertySettingsEditor
+ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.Dialogs.ImportContentType
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.Dialogs.ListContentTypeProperties
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.Dialogs.MoveContentType
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.Navigation.CompositionsNavGroup
@@ -175,6 +176,10 @@ ZauberCMS.Components: ZauberCMS.Components.ContextMenus.SectionNavGroups.CreateL
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.SectionNavGroups.CreateMediaFolderNavMenu
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.SectionNavGroups.CreateMediaNavMenu
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.SectionNavGroups.CreateRoleNavMenu
+ZauberCMS.Components: ZauberCMS.Components.ContextMenus.SectionNavGroups.ImportCompositionNavMenu
+ZauberCMS.Components: ZauberCMS.Components.ContextMenus.SectionNavGroups.ImportContentTypeNavMenu
+ZauberCMS.Components: ZauberCMS.Components.ContextMenus.SectionNavGroups.ImportElementTypeNavMenu
+ZauberCMS.Components: ZauberCMS.Components.ContextMenus.SectionNavGroups.ImportTypeNavMenu
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.SectionNavGroups.SortRootContentContextMenu
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.SettingsMenus.CreateDictionaryItemContextMenu
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.SettingsMenus.CreateLanguageContextMenu
@@ -182,6 +187,7 @@ ZauberCMS.Components: ZauberCMS.Components.ContextMenus.Structure.CopyContentTyp
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.Structure.CreateContentTypeContextMenu
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.Structure.CreateContentTypeFolderContextMenu
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.Structure.DeleteContentTypeContextMenu
+ZauberCMS.Components: ZauberCMS.Components.ContextMenus.Structure.ExportContentTypeContextMenu
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.Structure.MoveContentTypeContextMenu
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.UsersMenus.ChangePasswordContextMenu
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.UsersMenus.DeleteRoleContextMenu
