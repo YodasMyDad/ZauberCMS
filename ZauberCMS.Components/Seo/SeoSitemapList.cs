@@ -52,8 +52,9 @@ internal static class SeoSitemapList
     internal readonly record struct SitemapRead(List<SeoSitemap>? Sitemaps, DateTime? Updated);
 
     /// <summary>
-    /// The stored sitemaps, as they are now in the database (never a server's cached copy): empty when there are
-    /// none, null when the stored value cannot be read (so neither a change nor the generator takes it for none).
+    /// The stored sitemaps, as they are now in the database (never a server's cached copy), one a website root
+    /// (<see cref="OnePerRoot"/>): empty when there are none, null when the stored value cannot be read (so neither a
+    /// change nor the generator takes it for none).
     /// </summary>
     internal static async Task<List<SeoSitemap>?> ReadAsync(IDataService dataService,
         CancellationToken cancellationToken = default) =>
@@ -75,13 +76,22 @@ internal static class SeoSitemapList
 
         try
         {
-            return new SitemapRead(JsonSerializer.Deserialize<List<SeoSitemap>>(stored.Data) ?? [], updated);
+            return new SitemapRead(OnePerRoot(JsonSerializer.Deserialize<List<SeoSitemap>>(stored.Data) ?? []), updated);
         }
         catch (JsonException)
         {
             return new SitemapRead(null, updated);
         }
     }
+
+    /// <summary>
+    /// The stored sitemaps with one for each website root, the first stored (ZA-1216): a site has a sitemap a root at
+    /// most, and a released version could save a second with a root the first had (ZA-427), which no page could show or
+    /// delete. A repeat is left out of every read (the Sitemaps page, each change, the generator), so the next change
+    /// saves the list without it and its file is no longer written.
+    /// </summary>
+    internal static List<SeoSitemap> OnePerRoot(List<SeoSitemap> sitemaps) =>
+        sitemaps.OfType<SeoSitemap>().DistinctBy(sitemap => sitemap.RootContentId).ToList();
 
     /// <summary>
     /// When the stored list was last saved, from one uncached read of its row, or null when there is no row.

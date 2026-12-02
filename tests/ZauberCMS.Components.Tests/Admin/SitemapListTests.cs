@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Radzen;
 using ZauberCMS.Components.Seo;
 using ZauberCMS.Components.Seo.Models;
 using ZauberCMS.Components.Tests.Shared;
@@ -170,6 +171,49 @@ public class SitemapListTests
 
         Assert.Matches(@"if \(saveResult\.Success\)\s*\{[^}]*SitemapGenerator\.RequestRun\(\);", page);
         Assert.Equal(2, page.Split("nameof(NewSitemap.TakenFileNames)").Length - 1);
+    }
+
+    // ZA-1216: a released version could save two sitemaps with one website root (ZA-427: the panel edited the list's own
+    // row). The page keys its rows by the root, so it could not be drawn ("More than one sibling … has the same key
+    // value"), and the repeat could not be deleted from it
+    [Fact]
+    public async Task ZA1216_a_repeated_website_root_is_read_once_and_the_next_change_saves_the_list_without_it()
+    {
+        var store = new GlobalDataStore();
+        store.Set([Sitemap("Main", Home), Sitemap("Main copy", Home), Sitemap("Shop", Shop)]);
+
+        // The first stored for each root, whoever reads (the page, a change, the generator)
+        Assert.Equal(["Main", "Shop"], (await SeoSitemapList.ReadAsync(store.Service, Ct))!.Select(s => s.Name!));
+        Assert.True((await SeoSitemapList.DeleteAsync(store.Service, Text, Shop, Ct)).Success);
+        Assert.Equal(["Main"], store.Get().Select(s => s.Name!));
+    }
+
+    [Fact]
+    public async Task ZA1216_the_sitemaps_page_draws_a_stored_list_with_a_repeated_root()
+    {
+        var store = new GlobalDataStore();
+        store.Set([Sitemap("Main", Home), Sitemap("Main copy", Home), Sitemap("Shop", Shop)]);
+
+        var html = await AdminRenderer.RenderAsync<SeoSitemaps>(services =>
+        {
+            services.AddRadzenComponents();
+            services.AddSingleton(store.Service);
+            services.AddSingleton(Fake<ZauberCMS.Core.Content.Interfaces.IContentService>.Create((method, _) =>
+                method.Name == nameof(ZauberCMS.Core.Content.Interfaces.IContentService.GetContentAsync)
+                    ? Task.FromResult<ContentItem?>(new ContentItem { Name = "Home" })
+                    : throw new InvalidOperationException($"{method.Name} was not expected")));
+            services.AddSingleton(provider => new ZauberCMS.Components.Seo.Startup.SitemapGeneratorService(
+                Microsoft.Extensions.Logging.Abstractions.NullLogger<ZauberCMS.Components.Seo.Startup.SitemapGeneratorService>.Instance,
+                Fake<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>.Create((method, _) => throw new InvalidOperationException($"{method.Name} was not expected")),
+                provider, Microsoft.Extensions.Options.Options.Create(new ZauberCMS.Core.Settings.ZauberSettings())));
+        });
+
+        // One row a root, in both lists (the table and the stacked list), each control's id its own
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, $"id=\"sitemapOpen-{Home}\""));
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, $"id=\"sitemapOpenNarrow-{Home}\""));
+        Assert.Contains("Main", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Main copy", html, StringComparison.Ordinal);
+        Assert.Contains($"id=\"sitemapOpen-{Shop}\"", html, StringComparison.Ordinal);
     }
 
     private static SeoSitemap Sitemap(string name, Guid root) => new()
