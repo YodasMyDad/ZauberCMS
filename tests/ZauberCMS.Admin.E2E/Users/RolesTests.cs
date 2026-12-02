@@ -209,6 +209,49 @@ public class RolesTests(AdminSite site)
         Assert.Empty(await AxeReport.RunAsync(adminPage));
     }
 
+    // ZA-1241, ZA-1242: a role property's Move to another tab and Settings panels say as much as the type editor's do:
+    // the property's name under "Move to another tab", the lede naming the role, the property's own tab listed but not
+    // to be chosen; the settings "belong to {property} on {role} only". Before, Move was "Change tab" with no lede and
+    // no current tab, and the settings named no role.
+    [Fact]
+    public async Task A_role_property_s_move_and_settings_panels_name_the_property_and_the_role()
+    {
+        var role = await UsersData.CreateRoleAsync(site, "Test panels", [], ("Profile", ["Company", "Phone"]), ("Preferences", ["Newsletter"]));
+        try
+        {
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await context.NewPageAsync();
+            await AdminPage.GotoAsync(page, $"/admin/users/editrole/{role.Id}");
+            await AdminPage.WaitForLoadedAsync(page);
+            await page.Locator(".zauber-ws-tabs [role=tab]").Filter(new() { HasText = "Profile" }).ClickAsync();
+
+            await page.GetByRole(AriaRole.Button, new() { Name = "Change the tab of Company", Exact = true }).ClickAsync();
+            var panel = await SidebarTree.PanelAsync(page);
+            await Assertions.Expect(panel.Locator(".bm-title")).ToHaveTextAsync("Move to another tab");
+            await Assertions.Expect(panel.Locator(".zauber-panel-subtitle")).ToHaveTextAsync("Company");
+            await Assertions.Expect(panel.Locator(".zauber-change-tab-lede")).ToHaveTextAsync("Move Company to another tab on Test panels. Its value is kept.");
+            var options = panel.Locator(".zauber-change-tab-list [role=option]");
+            await Assertions.Expect(options).ToHaveCountAsync(2);
+            await Assertions.Expect(options.First).ToContainTextAsync("Profile");
+            await Assertions.Expect(options.First).ToContainTextAsync("current tab");
+            await Assertions.Expect(options.First).ToHaveAttributeAsync("aria-disabled", "true");
+            // Preferences, the one place it can go, is chosen: Move is ready
+            await Assertions.Expect(panel.Locator(".zauber-footer-actions").GetByRole(AriaRole.Button, new() { Name = "Move", Exact = true }))
+                .ToBeEnabledAsync();
+            await SidebarTree.ClosePanelAsync(page);
+
+            await page.GetByRole(AriaRole.Button, new() { Name = "Edit the settings of Company", Exact = true }).ClickAsync();
+            panel = await SidebarTree.PanelAsync(page);
+            await Assertions.Expect(panel.Locator(".zauber-settings-info")).ToContainTextAsync("These settings belong to Company on Test panels only.");
+            await SidebarTree.ClosePanelAsync(page);
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await UsersData.DeleteRoleAsync(site, role.Id);
+        }
+    }
+
     private static ILocator ToastTitle(IPage page, string title) =>
         page.Locator(".zauber-toasts .zauber-toast-title").Filter(new LocatorFilterOptions { HasText = title });
 }

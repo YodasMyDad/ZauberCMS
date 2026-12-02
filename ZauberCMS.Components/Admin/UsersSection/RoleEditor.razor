@@ -184,6 +184,10 @@ else if (Access != null && Role != null)
     /// </summary>
     internal static List<Tab> OwnTabs(Role role) => role.Tabs.Where(x => !x.IsSystemTab).OrderBy(x => x.SortOrder).ToList();
 
+    // A property as its panels name it: its name, else its alias (as the type editor's)
+    private static string PropertyNameOf(PropertyType property) =>
+        string.IsNullOrWhiteSpace(property.Name) ? property.Alias ?? string.Empty : property.Name.Trim();
+
     private List<Tab> RoleTabs => Role == null ? [] : OwnTabs(Role);
 
     // The role tab shown, if one is (not Sections)
@@ -578,10 +582,17 @@ else if (Access != null && Role != null)
 
     private async Task ChangeTab(PropertyType property)
     {
-        var dialog = DialogService.OpenSidePanel<ChangeTab>(L["shared_changeTab"],
+        // As the type editor's (R5.2, t04-b; ZA-1241): "Move to another tab" with the property's name under it, the lede
+        // naming the role, and the property's own tab listed but not to be chosen
+        var tabs = OwnTabs(Role!);
+        var name = PropertyNameOf(property);
+        var dialog = DialogService.OpenSidePanel<ChangeTab>(L["structure_moveToTabTitle"], name, icon: "drive_file_move",
             new Dictionary<string, object>
             {
-                { nameof(StructureSection.Dialogs.ChangeTab.Tabs), OwnTabs(Role!) }
+                { nameof(StructureSection.Dialogs.ChangeTab.Tabs), tabs },
+                { nameof(StructureSection.Dialogs.ChangeTab.CurrentTabAlias), tabs.FirstOrDefault(t => t.Id == property.TabId)?.Alias ?? string.Empty },
+                { nameof(StructureSection.Dialogs.ChangeTab.PropertyName), name },
+                { nameof(StructureSection.Dialogs.ChangeTab.TypeName), Role!.Name?.Trim() ?? string.Empty }
             });
         var result = await dialog.Result;
         if (result is { Confirmed: true, Data: Guid newTabId })
@@ -592,11 +603,15 @@ else if (Access != null && Role != null)
 
     private async Task Settings(PropertyType property)
     {
+        var parameters = new Dictionary<string, object> { { nameof(ContentTypePropertySettingsEditor.PropertyType), property } };
+        // "These settings belong to {property} on {role} only" (R5.5, as the type editor's; ZA-1242): once it has a name
+        if (!string.IsNullOrWhiteSpace(Role?.Name))
+        {
+            parameters[nameof(ContentTypePropertySettingsEditor.OwnerName)] = Role.Name.Trim();
+        }
+
         var dialog = DialogService.OpenSidePanel<ContentTypePropertySettingsEditor>(string.IsNullOrWhiteSpace(property.Name) ? L["shared_editSettings"] : L["users_propertySettings", property.Name],
-            new Dictionary<string, object>
-            {
-                { nameof(ContentTypePropertySettingsEditor.PropertyType), property }
-            });
+            parameters);
         var result = await dialog.Result;
         if (result is { Confirmed: true, Data: string settings })
         {
