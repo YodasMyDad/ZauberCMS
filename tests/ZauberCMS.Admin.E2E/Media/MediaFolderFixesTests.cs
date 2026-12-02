@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
+using ZauberCMS.Admin.E2E.Accessibility;
 using ZauberCMS.Admin.E2E.Infrastructure;
 using ZauberCMS.Admin.E2E.Trees;
 using ZauberCMS.Core.Media.Interfaces;
@@ -95,6 +96,35 @@ public class MediaFolderFixesTests(AdminSite site)
         Assert.Equal(3, (await data.ChildrenAsync(hackney.Id)).Count);
         Assert.Empty(await data.ChildrenAsync(projects.Id));
         await Assertions.Expect(upload).Not.ToHaveAttributeAsync("aria-disabled", "true");
+        await AdminPage.AssertNoErrorAsync(page);
+    }
+
+    // ZA-1274: while files upload in the Upload media panel its drop zone was drawn at the disabled opacity, which
+    // e05-d and g06-c do not draw, and its text failed the contrast (axe color-contrast)
+    [Fact]
+    public async Task ZA1274_the_upload_panel_s_drop_zone_keeps_its_contrast_while_files_upload()
+    {
+        await using var data = new MediaTestData(site);
+        var folder = await data.FolderAsync($"Panel busy {data.Tag}");
+        await using var context = await site.NewContextAsync(width: 1440, height: 900);
+        var page = await OpenFolderAsync(context, folder.Id);
+        await page.Locator(".zauber-ws-actions .rz-splitbutton").GetByRole(AriaRole.Button, new() { Name = "More create options" }).ClickAsync();
+        await page.Locator(".rz-splitbutton-menu").GetByText("Upload media…").ClickAsync();
+        var panel = await SidebarTree.PanelAsync(page);
+
+        using (FailableMediaService.HoldSavesInto(folder.Id))
+        {
+            await panel.Locator("input[type=file]").SetInputFilesAsync([
+                new FilePayload { Name = $"one-{data.Tag}.png", MimeType = "image/png", Buffer = MediaTestData.PngBytes() },
+                new FilePayload { Name = $"two-{data.Tag}.png", MimeType = "image/png", Buffer = MediaTestData.PngBytes() }
+            ]);
+            await Assertions.Expect(panel.Locator(".zauber-upload-drop.is-busy")).ToHaveCountAsync(1);
+            var violations = await AxeReport.RunAsync(page);
+            Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations.Select(v =>
+                $"{v.Rule}: {v.Help} " + string.Join(" | ", v.Nodes.Select(n => n.Target)))));
+        }
+
+        await Assertions.Expect(Toast(page, "2 files uploaded")).ToHaveCountAsync(1);
         await AdminPage.AssertNoErrorAsync(page);
     }
 

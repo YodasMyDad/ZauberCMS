@@ -81,8 +81,10 @@
     background: var(--zauber-color-accent-tint);
 }
 
+/* While files upload the zone takes no more (its input is disabled) and stays as drawn (editors/e05-d, media/g06-c): at
+   the disabled opacity its text failed the contrast (ZA-1274) */
 .zauber-upload-drop.is-busy {
-    opacity: var(--zauber-opacity-disabled);
+    cursor: progress;
 }
 
 .zauber-upload-drop ::deep .zauber-upload-drop-icon {

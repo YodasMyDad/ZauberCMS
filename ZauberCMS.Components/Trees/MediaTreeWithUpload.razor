@@ -125,8 +125,9 @@
                                                             InputAttributes="@ChooseLabel(item)"/>
                                         </span>
                                     }
+                                    @* Named by what it shows, "Hackney Folder", as Umbraco's folder card is by its name: an
+                                       "Open Hackney" label left the shown "Folder" out of the name (WCAG 2.5.3, ZA-1275) *@
                                     <MediaCard Media="@item" OnClick="@(() => OpenAsync(item, focus: true))" Name="@Highlighted(item.Name)"
-                                               aria-label="@L["general_openNamed", item.Name ?? string.Empty]"
                                                data-zauber-media-item="@item.Id.ToString("D")"/>
                                 </li>
                             }

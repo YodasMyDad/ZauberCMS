@@ -185,6 +185,8 @@ public class MediaAccessibilityTests(AdminSite site)
             // card, never on the page, and the keys carry on from there (nothing is focused by hand)
             var firstCard = panel.Locator(".zauber-media-grid [data-zauber-media-item]").First;
             await Assertions.Expect(firstCard).ToBeFocusedAsync();
+            // ZA-1275: a folder's card in the picker is named by what it shows (axe label-content-name-mismatch)
+            AssertNone(await AxeReport.RunAsync(page), "picker, a folder with a folder in it");
             var card = panel.Locator($"[data-zauber-media-item=\"{image.Id:D}\"]");
             var imageFirst = await firstCard.GetAttributeAsync("data-zauber-media-item") == image.Id.ToString("D");
             if (!imageFirst)

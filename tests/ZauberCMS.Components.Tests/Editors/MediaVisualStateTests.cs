@@ -470,9 +470,12 @@ public class MediaTreeWithUploadVisualStateTests
         Assert.Equal(["Media", "Upload"], cut.FindAll("[role=tab]").Select(t => t.TextContent.Trim()));
         var panel = cut.Find(".zauber-media-picker[role=tabpanel]");
         Assert.Equal(panel.GetAttribute("aria-labelledby"), cut.FindAll("[role=tab]")[0].Id);
-        // At the top level: the folder's card opens it, named "Open Hackney"; it is no toggle
+        // At the top level: the folder's card opens it; it is no toggle. ZA-1275: it is named by what it shows ("Hackney
+        // Folder"), not "Open Hackney", which left the shown "Folder" out of its name (WCAG 2.5.3, axe
+        // label-content-name-mismatch)
         var folder = Card(cut, MediaFixture.Folder);
-        Assert.Equal("Open Hackney", folder.GetAttribute("aria-label"));
+        Assert.Null(folder.GetAttribute("aria-label"));
+        Assert.Equal("Hackney Folder", MediaFixture.SpokenName(folder));
         Assert.Null(folder.GetAttribute("aria-pressed"));
         Assert.Equal("Media", cut.Find(".zauber-media-path [aria-current]").TextContent.Trim());
         Assert.Equal(["Cancel", "Choose"], cut.FindAll(".zauber-footer-actions button").Select(MediaFixture.SpokenName));
