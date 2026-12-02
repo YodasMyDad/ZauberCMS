@@ -694,8 +694,8 @@ it, and run from the tree's "…" or "+", the page's Actions, the section's head
 - **Copy and Move** (`Dialogs/CopyContent.razor`, `MoveContent.razor` on `ContentPlacePicker`): the instruction, one
   line on why places are greyed out, the content tree in a card, and a status line (`role="status"`) on where the page
   goes or what to choose first; the verb waits for a place. A place that can't take the page is greyed out, not hidden
-  (`ContentPlaces.CanTake`: the page and the pages below it, a page whose type doesn't allow its type); Move's "The
-  top level" comes first, greyed out with a tooltip when the type isn't allowed at the root. `ContentTree.Selectable`
+  (`ContentPlaces.CanTake`: the page and the pages below it, a page whose type doesn't allow its type); "The top
+  level" comes first (`CopyContentParameters.CopyToTopLevel` for Copy), greyed out with a tooltip when the type isn't allowed at the root. `ContentTree.Selectable`
   is the rule: the template marks a refused node (`TreeExtensions.TreeItemOffAttribute`), the tree's script sets its
   row's `aria-disabled`, and choosing it chooses nothing. The panel copies or moves (busy "Copying…"/"Moving…",
   `AdminFooterActions.SaveText` and `SaveBusyText`), raises `AppState.NotifyContentChanged` and closes with

@@ -224,6 +224,43 @@ public class ContentFlowsTests(AdminSite site)
     }
 
     [Fact]
+    public async Task Move_to_the_top_level_after_a_page_was_chosen_leaves_no_page_chosen()
+    {
+        // A Home page type is allowed at the root, so its page may go to the top level
+        var moved = await PageOfTypeAsync("Second home", (await TypeAsync("homePage")).Id, site.Data.LegalId);
+        // A Landing page names no allowed child types, so it takes any page
+        var landing = await PageOfTypeAsync("Any page here", (await TypeAsync("landingPage")).Id, site.Data.LegalId);
+        try
+        {
+            await using var context = await site.NewContextAsync(width: 1440, height: 900);
+            var page = await OpenContentAsync(context);
+            var panel = await ChooseFromMenuAsync(page, await LegalChildAsync(page, moved.Id), "Move…");
+
+            await ExpandPlaceAsync(panel, site.Data.LegalId);
+            await PlaceRow(panel, landing.Id).ClickAsync();
+            await Assertions.Expect(PlaceRow(panel, landing.Id)).ToHaveAttributeAsync("aria-selected", "true");
+            var top = panel.Locator(".zauber-place-top");
+            await top.ClickAsync();
+            await Assertions.Expect(top).ToHaveAttributeAsync("aria-pressed", "true");
+            await Assertions.Expect(panel.Locator(".zauber-flow-status")).ToHaveTextAsync("Second home will be moved to the top level.");
+            // The page chosen before is no longer shown chosen
+            await Assertions.Expect(PlaceRow(panel, landing.Id)).Not.ToHaveAttributeAsync("aria-selected", "true");
+
+            await Footer(panel).GetByRole(AriaRole.Button, new() { Name = "Move", Exact = true }).ClickAsync();
+            await Assertions.Expect(Toast(page, "'Second home' moved")).ToHaveCountAsync(1);
+            var stored = (await site.Data.GetPageAsync(moved.Id))!;
+            Assert.Null(stored.ParentId);
+            Assert.True(stored.IsRootContent);
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await site.Data.DeletePageAsync(moved.Id);
+            await site.Data.DeletePageAsync(landing.Id);
+        }
+    }
+
+    [Fact]
     public async Task Move_picker_disables_places_that_refuse_the_page()
     {
         var moved = await site.Data.CreatePageAsync("Greyed source", site.Data.LegalId);

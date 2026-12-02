@@ -6903,8 +6903,8 @@ notifications" and the content workspace's footer.
     `shared_problemItem`.
 ### UI redesign P3 — the content flows (R3.16, `Docs/ui-ux/ROADMAP.md`)
 
-The plan's decisions for this part are RV-170–RV-177 in `Docs/ui-ux/ROADMAP.md`; its findings ZA-840, ZA-843 and
-ZA-841 (in part) are in `.audit/history.md`, ZA-841's rest and ZA-842 in `.audit/report.md`. Restore and Delete
+The plan's decisions for this part are RV-170–RV-177 in `Docs/ui-ux/ROADMAP.md`; its findings ZA-840, ZA-843, ZA-844
+and ZA-841 (in part) are in `.audit/history.md`, ZA-841's rest and ZA-842 in `.audit/report.md`. Restore and Delete
 permanently (C14, C15) come with the recycle bin pages (R3.22).
 
 - **R3.16**: Create, Copy, Move, Sort children, Public access and Culture and hostnames as side panels, and the list
@@ -6917,8 +6917,9 @@ permanently (C14, C15) come with the recycle bin pages (R3.22).
     address without a type still lists the types.
   - Copy and Move choose a place in a tree where the places that can't take the page are greyed out: the page and the
     pages below it, a page whose type doesn't allow the page's type, and the top level for a type not allowed there.
-    Move no longer moves when "Move to root" is pressed: the top level is chosen, then Move pressed. Copy's Include
-    descendants is a checkbox. The panel copies or moves and says "'…' copied" or "'…' moved" (it said "Content
+    Move no longer moves when "Move to root" is pressed: the top level is chosen, then Move pressed. Copy offers the
+    top level too. Copy's Include descendants is a checkbox. A root page copied under another page is no longer a root
+    page itself (ZA-844). The panel copies or moves and says "'…' copied" or "'…' moved" (it said "Content
     copied", "Content moved").
   - Create, Copy, Move and Public access are offered on every saved page, not only on published ones; Public access
     no longer needs the page to have a view.
@@ -6934,7 +6935,8 @@ permanently (C14, C15) come with the recycle bin pages (R3.22).
     stacked list with "Show N more"; a row's "…" holds Move to recycle bin, asked first as the tree asks. Its "Last
     updated …" line under the name is gone.
   - Every card (`.rz-card.zauber-box`) has its 1px hairline (ZA-840).
-  - New: `DataGridContentParameters.SearchTerm` (pages whose name contains it, matched as text); `ContentTree`'s
+  - New: `DataGridContentParameters.SearchTerm` (pages whose name contains it, matched as text);
+    `CopyContentParameters.CopyToTopLevel` (the copy at the top level); `ContentTree`'s
     `Selectable` and `AriaDescribedBy` and `BaseTree`'s `AriaDescribedBy` parameters; `SortRows`' `RowColumns`;
     `SortChilden`'s `ParentName` and `EmptyText`; `ContentEditor`'s `ContentTypeId`; `TreeExtensions.TreeItemOffAttribute`.
     New public types (in the `PublicApiTests` snapshot): the components `ContentPlacePicker` and `CreateContentPanel`.

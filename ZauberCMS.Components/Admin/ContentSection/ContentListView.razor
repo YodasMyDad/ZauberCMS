@@ -304,8 +304,13 @@
 
     private string PageUrl(Content row) => NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{row.Id}");
 
+    // Bumped by every load: a load that ends after a later one was asked for (a filter typed on, a sort, a page) is
+    // not shown, so the list always matches the filter and the order shown
+    private int _loadVersion;
+
     private async Task LoadAsync(int skip, bool append)
     {
+        var version = ++_loadVersion;
         _failed = false;
         if (!append)
         {
@@ -320,27 +325,47 @@
                 Skip = skip,
                 Take = PageSize,
                 SearchTerm = string.IsNullOrWhiteSpace(_appliedFilter) ? null : _appliedFilter,
-                Order = $"{_orderBy} {(_descending ? "desc" : "asc")}"
+                // The id after the column, so pages with the same name or date keep one order from page to page
+                Order = $"{_orderBy} {(_descending ? "desc" : "asc")}, Id"
             });
+            if (version != _loadVersion)
+            {
+                return;
+            }
+
             _total = result.Count;
             if (append)
             {
-                _rows.AddRange(result.Items);
+                // Rows are keyed by id: one already shown (the list changed since) is not drawn twice
+                var shown = _rows.Select(r => r.Id).ToHashSet();
+                _rows.AddRange(result.Items.Where(item => shown.Add(item.Id)));
+            }
+            else if (!result.Items.Any() && skip > 0 && result.Count > 0)
+            {
+                // The page shown emptied (its last row went to the recycle bin): the last page there is now
+                await LoadAsync((result.Count - 1) / PageSize * PageSize, append: false);
+                return;
             }
             else
             {
-                _rows = result.Items.ToList();
+                _rows = result.Items.DistinctBy(item => item.Id).ToList();
                 _skip = skip;
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Logger.LogError(ex, "The pages under {PageId} could not be loaded", ContentId);
-            _failed = true;
+            if (version == _loadVersion)
+            {
+                _failed = true;
+            }
         }
         finally
         {
-            _loading = false;
+            if (version == _loadVersion)
+            {
+                _loading = false;
+            }
         }
     }
 
@@ -350,7 +375,26 @@
 
     private Task GoToPageAsync(int page) => LoadAsync(Math.Max(0, (page - 1) * PageSize), append: false);
 
-    private Task ShowMoreAsync() => LoadAsync(_skip + _rows.Count, append: true);
+    // Once at a time: a second press while it loads would ask for the same rows
+    private bool _showingMore;
+
+    private async Task ShowMoreAsync()
+    {
+        if (_showingMore)
+        {
+            return;
+        }
+
+        _showingMore = true;
+        try
+        {
+            await LoadAsync(_skip + _rows.Count, append: true);
+        }
+        finally
+        {
+            _showingMore = false;
+        }
+    }
 
     private Task SortAsync(string column)
     {

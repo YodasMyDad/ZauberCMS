@@ -52,18 +52,27 @@ function watchExpanders(host) {
     dropDefaultAriaHidden(host);
     syncOff(host);
     const observer = new MutationObserver(records => {
+        // Only a picker's tree has greyed nodes: the others (the sidebar's) skip the work
+        const picks = !!host.querySelector(offMark + ', ' + row + '[aria-disabled]');
+        const seen = new Set();
+        const sync = element => {
+            if (picks && element instanceof Element && !seen.has(element)) {
+                seen.add(element);
+                syncOff(element);
+            }
+        };
         for (const record of records) {
             if (record.type === 'attributes') {
                 if (record.attributeName === 'aria-hidden') {
                     dropDefaultAriaHidden(record.target);
                 } else {
-                    syncOff(record.target);
+                    sync(record.target);
                 }
             } else {
                 record.addedNodes.forEach(dropDefaultAriaHidden);
                 // A node drawn again: its mark may have come or gone with its content
-                syncOff(record.target);
-                record.addedNodes.forEach(syncOff);
+                sync(record.target);
+                record.addedNodes.forEach(sync);
             }
         }
     });

@@ -78,6 +78,7 @@
             return Task.CompletedTask;
         }
 
+        // The page chosen before is no longer selected: the tree's value goes from it to none
         _treeValue = null;
         return PlaceChosen.InvokeAsync(null);
     }

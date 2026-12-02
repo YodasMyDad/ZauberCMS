@@ -141,6 +141,10 @@
     <value>The copy goes in {0}.</value>
     <comment>Copy panel (c10-a): the status line. {0} = the place chosen</comment>
   </data>
+  <data name="content_copyGoesToTopLevel" xml:space="preserve">
+    <value>The copy of {0} goes at the top level.</value>
+    <comment>Copy panel: the status line when The top level is chosen. {0} = the page's name</comment>
+  </data>
   <data name="content_copyOptions" xml:space="preserve">
     <value>Options</value>
     <comment>Copy panel: the name of the card with Include descendants</comment>

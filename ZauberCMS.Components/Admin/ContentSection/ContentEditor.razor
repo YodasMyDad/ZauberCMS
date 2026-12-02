@@ -888,9 +888,11 @@ else if (!Loading)
                 }
                 
                 WorkingCopy = CreateWorkingCopy(Content!);
-                if (ContentTypeId is { } contentTypeId && IsBlockList != true)
+                if (ContentTypeId is { } contentTypeId && IsBlockList != true &&
+                    (await ContentPlaces.CreatableTypesAsync(ContentService, ParentId)).Exists(t => t.Id == contentTypeId))
                 {
-                    // The type chosen in the Create panel (R3.16): as a choice in the list would
+                    // The type chosen in the Create panel (R3.16), as a choice in the list would be; one that can't be
+                    // created here (an address typed or kept) lists the types instead
                     await UpdateContentTypeId(contentTypeId);
                 }
             }

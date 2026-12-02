@@ -9,7 +9,8 @@
 <form @onsubmit="CopyAsync" @onsubmit:preventDefault>
     <ContentPlacePicker Page="@Content" Lede="@EmphasisedText.Format(L["content_chooseWhereToCopy"], Content.Name ?? string.Empty)"
                         TreeLabel="@L["content_copyTreeLabel", Content.Name ?? string.Empty]"
-                        Chosen="@_chosen" PlaceChosen="@Choose"/>
+                        ShowTopLevel="true" TopLevelAllowed="@_topLevelAllowed" Chosen="@_chosen" TopLevelChosen="@_topLevel"
+                        PlaceChosen="@Choose"/>
     <p class="zauber-flow-status" role="status">@Status</p>
 
     <RadzenCard class="zauber-box zauber-tabcard" role="group" aria-label="@L["content_copyOptions"]">
@@ -30,7 +31,7 @@
     </RadzenCard>
 
     <AdminFooterActions SaveSubmitsForm="true" SaveText="@L["general_copy"]" SaveBusyText="@L["general_copying"]"
-                        IsBusy="@_copying" SaveDisabled="@(_chosen == null)" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+                        IsBusy="@_copying" SaveDisabled="@(!HasChoice)" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
 </form>
 
 @code {
@@ -46,22 +47,37 @@
     [Parameter, EditorRequired] public CopyContentParameters CopyContentCommand { get; set; } = null!;
 
     private Content? _chosen;
+    private bool _topLevel;
+    private bool _topLevelAllowed;
     private bool _copying;
+
+    private bool HasChoice => _chosen != null || _topLevel;
+
+    // Once: a side panel hands its parameters in again on every render (ZA-411)
+    protected override async Task OnInitializedAsync()
+    {
+        // The top level takes the copy when the page's type may be there, as Umbraco's duplicate offers its tree's root
+        var type = Content.ContentType ?? await ContentService.GetContentTypeAsync(
+            new ZauberCMS.Core.Content.Parameters.GetContentTypeParameters { Id = Content.ContentTypeId });
+        _topLevelAllowed = type?.AllowAtRoot == true;
+    }
 
     private void Choose(Content? place)
     {
         _chosen = place;
-        CopyContentCommand.CopyTo = place?.Id;
+        _topLevel = place == null;
     }
 
     // Where the copy goes, or what to do first: Copy is unavailable until a place is chosen, and this says why (guide §2.1)
-    private RenderFragment Status => _chosen != null
-        ? EmphasisedText.Format(L["content_copyGoesIn"], _chosen.Name ?? string.Empty)
-        : EmphasisedText.Format(L["content_chooseCopyPlace"], Content.Name ?? string.Empty);
+    private RenderFragment Status => _topLevel
+        ? EmphasisedText.Format(L["content_copyGoesToTopLevel"], Content.Name ?? string.Empty)
+        : _chosen != null
+            ? EmphasisedText.Format(L["content_copyGoesIn"], _chosen.Name ?? string.Empty)
+            : EmphasisedText.Format(L["content_chooseCopyPlace"], Content.Name ?? string.Empty);
 
     private async Task CopyAsync()
     {
-        if (_copying || _chosen == null)
+        if (_copying || !HasChoice)
         {
             return;
         }
@@ -70,7 +86,8 @@
         try
         {
             CopyContentCommand.ContentToCopy = Content.Id;
-            CopyContentCommand.CopyTo = _chosen.Id;
+            CopyContentCommand.CopyTo = _chosen?.Id;
+            CopyContentCommand.CopyToTopLevel = _topLevel;
             var result = await ContentService.CopyContentAsync(CopyContentCommand);
             NotificationService.ToastResult(result, L["content_copiedNamed", Content.Name ?? string.Empty], L);
             if (result.Success)
