@@ -15,7 +15,7 @@
             @if (HasColour)
             {
                 <span class="zauber-colour-sample" style="--zc-swatch-colour: @(Value)"></span>
-                <span class="zauber-colour-hex">@Value</span>
+                <span class="zauber-colour-hex">@Hex</span>
             }
             else
             {
@@ -29,7 +29,7 @@
         <div class="@BoxClass">
             <RadzenColorPicker @bind-Value="@Value" ShowHSV="@ShowHsv" ShowRGBA="@ShowRgba" ShowColors="@ShowColors" ShowButton="@ShowButton" Change="@OnChange" ShowArrow="false"
                                aria-label="@Host.InputName(L["editors_colourPicker"])" aria-describedby="@Host.DescribedBy(_valueId)"/>
-            <span class="@(HasColour ? "zauber-colour-hex" : "zauber-colour-none")" id="@_valueId" aria-hidden="true">@(HasColour ? Value : L["general_none"].Value)</span>
+            <span class="@(HasColour ? "zauber-colour-hex" : "zauber-colour-none")" id="@_valueId" aria-hidden="true">@(HasColour ? Hex : L["general_none"].Value)</span>
         </div>
     }
 </div>
@@ -74,6 +74,42 @@
     private readonly string _valueId = $"editorValue{Guid.NewGuid():N}";
 
     private bool HasColour => !string.IsNullOrWhiteSpace(Value);
+
+    // The colour as its hex beside the swatch (RV-33, mock-up editors/e03-a): Radzen's picker stores "rgb(4, 51, 255)",
+    // shown as "#0433FF"; a colour with transparency, or one written another way, is shown as stored
+    private string? Hex => HexOf(Value) ?? Value;
+
+    internal static string? HexOf(string? value)
+    {
+        var text = value?.Trim() ?? string.Empty;
+        var open = text.IndexOf('(');
+        if (open < 0 || !text.EndsWith(')') ||
+            text[..open].Trim().ToLowerInvariant() is not ("rgb" or "rgba"))
+        {
+            return null;
+        }
+
+        var parts = text[(open + 1)..^1].Split(',', StringSplitOptions.TrimEntries);
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        if (parts.Length is not (3 or 4) ||
+            (parts.Length == 4 && !(double.TryParse(parts[3], System.Globalization.NumberStyles.Float, culture, out var alpha) && alpha >= 1)))
+        {
+            return null;
+        }
+
+        var hex = "#";
+        foreach (var part in parts.Take(3))
+        {
+            if (!int.TryParse(part, System.Globalization.NumberStyles.None, culture, out var channel) || channel > 255)
+            {
+                return null;
+            }
+
+            hex += channel.ToString("X2", culture);
+        }
+
+        return hex;
+    }
 
     private string BoxClass => (HasColour, Host?.AriaInvalid != null) switch
     {

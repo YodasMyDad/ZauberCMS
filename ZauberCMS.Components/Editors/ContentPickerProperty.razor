@@ -11,7 +11,7 @@
    picker panel (R3.19, e04-b); at the maximum it is disabled and says why. Read-only, the cards to read only. *@
 <div class="zauber-editor-states">
     <PickedItemList Items="@ContentItems" ReadOnly="@ReadOnly" Name="@(item => item.Name ?? string.Empty)"
-                    Meta="@(item => item.Url)" Icon="@(item => item.ContentType?.Icon ?? "article")" Draft="@(item => !item.Published)"
+                    Meta="@(item => ZauberCMS.Core.Content.ContentUrl.SiteRelative(item))" Icon="@(item => item.ContentType?.Icon ?? "article")" Draft="@(item => !item.Published)"
                     Open="@OpenAsync" Remove="@DeleteContent" Changed="@SaveAndUpdate"/>
     @if (!ReadOnly)
     {

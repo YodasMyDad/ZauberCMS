@@ -485,3 +485,17 @@ public class ColourThemePickerPropertyVisualStateTests
         Assert.Equal("None", cut.Find(".zauber-ro .zauber-colour-none").TextContent);
     }
 }
+
+/// <summary>The colour picker shows its colour's hex beside the swatch (RV-33): Radzen stores "rgb(…)".</summary>
+public class ColourPickerHexTests
+{
+    [Theory]
+    [InlineData("rgb(4, 51, 255)", "#0433FF")]
+    [InlineData("rgba(255,255,255,1)", "#FFFFFF")]
+    [InlineData("rgba(4, 51, 255, 0.5)", null)]
+    [InlineData("#3B55E6", null)]
+    [InlineData("rgb(300, 0, 0)", null)]
+    [InlineData("", null)]
+    public void A_stored_rgb_colour_reads_as_its_hex(string stored, string? hex) =>
+        Assert.Equal(hex, ColourPickerProperty.HexOf(stored));
+}

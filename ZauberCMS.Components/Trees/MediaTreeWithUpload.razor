@@ -5,7 +5,7 @@
    Media is chosen again. Each part is the body's own child, so its footer is the panel's: Close on Media, the
    upload's Clear and Upload on Upload. The tabs hold no content of their own (the workspace's zauber-ws-tabview);
    each part is the tab panel its tab labels. *@
-<RadzenTabs id="@_tabsId" class="zauber-ws-tabview" AriaLabel="@L["editors_chooseMedia"]" @bind-SelectedIndex="@SelectedIndex">
+<RadzenTabs id="@_tabsId" class="zauber-ws-tabview zauber-media-picker-tabs" AriaLabel="@L["editors_chooseMedia"]" @bind-SelectedIndex="@SelectedIndex">
     <Tabs>
         <RadzenTabsItem Text="@L["general_media"]"/>
         <RadzenTabsItem Text="@L["general_upload"]"/>

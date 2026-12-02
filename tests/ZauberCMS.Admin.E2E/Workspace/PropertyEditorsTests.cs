@@ -114,7 +114,7 @@ public class PropertyEditorsTests
             await colourPopup.Locator("[aria-label=\"0433ff\"]").ClickAsync();
             await colourPopup.GetByRole(AriaRole.Button, new() { Name = "OK" }).ClickAsync();
             await Assertions.Expect(colourPopup).ToHaveCountAsync(0);
-            await Assertions.Expect(accent.Locator(".zauber-colour-hex")).ToHaveTextAsync(AccentColour);
+            await Assertions.Expect(accent.Locator(".zauber-colour-hex")).ToHaveTextAsync(AccentHex);
 
             var teal = Group(page, "Theme colour").GetByRole(AriaRole.Button, new() { Name = "#0E9F8E" });
             await teal.ClickAsync();
@@ -205,7 +205,7 @@ public class PropertyEditorsTests
             await Assertions.Expect(Group(page, "Size").GetByRole(AriaRole.Radio, new() { Name = "Large" })).ToHaveAttributeAsync("aria-checked", "true");
             await Assertions.Expect(Group(page, "Topics").Locator(".rz-chip-text")).ToHaveTextAsync([$"Beta {made.Tag}", $"Alpha {made.Tag}"]);
             await Assertions.Expect(Group(page, "Event date").GetByRole(AriaRole.Textbox, new() { Name = "Event date" })).ToHaveValueAsync("3/14/2027");
-            await Assertions.Expect(Group(page, "Accent colour").Locator(".zauber-colour-hex")).ToHaveTextAsync(AccentColour);
+            await Assertions.Expect(Group(page, "Accent colour").Locator(".zauber-colour-hex")).ToHaveTextAsync(AccentHex);
             foreach (var colour in ThemeColours)
             {
                 await Assertions.Expect(Group(page, "Theme colour").GetByRole(AriaRole.Button, new() { Name = colour }))
@@ -238,6 +238,9 @@ public class PropertyEditorsTests
 
     // The value Radzen's colour picker gives the colour chosen from its list
     private const string AccentColour = "rgb(4, 51, 255)";
+
+    // How the editor shows it beside its swatch (RV-33)
+    private const string AccentHex = "#0433FF";
 
     private static readonly List<string> ThemeColours = ["#1F3A8A", "#0E9F8E", "#DB2777"];
 

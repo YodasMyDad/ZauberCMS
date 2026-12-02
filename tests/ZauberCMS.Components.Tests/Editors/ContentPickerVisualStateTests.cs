@@ -23,13 +23,13 @@ public class ContentPickerPropertyVisualStateTests
 
     private static readonly Content Navarino = new()
     {
-        Name = "Navarino Road: whole-house retrofit", Url = "/projects/navarino-road", Published = true,
+        Name = "Navarino Road: whole-house retrofit", Url = "projects/navarino-road", Published = true,
         ContentType = Project, ContentTypeId = Project.Id
     };
 
     private static readonly Content Stirling = new()
     {
-        Name = "Notes from the Stirling Prize shortlist", Url = "/journal/notes-from-the-stirling-prize-shortlist",
+        Name = "Notes from the Stirling Prize shortlist", Url = "journal/notes-from-the-stirling-prize-shortlist",
         Published = false, ContentType = Article, ContentTypeId = Article.Id
     };
 

@@ -3827,6 +3827,30 @@ button.zauber-tree-load-more {
   white-space: pre-line;
 }
 
+/* The stars (RatingProperty; mock-up editors/e01-a): 24px stars a space-1 apart, each a 28px target (44px at 768px and
+   below, guide §10) */
+.rz-rating.zauber-rating {
+  --rz-rating-font-size: var(--zauber-space-6);
+  gap: var(--zauber-space-1);
+  height: auto;
+}
+
+.zauber-rating a,
+.zauber-rating button {
+  width: calc(var(--zauber-space-6) + var(--zauber-space-1));
+  height: calc(var(--zauber-space-6) + var(--zauber-space-1));
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 768px) {
+  .zauber-rating a,
+  .zauber-rating button {
+    width: var(--zauber-size-touch-target);
+    height: var(--zauber-size-touch-target);
+  }
+}
+
 /* The stars to read (RatingProperty read-only): the chosen ones filled in the rating's colour */
 .zauber-ro-stars {
   display: inline-flex;
@@ -3845,10 +3869,12 @@ button.zauber-tree-load-more {
 }
 
 /* The numeric stepper (guide §6.2, mock-up .zauber-num): the two arrows stacked at the right behind a hairline; at
-   768px and below side by side, 44px each, and the control at least 200px wide */
+   768px and below side by side, 44px each, and the control at least 200px wide. Radzen 13 draws the input and its two
+   buttons side by side in .rz-numeric (the buttons positioned over the input's end): here they are a grid */
 .rz-numeric.zauber-num {
-  display: inline-flex;
-  flex-direction: row;
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr) var(--zauber-space-6);
+  grid-template-rows: 1fr 1fr;
   align-items: stretch;
   height: var(--zauber-size-control-md);
   padding: 0;
@@ -3857,7 +3883,8 @@ button.zauber-tree-load-more {
 }
 
 .zauber-num .rz-numeric-input {
-  flex: 1;
+  grid-row: 1 / span 2;
+  grid-column: 1;
   min-width: 0;
   height: 100%;
   border: 0;
@@ -3868,29 +3895,37 @@ button.zauber-tree-load-more {
   font-variant-numeric: tabular-nums;
 }
 
-/* Radzen's buttons sit absolutely over the input's end (.rz-numeric-button-group): here they are the stepper's column */
-.zauber-num .rz-numeric-button-group {
-  position: static;
-  inset: auto;
-  height: auto;
-  display: flex;
-  flex-direction: column;
-  border-inline-start: var(--rz-border-width) solid var(--zauber-color-divider);
-}
-
 .zauber-num .rz-numeric-button {
   position: static;
+  inset: auto;
+  grid-column: 2;
   display: inline-flex;
-  flex: 1;
   align-items: center;
   justify-content: center;
-  width: var(--zauber-space-6);
+  width: auto;
   height: auto;
+  min-width: 0;
   min-height: 0;
+  margin: 0;
   padding: 0;
   border: 0;
+  border-inline-start: var(--rz-border-width) solid var(--zauber-color-divider);
+  border-radius: 0;
   background: none;
   color: var(--zauber-color-text-secondary);
+}
+
+.zauber-num .rz-numeric-up {
+  grid-row: 1;
+}
+
+.zauber-num .rz-numeric-down {
+  grid-row: 2;
+}
+
+.zauber-num .rz-numeric-button:hover {
+  background: var(--zauber-color-surface-hover);
+  color: var(--zauber-color-text-title);
 }
 
 .zauber-num .rz-numeric-button .rzi {
@@ -3899,22 +3934,27 @@ button.zauber-tree-load-more {
 
 @media (max-width: 768px) {
   .rz-numeric.zauber-num {
+    grid-template-columns: minmax(0, 1fr) var(--zauber-size-touch-target) var(--zauber-size-touch-target);
+    grid-template-rows: 1fr;
     height: var(--zauber-size-touch-target);
     min-width: calc(var(--zauber-size-label-column) - var(--zauber-space-8));
   }
 
-  .zauber-num .rz-numeric-button-group {
-    flex-direction: row;
+  .zauber-num .rz-numeric-input {
+    grid-row: 1;
   }
 
-  .zauber-num .rz-numeric-button {
-    flex: 0 0 var(--zauber-size-touch-target);
-    width: var(--zauber-size-touch-target);
-    min-width: var(--zauber-size-touch-target);
+  .zauber-num .rz-numeric-up,
+  .zauber-num .rz-numeric-down {
+    grid-row: 1;
   }
 
-  .zauber-num .rz-numeric-button + .rz-numeric-button {
-    border-inline-start: var(--rz-border-width) solid var(--zauber-color-divider);
+  .zauber-num .rz-numeric-up {
+    grid-column: 2;
+  }
+
+  .zauber-num .rz-numeric-down {
+    grid-column: 3;
   }
 }
 
@@ -4336,6 +4376,14 @@ button.zauber-tree-load-more {
   font-size: var(--zauber-space-4);
 }
 
+/* Radzen's hidden input (.rz-helper-hidden-accessible) is transparent and 0 high but keeps its width in the row, which
+   pushed the chips to the middle of the box: here it takes no room */
+.zauber-chips .rz-helper-hidden-accessible {
+  flex: 0 0 0;
+  width: 0;
+  overflow: hidden;
+}
+
 /* The placeholder (.rz-dropdown-label) when nothing is chosen takes the row; the arrow (.rz-dropdown-trigger) in it */
 .zauber-chips .rz-dropdown-label {
   flex: 1;
@@ -4692,7 +4740,24 @@ button.zauber-tree-load-more {
 
 /* The Upload tab of the media panel (e05-i), a step under the tabs as the Media tab's box */
 .zauber-media-upload-tab {
-  margin-top: var(--zauber-space-3);
+  margin-top: var(--zauber-space-5);
+}
+
+/* The media picker's Media | Upload tabs (MediaTreeWithUpload; mock-up editors/e05-i): in the panel's white header
+   band, under its title with no line between, the hairline under the tabs, as a workspace's tabs sit in its band */
+.zauber-panel-body > .zauber-media-picker-tabs {
+  margin: calc(var(--zauber-space-5) * -1) calc(var(--zauber-space-6) * -1) 0;
+  padding-inline: var(--zauber-space-6);
+  background: var(--zauber-color-surface);
+  border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-media-picker-tabs + .zauber-picker-box {
+  margin-top: var(--zauber-space-5);
+}
+
+.zauber-panel-frame:has(.zauber-media-picker-tabs) .zauber-panel-head {
+  border-bottom-color: transparent;
 }
 
 /* ---- The content flows (R3.16; mock-ups workspace/c08 to c12, screens-05-12/s09-*; the mock-ups' zf- and zs- classes,

@@ -67,9 +67,9 @@
                                 <span class="zauber-picked-icon" aria-hidden="true"><RadzenIcon Icon="@(result.ContentType?.Icon ?? "article")"/></span>
                                 <span class="zauber-picker-result-text">
                                     <span class="@(choosable ? "zauber-picker-result-name" : "zauber-picker-result-name is-off")">@Highlighted(result.Name)</span>
-                                    @if (!string.IsNullOrWhiteSpace(result.Url))
+                                    @if (ZauberCMS.Core.Content.ContentUrl.SiteRelative(result) is { } address)
                                     {
-                                        <span class="zauber-picker-result-path">@result.Url</span>
+                                        <span class="zauber-picker-result-path">@address</span>
                                     }
                                     @if (!choosable)
                                     {
