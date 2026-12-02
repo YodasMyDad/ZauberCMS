@@ -3,6 +3,7 @@
 @using ZauberCMS.Core.Media.Models
 @using ZauberCMS.Core.Media.Parameters
 @implements IDisposable
+@implements IAsyncDisposable
 
 @* The media picker's and the Image Cropper's panel (UI redesign R6.6; guide §7.6; RV-41, RV-276; mock-ups editors/e05-b,
    e05-d Upload, e05-e search, e05-f at the maximum, e05-g at 390, e05-h states; Umbraco's media picker modal,
@@ -40,16 +41,16 @@
                 <ol>
                     @if (_folder == null)
                     {
-                        <li><span aria-current="location">@L["general_media"]</span></li>
+                        <li><span id="@_placeId" tabindex="-1" aria-current="location">@L["general_media"]</span></li>
                     }
                     else
                     {
-                        <li><button type="button" class="zauber-plain-button zauber-media-path-link" @onclick="@(() => OpenAsync(null))">@L["general_media"]</button></li>
+                        <li><button type="button" class="zauber-plain-button zauber-media-path-link" @onclick="@(() => OpenAsync(null, focus: true))">@L["general_media"]</button></li>
                         @foreach (var place in _path)
                         {
-                            <li><button type="button" class="zauber-plain-button zauber-media-path-link" @onclick="@(() => OpenAsync(place))">@place.Name</button></li>
+                            <li><button type="button" class="zauber-plain-button zauber-media-path-link" @onclick="@(() => OpenAsync(place, focus: true))">@place.Name</button></li>
                         }
-                        <li><span aria-current="location">@_folder.Name</span></li>
+                        <li><span id="@_placeId" tabindex="-1" aria-current="location">@_folder.Name</span></li>
                     }
                 </ol>
             </nav>
@@ -72,7 +73,8 @@
         </div>
 
         <AdminLoadRegion Id="@_gridId" Name="@PlaceName" Loading="@_loading" Failed="@_failed"
-                         ErrorTitle="@L["media_folderLoadFailed", PlaceName]" OnRetry="@ReloadAsync">
+                         ErrorTitle="@L["media_folderLoadFailed", PlaceName]" OnRetry="@ReloadAsync"
+                         SkeletonChanged="@OnSkeletonChanged">
             <Skeleton>
                 <ul class="zauber-media-grid is-picker">
                     @for (var i = 0; i < 6; i++)
@@ -123,7 +125,7 @@
                                                             InputAttributes="@ChooseLabel(item)"/>
                                         </span>
                                     }
-                                    <MediaCard Media="@item" OnClick="@(() => OpenAsync(item))" Name="@Highlighted(item.Name)"
+                                    <MediaCard Media="@item" OnClick="@(() => OpenAsync(item, focus: true))" Name="@Highlighted(item.Name)"
                                                aria-label="@L["general_openNamed", item.Name ?? string.Empty]"
                                                data-zauber-media-item="@item.Id.ToString("D")"/>
                                 </li>
@@ -169,6 +171,7 @@ else
 
 @code {
     [Inject] private ILogger<MediaTreeWithUpload> Logger { get; set; } = null!;
+    [Inject] private IJSRuntime JS { get; set; } = null!;
 
     /// <summary>
     /// Raised with each item chosen when Choose is pressed, for a caller that takes one at a time (before R6.6 one click
@@ -211,6 +214,7 @@ else
     private readonly string _tabsId = $"mediaPickerTabs{Guid.NewGuid():N}";
     private readonly string _gridId = $"mediaPickerGrid{Guid.NewGuid():N}";
     private readonly string _statusId = $"mediaPickerStatus{Guid.NewGuid():N}";
+    private readonly string _placeId = $"mediaPickerPlace{Guid.NewGuid():N}";
     private string TabLabelId(int index) => $"{_tabsId}-tabpanel-{index}-label";
 
     private List<Media> _chosen = [];
@@ -224,6 +228,17 @@ else
     private string _search = string.Empty;
     private CancellationTokenSource? _searchCancel;
     private int _loadVersion;
+
+    // Loads from the first page now running (a folder opened, a search): Show more waits for them, or its page would
+    // be added to the old folder's cards (ZA-1263, as the folder view's guard)
+    private int _fullLoads;
+    private bool _showingMore;
+
+    // Where the focus goes once the grid is drawn (ZA-1262, guide §9): opening a folder from its card or the path, and
+    // the last Show more, take away the control that was pressed. The selectors are tried in order
+    private string[]? _focusAfterLoad;
+    private bool _skeletonShown;
+    private IJSObjectReference? _script;
 
     private bool Multiple => !PickerLimit.Replaces(MaxAllowed);
     private bool Searching => _search.Trim().Length > 0;
@@ -293,9 +308,11 @@ else
 
     private void TabChanged(int index) => SelectedIndex = index;
 
-    // A folder's card, or a place in the path: its items, from the first page
-    private async Task OpenAsync(Media? folder)
+    // A folder's card, or a place in the path: its items, from the first page. Pressed (focus), the focus goes to the
+    // folder's first card once it is drawn, else to the place in the path (ZA-1262)
+    private async Task OpenAsync(Media? folder, bool focus = false)
     {
+        _focusAfterLoad = focus ? [$"#{_gridId} [data-zauber-media-item]", $"#{_placeId}"] : null;
         // A folder opened from the search's results: the search ends and its folder shows
         _searchCancel?.Cancel();
         _search = string.Empty;
@@ -322,6 +339,7 @@ else
         if (!append)
         {
             _loading = true;
+            _fullLoads++;
         }
 
         try
@@ -347,8 +365,14 @@ else
             if (append)
             {
                 var shown = _items.Select(item => item.Id).ToHashSet();
-                _items.AddRange(result.Items.Where(item => shown.Add(item.Id)));
+                var added = result.Items.Where(item => shown.Add(item.Id)).ToList();
+                _items.AddRange(added);
                 _pages = page;
+                // The last Show more goes with its press: the focus to the first card it added (as the folder view)
+                if (added.FirstOrDefault() is { } first)
+                {
+                    _focusAfterLoad = [$"#{_gridId} [data-zauber-media-item=\"{first.Id:D}\"]", $"#{_placeId}"];
+                }
             }
             else
             {
@@ -367,6 +391,11 @@ else
         }
         finally
         {
+            if (!append)
+            {
+                _fullLoads--;
+            }
+
             if (version == _loadVersion)
             {
                 _loading = false;
@@ -376,7 +405,47 @@ else
 
     private Task ReloadAsync() => LoadAsync(1, append: false, pages: _pages);
 
-    private Task ShowMoreAsync() => LoadAsync(_pages + 1, append: true);
+    // Once at a time, and not while a folder or a search loads (ZA-1263): its page would follow the old list
+    private async Task ShowMoreAsync()
+    {
+        if (_showingMore || _fullLoads > 0)
+        {
+            return;
+        }
+
+        _showingMore = true;
+        try
+        {
+            await LoadAsync(_pages + 1, append: true);
+        }
+        finally
+        {
+            _showingMore = false;
+        }
+    }
+
+    private void OnSkeletonChanged(bool shown) => _skeletonShown = shown;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Once the items are drawn: not while they load, nor while the region's skeleton still stands in for them
+        if (_focusAfterLoad is not { } selectors || _loading || _skeletonShown || SelectedIndex != 0)
+        {
+            return;
+        }
+
+        _focusAfterLoad = null;
+        try
+        {
+            _script ??= await JS.InvokeAsync<IJSObjectReference>("import",
+                "./_content/ZauberCMS.Components/Trees/MediaTreeWithUpload.razor.js");
+            await _script.InvokeVoidAsync("focusFirst", (object)selectors);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+        {
+            // The browser is gone, or the script could not load: the focus stays where it was
+        }
+    }
 
     // Searched once the typing pauses; the box is bound, so what is typed while a search runs is never written over
     private async Task OnSearchAsync()
@@ -464,5 +533,23 @@ else
     {
         _searchCancel?.Cancel();
         _searchCancel?.Dispose();
+        _searchCancel = null;
+    }
+
+    /// <summary>Ends a search that waits and lets the focus script go.</summary>
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+        if (_script != null)
+        {
+            try
+            {
+                await _script.DisposeAsync();
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+            {
+                // The browser is gone, and the script with it
+            }
+        }
     }
 }

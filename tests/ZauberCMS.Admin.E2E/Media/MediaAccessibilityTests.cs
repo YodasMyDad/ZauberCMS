@@ -161,9 +161,8 @@ public class MediaAccessibilityTests(AdminSite site)
                 """));
         }
 
-        // In order, each with its ring ("!" marks one without); the select bar's two may each be a stop
-        var stops = order.Where((stop, i) => i == 0 || stop != order[i - 1]).Take(4).ToList();
-        Assert.True(stops.SequenceEqual(["sort", "views", "upload", "card"]), "The stops: " + string.Join(", ", order));
+        // In order, each with its ring ("!" marks one without), one Tab each: the view bar no longer holds a Tab (ZA-1165)
+        Assert.True(order.Take(4).SequenceEqual(["sort", "views", "upload", "card"]), "The stops: " + string.Join(", ", order));
         // Enter on a folder's card opens it
         await page.Locator($"[data-zauber-media-item=\"{inner.Id:D}\"]").FocusAsync();
         await page.Keyboard.PressAsync("Enter");
@@ -182,10 +181,32 @@ public class MediaAccessibilityTests(AdminSite site)
             var panel = await SidebarTree.PanelAsync(page);
             await panel.Locator($"[data-zauber-media-item=\"{folder.Id:D}\"]").FocusAsync();
             await page.Keyboard.PressAsync("Enter");
+            // ZA-1262: the card pressed is gone with the folder it was in; the focus is on the opened folder's first
+            // card, never on the page, and the keys carry on from there (nothing is focused by hand)
+            var firstCard = panel.Locator(".zauber-media-grid [data-zauber-media-item]").First;
+            await Assertions.Expect(firstCard).ToBeFocusedAsync();
             var card = panel.Locator($"[data-zauber-media-item=\"{image.Id:D}\"]");
-            await card.FocusAsync();
+            var imageFirst = await firstCard.GetAttributeAsync("data-zauber-media-item") == image.Id.ToString("D");
+            if (!imageFirst)
+            {
+                await page.Keyboard.PressAsync("Tab");
+            }
+
+            await Assertions.Expect(card).ToBeFocusedAsync();
             await page.Keyboard.PressAsync("Space");
             await Assertions.Expect(card).ToHaveAttributeAsync("aria-pressed", "true");
+
+            // The path's "Media", the Tab stop before the cards, opens the top level: its first card has the focus
+            await page.Keyboard.PressAsync("Shift+Tab");
+            if (!imageFirst)
+            {
+                await page.Keyboard.PressAsync("Shift+Tab");
+            }
+
+            await Assertions.Expect(panel.Locator(".zauber-media-path-link")).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(panel.Locator(".zauber-media-path [aria-current]")).ToHaveTextAsync("Media");
+            await Assertions.Expect(panel.Locator(".zauber-media-grid [data-zauber-media-item]").First).ToBeFocusedAsync();
             await panel.Locator(".zauber-footer-actions").Last.GetByRole(AriaRole.Button, new() { Name = "Choose" }).FocusAsync();
             await page.Keyboard.PressAsync("Enter");
             await Assertions.Expect(page.Locator("[data-zauber-panel]")).ToHaveCountAsync(0);
