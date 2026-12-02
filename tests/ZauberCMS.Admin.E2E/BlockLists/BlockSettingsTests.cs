@@ -92,6 +92,91 @@ public class BlockSettingsTests(AdminSite site)
         }
     }
 
+    [Fact]
+    public async Task Settings_problem_refuses_page_save_and_opens_the_settings_view()
+    {
+        var samples = new BlockListSamples(site);
+        try
+        {
+            var (stored, _, _) = await StudioAsync(samples, requiredAnchor: true);
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await OpenPageAsync(context, stored);
+            var list = page.Locator(".block-list-editor").First;
+
+            // The block changed, its required Anchor left empty, and kept with Close all's Keep changes (R4.12)
+            await list.GetByRole(AriaRole.Button, new() { Name = "Edit The studio", Exact = true }).ClickAsync();
+            var panel = await LevelAsync(page);
+            await panel.GetByRole(AriaRole.Textbox, new() { Name = "Title", Exact = true }).FillAsync("The studio upstairs");
+            await panel.Locator(".bm-close").ClickAsync();
+            await page.Locator(".rz-dialog").GetByRole(AriaRole.Button, new() { Name = "Keep changes", Exact = true }).ClickAsync();
+            await Assertions.Expect(page.Locator(Panels)).ToHaveCountAsync(0);
+            var row = list.GetByRole(AriaRole.Group, new() { Name = "The studio", Exact = true });
+            await Assertions.Expect(row.Locator(".block-list-item-error")).ToContainTextAsync("1 problem");
+
+            // The page's Save is refused: the summary names the block and the settings' message, a link that opens the
+            // block on its Settings view with the field focused (R4.14)
+            await page.Locator(".zauber-ws > .zauber-footer-actions").GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true })
+                .ClickAsync();
+            var link = page.Locator(".zauber-form-errors a").First;
+            await Assertions.Expect(link).ToContainTextAsync("The studio");
+            await Assertions.Expect(page.Locator(".zauber-form-errors")).ToContainTextAsync("Anchor is required");
+            await link.ClickAsync();
+            panel = await LevelAsync(page);
+            var views = panel.GetByRole(AriaRole.Radiogroup, new() { Name = "Block view", Exact = true });
+            await Assertions.Expect(Radio(views, "Settings")).ToHaveAttributeAsync("aria-checked", "true");
+            await Assertions.Expect(panel.GetByRole(AriaRole.Textbox, new() { Name = "Anchor", Exact = true })).ToBeFocusedAsync();
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await samples.DeleteAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Views_switch_from_the_keyboard()
+    {
+        var samples = new BlockListSamples(site);
+        try
+        {
+            var (stored, _, _) = await StudioAsync(samples);
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await OpenPageAsync(context, stored);
+            var list = page.Locator(".block-list-editor").First;
+
+            // Edit from the keyboard; the views are one Tab stop after the title (guide §9: ← → between views), Space
+            // chooses one, and the Settings view's field is the next stop after the panel's close
+            await list.GetByRole(AriaRole.Button, new() { Name = "Edit The studio", Exact = true }).FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+            var panel = await LevelAsync(page);
+            var views = panel.GetByRole(AriaRole.Radiogroup, new() { Name = "Block view", Exact = true });
+            await views.FocusAsync();
+            await page.Keyboard.PressAsync("ArrowRight");
+            await page.Keyboard.PressAsync("Space");
+            await Assertions.Expect(Radio(views, "Settings")).ToHaveAttributeAsync("aria-checked", "true");
+            var anchor = panel.GetByRole(AriaRole.Textbox, new() { Name = "Anchor", Exact = true });
+            await Assertions.Expect(anchor).ToBeVisibleAsync();
+
+            // Forward from the views: the close, the view's tab, then its first field (one extra Tab while Radzen's bar
+            // keeps the first one, ZA-1165, fixed for every view bar by lane p6f)
+            for (var tab = 0; tab < 5 && !await anchor.EvaluateAsync<bool>("e => e === document.activeElement"); tab++)
+            {
+                await page.Keyboard.PressAsync("Tab");
+            }
+
+            await Assertions.Expect(anchor).ToBeFocusedAsync();
+            await page.Keyboard.TypeAsync("from-keys");
+            await page.Keyboard.PressAsync("Shift+Tab");
+            await Assertions.Expect(anchor).Not.ToBeFocusedAsync();
+            await Assertions.Expect(anchor).ToHaveValueAsync("from-keys");
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await samples.DeleteAsync();
+        }
+    }
+
     [Theory]
     [InlineData(1440, true)]
     [InlineData(390, false)]
@@ -130,10 +215,11 @@ public class BlockSettingsTests(AdminSite site)
 
     // A page whose list holds an Image gallery block with a settings type ("The studio") and a Text block without one
     // ("How visits work"); neither has a settings row yet (a block made before its type had settings, RV-292)
-    internal static async Task<(ContentItem Page, ContentItem Studio, ContentItem Visits)> StudioAsync(BlockListSamples samples)
+    internal static async Task<(ContentItem Page, ContentItem Studio, ContentItem Visits)> StudioAsync(BlockListSamples samples,
+        bool requiredAnchor = false)
     {
         var gallery = await samples.ElementTypeAsync("Image gallery");
-        var look = await samples.SettingsTypeAsync("Section settings");
+        var look = await samples.SettingsTypeAsync("Section settings", requiredAnchor);
         var text = await samples.ElementTypeAsync("Text");
         var pageType = await samples.PageTypeAsync("Studio page", new
         {
@@ -163,7 +249,8 @@ public class BlockSettingsTests(AdminSite site)
     {
         await Assertions.Expect(page.Locator(Panels)).ToHaveCountAsync(level);
         var top = page.Locator(Panels).Nth(level - 1);
-        await top.Locator("[data-zauber-property]").First.WaitForAsync();
+        // The view shown's first field (a panel opened on its Settings view has its Content view's fields hidden)
+        await top.Locator("[data-zauber-property]:visible").First.WaitForAsync();
         await AdminPage.WaitForLoadedAsync(page);
         return top;
     }

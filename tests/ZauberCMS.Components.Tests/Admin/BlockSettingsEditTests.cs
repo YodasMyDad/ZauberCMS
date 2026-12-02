@@ -121,6 +121,40 @@ public class BlockSettingsEditTests
         Assert.Null(root.GetDraft(stale.Id));
     }
 
+    [Fact]
+    public async Task Settings_problems_show_the_settings_view_and_go_with_the_block()
+    {
+        using var site = new SettingsPanels();
+        var root = ContentEditScope.CreateRoot();
+        var level1 = site.Block("Before you visit");
+        var level2 = site.Block("The studio");
+        var scope1 = root.BeginChild();
+        var first = await site.OpenAsync(level1, scope1, settingsTypeId: null);
+        var scope2 = scope1.BeginChild();
+        var (second, _) = await site.OpenAsync(level2, scope2, site.SettingsTypeId);
+
+        // Done checks the block (its Title changed), then its settings: the Anchor is required, so the panel stays open on
+        // its Settings view, the field marked
+        await site.TypeAsync(site.TitleId, "The studio, upstairs");
+        await site.Done().ClickAsync(new MouseEventArgs());
+        site.Host.WaitForAssertion(() => Assert.Equal("true",
+            site.Host.FindAll("[data-zauber-panel]")[^1].QuerySelectorAll(".zauber-panel-titlebar [role='radio']")[1].GetAttribute("aria-checked")));
+        Assert.Equal(2, site.Host.FindAll("[data-zauber-panel]").Count);
+        Assert.False(scope2.IsClosed);
+        var anchor = site.Host.FindAll($"[data-zauber-panel] [data-zauber-property='{site.AnchorId}'] input")[^1];
+        Assert.Equal("true", anchor.GetAttribute("aria-invalid"));
+
+        // Back keeps the block and its settings with the problem, under the block: its row says so (R4.12)
+        await site.Host.Find("button[aria-label='Back to the level above, keeping changes']").ClickAsync(new MouseEventArgs());
+        await second;
+        Assert.True(scope2.IsClosed);
+        Assert.NotNull(scope1.GetDraft(level2.Id));
+        var problem = Assert.Single(scope1.ProblemsOf(level2.Id));
+        Assert.Equal(site.AnchorId, problem.PropertyId);
+        Assert.Equal("Anchor is required", problem.Message);
+        Assert.False(first.Opened.IsCompleted);
+    }
+
     /// <summary>
     /// Block panels on the side-panel shell, each a <see cref="ContentEditor"/> in block mode as the list opens it: an
     /// element type with a Title on its Content tab, and a settings type with an Anchor on its Layout tab.
@@ -135,7 +169,9 @@ public class BlockSettingsEditTests
         {
             AssemblyManager.SetAssemblies([typeof(TextProperty).Assembly, typeof(Content).Assembly]);
             _type = Type("Image gallery", "imageGallery", "Content", TitleId, "Title", "title", isElement: true);
-            _settingsType = Type("Section settings", "sectionSettings", "Layout", AnchorId, "Anchor", "anchor", isElement: true);
+            // Its Anchor is required: a settings problem (R4.10d, R4.12)
+            _settingsType = Type("Section settings", "sectionSettings", "Layout", AnchorId, "Anchor", "anchor", isElement: true,
+                required: true);
 
             AdminRenderer.AddActionsMenuServices(Context.Services);
             Context.Services.AddSingleton<IModalService, ModalService>();
@@ -257,7 +293,7 @@ public class BlockSettingsEditTests
 
         /// <summary>Types <paramref name="value"/> in the top panel's field of <paramref name="propertyId"/>.</summary>
         public Task TypeAsync(Guid propertyId, string value) =>
-            Host.Find($"[data-zauber-panel] [data-zauber-property='{propertyId}'] input").ChangeAsync(new ChangeEventArgs { Value = value });
+            Host.FindAll($"[data-zauber-panel] [data-zauber-property='{propertyId}'] input")[^1].ChangeAsync(new ChangeEventArgs { Value = value });
 
         /// <summary>The top panel's Done.</summary>
         public AngleSharp.Dom.IElement Done() => FooterButton("Done");
@@ -269,7 +305,7 @@ public class BlockSettingsEditTests
             Host.FindAll("[data-zauber-panel] .zauber-footer-actions button").Last(b => b.TextContent.Trim().StartsWith(text, StringComparison.Ordinal));
 
         private static ContentType Type(string name, string alias, string tabName, Guid propertyId, string propertyName,
-            string propertyAlias, bool isElement)
+            string propertyAlias, bool isElement, bool required = false)
         {
             var type = new ContentType { Name = name, Alias = alias, IsElementType = isElement };
             var tab = new Tab { Name = tabName, SortOrder = 1 };
@@ -277,7 +313,7 @@ public class BlockSettingsEditTests
             type.ContentProperties.Add(new PropertyType
             {
                 Id = propertyId, Name = propertyName, Alias = propertyAlias, TabId = tab.Id, TabAlias = tab.Alias,
-                Component = typeof(TextProperty).FullName, ComponentAlias = new TextProperty().Alias
+                IsRequired = required, Component = typeof(TextProperty).FullName, ComponentAlias = new TextProperty().Alias
             });
             return type;
         }

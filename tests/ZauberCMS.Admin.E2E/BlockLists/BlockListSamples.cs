@@ -139,9 +139,9 @@ internal sealed class BlockListSamples(AdminSite site)
     public async Task<List<Guid>> BlockIdsAsync(Guid itemId, string alias) =>
         BlockListValue.TryParse(await ValueOfAsync(itemId, alias), out var list) ? [.. list.ContentIds] : [];
 
-    /// <summary>A settings element type (UI redesign R4.10d): a text box "anchor" on its Content tab.</summary>
-    public Task<ContentType> SettingsTypeAsync(string name) =>
-        TypeAsync(name + " " + Suffix, isElementType: true, [("anchor", null, false, false)]);
+    /// <summary>A settings element type (UI redesign R4.10d): a text box "anchor" on its Content tab, required or not.</summary>
+    public Task<ContentType> SettingsTypeAsync(string name, bool required = false) =>
+        TypeAsync(name + " " + Suffix, isElementType: true, [("anchor", null, false, required)]);
 
     /// <summary>A block's settings row of <paramref name="settingsType"/>, its anchor set (R4.10d).</summary>
     public static ContentItem SettingsRow(ContentType settingsType, string anchor)
