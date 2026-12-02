@@ -21,12 +21,8 @@
         display: none;
     }
 
+    /* Its rows the shared stacked list's (zauber-components.css .zauber-list-stack li: p07-b's 64px and 8px; ZA-1247) */
     .zauber-audit-stack {
         display: block;
-    }
-
-    .zauber-audit-stack li {
-        min-height: 0;
-        padding-block: var(--zauber-space-3);
     }
 }

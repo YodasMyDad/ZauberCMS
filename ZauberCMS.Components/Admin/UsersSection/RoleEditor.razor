@@ -32,7 +32,7 @@
 {
     <div class="zauber-ws">
         <div class="zauber-ws-scroll">
-            <AdminPageState Icon="search_off" Title="@L["membership_roleNotFound"]" Text="@L["users_roleNotFoundText"]"
+            <AdminPageState Icon="person_off" Title="@L["membership_roleNotFound"]" Text="@L["users_roleNotFoundText"]"
                             ActionText="@L["users_goToUsers"]" ActionUrl="@NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl)"/>
         </div>
     </div>
@@ -94,15 +94,16 @@ else if (Access != null && Role != null)
                             @* Instead of Add property, which has nowhere to go yet (RV-42; replaces a toast) *@
                             <span class="zauber-users-hint">@L["users_addTabFirst"]</span>
                         }
-                        <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="add" Text="@L["users_addTab"]"
-                                      Click="@(() => AddEditTab(null))"/>
+                        @* Small, as the type editor's tab tools (p02-a, p04-f; ZA-1256) *@
+                        <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Icon="add"
+                                      Text="@L["users_addTab"]" Click="@(() => AddEditTab(null))"/>
                         @if (SelectedRoleTab is { } selected)
                         {
-                            <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="edit" Text="@L["users_editTab"]"
-                                          Click="@(() => AddEditTab(selected))"/>
+                            <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Icon="edit"
+                                          Text="@L["users_editTab"]" Click="@(() => AddEditTab(selected))"/>
                             @* Gets the focus when the tab's last property is deleted (PropertyEditor, ZA-318) *@
-                            <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="add" Text="@L["users_addProperty"]"
-                                          Click="@AddProperty" data-zauber-list-add="property"/>
+                            <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Icon="add"
+                                          Text="@L["users_addProperty"]" Click="@AddProperty" data-zauber-list-add="property"/>
                         }
                     </div>
                 </div>
@@ -462,8 +463,9 @@ else if (Access != null && Role != null)
         else
         {
             <div class="zauber-box-body">
-                @foreach (var property in tabProperties)
+                @for (var row = 0; row < tabProperties.Count; row++)
                 {
+                    var property = tabProperties[row];
                     @* A property whose editor is gone (a plugin removed) threw here and the page failed (ZA-457) *@
                     if (!ContentProperties.TryGetValue(property.Component ?? string.Empty, out var contentProperty))
                     {
@@ -475,6 +477,7 @@ else if (Access != null && Role != null)
                         continue;
                     }
 
+                    @* The first row has no Move up, the last no Move down, as the type editor's (ZA-1257) *@
                     <PropertyEditor @key="property.Id" Property="property"
                                     ContentProperty="@contentProperty"
                                     OnSortUp="@(prop => SortProperty(prop, false))"
@@ -482,7 +485,8 @@ else if (Access != null && Role != null)
                                     OnDelete="@(prop => DeleteProperty(prop))"
                                     OnChangeTab="@(async prop => await ChangeTab(prop))"
                                     OnSettings="@(async prop => await Settings(prop))"
-                                    SlugHelper="@_slugHelper"/>
+                                    SlugHelper="@_slugHelper"
+                                    CanMoveUp="@(row > 0)" CanMoveDown="@(row < tabProperties.Count - 1)"/>
                 }
             </div>
         }

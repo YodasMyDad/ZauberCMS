@@ -30,7 +30,7 @@
 {
     <div class="zauber-ws">
         <div class="zauber-ws-scroll">
-            <AdminPageState Icon="search_off" Title="@L["membership_userNotFound"]" Text="@L["users_userNotFoundText"]"
+            <AdminPageState Icon="person_off" Title="@L["membership_userNotFound"]" Text="@L["users_userNotFoundText"]"
                             ActionText="@L["users_goToUsers"]" ActionUrl="@NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl)"/>
         </div>
     </div>
@@ -70,7 +70,7 @@ else if (Access != null && User != null)
                             </span>
                             <div class="zauber-ws-meta">
                                 <span>
-                                    <RadzenIcon Icon="schedule" class="zauber-icon-sm zauber-icon-muted" aria-hidden="true"/>
+                                    <RadzenIcon Icon="schedule" class="zauber-users-meta-icon zauber-icon-muted" aria-hidden="true"/>
                                     @L["users_lastUpdatedAgo", User.DateUpdated.Humanize()]
                                 </span>
                             </div>

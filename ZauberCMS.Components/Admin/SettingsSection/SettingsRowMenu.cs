@@ -66,7 +66,8 @@ internal sealed class SettingsRowMenu : IAsyncDisposable
 
     private sealed record Anchor(int X, int Y);
 
-    // Below the row's "…" (a key's click has no position): the table's, or the stacked list's when the table is hidden
+    // Under the row's "…", its end on the button's (p20-c; a key's click has no position): the table's, or the stacked
+    // list's when the table is hidden
     private async Task<Anchor?> AnchorAsync(Guid rowId)
     {
         try
@@ -76,7 +77,7 @@ internal sealed class SettingsRowMenu : IAsyncDisposable
             foreach (var buttons in new[] { WideButtons, NarrowButtons })
             {
                 if (buttons.TryGetValue(rowId, out var element) &&
-                    await _anchorScript.InvokeAsync<Anchor?>("anchor", element) is { } at && (at.X != 0 || at.Y != 0))
+                    await _anchorScript.InvokeAsync<Anchor?>("anchorEnd", element) is { } at && (at.X != 0 || at.Y != 0))
                 {
                     return at;
                 }

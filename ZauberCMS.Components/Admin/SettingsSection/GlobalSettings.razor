@@ -147,10 +147,11 @@
                                               For="globalSettingsMaxUploadFileSize" DescriptionId="globalSettingsMaxUploadFileSizeDescription"/>
                             </LeftColumn>
                             <CentreColumn>
-                                @* As wide as the label column, its unit beside it (p06-a; B5-D1/D2: display only) *@
+                                @* As wide as the label column, its unit beside it (p06-a; B5-D1/D2: display only); the one stepper (zauber-num,
+                                   guide §6.2; ZA-1243) *@
                                 <span class="zauber-setting-number">
                                     @* Radzen names a numeric by its Name unless AriaLabel is given *@
-                                    <RadzenNumeric Name="globalSettingsMaxUploadFileSize" @bind-Value="@GlobalSettingsModel.MaxUploadFileSizeInBytes"
+                                    <RadzenNumeric Name="globalSettingsMaxUploadFileSize" @bind-Value="@GlobalSettingsModel.MaxUploadFileSizeInBytes" class="zauber-num"
                                                    AriaLabel="@L["settings_maxUploadFileSize"]" InputAttributes="@MaxUploadFileSizeInput"/>
                                     <span class="zauber-setting-unit" id="globalSettingsMaxUploadFileSizeUnit">@UploadSizeUnit</span>
                                 </span>
@@ -163,7 +164,7 @@
                             </LeftColumn>
                             <CentreColumn>
                                 <span class="zauber-setting-number">
-                                    <RadzenNumeric Name="globalSettingsMaxImageSize" @bind-Value="@GlobalSettingsModel.MaxImageSizeInPixels"
+                                    <RadzenNumeric Name="globalSettingsMaxImageSize" @bind-Value="@GlobalSettingsModel.MaxImageSizeInPixels" class="zauber-num"
                                                    AriaLabel="@L["settings_maxImageSize"]" InputAttributes="@MaxImageSizeInput"/>
                                     <span class="zauber-setting-unit" id="globalSettingsMaxImageSizeUnit">@L["settings_pixelsUnit"]</span>
                                 </span>

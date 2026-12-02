@@ -1,7 +1,9 @@
 /* The dictionary (R7.3; mock-ups admin/p03-d, p03-f): the list's own table (zauber-components.css .zauber-list-*), the
    key in the system monospace, a column per language with a check (positive) or an alert (danger), centred */
 .zauber-dictionary-key ::deep .zauber-plain-button {
-    font-family: var(--zauber-font-mono);
+    /* At the small size, in the name's weight, as the redirects' From URL (p03-d, p03-f draw 13px; ZA-1244) */
+    font: var(--zauber-type-small) var(--zauber-font-mono);
+    font-weight: 500;
 }
 
 .zauber-dictionary th.zauber-dictionary-language,

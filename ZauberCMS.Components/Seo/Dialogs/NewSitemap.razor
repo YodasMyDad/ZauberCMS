@@ -81,7 +81,7 @@
                                Multiple="true"
                                SelectAllText="@L["shared_selectAll"]"
                                AllowClear="true"
-                               Placeholder="@L["seo_selectContentTypes"]" class="zauber-listbox"
+                               Placeholder="@L["seo_selectContentTypes"]" class="zauber-listbox zauber-checklist"
                                aria-label="@L["seo_contentTypes"]"
                                Change="@(() => _validation.ClearField(nameof(SeoSitemap.ContentTypeIds)))"
                                @attributes="@_validation.InputAttributes("sitemapContentTypes", nameof(SeoSitemap.ContentTypeIds))"/>

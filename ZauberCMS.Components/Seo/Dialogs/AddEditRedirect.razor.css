@@ -1,6 +1,7 @@
-/* The regular-expression note under its switch (R1.6: was Radzen's rz-mt-2) */
+/* The regular-expression note under its switch (R1.6: was Radzen's rz-mt-2), a step under it as p24-c draws
+   (.zset-note; ZA-1251) */
 .zauber-redirect-regex-help {
-    margin-top: var(--zauber-space-2);
+    margin-top: var(--zauber-space-3);
 }
 
 /* The From URL and To URL in the system monospace (p24-b: paths and patterns, guide §4.3 font-mono) */

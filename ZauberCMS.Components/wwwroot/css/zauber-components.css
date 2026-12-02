@@ -7541,3 +7541,136 @@ button.zauber-ws-icon:focus-visible {
     display: none;
   }
 }
+
+/* ---- UI redesign P7x: the after-P7 comparison with the mock-ups (pairs-p7; ZA-1243–ZA-1257) ---- */
+
+/* ZA-1245: at 768px and below a card's first row keeps its space-5 top, as every width (zauber-surface.css's
+   .zauber-box-body > .zauber-prop:first-child outranks its 768px rows; p06-c, p20-e, p04-h) */
+.zauber-tabcard .zauber-box-body > .zauber-prop-row:first-child > .zauber-prop {
+  padding-top: var(--zauber-space-5);
+}
+
+@media (max-width: 768px) {
+  /* ZA-1246: the selected tab's 2px underline inside the tab strip, which scrolls and so clips what is under it (the
+     li overhangs the strip by its -1px margin): both its pixels show over the header's hairline (p06-c, p05-c) */
+  .zauber-ws-tabs .rz-tabview-nav li.rz-tabview-selected::after {
+    bottom: var(--rz-border-width);
+  }
+}
+
+/* ZA-1247: the list's pager as the mock-ups' (.zs-pager, RV-47's .zws-pager; p21-a, p10-a): 10px over and under, the
+   pages 2px apart, as the Info history's pager (.zauber-pager) */
+.zauber-list-pager {
+  padding-block: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2);
+}
+
+.zauber-list-pages {
+  gap: calc(var(--zauber-space-1) / 2);
+}
+
+/* ZA-1247: a stacked row's "…" space-4 from the card's edge, as its start (p20-d, p03-f, p10-c: .zs-list li) */
+.zauber-list-stack li {
+  padding-inline-end: var(--zauber-space-4);
+}
+
+/* ZA-1249: the sidebar's group captions as the mock-ups' .zauber-group-title (b07-a, p03-a, s09-b): a space-3 step
+   under what is above each, the first under the section's head too; between groups the group's own space-2
+   (SectionTrees.razor.css) and a space-1 margin make the step */
+.zauber-nav-group:first-child > .zauber-group-head {
+  margin-top: var(--zauber-space-3);
+}
+
+.zauber-nav-group + .zauber-nav-group > .zauber-group-head {
+  margin-top: var(--zauber-space-1);
+}
+
+/* ZA-1250: a side panel's summary a step (space-5) above its first card (guide §6.6, .zp-body > .zauber-alert), its
+   footer's buttons space-3 apart (space-2 at 768px and below; the panel shell's .zp-foot) */
+.zauber-panel-body > form > .zauber-form-errors,
+.zauber-panel-body > .zauber-form-errors {
+  margin-bottom: var(--zauber-space-5);
+}
+
+.zauber-panel-body .zauber-footer-actions-end {
+  gap: var(--zauber-space-3);
+}
+
+@media (max-width: 768px) {
+  .zauber-panel-body .zauber-footer-actions-end {
+    gap: var(--zauber-space-2);
+  }
+}
+
+/* ZA-1252: the checkbox list's filter shows its focus as a text box does (its accent edge and the 1px ring, the
+   input's focus shadow), not by its border's colour alone (the sitemap's content types, CheckboxListProperty) */
+.zauber-checklist .rz-listbox-filter-container .rz-inputtext:focus-visible {
+  box-shadow: var(--rz-input-focus-shadow);
+}
+
+/* ZA-1253: the SEO property's own tabs (E13): its rows start under the tab strip as a card's do (p26-b, e13-a: the
+   strip's space-4 step was on top of the row's space-5), and a row inside the full-width SEO row keeps its label's
+   space-2, level with its box (the full-width row's own label has none) */
+.zauber-seo-tabs .rz-tabview-panels {
+  padding-top: 0;
+}
+
+.zauber-prop.is-full .zauber-prop:not(.is-full) > .zauber-prop-label {
+  padding-top: var(--zauber-space-2);
+}
+
+/* ZA-1245: a text area in a row as the mock-ups' (zauber-surface.css .rz-textarea): the body's 20px line and space-2
+   over and under, so two lines are 58px (p03-e) */
+.zauber-prop-editor .rz-textarea {
+  line-height: var(--zauber-space-5);
+  padding-block: var(--zauber-space-2);
+}
+
+/* ZA-1254: the user page's "Last updated" icon at the small icon size, so the band is the mock-ups' 80px (p04-b) */
+.zauber-users-meta-icon {
+  font-size: var(--zauber-size-icon-sm);
+  width: var(--zauber-size-icon-sm);
+  height: var(--zauber-size-icon-sm);
+  line-height: var(--zauber-size-icon-sm);
+}
+
+/* ZA-1255: the section and role checkboxes as the mock-ups' .zu-checks / .zu-check (p04-c, p04-f, p12-d): Radzen's
+   list holds its items in an inner stack whose own gap the list's class never reached. Each item 36px, its box
+   space-2 from its name; space-6 between the sections, space-1 between the roles; a section the editor can't give
+   has its name in the secondary text */
+.zauber-users-sections > .rz-stack {
+  align-items: center;
+  gap: var(--zauber-space-1) var(--zauber-space-6);
+}
+
+.zauber-users-roles .rz-checkbox-list > .rz-stack {
+  gap: var(--zauber-space-1);
+}
+
+.zauber-users-sections .rz-checkbox,
+.zauber-users-roles .rz-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  min-height: var(--zauber-size-control-md);
+}
+
+.zauber-users-sections .rz-chkbox-label,
+.zauber-users-roles .rz-chkbox-label {
+  margin: 0;
+}
+
+.zauber-users-sections .rz-checkbox[aria-disabled="true"] .rz-chkbox-label,
+.zauber-users-roles .rz-checkbox[aria-disabled="true"] .rz-chkbox-label {
+  color: var(--zauber-color-text-secondary);
+}
+
+@media (max-width: 768px) {
+  .zauber-users-sections > .rz-stack {
+    gap: 0 var(--zauber-space-5);
+  }
+
+  .zauber-users-sections .rz-checkbox,
+  .zauber-users-roles .rz-checkbox {
+    min-height: var(--zauber-size-touch-target);
+  }
+}

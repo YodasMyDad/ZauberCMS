@@ -14,6 +14,26 @@ export function anchor(button) {
     return { x: Math.round(rect.left), y: Math.round(rect.bottom) };
 }
 
+// A settings list's row "…" menu (p20-c; ZA-1248): a step (space-1) under the button, its end on the button's end, as
+// the mock-ups' row menus open. Given the row's wrapper, the button in it is the anchor (the wrapper's inline box ends
+// above the button's). The menu is the action menu's least width (--rz-splitbutton-menu-min-width), which a row
+// menu's items fit; Radzen keeps it in the window.
+export function anchorEnd(element) {
+    const button = element && element.isConnected
+        ? (element.matches('button') ? element : element.querySelector('button'))
+        : null;
+    if (!button) {
+        return null;
+    }
+
+    const rect = button.getBoundingClientRect();
+    const root = getComputedStyle(document.documentElement);
+    const rem = parseFloat(root.fontSize) || 16;
+    const width = (parseFloat(root.getPropertyValue('--rz-splitbutton-menu-min-width')) || 15) * rem;
+    const step = parseFloat(root.getPropertyValue('--zauber-space-1')) || 4;
+    return { x: Math.round(rect.right - width), y: Math.round(rect.bottom + step) };
+}
+
 function lost() {
     const active = document.activeElement;
     return !active || active === document.body;

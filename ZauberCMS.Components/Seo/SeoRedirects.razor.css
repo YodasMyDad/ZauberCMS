@@ -33,6 +33,11 @@
     color: var(--zauber-color-text-tertiary);
 }
 
+/* In the table a step from the To URL, as p24-a draws (its space is the monospace's there; ZA-1251) */
+.zauber-seo-redirects td.is-clip ::deep .zauber-seo-to-arrow {
+    margin-inline-end: var(--zauber-space-1);
+}
+
 /* The stacked list (768px and below, p24-g): the To URL, then the type, the match and the domain, each on its line */
 .zauber-seo-flags {
     display: flex;
