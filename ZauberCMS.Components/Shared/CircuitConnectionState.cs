@@ -16,6 +16,10 @@ internal sealed class CircuitConnectionState
 {
     private readonly Lock _gate = new();
     private CircuitConnectionStatus _status = CircuitConnectionStatus.Connected;
+    private long _connectionGeneration;
+
+    /// <summary>Shared lock for atomic coordination between connection transitions and deferred navigation state (ZA-1492).</summary>
+    internal Lock Gate => _gate;
 
     public CircuitConnectionStatus Status
     {
@@ -24,6 +28,18 @@ internal sealed class CircuitConnectionState
             lock (_gate)
             {
                 return _status;
+            }
+        }
+    }
+
+    /// <summary>Monotonic counter bumped on every transition to <see cref="CircuitConnectionStatus.Connected"/>.</summary>
+    internal long ConnectionGeneration
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _connectionGeneration;
             }
         }
     }
@@ -47,6 +63,7 @@ internal sealed class CircuitConnectionState
             }
 
             _status = CircuitConnectionStatus.Connected;
+            _connectionGeneration++;
             handlers = ConnectionUp;
         }
 

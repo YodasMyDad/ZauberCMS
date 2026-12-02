@@ -184,10 +184,12 @@ else
     [Inject] private AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [Inject] private ILogger<UsersList> Logger { get; set; } = null!;
     [Inject] private NotificationService NotificationService { get; set; } = null!;
+    [Inject] private UnsavedChangesNavigation UnsavedChanges { get; set; } = null!;
 
     /// <summary>How many users a page shows: 50, as Umbraco's collections (RV-42).</summary>
     internal const int PageSize = 50;
 
+    private bool _disposed;
     private Role? _role;
     private bool _notFound;
     private bool _mayEditRole;
@@ -490,32 +492,48 @@ else
         {
             try
             {
-                if (RoleId == null || _role == null)
+                if (_disposed || RoleId == null || _role == null)
                 {
                     return;
                 }
 
                 var name = _role.Name ?? string.Empty;
-                if (!await LoadRoleAsync())
+                if (!await LoadRoleAsync() || _disposed)
                 {
-                    // Another role's address opened meanwhile: that one is loading
+                    // Another role's address opened meanwhile, or this page disposed
                     return;
                 }
 
                 if (_role == null)
                 {
                     var me = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User.Identity?.Name;
+                    if (_disposed)
+                    {
+                        return;
+                    }
+
                     if (ZauberCMS.Components.Admin.Shared.EntityPages.ByAnotherUser(username, me))
                     {
                         NotificationService.ToastWarning(L["users_roleDeletedBy", name, username]);
                     }
 
-                    NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl));
+                    await UnsavedChanges.NavigateOutOfBandWithoutAskingAsync(NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl), this);
                     return;
                 }
 
-                _roleTotal = await CountRoleAsync(_role.Name!);
+                var roleTotal = await CountRoleAsync(_role.Name!);
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _roleTotal = roleTotal;
                 await ReloadAsync();
+                if (_disposed)
+                {
+                    return;
+                }
+
                 StateHasChanged();
             }
             catch (Exception ex)
@@ -528,6 +546,8 @@ else
 
     public void Dispose()
     {
+        _disposed = true;
+        UnsavedChanges.CancelPendingNavigation(this);
         AppState.OnUserChanged -= HandleUsersChanged;
         _filterDelay?.Cancel();
         _filterDelay?.Dispose();

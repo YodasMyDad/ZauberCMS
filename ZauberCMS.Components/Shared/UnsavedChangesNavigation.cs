@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.JSInterop;
@@ -17,10 +18,11 @@ public class UnsavedChangesNavigation : IDisposable
     private readonly NavigationManager _navigationManager;
     private readonly IJSRuntime _jsRuntime;
     private readonly CircuitConnectionState? _circuitState;
-    private readonly Lock _pendingGate = new();
+    private readonly Lock _gate;
+    private readonly ConditionalWeakTable<object, object?> _cancelledOwners = new();
 
     // The one address being left for: let through by every guard asked about it, forgotten once it is reached or
-    // another navigation is asked about
+    // another navigation is asked about (always accessed under _gate)
     private string? _leavingFor;
 
     // An out-of-band navigation deferred while the circuit is disconnected (ZA-1351): runs on OnConnectionUpAsync,
@@ -40,6 +42,7 @@ public class UnsavedChangesNavigation : IDisposable
         _navigationManager = navigationManager;
         _jsRuntime = jsRuntime;
         _circuitState = circuitState;
+        _gate = circuitState?.Gate ?? new Lock();
         _navigationManager.LocationChanged += OnLocationChanged;
         if (_circuitState != null)
         {
@@ -64,11 +67,12 @@ public class UnsavedChangesNavigation : IDisposable
     internal Task NavigateOutOfBandWithoutAskingAsync(string uri, object owner, bool forceLoad = false, bool replace = false) =>
         NavigateWithoutAskingCoreAsync(uri, forceLoad, replace, owner);
 
-    /// <summary>Drops any deferred navigation queued by <paramref name="owner"/> when that component disposes.</summary>
+    /// <summary>Drops any deferred or in-flight navigation queued by <paramref name="owner"/> when that component disposes.</summary>
     internal void CancelPendingNavigation(object owner)
     {
-        lock (_pendingGate)
+        lock (_gate)
         {
+            _cancelledOwners.AddOrUpdate(owner, null);
             if (_pending != null && ReferenceEquals(_pending.Owner, owner))
             {
                 _pending = null;
@@ -78,90 +82,150 @@ public class UnsavedChangesNavigation : IDisposable
 
     private async Task NavigateWithoutAskingCoreAsync(string uri, bool forceLoad, bool replace, object? owner)
     {
-        if (TryDeferOrDrop(uri, forceLoad, replace, owner))
+        var absoluteUri = _navigationManager.ToAbsoluteUri(uri).AbsoluteUri;
+        if (!TryBeginNavigation(uri, absoluteUri, forceLoad, replace, owner, out var generation))
         {
             return;
         }
 
-        ClearPending();
-        _leavingFor = _navigationManager.ToAbsoluteUri(uri).AbsoluteUri;
         if (forceLoad)
         {
             // The page load that follows is not asked about by the browser's own question either
             await TellBrowserAsync();
-            if (TryDeferOrDrop(uri, forceLoad, replace, owner))
+            if (!TryBeginNavigation(uri, absoluteUri, forceLoad, replace, owner, out generation))
             {
-                _leavingFor = null;
                 return;
             }
         }
 
-        try
+        for (var attempt = 0; attempt < 2; attempt++)
         {
-            _navigationManager.NavigateTo(uri, new NavigationOptions { ForceLoad = forceLoad, ReplaceHistoryEntry = replace });
-        }
-        catch (Exception ex) when (ex is TaskCanceledException or JSDisconnectedException or ObjectDisposedException)
-        {
-            // The connection dropped in the narrow window before OnConnectionDownAsync ran (ZA-1351): defer if the
-            // circuit is still open so it runs on reconnect, and drop if the circuit has already closed.
-            _leavingFor = null;
-            if (_circuitState is { IsClosed: false })
+            try
             {
-                SetPending(new PendingNavigation(uri, forceLoad, replace, owner));
+                _navigationManager.NavigateTo(uri, new NavigationOptions { ForceLoad = forceLoad, ReplaceHistoryEntry = replace });
+                return;
+            }
+            catch (Exception ex) when (ex is TaskCanceledException or JSDisconnectedException or ObjectDisposedException)
+            {
+                // The connection dropped in the narrow window before OnConnectionDownAsync ran (ZA-1351):
+                // coordinate atomically with CircuitConnectionState under the shared lock (ZA-1492).
+                var retryNow = false;
+                lock (_gate)
+                {
+                    if (string.Equals(_leavingFor, absoluteUri, StringComparison.Ordinal))
+                    {
+                        _leavingFor = null;
+                    }
+
+                    if (IsOwnerCancelledLocked(owner) || _circuitState == null)
+                    {
+                        return;
+                    }
+
+                    var status = _circuitState.Status;
+                    if (status == CircuitConnectionStatus.Closed)
+                    {
+                        _pending = null;
+                        return;
+                    }
+
+                    if (status == CircuitConnectionStatus.Connected && _circuitState.ConnectionGeneration != generation)
+                    {
+                        // A disconnect+reconnect cycle already completed while NavigateTo was throwing: retry once now
+                        // instead of stranding _pending when OnConnectionUpAsync will not fire again.
+                        if (attempt == 0)
+                        {
+                            generation = _circuitState.ConnectionGeneration;
+                            _pending = null;
+                            _leavingFor = absoluteUri;
+                            retryNow = true;
+                        }
+                        else
+                        {
+                            _pending = new PendingNavigation(uri, forceLoad, replace, owner);
+                        }
+                    }
+                    else
+                    {
+                        _pending = new PendingNavigation(uri, forceLoad, replace, owner);
+                    }
+                }
+
+                if (!retryNow)
+                {
+                    return;
+                }
             }
         }
     }
 
-    private bool TryDeferOrDrop(string uri, bool forceLoad, bool replace, object? owner)
+    private bool TryBeginNavigation(string uri, string absoluteUri, bool forceLoad, bool replace, object? owner, out long generation)
     {
-        if (_circuitState == null)
+        lock (_gate)
         {
-            return false;
-        }
+            generation = 0;
+            if (IsOwnerCancelledLocked(owner))
+            {
+                if (string.Equals(_leavingFor, absoluteUri, StringComparison.Ordinal))
+                {
+                    _leavingFor = null;
+                }
 
-        var status = _circuitState.Status;
-        if (status == CircuitConnectionStatus.Closed)
-        {
-            ClearPending();
-            _leavingFor = null;
-            return true;
-        }
+                return false;
+            }
 
-        if (status == CircuitConnectionStatus.Disconnected)
-        {
-            SetPending(new PendingNavigation(uri, forceLoad, replace, owner));
-            return true;
-        }
+            if (_circuitState != null)
+            {
+                var status = _circuitState.Status;
+                if (status == CircuitConnectionStatus.Closed)
+                {
+                    _pending = null;
+                    _leavingFor = null;
+                    return false;
+                }
 
-        return false;
-    }
+                if (status == CircuitConnectionStatus.Disconnected)
+                {
+                    _pending = new PendingNavigation(uri, forceLoad, replace, owner);
+                    if (string.Equals(_leavingFor, absoluteUri, StringComparison.Ordinal))
+                    {
+                        _leavingFor = null;
+                    }
 
-    private void SetPending(PendingNavigation pending)
-    {
-        lock (_pendingGate)
-        {
-            _pending = pending;
-        }
-    }
+                    return false;
+                }
 
-    private void ClearPending()
-    {
-        lock (_pendingGate)
-        {
+                generation = _circuitState.ConnectionGeneration;
+            }
+
             _pending = null;
+            _leavingFor = absoluteUri;
+            return true;
         }
     }
+
+    private bool IsOwnerCancelledLocked(object? owner) =>
+        owner != null && _cancelledOwners.TryGetValue(owner, out _);
 
     private async Task OnConnectionUpAsync()
     {
         PendingNavigation? pending;
-        lock (_pendingGate)
+        lock (_gate)
         {
+            if (_circuitState?.Status != CircuitConnectionStatus.Connected)
+            {
+                return;
+            }
+
             pending = _pending;
             _pending = null;
+            if (pending != null && IsOwnerCancelledLocked(pending.Owner))
+            {
+                return;
+            }
         }
 
-        if (pending == null || _circuitState?.IsConnected != true)
+        if (pending == null)
         {
             return;
         }
@@ -171,29 +235,41 @@ public class UnsavedChangesNavigation : IDisposable
 
     private void OnCircuitClosed()
     {
-        ClearPending();
-        _leavingFor = null;
+        lock (_gate)
+        {
+            _pending = null;
+            _leavingFor = null;
+        }
     }
 
     /// <summary>Whether the navigation to <paramref name="targetLocation"/> is the one being left for without asking.</summary>
     internal bool LetsThrough(string targetLocation)
     {
-        if (_leavingFor == null)
+        lock (_gate)
         {
+            if (_leavingFor == null)
+            {
+                return false;
+            }
+
+            if (string.Equals(_navigationManager.ToAbsoluteUri(targetLocation).AbsoluteUri, _leavingFor, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            // Another navigation: the one let through did not happen (something else stopped it), and this one asks
+            _leavingFor = null;
             return false;
         }
-
-        if (string.Equals(_navigationManager.ToAbsoluteUri(targetLocation).AbsoluteUri, _leavingFor, StringComparison.Ordinal))
-        {
-            return true;
-        }
-
-        // Another navigation: the one let through did not happen (something else stopped it), and this one asks
-        _leavingFor = null;
-        return false;
     }
 
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _leavingFor = null;
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        lock (_gate)
+        {
+            _leavingFor = null;
+        }
+    }
 
     private async Task TellBrowserAsync()
     {
@@ -221,7 +297,12 @@ public class UnsavedChangesNavigation : IDisposable
             _circuitState.CircuitClosed -= OnCircuitClosed;
         }
 
-        ClearPending();
+        lock (_gate)
+        {
+            _pending = null;
+            _leavingFor = null;
+        }
+
         GC.SuppressFinalize(this);
     }
 }
