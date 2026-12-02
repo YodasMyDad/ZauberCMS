@@ -1,4 +1,4 @@
-using Microsoft.Playwright;
+﻿using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Infrastructure;
 using ZauberCMS.Admin.E2E.Trees;
 
@@ -37,9 +37,23 @@ public partial class NestedBlocksTests(AdminSite site)
             await page.Locator(".block-list-editor").First.Locator(AddButton).ClickAsync();
             var panel = page.Locator("[data-zauber-panel]").Last;
             await Assertions.Expect(panel.Locator(".block-list-min")).ToHaveTextAsync("At least 1");
-            await panel.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^(Save|Done)$") })
+            await panel.GetByRole(AriaRole.Textbox, new() { Name = "Title", Exact = true }).FillAsync("Our new services");
+
+            // Done checks the block's own list in the browser (R4.6, bl-29): it stays open, the count under the list, the
+            // tab counting it
+            await panel.Locator(".zauber-footer-actions").GetByRole(AriaRole.Button, new() { Name = "Done", Exact = true })
                 .ClickAsync();
+            await Assertions.Expect(panel.Locator(".zauber-field-message"))
+                .ToContainTextAsync("This list needs at least 1 block. Add 1 more.");
+            await Assertions.Expect(panel.Locator(".zauber-block-tabs .zauber-field-error-count")).ToHaveTextAsync("1");
+            await Assertions.Expect(page.Locator("[data-zauber-panel]")).ToHaveCountAsync(1);
+
+            // Kept with its problem (Close all's Keep, R4.12): its row says so
+            await panel.Locator(".bm-close").ClickAsync();
+            await page.Locator(".rz-dialog").GetByRole(AriaRole.Button, new() { Name = "Keep changes", Exact = true }).ClickAsync();
             await Assertions.Expect(page.Locator("[data-zauber-panel]")).ToHaveCountAsync(0);
+            await Assertions.Expect(page.Locator(".zauber-ws .block-list-item-row > .block-list-item-error span").First)
+                .ToHaveTextAsync("1 problem");
 
             // The page's Save is refused: the nested list's problem is in the summary, no toast
             await page.Locator(".zauber-footer-actions").GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true })

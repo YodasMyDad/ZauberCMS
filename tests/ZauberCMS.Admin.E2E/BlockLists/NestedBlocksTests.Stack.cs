@@ -1,4 +1,4 @@
-using Microsoft.Playwright;
+﻿using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Accessibility;
 using ZauberCMS.Admin.E2E.Infrastructure;
 using ZauberCMS.Core.Content.Models;
@@ -22,7 +22,7 @@ public partial class NestedBlocksTests
     private sealed record Nested(ContentItem Page, ContentItem Section, ContentItem Faq, ContentItem Link, string PageName,
         string SectionType);
 
-    private static async Task<Nested> NestedAsync(BlockListSamples samples)
+    private static async Task<Nested> NestedAsync(BlockListSamples samples, string linkTitle = "Getting here")
     {
         var link = await samples.RequiredTitleTypeAsync("Link");
         var faq = await samples.ElementTypeAsync("Faq", ("links", new { Blocks = new[] { new { ElementTypeId = link.Id } } }));
@@ -30,6 +30,8 @@ public partial class NestedBlocksTests
             ("questions", new { Blocks = new[] { new { ElementTypeId = faq.Id } } }));
         var pageType = await samples.PageTypeAsync("Nested page", new { Blocks = new[] { new { ElementTypeId = section.Id } } });
         var linkBlock = BlockListSamples.Block(link, "Getting here");
+        // Its Title as code saved it (R4.18: a required value left empty is found when the page is saved)
+        linkBlock.PropertyData.Single(p => p.Alias == "title").Value = linkTitle;
         var faqBlock = BlockListSamples.Block(faq, "Is it step-free?", ("links", [linkBlock]));
         var sectionBlock = BlockListSamples.Block(section, "Before you visit", ("questions", [faqBlock]));
         var page = await samples.PageAsync(pageType, "Visiting", [sectionBlock], sectionBlock, faqBlock, linkBlock);
