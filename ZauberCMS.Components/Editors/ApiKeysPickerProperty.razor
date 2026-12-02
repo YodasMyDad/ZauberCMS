@@ -1,18 +1,29 @@
 ﻿@using ZauberCMS.Components.Editors.Models
 @using ZauberCMS.Core.Settings.Interfaces
+@using ZauberCMS.Core.Shared.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 @* Stores the chosen key's name, never its value (ZA-214, Roadmap D73): the value is read on the server where it is
    used (IApiKeyService.GetPickedApiKeyAsync), so whoever edits the page, its drafts and versions, or the editor's
    settings never sees it. *@
 
-<RadzenDropDown TValue="string" Value="@_selectedName" Data="@_names" Change="@(args => OnValueChanged(args))"
-                ReadOnly="@ReadOnly" AllowClear="true" Placeholder="@L["editors_apiKeyPickerPlaceholder"]" class="zauber-full-width"
-                aria-label="@Host.InputName(L["editors_apiKeyPickerLabel"])" aria-describedby="@(_unknownValue ? _hintId : null)"/>
+@* E11 (UI redesign R3.17, editors/e11-a; RV-34): a drop-down of the site's key names, with Clear *@
+@if (ReadOnly)
+{
+    @* Read-only (D460, guide §6.2): the chosen name as text; a saved value no key has is never shown (it may be a key) *@
+    <div class="zauber-ro" role="textbox" aria-readonly="true" aria-label="@Host.InputName(L["editors_apiKeyPickerLabel"])"
+         aria-describedby="@(_unknownValue ? _hintId : null)">@_selectedName</div>
+}
+else
+{
+    <RadzenDropDown TValue="string" Value="@_selectedName" Data="@_names" Change="@(args => OnValueChanged(args))"
+                    AllowClear="true" Placeholder="@L["editors_apiKeyPickerPlaceholder"]" class="zauber-full-width"
+                    aria-label="@Host.InputName(L["editors_apiKeyPickerLabel"])" aria-invalid="@Host?.AriaInvalid"
+                    aria-describedby="@Host.DescribedBy(_unknownValue ? _hintId : null)"/>
+}
 @if (_unknownValue)
 {
-    <p class="zauber-help zauber-field-hint" id="@_hintId">
-        @L["editors_apiKeyPickerUnknownKey"]
-    </p>
+    @* A saved value that is no key's name or value now: the warning, tied to the box (guide §6.13) *@
+    <TailwindAlert Type="AlertType.Warning" Compact="true" Title="@L["editors_apiKeyPickerUnknownKey"]" id="@_hintId"/>
 }
 
 @code {
