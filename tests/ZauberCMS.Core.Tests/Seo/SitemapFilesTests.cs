@@ -116,8 +116,10 @@ public class SitemapFilesTests : IAsyncLifetime
     {
         var type = await _site.CreateContentTypeAsync("page");
         var home = await _site.CreateContentAsync(type, "Home");
+        // Each on its own website root: a list has one sitemap a root, and a repeat is left out of every read (ZA-1216)
+        var other = await _site.CreateContentAsync(type, "Other");
         // A list written by other code than the admin, whose slug never makes one
-        await SaveSitemapsAsync(Sitemap("Outside", "../outside", home.Id, type.Id), Sitemap("Inside", "inside", home.Id, type.Id));
+        await SaveSitemapsAsync(Sitemap("Outside", "../outside", home.Id, type.Id), Sitemap("Inside", "inside", other.Id, type.Id));
 
         var job = Generator();
         await job.StartAsync(Ct);
@@ -138,10 +140,11 @@ public class SitemapFilesTests : IAsyncLifetime
     {
         var type = await _site.CreateContentTypeAsync("page");
         var home = await _site.CreateContentAsync(type, "Home");
+        var other = await _site.CreateContentAsync(type, "Other"); // a second website root (ZA-1216)
         await File.WriteAllTextAsync(WebRootFile("feed"), "<rss/>", Ct); // the site's own, a sitemap's name by chance
         await File.WriteAllTextAsync(WebRootFile("blog"), // written by the generator before it kept the record
             "<?xml version=\"1.0\" encoding=\"utf-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" />", Ct);
-        await SaveSitemapsAsync(Sitemap("Feed", "feed", home.Id, type.Id), Sitemap("Blog", "blog", home.Id, type.Id));
+        await SaveSitemapsAsync(Sitemap("Feed", "feed", home.Id, type.Id), Sitemap("Blog", "blog", other.Id, type.Id));
 
         var job = Generator();
         await job.StartAsync(Ct);

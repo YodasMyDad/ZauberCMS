@@ -123,13 +123,19 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 ## Fixed, resolved, closed and declined
 
-- **Lead, P4 merge (2026-12-02, after lane p4c: ZA-1330).** Not an audit run.
+- **Lead, P4 merge (2026-12-02, after lane p4c: ZA-1330; after lanes p4e and p4g: ZA-1315).** Not an audit run.
   - **ZA-1330 (Low, tests)**: every axe run (`AxeReport.RunAsync`, page or part) measured the page at once, so a
     dialog or popup still fading in failed color-contrast. ZA-1207 had fixed it in one test (`LanguagesTests`);
     after lane p4c's side-panel shell, `TypeEditorTests.Delete_empty_tab_asks_first` failed it every run (the
     confirm's danger Delete over the Edit tab panel). `AxeReport` now waits for every timed animation on the page
     to end first (not a spinner's, which runs for ever, nor a scroll-driven one). Test: that test, 3 runs, and the
     accessibility, languages and nested block classes.
+  - **ZA-1315 (Low, tests)**: two `SitemapFilesTests` (`ZA586_a_file_name_that_is_not_a_plain_name_…` and
+    `ZA586_a_file_of_the_site_s_own_is_never_written_over_…`) timed out on every provider since the P7 merge (found by
+    lane p4g, failing at `4bc91588`, passing at `a6820366`). Each saved two sitemaps on one website root, and ZA-1216
+    (P7) keeps the first sitemap of each root in every read, the generator's included, so the second was never
+    written. The behaviour is the decided one (a site has a sitemap a root); the tests now give each sitemap its
+    own root. Test: the class, 9 of 9, on the three providers.
 - **UI programme P7x (2026-12-02, the after-P7 comparison with the mock-ups: ZA-1240…ZA-1258; on `ui-p7x`).** Not an
   audit run. Every P7 screen (R7.1–R7.8's mock-ups, 71 states, light and dark) was shot from the base `e9ce38b8` and
   paired with its mock-up (`C:/Projects/ZauberCMS-artifacts/pairs-p7`, README with each pair's verdict); the

@@ -162,15 +162,6 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
   Radzen when the packages move (as ZA-472). Test: an E2E keyboard step that Tabs from the name box through the view
   bar to Actions in two presses, seen failing first.
 
-### ZA-1315 [Low/Medium] Two sitemap file tests time out on every provider in a lane worktree
-- Where: `tests/ZauberCMS.Core.Tests/Seo/SitemapFilesTests.cs` (`ZA586_a_file_of_the_site_s_own_is_never_written_over_and_a_sitemap_from_before_the_record_is_taken_on`, `ZA586_a_file_name_that_is_not_a_plain_name_is_neither_written_nor_recorded`, and their PostgreSQL and SQL Server copies) · Category: tests · Since: seen 2 Dec by lane p4g · Roadmap: the lead's to place
-- Issue / Trigger: "The sitemap generator did not get there within 30 seconds", run alone or with the whole project,
-  in `C:/Projects/ZauberCMS-p4g` and in a clean detached worktree at `rework-2026` `4bc91588` (so not lane p4g's
-  change); the class's other seven tests pass. Not investigated in the lane: the job's run or a web root file left by
-  an earlier run (the tests write to the site's shared web root) are the first places to look.
-- Fix: find why the generator's first run never records "blog" in these two; then the tests pass on the three
-  providers, run twice in a row.
-
 ### ZA-713 [Low/High] The Content dashboard's two grid pagers are both named "Pagination"
 - Where: `ZauberCMS.Components/Admin/Dashboards/MainContentDashboard.razor:37, 81` (the Recent activity and Your activity grids, each with `AllowPaging`; Radzen names each pager's `nav` "Pagination") · Category: E (D150) · Since: 2026-12-01 (the UI programme's P2a run, with axe's best-practice rules) · Roadmap: UI programme R8.2 (`Docs/ui-ux/ROADMAP.md`)
 - Issue / Trigger: axe `landmark-unique` (a best practice, not a WCAG rule): the Content dashboard has two navigation
