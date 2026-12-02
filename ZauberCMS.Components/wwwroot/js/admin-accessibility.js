@@ -274,7 +274,12 @@
     //    A Radzen tree (role="tree", its one Tab stop) has the same flag (RadzenTree's preventKeyPress, set by an arrow,
     //    Home, End, Enter or Space and cleared by the next other key on the server): after the arrow keys, Tab stayed
     //    on the tree (ZA-651, WCAG 2.1.2). It leaves it the same way.
-    const gridSelector = '.rz-data-grid-data, .rz-tree[role="tree"]';
+    //    A Radzen select bar (div.rz-selectbar, its one Tab stop: every view bar, the content, type and media item
+    //    workspaces' and the media folder's Grid | Table) has it too (RadzenSelectBar's preventKeyPress starts true, is
+    //    set by an arrow, Home, End, Space or Enter and cleared by any other key on the server, Radzen.Blazor 13.4
+    //    RadzenSelectBar.razor.cs): the first Tab on the bar, and the first after an arrow key, did nothing, so leaving
+    //    it took two (ZA-1165, WCAG 2.1.1). It leaves it the same way, as Umbraco's view tabs never hold the Tab.
+    const gridSelector = '.rz-data-grid-data, .rz-tree[role="tree"], .rz-selectbar';
     let tabFrom = null;
     document.addEventListener('keydown', e => {
         tabFrom = e.key === 'Tab' ? document.activeElement : null;
