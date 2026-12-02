@@ -50,7 +50,12 @@ public class MockupPairsTests(AdminSite site)
         WithEditorPageAsync("Fields at 390", 390, 844, async page =>
         {
             Assert.Equal(44, await HeightAsync(Group(page, "Title text").Locator("input.rz-textbox")), 1.0);
-            Assert.Equal(44, await HeightAsync(Group(page, "Map key").Locator(".rz-dropdown")), 1.0);
+            var dropDown = Group(page, "Map key").Locator(".rz-dropdown");
+            Assert.Equal(44, await HeightAsync(dropDown), 1.0);
+            // Its text in the middle of the taller box, not at its top
+            var box = await BoxAsync(dropDown);
+            var label = await BoxAsync(dropDown.Locator(".rz-dropdown-label"));
+            Assert.Equal(box.Y + box.Height / 2, label.Y + label.Height / 2, 1.0);
             Assert.Equal(128, await HeightAsync(Group(page, "Summary").Locator("textarea")), 1.0);
 
             await page.SetViewportSizeAsync(1440, 900);

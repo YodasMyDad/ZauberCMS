@@ -596,6 +596,12 @@ button:not(:disabled):hover > .zauber-swatch {
     min-height: var(--zauber-size-touch-target);
   }
 
+  /* A drop-down's text in the middle of its taller box: Radzen 13.4 lays .rz-dropdown out as a column from the top
+     (the chips one is a row, centred already) */
+  .zauber-prop-editor .rz-dropdown:not(.zauber-chips) {
+    justify-content: center;
+  }
+
   .zauber-prop-editor .rz-textarea:not(.zauber-ro) {
     min-height: calc(var(--zauber-space-10) * 2);
   }
