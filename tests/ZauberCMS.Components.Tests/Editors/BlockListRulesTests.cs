@@ -22,7 +22,7 @@ public class BlockListRulesTests
     private const string ListName = "Page sections";
 
     private static IRenderedComponent<CascadingValue<ContentEditScope>> RenderList(AdminTestContext context,
-        BlockListEditorSettingsModel settings, Content[] blocks, int depth = 0)
+        BlockListEditorSettingsModel settings, Content[] blocks, int depth = 0, bool readOnly = false)
     {
         var scope = ContentEditScope.CreateRoot();
         for (var i = 0; i < depth; i++)
@@ -38,7 +38,8 @@ public class BlockListRulesTests
                 .Add(x => x.PropertyName, ListName)
                 .Add(x => x.PropertyAlias, "sections")
                 .Add(x => x.Value, JsonSerializer.Serialize(blocks.Select(b => b.Id)))
-                .Add(x => x.Settings, JsonSerializer.Serialize(settings))));
+                .Add(x => x.Settings, JsonSerializer.Serialize(settings))
+                .Add(x => x.ReadOnly, readOnly)));
     }
 
     private static Content Faq(string question) =>
@@ -156,6 +157,15 @@ public class BlockListRulesTests
         var reason = Assert.Single(list.FindAll(".block-list-error"));
         Assert.Equal("FAQ item isn't allowed in Page sections. Delete this block before you change the list.",
             reason.QuerySelector("span")!.TextContent.Trim());
+
+        // Read-only (a page in the recycle bin): the row's badge, but not the line that asks for a delete
+        var readOnly = RenderList(context, new BlockListEditorSettingsModel
+        {
+            Blocks = [new BlockListBlockType { ElementTypeId = BlockListKeyboardTests.PlainTypeId }]
+        }, blocks, readOnly: true);
+        readOnly.WaitForAssertion(() => Assert.Equal(3, readOnly.FindAll(".block-list-item").Count));
+        Assert.Equal(2, readOnly.FindAll(".block-list-item-error").Count);
+        Assert.Empty(readOnly.FindAll(".block-list-error"));
 
         // No types named: every type is allowed
         var open = RenderList(context, new BlockListEditorSettingsModel(), blocks);

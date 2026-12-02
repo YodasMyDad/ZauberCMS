@@ -103,13 +103,17 @@
 
         @* A block whose type the list no longer allows (its types changed after it was added; R4.7, bl-00b "Type not
            allowed"): its row says "Not allowed", and this says why under the list, once per type. A save that changes
-           the list refuses it (content_disallowedBlockType) *@
-        @foreach (var type in NotAllowedTypes())
+           the list refuses it (content_disallowedBlockType). Read-only, the row's badge only: the line asks for a
+           delete the page cannot make (RV-407) *@
+        @if (!ReadOnly)
         {
-            <p class="block-list-error">
-                <RadzenIcon Icon="error" aria-hidden="true"/>
-                <span>@L["editors_blockTypeNotAllowed", type.Name ?? string.Empty, ListName]</span>
-            </p>
+            @foreach (var type in NotAllowedTypes())
+            {
+                <p class="block-list-error">
+                    <RadzenIcon Icon="error" aria-hidden="true"/>
+                    <span>@L["editors_blockTypeNotAllowed", type.Name ?? string.Empty, ListName]</span>
+                </p>
+            }
         }
 
         @if (!ReadOnly)
@@ -276,7 +280,7 @@
             return (L.Plural("editors_blockCount", State.Items.Count).Value, null, string.Empty);
         }
 
-        const string marker = "";
+        const string marker = "\u0001";
         var text = L.Plural("editors_blockCountOfMax", max, marker).Value;
         var at = text.IndexOf(marker, StringComparison.Ordinal);
         return at < 0
