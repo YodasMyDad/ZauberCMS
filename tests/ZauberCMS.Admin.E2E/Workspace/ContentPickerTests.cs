@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Infrastructure;
@@ -126,19 +125,23 @@ public class ContentPickerTests
             var tree = panel.Locator(".zauber-picker-tree");
             Assert.True((await status.BoundingBoxAsync())!.Y < (await tree.BoundingBoxAsync())!.Y, "The line is not above the tree");
 
-            // The page of another type, under Legal: greyed out, said as such; a click chooses nothing
+            // The page of another type, under Legal: greyed out, its row aria-disabled (ContentTree.Selectable, as the
+            // Move picker's places), said as such; a click chooses nothing
             await SidebarTree.ExpandAsync(page, PanelRow(page, site.Data.HomeId));
             await SidebarTree.ExpandAsync(page, PanelRow(page, site.Data.LegalId));
             var otherName = panel.Locator($"[data-zauber-tree-item=\"{otherPage.Id:D}\"]");
-            await Assertions.Expect(otherName).ToHaveClassAsync(new Regex(@"\bzauber-tree-unchoosable\b"));
+            await Assertions.Expect(otherName).ToHaveAttributeAsync("data-zauber-tree-off", "true");
+            await Assertions.Expect(PanelRow(page, otherPage.Id)).ToHaveAttributeAsync("aria-disabled", "true");
             await Assertions.Expect(otherName.Locator(".rz-sr-only")).ToHaveTextAsync(", can't be chosen");
-            await otherName.ClickAsync();
+            // aria-disabled only: the row still takes a click (Playwright waits for an enabled one unless forced)
+            await otherName.ClickAsync(new() { Force = true });
             await Assertions.Expect(count).ToHaveTextAsync("0 of 2 chosen");
             await Assertions.Expect(panel.Locator(".zauber-tree-chosen")).ToHaveCountAsync(0);
 
             // The page of the allowed type is not greyed out
             var allowedName = panel.Locator($"[data-zauber-tree-item=\"{allowedPage.Id:D}\"]");
-            await Assertions.Expect(allowedName).Not.ToHaveClassAsync(new Regex(@"\bzauber-tree-unchoosable\b"));
+            await Assertions.Expect(allowedName).Not.ToHaveAttributeAsync("data-zauber-tree-off", "true");
+            await Assertions.Expect(PanelRow(page, allowedPage.Id)).Not.ToHaveAttributeAsync("aria-disabled", "true");
 
             // Searched: the other page's result is aria-disabled and a click chooses nothing; the allowed one is chosen
             await panel.GetByRole(AriaRole.Searchbox, new() { Name = "Search content" }).FillAsync(made.Tag);

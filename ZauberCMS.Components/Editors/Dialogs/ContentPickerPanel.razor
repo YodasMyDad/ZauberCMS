@@ -87,7 +87,7 @@
     {
         <RadzenCard class="zauber-picker-box zauber-picker-tree">
             <ContentTree AriaLabel="@L["editors_chooseContent"]" DisableContextMenu="true" Value="@_treeValue"
-                         ValueChanged="OnTreeChosen" Chosen="@(Multiple ? IsChosen : null)" Selectable="@IsChoosable"/>
+                         ValueChanged="OnTreeChosen" Chosen="@(Multiple ? IsChosen : null)" Selectable="@CanToggle"/>
         </RadzenCard>
     }
 </div>
@@ -143,6 +143,10 @@
 
     private bool IsChoosable(Content page) =>
         PickerTypeFilter.Allows(AllowedContentTypes, page.ContentTypeId) && (!OnlyRootContent || page.ParentId == null);
+
+    // What the tree lets be clicked (ContentTree.Selectable greys out and aria-disables the rest): a page that can be
+    // chosen, and a pick the settings no longer allow, which can still be unchosen (Toggle)
+    private bool CanToggle(Content page) => IsChoosable(page) || IsChosen(page);
 
     // A page chosen in the tree: chosen or unchosen. The tree's own selection is cleared at once in a picker of several,
     // so the same page clicked again is a change too (the ticks show what is chosen)
