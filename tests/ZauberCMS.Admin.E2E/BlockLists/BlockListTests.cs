@@ -11,7 +11,7 @@ namespace ZauberCMS.Admin.E2E.BlockLists;
 /// and why under the list. The tests make their own types and pages under Legal.
 /// </summary>
 [Collection(TreeDataChangesCollection.Name)]
-public class BlockListTests(AdminSite site)
+public partial class BlockListTests(AdminSite site)
 {
     // Add block and the places between blocks (the merged list: p4b's rows, p4a's limits)
     private const string AddButton = ".block-list-add .rz-button";

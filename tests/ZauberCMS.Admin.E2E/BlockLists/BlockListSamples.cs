@@ -139,6 +139,51 @@ internal sealed class BlockListSamples(AdminSite site)
     public async Task<List<Guid>> BlockIdsAsync(Guid itemId, string alias) =>
         BlockListValue.TryParse(await ValueOfAsync(itemId, alias), out var list) ? [.. list.ContentIds] : [];
 
+    /// <summary>A settings element type (UI redesign R4.10d): a text box "anchor" on its Content tab.</summary>
+    public Task<ContentType> SettingsTypeAsync(string name) =>
+        TypeAsync(name + " " + Suffix, isElementType: true, [("anchor", null, false, false)]);
+
+    /// <summary>A block's settings row of <paramref name="settingsType"/>, its anchor set (R4.10d).</summary>
+    public static ContentItem SettingsRow(ContentType settingsType, string anchor)
+    {
+        var row = new ContentItem
+        {
+            Name = settingsType.Name, ContentTypeId = settingsType.Id, ContentTypeAlias = settingsType.Alias,
+            IsNestedContent = true, Published = true
+        };
+        Set(row, settingsType, "anchor", anchor);
+        return row;
+    }
+
+    /// <summary>
+    /// A published page of <paramref name="type"/> under Legal whose list holds <paramref name="blocks"/>, each with its
+    /// settings row or none (the pairs, R4.10a), saved with every row in <paramref name="all"/>.
+    /// </summary>
+    public async Task<ContentItem> PageWithSettingsAsync(ContentType type, string name,
+        (ContentItem Block, ContentItem? Settings)[] blocks, params ContentItem[] all)
+    {
+        var page = new ContentItem
+        {
+            Name = name + " " + Suffix, ContentTypeId = type.Id, ContentTypeAlias = type.Alias, ParentId = site.Data.LegalId,
+            Published = true
+        };
+        Set(page, type, "blocks", new BlockListValue(blocks.Select(b => new BlockListEntry(b.Block.Id, b.Settings?.Id))).ToJson());
+        var saved = await site.Data.AsAdministratorAsync(async sp =>
+        {
+            var result = await sp.GetRequiredService<IContentService>().SaveContentAsync(new SaveContentParameters
+            {
+                Content = page, Blocks = [.. all]
+            });
+            return result.Entity ?? throw new InvalidOperationException(string.Join("; ", result.Messages.Select(m => m.Message)));
+        });
+        _pages.Add(saved.Id);
+        return saved;
+    }
+
+    /// <summary>An item's list as the editor shows it (its draft's first): its blocks, each with its settings row.</summary>
+    public async Task<BlockListValue> ListAsync(Guid itemId, string alias) =>
+        BlockListValue.Parse(await ValueOfAsync(itemId, alias));
+
     /// <summary>The test's pages, then its types.</summary>
     public async Task DeleteAsync()
     {
