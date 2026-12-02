@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+UI programme P3r (2026-12-02, on `ui-p3r`, RV-250; not an audit run): ZA-921 (a new page, a move or a copy under a page in the recycle bin) fixed. Tests: see the section below. Used: RV-250 (ZA-930…ZA-934 and RV-251…RV-254 unused, skipped, not to be filled).
 UI programme P3q (2026-12-02, on `ui-p3q`, RV-245–RV-248; not an audit run): R3.22's rest (a binned page read-only in the content workspace, Back to the bin's page); ZA-915 (a new page where its type isn't allowed is refused), ZA-916 (Restore to another place greys out refusing places), ZA-917 (the preview test's waits) and ZA-920 (an unpublished page's restore writes a version) fixed; ZA-921 (a new page or a move under a binned page) found and left open. Used: ZA-920, ZA-921, RV-245…RV-248 (ZA-922…ZA-929 and RV-249 unused, skipped, not to be filled).
 UI programme P3o (2026-12-02, on `ui-p3o`, RV-235; not an audit run): ZA-902, Unpublish takes the stored page off the site with no validation and no save of the editor's edits. Tests at `2a81e068`: release build 0 warnings; the full Core suite on SQLite, PostgreSQL and SQL Server, 2550 passed, 0 skipped, 0 failed; Components 940 passed, 2 skipped (ZA-472); E2E `ContentWorkspaceTests`, `TreeActionsTests`, `PublishTests`, `ContentActionsMenuTests` 51 passed. ZA-902 fixed. Used: none of ZA-910…ZA-914 (unused, skipped, not to be filled); RV-235 (RV-236…RV-239 unused).
 UI programme P3p (2026-12-02, on `ui-p3p`, RV-240; not an audit run): ZA-842 (the content service refuses a move or copy to a place that doesn't take the page's type) and ZA-845 (the Ctrl+[ under a side panel test's waits) fixed; ZA-915 (a new page isn't checked) and ZA-916 (Restore to another place doesn't grey out refusing places) found and left open; ZA-917 (a preview test failed once in a full E2E run) recorded. Tests: see the section below. Used: ZA-915…ZA-917, RV-240 (ZA-918, ZA-919 and RV-241…RV-244 unused, skipped, not to be filled).
@@ -102,6 +103,27 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 ## Fixed, resolved, closed and declined
 
+- **UI programme P3r (2026-12-02, ZA-921; on `ui-p3r`).** Not an audit run. The decision (RV-250) in
+  `Docs/ui-ux/ROADMAP.md`, the release note in `Docs/Roadmap.md` ("UI redesign P3r"), the rule in `Docs/Services.md`
+  "Deletes" (where a page may go), the row in `Docs/ui-ux/UI-UX-GUIDE.md` §17. Tests: release build 0 warnings; the
+  Core content classes (`ZauberCMS.Core.Tests.Content.*`) on SQLite, PostgreSQL (Docker) and SQL Server (local), 734
+  passed, 0 skipped; of them `ContentPlaceTests` 21, `ContentIntegrityTests` 37, `ContentRestorePlaceTests` 2 and
+  `ContentVersionRestoreTests` 6 passed on each provider; `ZauberTextResourceTests` and `PublicApiTests` 16 passed; E2E
+  `ContentFlowsTests`, `ContentRestoreFlowTests` and `RecycleBinPageTests` 20 passed.
+  - **ZA-921 (Low)**: `SaveContentAsync` saved a new page, or a move, under a page in the recycle bin, and
+    `CopyContentAsync` copied there (in place too, for a page binned with its parent), so a plugin's or a site's code
+    could put a page live under one that is not, in neither the content tree nor the bin's page (only a restore was
+    checked, ZA-048). The place rule (`ContentPlaceRules.RefusalAsync`, which the create, the move and the copy share)
+    refuses a binned parent first, as Umbraco's `ContentEditingServiceBase.TryGetAndValidateParentIdAsync` (`InTrash`,
+    before `NotAllowed`; its create, move, restore and copy), with `content_placeRefusedParentInBin` ("{page} can't go
+    under {place}, because {place} is in the recycle bin: restore it first"); nothing is saved (no page, version or
+    audit row; RV-250). A block is not checked (as ZA-915: not in the tree, only pages ask the rule); a restore in place
+    under a binned parent is not a move and keeps the restore's "Restore the parent page first". Tests:
+    `ContentPlaceTests.ZA921_*` (5 a provider: a new page, draft and published, a move, and a copy to the binned page
+    and in place, each refused with nothing saved; the bin's restore in place, to another place, of the parent, and
+    the permanent delete still work; a binned page's new block saved), the three refusals failing before the fix on
+    SQLite, PostgreSQL and SQL Server (they saved; the published new page was refused by RV-140's rule instead).
+    `00fa6ed3`.
 - **UI programme P3q (2026-12-02, R3.22, ZA-915, ZA-916, ZA-917, ZA-920; on `ui-p3q`).** Not an audit run. The
   account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-245–RV-248) in `Docs/ui-ux/ROADMAP.md`, the release
   notes in `Docs/Roadmap.md` ("UI redesign P3q"), the rules in `Docs/Services.md` ("Deletes", "Versions") and

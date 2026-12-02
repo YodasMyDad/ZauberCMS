@@ -220,17 +220,21 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   rewrites the `Path` of everything below and refuses a move under the page's own descendant. A restore to another
   place (Roadmap D470, Umbraco's Restore when the parent is binned or gone) is the same save with `Deleted = false` and
   the new `ParentId` (`IsRootContent` for the root): the pages with the stamp come back and every one gets its path.
-- Where a page may go (ZA-842, ZA-915, RV-240, RV-246): a save that creates a page (`SaveContentAsync` with a new
-  item that is not a block), a save that moves a page (a new `ParentId`, or the top level; the restore to another place
-  too) and `CopyContentAsync` (to `CopyTo`, the top level, or in place under the original's parent) are refused when
+- Where a page may go (ZA-842, ZA-915, ZA-921, RV-240, RV-246, RV-250): a save that creates a page (`SaveContentAsync`
+  with a new item that is not a block), a save that moves a page (a new `ParentId`, or the top level; the restore to
+  another place too) and `CopyContentAsync` (to `CopyTo`, the top level, or in place under the original's parent) are
+  refused under a page in the recycle bin (the page would be live under one that is not, in neither tree), and when
   the place doesn't take the page's type: under a page whose type names allowed child types without the page's
   (`ContentType.AllowsChildContentType`: a type that names none takes every type), or at the top level (no
   `ParentId`) for a type not `AllowAtRoot`. The message names the page and the place
-  (`content_placeRefusedUnderPage`, `content_placeRefusedTopLevel`) and nothing is saved (no page, version or audit
-  row), as Umbraco's `ContentEditingServiceBase.TryGetAndValidateParentIdAsync` refuses a create, move or copy
-  (`NotAllowed`). The admin's Create panel offers only the types allowed there, and its Copy, Move and Restore to
-  another place pickers grey out the places that refuse the page (`ContentPlaces`, one rule), so an editor meets the
-  refusal only when a type changed while a panel or a new page's editor was open. A site's or plugin's code that
+  (`content_placeRefusedParentInBin`, asked first, then `content_placeRefusedUnderPage`, `content_placeRefusedTopLevel`)
+  and nothing is saved (no page, version or audit row), as Umbraco's
+  `ContentEditingServiceBase.TryGetAndValidateParentIdAsync` refuses a create, move or copy (`InTrash`, then
+  `NotAllowed`). A restore in place under a parent still in the bin is not a move: it keeps the restore's own refusal
+  (`content_restoreParentFirst`, above). The admin's Create panel offers only the types allowed there, and its Copy,
+  Move and Restore to another place pickers list live pages and grey out the places that refuse the page
+  (`ContentPlaces`, one rule), so an editor meets the refusal only when a type changed, or the place went to the bin,
+  while a panel or a new page's editor was open. A site's or plugin's code that
   creates pages makes them where their types are allowed (a starter kit: its root type `AllowAtRoot`, each other type
   among its parent type's allowed child types, or a parent type that names none). A copy's descendants go under copies
   of their own parents and are not checked; a save that leaves a page where it is (a page whose type the rules no

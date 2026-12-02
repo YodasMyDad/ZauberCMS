@@ -7074,6 +7074,19 @@ may go) and "Versions", [AdminUI.md](AdminUI.md) "Recycle bins", the content flo
     Copy and Move do (ZA-916). New parameter `RestoreToPlace.Page` (the page being restored); new text key
     `shared_restorePlacesGreyedOut`.
 
+### UI redesign P3r — no page under a page in the recycle bin (ZA-921, `Docs/ui-ux/ROADMAP.md`)
+
+The decision is RV-250 in `Docs/ui-ux/ROADMAP.md`, the finding in `.audit/history.md`; how it works:
+[Services.md](Services.md) "Deletes" (where a page may go).
+
+- **Release notes (D18):**
+  - **Behaviour change:** `IContentService.SaveContentAsync` refuses a new page (not a block) and a move under a page
+    in the recycle bin, and `CopyContentAsync` a copy there (in place too), whoever calls them (ZA-921, RV-250), as
+    Umbraco's create, move and copy do: "{page} can't go under {place}, because {place} is in the recycle bin: restore
+    it first"; nothing is saved. They saved it before, live under a page that is not, so neither the content tree nor
+    the bin showed it. Restore the binned page first, or choose a live one. The bin's restore and permanent delete are
+    as they were. New text key `content_placeRefusedParentInBin`.
+
 ## Open questions for the owner
 
 - Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),

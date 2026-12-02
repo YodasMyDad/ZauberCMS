@@ -152,18 +152,6 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 - Fix: each pager named after its grid, in the dashboard's rebuild. Test: axe on C01 with the best-practice rules
   reports no `landmark-unique`, seen failing first.
 
-### ZA-921 [Low/Low] A new page or a move under a page in the recycle bin is not refused
-- Where: `ZauberCMS.Core/Content/Services/ContentService.Save.cs` (`StageContentAsync`: only a restore checks that its parent is live, ZA-048) · Category: C (data integrity) · Since: before the rework · Roadmap: UI programme, a Core task (or the next audit)
-- Issue / Trigger: `SaveContentAsync` saves a new page, or moves a page, under a page that is in the recycle bin
-  (read from the code: no check but the restore's): the page is live under one that is not, so neither the content
-  tree nor the bin's page shows it (ZA-048 refused the same for a restore). The admin never offers it (a binned page
-  is read-only, the pickers list live pages), so only a plugin or a site's own code reaches it; a publish there is
-  refused (a page above not published, RV-140), a draft is not. Umbraco's create and move refuse it
-  (`ContentEditingServiceBase.TryGetAndValidateParentIdAsync`, `InTrash`). Found while fixing ZA-915 (RV-246), left
-  out of it: it is another rule.
-- Fix: refuse a new page and a move under a binned parent with a message, as the restore's "Restore the parent first"
-  does. Test (3 DBs): both refused, nothing saved.
-
 ### ZA-868 [Medium/High] A required List, Dictionary or component picker passes the page's check while it is empty
 - Where: `ZauberCMS.Core/Content/Validation/ValidateContent.cs:51` (the required check: a stored value that is not blank passes) · `ZauberCMS.Components/Editors/ListManagerProperty.razor`, `DictionaryManagerProperty.razor`, `CustomComponentPicker.razor` (each stores `[]` or `{}` once its last entry goes) · Category: C · Since: before the rework · Roadmap: UI programme R3.17's follow-up, or P5 (property validation)
 - Issue / Trigger: an editor that stores a JSON list writes `[]` when its last value is removed, and the required check
