@@ -83,6 +83,10 @@
   <data name="contextMenus_emptyRecycleBinTitle" xml:space="preserve">
     <value>Empty recycle bin?</value>
   </data>
+  <data name="contextMenus_emptyingRecycleBin" xml:space="preserve">
+    <value>Emptying…</value>
+    <comment>The Empty recycle bin button while it deletes what is in the bin</comment>
+  </data>
   <data name="contextMenus_itemDeleted" xml:space="preserve">
     <value>'{0}' deleted</value>
     <comment>Toast after a delete. {0} = the item's name: a page, media item, content type, role or user</comment>

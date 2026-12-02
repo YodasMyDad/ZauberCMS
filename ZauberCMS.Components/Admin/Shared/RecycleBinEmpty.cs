@@ -37,11 +37,12 @@ internal static class RecycleBinEmpty
 
     /// <summary>
     /// Deletes every page in the content recycle bin for good, with what is below each, once confirmed. True when
-    /// something was deleted.
+    /// something was deleted. <paramref name="emptying"/> is told once the confirm says yes, before the deletes (the
+    /// bin page's button shows them running, ZA-966).
     /// </summary>
     public static async Task<bool> EmptyContentAsync(IContentService contentService,
         IMembershipService membershipService, DialogService dialogService, NotificationService notificationService,
-        AppState appState, IStringLocalizer<ZauberText> text)
+        AppState appState, IStringLocalizer<ZauberText> text, Action? emptying = null)
     {
         // Every item at the top of the bin, collected before deleting anything (it stopped at 1000 rows before).
         // Deleting an item also deletes the recycled items and blocks below it, so only these are deleted here.
@@ -71,6 +72,8 @@ internal static class RecycleBinEmpty
         {
             return false;
         }
+
+        emptying?.Invoke();
 
         var currentUser = await membershipService.GetCurrentUser();
         var successCount = 0;
@@ -111,10 +114,11 @@ internal static class RecycleBinEmpty
 
     /// <summary>
     /// Deletes everything in the media recycle bin for good, with the files, once confirmed; the confirm says which
-    /// pages and members still use any of it. True when the bin was emptied.
+    /// pages and members still use any of it. True when the bin was emptied. <paramref name="emptying"/> is told once
+    /// the confirm says yes (ZA-966).
     /// </summary>
     public static async Task<bool> EmptyMediaAsync(IMediaService mediaService, DialogService dialogService,
-        NotificationService notificationService, IStringLocalizer<ZauberText> text)
+        NotificationService notificationService, IStringLocalizer<ZauberText> text, Action? emptying = null)
     {
         // Only the count is needed here; the usage check looks at every binned item on the server
         var binned = await mediaService.QueryMediaAsync(new QueryMediaParameters
@@ -143,6 +147,8 @@ internal static class RecycleBinEmpty
         {
             return false;
         }
+
+        emptying?.Invoke();
 
         // The service raises the media events, so the bin's page, its link and the trees refresh
         var result = await mediaService.EmptyMediaRecycleBinAsync(new EmptyMediaRecycleBinParameters());

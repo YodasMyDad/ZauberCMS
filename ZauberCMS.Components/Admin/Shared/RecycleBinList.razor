@@ -38,9 +38,11 @@
                 <div class="zauber-ws-actions">
                     @if (_total > 0)
                     {
-                        <RadzenButton ButtonStyle="ButtonStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter"
-                                      Icon="delete_forever" Text="@L["contextMenus_emptyRecycleBin"]" Click="@EmptyAsync"
-                                      data-zauber-empty-bin=""/>
+                        @* Busy ("Emptying…") once the confirm says yes, and a press while it runs does nothing (ZA-966) *@
+                        <AdminStateButton ButtonStyle="ButtonStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter"
+                                          Icon="delete_forever" Text="@L["contextMenus_emptyRecycleBin"]"
+                                          BusyText="@L["contextMenus_emptyingRecycleBin"]" BusyOnClick="false"
+                                          IsBusy="@_emptying" Click="@EmptyAsync" data-zauber-empty-bin=""/>
                     }
                     @if (_hasRootItems)
                     {
@@ -53,7 +55,7 @@
     </div>
     <div class="zauber-ws-scroll no-foot">
         <div class="zauber-ws-inner wide">
-            <AdminLoadRegion Name="@BinName" Loading="@_loading" Failed="@_failed" OnRetry="@(() => LoadAsync())" Rows="4">
+            <AdminLoadRegion Name="@BinName" Id="@RegionId" Loading="@_loading" Failed="@_failed" OnRetry="@(() => LoadAsync())" Rows="4">
                 @if (_rows.Count == 0)
                 {
                     <AdminBox class="zauber-tabcard" aria-label="@BinName">
@@ -176,6 +178,9 @@
 
     private string BinName => IsMedia ? L["media_recycleBin"] : L["content_recycleBin"];
 
+    // Where the focus goes when Empty recycle bin, which had it, goes with the last item (ZA-966)
+    private string RegionId => IsMedia ? "zauber-media-bin" : "zauber-content-bin";
+
     /// <summary>A row: an item in the bin, at its level below the top of the bin.</summary>
     private sealed class BinRow
     {
@@ -221,6 +226,8 @@
     private NavGroupActions? _anchor;
     private bool _restoreFocus;
     private bool _disposed;
+    // Empty recycle bin is deleting (ZA-966)
+    private bool _emptying;
 
     protected override async Task OnInitializedAsync()
     {
@@ -290,6 +297,7 @@
                 return;
             }
 
+            KeepOpenedMeanwhile(top, children);
             _top = top;
             _total = total;
             _children = children;
@@ -311,6 +319,25 @@
             if (version == _version)
             {
                 _loading = false;
+            }
+        }
+    }
+
+    // A row opened while this load ran, once the load had passed it (its own load read what is below it), stays open with
+    // what that read: the load ends by keeping only the rows it read below (ZA-991)
+    private void KeepOpenedMeanwhile(List<BinRow> top, Dictionary<Guid, List<BinRow>> children)
+    {
+        var rows = new Queue<BinRow>(top.Concat(children.Values.SelectMany(below => below)));
+        while (rows.TryDequeue(out var row))
+        {
+            if (row.HasChildren && _expanded.Contains(row.Id) && !children.ContainsKey(row.Id) &&
+                _children.TryGetValue(row.Id, out var below))
+            {
+                children[row.Id] = below;
+                foreach (var child in below)
+                {
+                    rows.Enqueue(child);
+                }
             }
         }
     }
@@ -425,14 +452,14 @@
 
         try
         {
-            var version = _version;
             var below = await LoadAllBelowAsync(row);
-            if (version != _version)
+            if (!_rows.Exists(r => r.Id == row.Id))
             {
-                // Reloaded meanwhile: the reload has its own rows
+                // Gone meanwhile (another page, or restored): nothing to open
                 return;
             }
 
+            // Opened, even when a reload ran meanwhile: one that had passed this row keeps it open as it ends (ZA-991)
             _children[row.Id] = below;
             _expanded.Add(row.Id);
             _rows = Flatten();
@@ -471,16 +498,21 @@
 
     private async Task EmptyAsync()
     {
+        if (_emptying)
+        {
+            return;
+        }
+
         try
         {
             if (IsMedia)
             {
-                await RecycleBinEmpty.EmptyMediaAsync(MediaService, DialogService, NotificationService, L);
+                await RecycleBinEmpty.EmptyMediaAsync(MediaService, DialogService, NotificationService, L, Emptying);
             }
             else
             {
                 await RecycleBinEmpty.EmptyContentAsync(ContentService, MembershipService, DialogService,
-                    NotificationService, AppState, L);
+                    NotificationService, AppState, L, Emptying);
             }
         }
         catch (Exception ex)
@@ -489,8 +521,24 @@
             Logger.LogError(ex, "Empty recycle bin failed");
             NotificationService.ToastError(L["general_actionFailed"], L["trees_actionFailedDetail"]);
         }
+        finally
+        {
+            _emptying = false;
+        }
 
         await LoadAsync(quiet: true);
+        if (_total == 0)
+        {
+            // The button goes with the last item, and the focus it had with it: the bin's region takes it (ZA-966)
+            await RemovalFocus.KeepAsync(JsRuntime, RegionId);
+        }
+    }
+
+    // The confirm said yes: the button shows the deletes running
+    private void Emptying()
+    {
+        _emptying = true;
+        StateHasChanged();
     }
 
     // ---- A row's "…" (guide §6.5: the row's actions in its "…" menu, RV-46) ----

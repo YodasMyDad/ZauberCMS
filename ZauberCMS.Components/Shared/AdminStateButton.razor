@@ -64,6 +64,13 @@
     [Parameter] public bool IsBusy { get; set; }
 
     /// <summary>
+    /// False: a <see cref="Click"/> shows no busy face of its own, because it asks first (our confirm, which may be
+    /// cancelled); the page shows the work through <see cref="IsBusy"/> once it starts (Empty recycle bin, ZA-966). A
+    /// press while the click runs is still ignored. True by default.
+    /// </summary>
+    [Parameter] public bool BusyOnClick { get; set; } = true;
+
+    /// <summary>
     /// True when the button's own work starts or ends (not <see cref="IsBusy"/>): a footer disables its other buttons
     /// while it runs.
     /// </summary>
@@ -95,7 +102,7 @@
     private CancellationTokenSource? _successTimer;
 
     /// <summary>True while the button shows that it is busy: its own work, or <see cref="IsBusy"/>.</summary>
-    public bool IsShowingBusy => _running || IsBusy;
+    public bool IsShowingBusy => (_running && (Run is not null || BusyOnClick)) || IsBusy;
 
     private Face Current => IsShowingBusy ? Face.Busy : _succeeded ? Face.Success : Face.Idle;
 
@@ -133,7 +140,7 @@
 
     private async Task RunCoreAsync(MouseEventArgs args)
     {
-        if (IsShowingBusy || Disabled || (Run is null && !Click.HasDelegate))
+        if (_running || IsShowingBusy || Disabled || (Run is null && !Click.HasDelegate))
         {
             return;
         }
