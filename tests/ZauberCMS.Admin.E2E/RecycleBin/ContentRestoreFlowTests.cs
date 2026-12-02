@@ -42,6 +42,9 @@ public class ContentRestoreFlowTests(AdminSite site)
                                                      live.ParentId == site.Data.LegalId, "The page was not restored where it was");
             await Assertions.Expect(page.Locator(".zauber-side-panel, [data-zauber-panel]")).ToHaveCountAsync(0);
             await Assertions.Expect(BinPage.Link(page)).Not.ToHaveAttributeAsync("aria-current", "page");
+            // Back goes to its parent again, not to the bin's page (RV-247)
+            await Assertions.Expect(page.Locator(".zauber-ws-head").GetByRole(AriaRole.Button,
+                new() { Name = "Back to Legal", Exact = true })).ToHaveCountAsync(1);
             await AdminPage.AssertNoErrorAsync(page);
         }
         finally
