@@ -10,6 +10,7 @@ one line at the top of the run log.
 ## Run log
 
 UI programme P5b (2026-12-02, lane p5b on `ui-p5b`, RV-320–RV-328; not an audit run): the editor picker and the property settings panels (R5.4, R5.5, R5.11, R5.14, R5.15). ZA-1075 found by the lane's axe test and fixed with it. Used: ZA-1075, RV-320…RV-328 (ZA-1076…ZA-1089 and RV-329 unused).
+UI programme p7b (2026-12-02, on `ui-p7b`, RV-390–RV-398; not an audit run): Roadmap R7.5, the SEO checker page, panel and property tab, the redirects and sitemaps lists and panels. ZA-1180 (the panel never ran), ZA-1181 (every SEO check given no page), ZA-1182 (the word count check vanished for a long page) and ZA-1183 (a sitemap offered element types, compositions and folders) found and fixed. Tests: see the section below. Used: ZA-1180…ZA-1183, RV-390…RV-398 (ZA-1184…ZA-1194 and RV-399 unused, skipped, not to be filled).
 UI programme P3x (2026-12-02, on `ui-p3x`, RV-280–RV-286; not an audit run): the after-P3 comparison with the approved mock-ups (`pairs-p3`): ZA-1005…ZA-1018 (a1–a14) recorded, then fixed, each with its regression test; its notes N1–N5 decided the Umbraco way (RV-280–RV-284); RV-285 and RV-286 are two fixes' calls. Tests: see the section below. Used: ZA-1005…ZA-1018, RV-280…RV-286 (ZA-1019…ZA-1024 and RV-287…RV-289 unused, skipped, not to be filled).
 UI programme P3w (2026-12-02, on `ui-p3w`; not an audit run): P3's docs pass. ZA-987 (AdminUI.md and Services.md against the code: the content page's toasts, the user page's roles refusal, the audit rows' writers) and ZA-988 (P3's release notes: `ContentListView`'s break, new public parameters, the 230 text keys P3 added) fixed; the duplicates ZA-890 and ZA-900, and ZA-891, ZA-870 and ZA-840, noted. Tests: see the section below. Used: ZA-987, ZA-988 (ZA-1000…ZA-1004 unused, skipped, not to be filled).
 UI programme P3v (2026-12-02, on `ui-p3v`, RV-275, RV-276; not an audit run): the P3 review's editor fixes, ZA-985, ZA-986, ZA-989, ZA-990, ZA-992 and ZA-993 fixed. Tests: see the section below. Used: RV-275, RV-276 (ZA-994…ZA-999 and RV-277…RV-279 unused, skipped, not to be filled).
@@ -117,6 +118,27 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     `zauber-listbox`: TinyMCE's menu bar and toolbar items, `f10-q`) was a target under 24px beside the select-all box
     (axe `target-size`, serious). It is a 44px target there, as every box at that width (guide §10). Test:
     `PropertySettingsAxeTests.Panel_has_no_axe_violations(screen: "f10-q")`, which failed before the fix. `a7c823f2`.
+- **UI programme p7b (2026-12-02, R7.5, the SEO pages: ZA-1180…ZA-1183; on `ui-p7b`).** Not an audit run. Found
+  while building R7.5 (the row names the first three) and fixed in the lane, each with its regression test; the
+  decisions are RV-390–RV-398 in `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P7b"),
+  the behaviour in `Docs/AdminUI.md` "SEO pages", the row in `Docs/ui-ux/UI-UX-GUIDE.md` §17. Tests: release build 0 warnings; Components 1198 (1196 passed, 2 skipped: ZA-472); Core on SQLite, PostgreSQL and SQL Server 2686 (2682 passed; 4 SQL Server tests failed creating their database, "Could not obtain exclusive lock on database 'model'" while other lanes ran theirs, and passed when run again, 12 of 12 on the three providers); `ZauberTextResourceTests`, `PublicApiTests`, `WordCountCheckTests` 21 passed; the whole E2E project 290 tests: 257 passed, 33 skipped (the gated snapshot screens and ZA-472), 0 failed, `SeoTests` 8 of 8 with axe 0 violations on every SEO screen and panel (1440 and 390) and the keyboard flows (delete by keyboard, the checker run by keyboard, a panel's focus returned).
+  - **ZA-1180 (Medium)**: the tree's "SEO checker" panel opened with the page's address and did nothing until Run was
+    pressed: `SeoChecker.RunNow` was set by the menu and never read (its `OnInitializedAsync` was commented out). The
+    checker runs once it is first drawn when `RunNow` is set. Tests: bUnit `SeoCheckerTests.Panel_passes_the_page_to_checks`,
+    E2E `SeoTests.SeoChecker_panel_runs_on_open`. `c9bf4ecc`.
+  - **ZA-1181 (Medium)**: every `ISeoCheck` was given `null` for its page (`Content!`): the panel and the page passed
+    none, so a site's check that read the page threw (shown as a failed check). The panel passes the page as stored
+    (`SeoCheckerContextMenu` reads it through `IContentService`), the SEO property's tab its page, and `ISeoCheck`
+    documents that the SEO checker page gives none (RV-396). Tests: `SeoCheckerTests.Panel_passes_the_page_to_checks`,
+    `The_page_checker_gives_the_checks_no_page_and_runs_only_when_asked`. `c9bf4ecc`.
+  - **ZA-1182 (Low)**: `WordCountCheck` added no item for a page of 500 words or more, so the check vanished from the
+    results while every other check says it passed; it adds a success item, "Page contains {0} words."
+    (`seo_wordCountGood`). Test: Core `WordCountCheckTests.Long_page_reports_success` (no item before). `18a545b4`.
+  - **ZA-1183 (Low)**: the sitemap panel's Content types listed every type, element types (blocks), compositions and
+    folders among them, none of which is a page with an address; it lists page types only (`NewSitemap.PageTypes`).
+    Tests: bUnit `SeoListsTests.ZA1183_a_sitemap_lists_page_types_only`, E2E `SeoTests.New_sitemap_lists_page` (a
+    block type and the SEO composition not offered). `d012939b`, `b17f8b16`.
+
 - **UI programme P3x (2026-12-02, the after-P3 comparison with the mock-ups: ZA-1005…ZA-1018; on `ui-p3x`).** Not an
   audit run. The comparison of every P3 screen with its approved mock-up (`C:/Projects/ZauberCMS-artifacts/pairs-p3`,
   defects a1–a14 and notes N1–N5) found them; they were recorded open in `report.md` (`13242edf`), then fixed, each in

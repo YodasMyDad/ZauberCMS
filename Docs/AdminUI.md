@@ -745,6 +745,47 @@ it, and run from the tree's "…" or "+", the page's Actions, the section's head
 Create, Copy, Move and Public access are offered on every saved page (not in the recycle bin), as Umbraco offers
 them; a plugin's own `ITreeContextMenu` sits beside them as before.
 
+## SEO pages (UI redesign R7.5)
+
+Settings › SEO (guide §7.5 C16, §7.10 H07–H09; mock-ups `admin/p23-*`–`p26-*`; RV-43, RV-46, RV-390–RV-398).
+
+- **The SEO checker** (`Seo/SeoChecker.razor`) is one component in three places, laid out by `SeoCheckerLayout`: the
+  page (`PageChecker`, Settings › SEO checker: the address in a card, the results in a "Results" card, `h2`), the
+  side panel over a page (`SeoCheckerContextMenu`, the tree's "SEO checker": the same cards, `h3` under the panel's
+  title, Close in the footer, "SEO checker" with the page's name under it, run as it opens through `RunNow`) and the
+  SEO property's "SEO checker" tab (`SeoProperty`: the address row, the results under a "Results" caption). The
+  address is a labelled row with its help; Run SEO checks is busy ("Running SEO checks…") with Stop beside it while
+  the checks run, one at a time, each result shown as it comes as one of Umbraco's health-check rows (a status tile,
+  the check's name with its kind as screen-reader text, its message and extra lines), a skeleton row for the next
+  check. An address that is not a full http(s) address is the field's error (`aria-invalid`, the focus on the box);
+  a page that cannot be loaded, the time running out or Stop is the notice above the results.
+- **What a check is given** (`ISeoCheck`, an extension point): the address, the fetched HTML and the page being
+  checked. The panel gives the page as stored (with its values; the menu loads it through `IContentService`) and the
+  property's tab its page; the SEO checker page checks any address and gives **none** (`content` is `null` there), so
+  a site's check that reads the page must allow for that. A check that throws is shown as failed and the others run.
+- **SEO redirects** (`SeoRedirects.razor`): Create redirect in the header; one toolbar filter on the From URL (any
+  letter case, 500 ms after the last key); the shared list (`.zauber-list-*`, as the list view): Domain, From URL (the
+  button that opens the redirect), an arrow and the To URL cut with an ellipsis (the whole address in its title),
+  Match, Type ("Permanent (301)", "Temporary (302)"), Last updated ("Today, 08:57", "Yesterday, 17:40", else the date
+  and time), sortable but for Match, newest first, 20 a page; at 768px and below a stacked list with "Show N more".
+  The list reads every stored redirect (`QueryRedirectsAsync`, uncached; the redirect middleware reads them all too)
+  and filters, sorts and pages them in the circuit (RV-390). A row's "…" (`ContentInfoRowMenu`) holds Delete, asked
+  with our confirm ("Delete '/about-us'?", a red Delete, `seo_deleteRedirectTitle`); the focus then goes to the next
+  row's "…", else Create redirect (`SeoListFocus`, the list drawn twice by width). No redirects: the empty state; no
+  match: the no-match state with Clear filter.
+- **The redirect panel** (`Dialogs/AddEditRedirect.razor`, opened with `AddEditRedirect.Open`: "Create redirect", or
+  "Edit redirect" with the From URL under it, on a copy; the content workspace's Info view opens it the same way): one
+  card, From URL and To URL required and in the system monospace, the regular expression's note while it is on. Each
+  refusal is said under its field with the summary above, never as a toast; a redirect that would go round in circles
+  is the service's message under To URL (`seo_redirectLoop`).
+- **Sitemaps** (`SeoSitemaps.razor`): Create sitemap in the header; Name (the button that opens it), Website root and
+  File; a row "…" with Delete (our confirm, `seo_deleteSitemapTitle`); no sorting or pages (a sitemap a website root
+  at most); the empty state. **The sitemap panel** (`Dialogs/NewSitemap.razor`, "Create sitemap" or "Edit sitemap"
+  with the name under it): Website root (a root page, required), then Domain (a warning under it while it holds
+  localhost; it was a toast after Save), Name (required; its help names the file as it is typed, "/sitemap.xml") and
+  Content types (required; page types only: no element types, compositions or folders, ZA-1183). Save waits for a
+  website root and says why beside it ("Choose a website root first", guide §2.1).
+
 ## Dialogs, confirms, notifications
 
 ```csharp
@@ -819,7 +860,8 @@ ModalService.OpenSidePanel<MoveContent>("Move", subtitle: content.Name, icon: "d
   page's. When the service can say in advance that the delete will be refused (a language in use,
   `ILanguageService.CanDeleteLanguageAsync`, D430), the page shows the service's reason and asks nothing. The row's
   Delete is named with its item (`aria-label="@L["shared_deleteNamed", name]"`) and keeps the focus in the list
-  ("Accessibility", Grids).
+  ("Accessibility", Grids). The SEO lists ask with our confirm from a row "…" since R7.5 ("SEO
+  pages", above).
 - A list kept as one `GlobalData` value (the Sitemaps page) changes one item at a time (D452, ZA-587): it reads the
   stored list, applies the one add, edit or delete and saves it, as Umbraco saves each item on its own, so another
   admin's change since the page loaded stays; a change that no longer fits (the item deleted meanwhile, its root page

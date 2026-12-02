@@ -7411,6 +7411,52 @@ The plan's decisions for this part are RV-320–RV-328 in `Docs/ui-ux/ROADMAP.md
     `structure_settingsBelongToComposition`, `structure_settingsBelongToProperty`,
     `structure_settingsBelongToCompositionProperty`, `shared_changeAliasWarningText`, `shared_changeAliasWas`,
     `shared_validationDone`, `shared_removeTagTitle`, `shared_removeTagText`, `shared_removeTag`.
+### UI redesign P7b — the SEO checker, redirects and sitemaps (R7.5, ZA-1180–ZA-1183, `Docs/ui-ux/ROADMAP.md`)
+
+The decisions are RV-390–RV-398 in `Docs/ui-ux/ROADMAP.md`, the findings in `.audit/history.md`; how the pages work:
+[AdminUI.md](AdminUI.md) "SEO pages".
+
+- **Release notes (D18):**
+  - **SEO checker (H07, C16, E13):** one component on the SEO checker page, in the tree's "SEO checker" panel and in
+    the SEO property's "SEO checker" tab, laid out by the new public enum `SeoCheckerLayout` (`Page`, the default;
+    `Panel`; `Property`) through the new parameter `SeoChecker.Layout`. The address is a labelled row with its help (it
+    was a placeholder); a bad address is the field's error; each result is a row with a status tile and its kind in
+    words (it was a notice each); Stop is an information notice (RV-394).
+  - **Fixed (ZA-1180):** the tree's SEO checker panel did not run on opening (`SeoChecker.RunNow` was never read); it
+    runs once it is drawn.
+  - **Behaviour change (ZA-1181, RV-396):** every `ISeoCheck` is given the page it checks: in the panel the page as
+    stored, with its values, and in the SEO property's tab its page; before, every check was given `null`. The SEO
+    checker page checks any address and still gives `null`, now documented on `ISeoCheck` (no signature change): a
+    site's check that reads `content` must allow for it there.
+  - **Breaking (v5):** `SeoCheckerContextMenu`'s constructor takes an `IContentService` after the text
+    (`SeoCheckerContextMenu(IStringLocalizer<ZauberText>, IContentService)`); discovery builds it with constructor
+    injection, so only a site that constructed or subclassed it changes.
+  - **Behaviour change (ZA-1182):** the word count check says "Page contains {0} words." as a passed check for 500
+    words or more; it added nothing and vanished from the results.
+  - **Redirects (H08):** the list is the admin's shared list: one filter on the From URL, sortable columns but Match,
+    Type as "Permanent (301)" or "Temporary (302)", Last updated with its time, 20 a page, a row "…" with Delete
+    asked with the admin's confirm (it was Radzen's), a stacked list at 768px and below. The list reads every stored
+    redirect and filters and sorts them on the server (RV-390). The panel's From URL and To URL are required, in
+    monospace; "Edit redirect" has the From URL under the title (it was "Edit redirect: {0}").
+  - **Sitemaps (H09):** the page is titled "Sitemaps" (it was "SEO sitemaps"); Name, Website root and File; a row "…"
+    with Delete; the panel names the file as the name is typed, warns under Domain while it holds localhost (it was a
+    warning toast after Save, RV-393) and says why Save waits for a website root. **Behaviour change (ZA-1183):**
+    Content types lists page types only; element types, compositions and folders were offered.
+  - **New public type:** `ZauberCMS.Components.Seo.SeoCheckerLayout` (`PublicTypes.txt`).
+  - **Breaking (v5), text keys removed:** `seo_pageCheckerTitle`, `seo_editRedirectOf`, `seo_editSitemap`,
+    `seo_sitemapsTitle`, `seo_fileName`, `seo_filePath`, `seo_wait`, `seo_sitemapDomainIsLocal`,
+    `seo_sitemapDomainIsLocalText`. **Changed in place:** `seo_redirectType` ("Type"), `seo_regularExpression` and
+    `seo_permanentRedirect` (no "?"), `seo_permanentRedirectDescription`, `seo_toUrlDescription`,
+    `seo_redirectDomainDescription` and `seo_fromUrlDescription` (a full stop), `seo_addSitemap` and
+    `seo_addNewSitemap` ("Create sitemap"), `seo_selectWebsiteRoot` ("Website root"),
+    `seo_selectWebsiteRootDescription`, `seo_sitemapDomainDescription`, `seo_sitemapNameDescription` (now "The file
+    is named after it: /{0}.xml.", {0} the file name), `seo_pageAddressHint` (the help under the label, the same
+    words). **New:** `seo_runningChecks`, `seo_results`, `seo_resultsLabel`, `seo_editRedirect`, `seo_redirect`,
+    `seo_permanent301`, `seo_temporary302`, `seo_redirectsFilter`, `seo_redirectsFilterLabel`, `seo_redirectsEmpty`,
+    `seo_redirectsEmptyHelp`, `seo_redirectsNoMatches`, `seo_redirectsNoMatchesHelp`, `seo_deleteRedirectTitle`,
+    `seo_dateToday`, `seo_dateYesterday`, `seo_websiteRoot`, `seo_file`, `seo_sitemap`, `seo_editSitemapTitle`,
+    `seo_chooseRootFirst`, `seo_sitemapsEmpty`, `seo_sitemapsEmptyHelp`, `seo_deleteSitemapTitle`,
+    `seo_sitemapNameDescriptionEmpty`, `seo_sitemapDomainLocalWarning`; Core `seo_wordCountGood_other`.
 
 ## Open questions for the owner
 
