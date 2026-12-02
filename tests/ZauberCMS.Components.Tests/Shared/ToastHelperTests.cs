@@ -392,7 +392,7 @@ public class ToastHelperTests
             Assert.True(validation.HasErrors);
             Assert.Empty(notifications.Messages);
 
-            // The content page's until R3.8: with D273's "Not saved"
+            // The two-argument call (the user page's roles save): with D273's "Not saved"
             Assert.False(await validate.CanSave(new MediaItem { Name = "" }, validation));
             Assert.Equal("Not saved", Assert.Single(notifications.Messages).Summary);
         }

@@ -11,9 +11,9 @@ namespace ZauberCMS.Core.Shared.Services;
 
 /// <summary>
 /// Runs every discovered <see cref="IValidate{T}"/> on an item before an admin form saves it (Docs/Services.md
-/// "Validation"). A form that shows messages next to its fields calls <see cref="CanSave(T, FormValidation)"/>; the
-/// one-argument <see cref="CanSave(T)"/> shows them in a notification. Either shows one "Not saved" notification when
-/// the item is refused (Roadmap D273).
+/// "Validation"). A form that shows messages next to its fields calls <see cref="CanSave(T, FormValidation, bool)"/>
+/// with <c>notify: false</c>, so the form alone says it (UI guide §6.7); the one-argument <see cref="CanSave(T)"/>,
+/// with no form, shows them in the "Not saved" notification (Roadmap D273).
 /// </summary>
 public class ValidateService<T>(ExtensionManager extensionManager, NotificationService notificationService, IStringLocalizer<ZauberText> text)
 {
@@ -40,9 +40,9 @@ public class ValidateService<T>(ExtensionManager extensionManager, NotificationS
     /// Runs the validators and shows what they found on the form (Roadmap D230–D232): each field's messages under it,
     /// the others in the form's summary, and the focus on the first field with a message, with the one notification
     /// of a refused save (D273, <see cref="NotificationServiceExtensions.ShowSaveRefused"/>). The form's earlier
-    /// messages are cleared first. True when nothing was found. The content page's until UI redesign R3.8: a form
-    /// shows no toast for what it shows itself (UI guide §6.7), <see cref="CanSave(T, FormValidation, bool)"/> with
-    /// <c>notify: false</c>.
+    /// messages are cleared first. True when nothing was found. For a save the form's own messages can't explain (the
+    /// user page's roles save: the roles just chosen are dropped with it); a form shows no toast for what it shows
+    /// itself (UI guide §6.7), <see cref="CanSave(T, FormValidation, bool)"/> with <c>notify: false</c>.
     /// </summary>
     public Task<bool> CanSave(T item, FormValidation validation) => CanSave(item, validation, notify: true);
 

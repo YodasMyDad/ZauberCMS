@@ -526,16 +526,21 @@ or neither: a change a save hook refuses, or one that fails, leaves no row, and 
 change (rule 5 above; ZA-012, ZA-800, ZA-801):
 
 - `user.StageAudit(entity, name, AuditAction.X, dbContext)` (internal, `Extensions/AuditExtensions.cs`) — the
-  Language, Media and Tag services and `MembershipService.DeleteUserAsync`; in a media transaction the row is rolled
-  back with the change.
+  Language, Media and Tag services, `MembershipService.DeleteUserAsync` and
+  `ContentPublishingService.UnpublishContentAsync` ("… Unpublished …"); in a media transaction, or the unpublish's,
+  the row is rolled back with the change.
 - staged inline, with the same wording — `ContentService`, `SeoService`, `LanguageService.DeleteLanguageAsync`,
-  `TagService.SaveTagItemAsync`.
+  `TagService.SaveTagItemAsync`; and `ContentVersioningService.PublishVersionAsync` (a restore, "… Restored … to
+  version N"), on an unpublished page's own save, or on a published page's draft as
+  `SaveContentParameters.DraftAuditDescription`.
 - after the change, through `IAuditService` in a save of its own — only the account changes in
   `MembershipService.Profile.cs`, which Identity's `UserManager` saves, not `SaveChangesAndLog`. The public
   `user.AddAudit(entity, name, AuditAction.X, auditService, cancellationToken)` writes a row this way, for a site's
   own code; code that saves through `SaveChangesAndLog` stages its row instead.
 
-All name the caller from `ICurrentUserAccessor`; with nobody signed in no audit row is written.
+All name the caller from `ICurrentUserAccessor`; with nobody signed in no audit row is written. The exception is the
+version restore: it names the user in `PublishContentVersionParameters.PublishedByUserId` (the admin passes the
+signed-in user), and with none it still writes its row, as "Unknown Restored …".
 
 Audit rows older than 90 days are removed by the daily job (`CleanupOldAuditsAsync`, one `DELETE` in the database).
 
@@ -610,7 +615,8 @@ per site; a run stopped by a shutdown carries on at the next one. Today there ar
 forms, so it is in ZauberCMS.Components with its Core namespace, Roadmap D51) and called by editors before saving.
 `CanSave(item, validation, notify: false)` shows what they found on the form, each message under its field and the
 others in its summary (Docs/AdminUI.md "Validation next to the field"), and no toast (UI guide §6.7, RV-122);
-`CanSave(item, validation)` adds D273's one "Not saved" notification (the content page's until UI redesign R3.8);
+`CanSave(item, validation)` adds D273's one "Not saved" notification (the user page's roles save, whose roles a
+refusal drops; AdminUI.md "Validation next to the field");
 `CanSave(item)`, with no form, shows them in the "Not saved" toast; `ValidateAsync(item)` gives the combined `ValidateResult` and shows nothing. FluentValidation's `IValidator<T>` runs where a form asks for it (an
 `EditForm` with `<FluentValidationValidator/>`, or `FormValidation.Add(validator.Validate(model))`), not in
 `ValidateService` (D233). Services do not call it — put invariants that must hold for every caller in the service

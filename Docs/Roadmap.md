@@ -6787,8 +6787,9 @@ in `.audit/history.md`, ZA-781 (toast wording) and ZA-783 in `.audit/report.md`.
     components `AdminToastHost` and `AdminContextMenu`. New overload `ValidateService<T>.CanSave(item, validation, bool notify)`.
   - A save refused for problems the form shows (under its fields and in its summary) no longer shows the "Not saved"
     notification: it is kept for reasons the form does not show, or a save that failed with nothing said at all. The
-    content page keeps it until its rebuild (R3.8); a plugin form that calls `CanSave(item, validation)` keeps it too,
-    and passes `notify: false` for the new behaviour.
+    content page does too since its rebuild (R3.8, P3n below); the user page's roles save keeps it, since a refusal
+    drops the roles just chosen and nothing else says so (ZA-987). A plugin form that calls `CanSave(item, validation)`
+    keeps it, and passes `notify: false` for the new behaviour.
   - Culture and hostnames says "The page's language was saved; the domains with a message were not." in its summary,
     no longer in a toast.
   - The tree's Move to recycle bin says "Moved to the recycle bin" and a permanent delete "'…' deleted" (both said

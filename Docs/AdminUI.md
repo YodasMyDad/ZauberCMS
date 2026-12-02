@@ -839,7 +839,10 @@ ModalService.OpenSidePanel<MoveContent>("Move", subtitle: content.Name, icon: "d
   its place, lets go of the focus's hold, ZA-969); a warning and an error stay until closed. Errors are announced
   assertively, the rest politely. A plugin's own `NotificationService.Notify` is shown the same way, by the same rule
   (its `Duration` does not apply), and so are the older `NotificationServiceExtensions` (`ShowSuccessNotification`,
-  `ShowNotifications`, `ShowSaveRefused`, ...), which the content page still uses until its rebuild.
+  `ShowNotifications`, `ShowSaveRefused`, ...), kept for a plugin's code. The admin's own screens call `AdminToast`
+  (the content page `ToastNotSaved`, `ToastMessages` and the four kinds since R3.8); the only call into the older
+  helpers left is `ShowSaveRefused`, from `ValidateService<T>.CanSave(item, validation)` (the two-argument call, which
+  the user page's roles save makes, "Validation next to the field" below).
 - Form layout: `<EditorRow>` with `<LeftColumn><PropertyInfo Name Alias Description/></LeftColumn><CentreColumn>…`
   (`Shared/EditorRow.razor`, `Shared/PropertyInfo.razor`); Save and Cancel in `<AdminFooterActions>` ("Typography and
   page layout" above).
@@ -857,7 +860,11 @@ the reasons no field or summary shows (a service's reason about the whole change
 save that failed with nothing said at all (`ToastNotSaved`). Every save form of the admin does this: media, content
 types and their tabs, properties and property validation, roles, users and their password and roles panels,
 languages, dictionary items, Global Settings, Culture and hostnames, SEO redirects and sitemaps, and the Image
-Cropper's and Media Picker's settings (their crops), and the content page and its blocks (R3.8). "Your account"
+Cropper's and Media Picker's settings (their crops), and the content page and its blocks (R3.8). **The one exception
+is the user page's roles save:** the roles chosen in its panel are saved with the page's own edits, so the page's
+validators run first through `ValidateService<User>.CanSave(user, validation)`, the two-argument call that keeps the
+"Not saved" toast (`UserEditor.UpdateRoles`). A refusal marks the page's fields and its summary and says "Not saved"
+too, on purpose: the roles just chosen are dropped with it, and nothing on the page says so. "Your account"
 says what happened in its own status lines (its saves never notify), so it has the field messages and those lines.
 
 **Where messages come from (D230).** An `IValidate<T>`: `result.AddFieldError(nameof(Item.Name), text["…"])`; a
