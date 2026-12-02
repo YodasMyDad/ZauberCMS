@@ -33,10 +33,10 @@ public partial class NestedBlocksTests(AdminSite site)
             await AdminPage.GotoAsync(page, $"/admin/content/updatecontent/{stored.Id}");
             await AdminPage.WaitForLoadedAsync(page);
 
-            // A new Services block: its own list of tabs is empty, under its minimum of 1
+            // A new Services block: its own list of tabs is empty, under its minimum of 1 (bl-09 / RV-475)
             await page.Locator(".block-list-editor").First.Locator(AddButton).ClickAsync();
             var panel = page.Locator("[data-zauber-panel]").Last;
-            await Assertions.Expect(panel.Locator(".block-list-min")).ToHaveTextAsync("At least 1");
+            await Assertions.Expect(panel.Locator(".block-list-empty-text")).ToHaveTextAsync("Add at least 1 block.");
             await panel.GetByRole(AriaRole.Textbox, new() { Name = "Title", Exact = true }).FillAsync("Our new services");
 
             // Done checks the block's own list in the browser (R4.6, bl-29): it stays open, the count under the list, the

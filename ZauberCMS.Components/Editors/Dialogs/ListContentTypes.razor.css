@@ -64,8 +64,12 @@
     margin-top: var(--zauber-space-5);
 }
 
+/* Group heading: caption role in secondary text, matching bl-02 / bl-18 and ItemChooser (ZA-1387) */
 .zauber-catalogue-group ::deep .zauber-catalogue-heading {
     margin: 0 0 var(--zauber-space-2);
+    font: var(--zauber-type-caption) var(--zauber-font-sans);
+    letter-spacing: 0.01em;
+    color: var(--zauber-color-text-secondary);
 }
 
 .zauber-catalogue-grid {

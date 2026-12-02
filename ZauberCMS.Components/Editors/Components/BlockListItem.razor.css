@@ -15,10 +15,24 @@
     border-color: var(--zauber-color-border-control);
 }
 
-/* The block being dragged: its place faded, dashed (opacity-drag; bl-08) */
+/* The block being dragged: dashed placeholder on the alternate surface with muted AA text (ZA-1385; bl-08:
+   fading the whole row with opacity-drag dropped label/meta contrast below 4.5:1 in both themes) */
 .block-list-item.is-dragsource {
     border-style: dashed;
+    border-color: var(--zauber-color-border-control);
+    background-color: var(--zauber-color-surface-alt);
+}
+
+.block-list-item.is-dragsource .block-list-item-icon {
     opacity: var(--zauber-opacity-drag);
+}
+
+.block-list-item.is-dragsource .block-list-item-name {
+    color: var(--zauber-color-text-secondary);
+}
+
+.block-list-item.is-dragsource .block-list-item-meta {
+    color: var(--zauber-color-text-tertiary);
 }
 
 /* Lifted from the keyboard: raised, an accent edge (bl-00b "Keyboard lifted") */

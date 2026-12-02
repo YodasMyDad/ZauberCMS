@@ -319,7 +319,9 @@
 
     private const string ScriptPath = "./_content/ZauberCMS.Components/Editors/BlockListEditorProperty.razor.js";
 
-    private string ListClass => IsDragging ? "block-list-editor dragging-active" : "block-list-editor";
+    private string ListClass => IsDragging
+        ? "block-list-editor zauber-editor-states dragging-active"
+        : "block-list-editor zauber-editor-states";
 
     /// <summary>True at the nesting limit: a list in a block at level <see cref="BlockLimits.MaxDepth"/> adds none (R4.13).</summary>
     private bool DepthLimitReached => (Scope?.Depth ?? 0) >= BlockLimits.MaxDepth;

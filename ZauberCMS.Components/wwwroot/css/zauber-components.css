@@ -3979,6 +3979,11 @@ button.zauber-tree-load-more {
   padding-inline-start: 0;
 }
 
+/* An empty block list refused on save carries the danger dashed border (ZA-1386; bl-09 .zbl-empty.is-invalid) */
+[data-zauber-invalid="true"] > .block-list-editor .block-list-empty {
+  border-color: var(--zauber-color-danger);
+}
+
 /* The character counter under a text box, "46 / 70" (RV-33), at the end of the row; its words are for a screen reader */
 .zauber-field-meta {
   display: flex;
