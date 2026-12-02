@@ -644,3 +644,8 @@ body { font-family: var(--zauber-font-sans); font-feature-settings: var(--zauber
 /* RadzenDataGrid alternating rows: standard-dark stripes with --rz-base-900, the page background, so a grid on a card
    would get near-black bands. Dark stripes as faintly as light does (Radzen's own #f7f8fb on white). */
 :root[data-zauber-theme="dark"] { --rz-grid-stripe-background-color: var(--zauber-color-surface-alt); }
+/* Native scrollbars and UA controls in dark mode (R9.3, ZA-1526). */
+:root[data-zauber-theme="dark"] { color-scheme: dark; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-zauber-theme="light"]) { color-scheme: dark; }
+}
