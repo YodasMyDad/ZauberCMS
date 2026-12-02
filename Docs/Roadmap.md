@@ -8056,6 +8056,37 @@ on the server, every block it reaches, opened or not. How it works: [BlockListEd
     `Content.resx` `content_blockProblemsOnPage`. None removed.
   - Classes: `block-list-problems`, `block-list-child.is-error`, `block-list-child-problem` (scoped).
   - No schema or setting changed.
+### UI redesign P4g — block copy and paste (R4.9, M4.8, RV-465–RV-469, `Docs/ui-ux/ROADMAP.md`)
+
+A block, with its settings and every block inside it, can be copied to the user's clipboard from its row's ⋮ menu and
+pasted into any Block List that allows its type, on that page or another. How it works:
+[BlockListEditor.md](BlockListEditor.md) §13; [Services.md](Services.md) "Method contract".
+
+- **Release notes (D18):**
+  - Behaviour: a block row's ⋮ menu has **Copy to clipboard** (after Edit and Settings). The copy is kept in the
+    browser's local storage for the signed-in user (another user on the browser has their own; it lasts through signing
+    out, not to another browser), with no expiry; a block copied again replaces its copy; the 20 newest are kept.
+  - Behaviour: while a copy can go in a list (the list allows its type), the block catalogue has **Create new** and
+    **Clipboard** tabs, and the list has **Paste** beside Add block, which opens the catalogue on its Clipboard tab and
+    pastes at the end. A paste is checked whole and refused with its reason, nothing changed, when a type was deleted,
+    the list does not allow the type or is full, the block would sit deeper than 20 levels, a list inside the copy breaks
+    its own rules as set now, or the page would hold more than 5,000 blocks. A pasted block gets new ids all the way
+    down and is saved with the page; a settings row of a settings type its list does not give the block's type is left
+    out (RV-420). A list that allows one type still adds without the catalogue; its Paste is the way to its clipboard.
+  - New (API): `IBlockClipboardService` (scoped, replaceable: `CopyBlockAsync`, `PasteBlockAsync`),
+    `IBlockClipboardStore` (scoped, replaceable: `GetEntriesAsync`, `AddAsync`, `RemoveAsync`, `Changed`),
+    `BlockClipboardEntry`, `BlockClipboardBlock`, `PastedBlock`, `CopyBlockParameters`, `PasteBlockParameters`
+    (ZauberCMS.Core); `BlockClipboardView` (a Razor component, ZauberCMS.Components); `ListContentTypes.ClipboardEntries`,
+    `ClipboardLeftOut`, `StartOnClipboard`; `BlockListItem.OnCopy`. The entry is the browser's stored format (version 1).
+    Internal: `BlockClipboardService`, `BrowserBlockClipboardStore`.
+  - Text keys added: `Editors.resx` `editors_copyToClipboard`, `editors_blockCopied`, `editors_blockCopiedText`,
+    `editors_blockNotCopied`, `editors_blockNotCopiedText`, `editors_blockNotPasted`, `editors_blockPasted`,
+    `editors_paste`, `editors_pasteBlockFor`, `editors_catalogueAddFrom`, `editors_catalogueCreateNew`, `editors_clipboard`,
+    `editors_clipboardHelp`, `editors_clipboardEntryMeta`, `editors_clipboardLeftOut`, `editors_clipboardKept`,
+    `editors_clipboardRemove`, `editors_clipboardRemoved`, `editors_clearClipboard`, `editors_clearClipboardTitle`,
+    `editors_clearClipboardText`, `editors_copiedBlocks`; Core `Content.resx` `content_pasteUnreadable`,
+    `content_pasteTypeDeleted`, `content_pasteNestedTypeDeleted`, `content_pasteNotAllowed`, `content_pasteListFull_one`,
+    `content_pasteListFull_other`, `content_pasteNestedList`. None removed.
 
 ## Open questions for the owner
 

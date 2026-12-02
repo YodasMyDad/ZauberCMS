@@ -50,6 +50,7 @@ used by:
 | `CreateVersionAsync` | snapshots every block (a draft version records the blocks' drafts) |
 | `PublishVersionAsync` (restore) | a published page: saves the version's blocks as drafts, through `SaveContentAsync` with `SaveUnpublishedOnly` (a block gone since comes back as a row only the draft reaches), and the live blocks stay until it is published (RV-141); an unpublished page: writes the version's blocks, drops their drafts, deletes blocks the version doesn't have |
 | `CopyContentAsync` | clones every block with a new id and rewrites the values (`RemapIds`) |
+| `IBlockClipboardService` (copy and paste, §13) | a copy walks one block's tree (the editor's drafts first); a paste walks the copy, checks it and gives it new ids (`RemapIds`) |
 | `DeleteContentTypeAsync` (an element type) | walks the pages its blocks are on (up their `RelatedContentId` chain), live and through drafts: a reached block refuses the delete, an unreached one goes with the type (Services.md "Content types and compositions") |
 | `SaveContentTypeAsync` (a property or composition taken off) | deletes the blocks the removed values held, walked with the old definition, except those the item's other values reach |
 
@@ -305,7 +306,8 @@ with the stripping and the cut done for every value.
   the type's icon (neutral), the label over a meta line of the type's name and description, an "Unpublished" badge in
   words, then **Edit …**, **Settings for …** (a type the list gives a settings element type, R4.10d: the block's panel
   opens on its Settings view) and the **⋮ "Actions for …"** menu (`BlockRowMenu`, the shared action menu): Edit,
-  Settings, Move up (not on the first), Move down (not on the last), Delete… in red. Edit, Settings and ⋮ show on hover
+  Settings, Copy to clipboard (§13; not read-only), Move up (not on the first), Move down (not on the last), Delete… in
+  red. Edit, Settings and ⋮ show on hover
   and while the keyboard is in the row, always on touch; at 768px and below the toggle and Expand all are left out (the
   bar keeps the list's count, §12) and Settings is in the menu. A block of a type the list no longer allows has a
   danger edge and "Not allowed" (`NotAllowed`, §12).
@@ -403,3 +405,46 @@ a refusal of a list inside a block has no field on the page, so it joins the sum
 opens the block (R4.14, §3). An open block checks its own lists in the browser too (R4.6, `bl-29`): Done and Back hold
 a list changed in its panel, or any list of a new block, to its minimum and maximum, with the same words under the
 list and in its tab's count (§3).
+("Our services › Tabs: This list needs at least 2 blocks. Add 1 more."), not the "Not saved" toast. Checking an open
+block's lists before the page is saved is R4.6; the summary's item opens the block (R4.14, §3).
+
+## 13. Copy and paste (UI redesign R4.9, M4.8; RV-465–RV-469)
+
+**Copy.** The row's ⋮ menu has **Copy to clipboard** (after Edit and Settings; `blocklist/bl-01x`). It copies the block
+as the editor shows it (its unsaved edits included: the list passes every open level's scope drafts), its settings row
+(the list's pair) and every block inside it at any depth with their settings rows, walked through each property's
+`INestedContentReferenceProvider` (`NestedContentTree`; no editor alias is named), into one `BlockClipboardEntry`: each
+row's id, type, name, Published and values by property id, with the label, the type and the page it came from. A
+success toast says "'{label}' copied"; a copy that cannot be kept says "'{label}' not copied" and why.
+
+**Where it is kept.** `IBlockClipboardStore` (Core interface, scoped). The default, `BrowserBlockClipboardStore`
+(ZauberCMS.Components, `wwwroot/js/block-clipboard.js`), keeps the entries in the browser's local storage under a key
+made from the SHA-256 of the signed-in user's id, as Umbraco does: per user, on that browser, through signing out and
+restarting, with no expiry; a block copied again replaces its entry; the 20 newest are kept. A site that wants the
+clipboard to follow a user between browsers registers its own store (on the server) after `AddZauberCms`. With no store
+or no `IBlockClipboardService` registered, the list shows no Copy and no Paste.
+
+**Paste.** Only while a copy on the clipboard can go in the list (its block type is one the list allows):
+- the catalogue (R4.3) has two tabs in its header band, **Create new** and **Clipboard** (`bl-02x`, `bl-06`). The
+  Clipboard tab (`BlockClipboardView`) lists the copies that fit, newest first, each with its type's icon, its label,
+  "{type} · from {page}", **Paste** and a remove ×; a line says when copies of other types are left out; **Clear
+  clipboard** asks first, then removes the copies listed. Removing the last copy takes the tabs with it (the search
+  has the focus). A copy's Paste closes the panel with it (`ModalResult.Ok(BlockClipboardEntry)`), and the list pastes
+  it where the catalogue was opened (an insert point's place, or the end);
+- **Paste** beside Add block (`bl-09x`) opens the catalogue on its Clipboard tab, its first Paste focused, and pastes at
+  the end. A list that allows one type still adds without the catalogue (R4.3); its Paste is the way to its clipboard.
+
+`IBlockClipboardService.PasteBlockAsync` checks the copy whole with the types as they are now and refuses it, with its
+reason in an error toast "'{label}' not pasted", when: its type, or the type of a block inside it, was deleted; the
+list does not allow its type; the list is at its maximum; its deepest block would sit deeper than
+`BlockLimits.MaxDepth` (the list's level plus the copy's depth); a list inside the copy breaks its own rules as its
+property is set now (its minimum, maximum, block types; the save's own text, headed "{block} › {list}:"); or the page
+would hold more than `BlockLimits.MaxBlocks` blocks (as stored, with the edit's unsaved blocks, plus the copy). Nothing
+is half pasted. Values of properties a type no longer has are left out, and a settings row of another settings type
+than its list gives the block's type is left out (RV-420: the block's panel makes one when opened). Accepted, every row
+gets a new id, each value is rewritten by its provider's `RemapIds`, the rows become the list's scope's drafts
+(`SetDraft`) and the block's id, with its settings row's, joins the list's value (the pair); the row takes the focus
+and "{label} pasted at position {n} of {m}" is said. Nothing is stored until the page is saved, as any new block; a
+paste into another page or another language copies the values as they are (blocks have no language). An invalid value
+inside a pasted block is the page's save's to mark (R4.6, R4.18). Tests: `BlockClipboardTests` (Core, three databases;
+E2E), `BlockClipboardViewTests`, `BlockListItemTests.Copy_to_clipboard_in_the_menu_only_when_the_list_copies`.

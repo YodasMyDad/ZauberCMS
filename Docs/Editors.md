@@ -61,7 +61,8 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   the fieldset disabling every native box in it (D421).
 - Optional: `[Parameter] string? PropertyAlias`. An editor that holds blocks (nested content) takes the cascading
   `ContentEditScope` and registers an `INestedContentReferenceProvider` for its alias
-  (see [BlockListEditor.md](BlockListEditor.md) §7). `ISupportsBlockListChanges` is obsolete and never called.
+  (see [BlockListEditor.md](BlockListEditor.md) §7). `ISupportsBlockListChanges` is obsolete and never called. Its
+  blocks copy and paste through `IBlockClipboardService` too, which finds them by the same provider (§13 there).
 - An editor never writes to the database: it only raises `ValueChanged`, and the page save writes what the value
   implies, in its transaction. An editor whose value holds tags registers an `ITagReferenceProvider` for its alias, and
   the save writes the item's tag links from the published value (the built-in `ZauberCMS.Tags` editor does this;
@@ -203,7 +204,8 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   data source, which the editors read first, so the typed items are what they list. The Tags settings' site tags are
   in a card of their own marked "Saved at once": `TagEditor` saves each change at once, for the whole site.
 - Rich-text toolbar extensions: `Editors/ToolbarItems/`.
-- Block lists: [BlockListEditor.md](BlockListEditor.md); the list's settings (block types with their settings types,
+- Block lists: [BlockListEditor.md](BlockListEditor.md); copy and paste (the row's Copy to clipboard, the catalogue's
+  Clipboard tab, Paste by Add block, the replaceable `IBlockClipboardStore`) are §13 there; the list's settings (block types with their settings types,
   the number of blocks, the Add button's label, stylesheets) are §12 there, and a block's settings are edited in its
   panel's Settings view (§3 there, UI redesign R4.10d). Their form (`editor-settings/f10-b`) adds a
   block type through `ElementTypePickerPanel` (one element type, those already listed greyed out), which uses
