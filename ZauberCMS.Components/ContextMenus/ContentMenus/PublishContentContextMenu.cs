@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Blazored.Modal.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -42,7 +43,7 @@ public class PublishContentContextMenu(IContentService contentService, IBackOffi
     {
         contextMenuService.Close();
         return args.Value is Content content
-            ? ContentPublishing.SetPublishedAsync(content.Id, publish: true, contentService, backOfficeAccess,
+            ? ContentPublishing.PublishAsync(content.Id, contentService, backOfficeAccess,
                 authenticationStateProvider, validateService, notificationService, appState, text)
             : Task.CompletedTask;
     }
@@ -56,12 +57,12 @@ public class PublishContentContextMenu(IContentService contentService, IBackOffi
 
 /// <summary>
 /// Unpublishes a page from its node's "…" and the page's Actions (Roadmap R2.7; Umbraco's document Unpublish), as the
-/// editor's Unpublish does with what is stored. Offered on a published page; neutral, not destructive: it can be undone
-/// (guide §6.8). See <see cref="ContentPublishing"/>.
+/// editor's Unpublish does: the stored page, with no field validation (ZA-902). Offered on a published page; neutral,
+/// not destructive: it can be undone (guide §6.8). See <see cref="ContentPublishing"/>.
 /// </summary>
-public class UnpublishContentContextMenu(IContentService contentService, IBackOfficeAccessService backOfficeAccess,
-    AuthenticationStateProvider authenticationStateProvider, ValidateService<Content> validateService,
-    NotificationService notificationService, AppState appState, IStringLocalizer<ZauberText> text) : ITreeContextMenu
+public class UnpublishContentContextMenu(IContentPublishingService publishing, IBackOfficeAccessService backOfficeAccess,
+    AuthenticationStateProvider authenticationStateProvider, NotificationService notificationService, AppState appState,
+    IStringLocalizer<ZauberText> text) : ITreeContextMenu
 {
     public List<string> Sections => [Constants.Sections.ContentSection];
     public List<string> TreeAlias { get; } = [];
@@ -77,8 +78,9 @@ public class UnpublishContentContextMenu(IContentService contentService, IBackOf
     {
         contextMenuService.Close();
         return args.Value is Content content
-            ? ContentPublishing.SetPublishedAsync(content.Id, publish: false, contentService, backOfficeAccess,
-                authenticationStateProvider, validateService, notificationService, appState, text)
+            ? ContentPublishing.UnpublishAsync(content.Id,
+                text["contextMenus_contentUnpublished", content.Name ?? string.Empty], publishing, backOfficeAccess,
+                authenticationStateProvider, notificationService, appState, text)
             : Task.CompletedTask;
     }
 
@@ -89,27 +91,29 @@ public class UnpublishContentContextMenu(IContentService contentService, IBackOf
 }
 
 /// <summary>
-/// The tree's Publish and Unpublish (Roadmap R2.7): the editor's path for a page as it is stored. Services do no
-/// authorisation (D27), so it checks first that the signed-in user may open Content (<see cref="IBackOfficeAccessService"/>),
-/// as the editor's page is open only to them. It loads the page as the editor does (its saved draft's values over it),
-/// runs the same validators (<see cref="ValidateService{T}"/>), saves it with <see cref="IContentService.SaveContentAsync"/>
-/// (published or not; its blocks' drafts are published with it, Docs/BlockListEditor.md §4), which writes the audit row
-/// and the version, and raises the editor's event (<see cref="AppState.NotifyContentSaved"/>), so the trees and an open
-/// editor reload. The outcome is a notification.
+/// The tree's Publish and Unpublish (Roadmap R2.7), for a page as it is stored; the editor's Unpublish takes the same
+/// path. Services do no authorisation (D27), so each checks first that the signed-in user may open Content
+/// (<see cref="IBackOfficeAccessService"/>), as the editor's page is open only to them. Publish loads the page as the
+/// editor does (its saved draft's values over it), runs the same validators (<see cref="ValidateService{T}"/>) and saves
+/// it with <see cref="IContentService.SaveContentAsync"/> (its blocks' drafts are published with it,
+/// Docs/BlockListEditor.md §4), which writes the audit row and the version. Unpublish is
+/// <see cref="IContentPublishingService.UnpublishContentAsync"/>: the stored page's published state alone, with no
+/// field validation (ZA-902). Each raises the editor's event (<see cref="AppState.NotifyContentSaved"/>), so the trees
+/// and an open editor reload. The outcome is a notification.
 /// </summary>
 internal static class ContentPublishing
 {
-    /// <summary>Publishes (<paramref name="publish"/>) or unpublishes the page <paramref name="contentId"/>; false when
-    /// it was refused, not found or not saved (the notification says why).</summary>
-    public static async Task<bool> SetPublishedAsync(Guid contentId, bool publish, IContentService contentService,
+    /// <summary>Publishes the page <paramref name="contentId"/>; false when it was refused, not found or not saved (the
+    /// notification says why).</summary>
+    public static async Task<bool> PublishAsync(Guid contentId, IContentService contentService,
         IBackOfficeAccessService backOfficeAccess, AuthenticationStateProvider authenticationStateProvider,
         ValidateService<Content> validateService, NotificationService notificationService, AppState appState,
         IStringLocalizer<ZauberText> text)
     {
-        var user = (await authenticationStateProvider.GetAuthenticationStateAsync()).User;
-        if (!await backOfficeAccess.CanOpenSectionAsync(user, Constants.Sections.ContentSection))
+        var user = await ContentSectionUserAsync(backOfficeAccess, authenticationStateProvider, notificationService,
+            text);
+        if (user == null)
         {
-            notificationService.ToastError(text["general_actionFailed"], text["contextMenus_noContentAccess"]);
             return false;
         }
 
@@ -131,7 +135,7 @@ internal static class ContentPublishing
             content.PropertyData = content.UnpublishedContent.JsonContent.PropertyData;
         }
 
-        content.Published = publish;
+        content.Published = true;
         if (!await validateService.CanSave(content))
         {
             return false;
@@ -144,10 +148,52 @@ internal static class ContentPublishing
             return false;
         }
 
-        notificationService.ToastSuccess(publish
-            ? text["contextMenus_contentPublished", content.Name ?? string.Empty]
-            : text["contextMenus_contentUnpublished", content.Name ?? string.Empty]);
+        notificationService.ToastSuccess(text["contextMenus_contentPublished", content.Name ?? string.Empty]);
         await appState.NotifyContentSaved(result.Entity ?? content, user.GetUserName() ?? string.Empty);
         return true;
+    }
+
+    /// <summary>
+    /// Takes the stored page <paramref name="contentId"/> off the site (ZA-902): nothing an editor has open is saved and
+    /// no field is validated; a save hook can still refuse it. <paramref name="unpublishedText"/> is the success
+    /// notification ("'Home' unpublished", the page named as the caller shows it). False when it was refused or not
+    /// found (the notification says why).
+    /// </summary>
+    public static async Task<bool> UnpublishAsync(Guid contentId, string unpublishedText,
+        IContentPublishingService publishing, IBackOfficeAccessService backOfficeAccess,
+        AuthenticationStateProvider authenticationStateProvider, NotificationService notificationService,
+        AppState appState, IStringLocalizer<ZauberText> text)
+    {
+        var user = await ContentSectionUserAsync(backOfficeAccess, authenticationStateProvider, notificationService,
+            text);
+        if (user == null)
+        {
+            return false;
+        }
+
+        var result = await publishing.UnpublishContentAsync(new UnpublishContentParameters { ContentId = contentId });
+        notificationService.ToastResult(result, unpublishedText, text);
+        if (!result.Success || result.Entity == null)
+        {
+            return false;
+        }
+
+        await appState.NotifyContentSaved(result.Entity, user.GetUserName() ?? string.Empty);
+        return true;
+    }
+
+    // The signed-in user when they may open the Content section, else null with the notification that says so
+    private static async Task<ClaimsPrincipal?> ContentSectionUserAsync(IBackOfficeAccessService backOfficeAccess,
+        AuthenticationStateProvider authenticationStateProvider, NotificationService notificationService,
+        IStringLocalizer<ZauberText> text)
+    {
+        var user = (await authenticationStateProvider.GetAuthenticationStateAsync()).User;
+        if (await backOfficeAccess.CanOpenSectionAsync(user, Constants.Sections.ContentSection))
+        {
+            return user;
+        }
+
+        notificationService.ToastError(text["general_actionFailed"], text["contextMenus_noContentAccess"]);
+        return null;
     }
 }

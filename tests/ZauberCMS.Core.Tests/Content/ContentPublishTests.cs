@@ -172,7 +172,7 @@ public class ContentPublishTests : IAsyncLifetime
         var services = scope.ServiceProvider;
         var text = services.GetRequiredService<IStringLocalizer<ZauberText>>();
         var notifications = new NotificationService();
-        var published = await ContentPublishing.SetPublishedAsync(child.Id, publish: true,
+        var published = await ContentPublishing.PublishAsync(child.Id,
             services.GetRequiredService<IContentService>(), services.GetRequiredService<IBackOfficeAccessService>(),
             new AdministratorSignedIn(_site.CurrentUser.Id),
             new ValidateService<ContentItem>(services.GetRequiredService<ExtensionManager>(), notifications, text),
@@ -186,7 +186,7 @@ public class ContentPublishTests : IAsyncLifetime
 
         // Once the parent is published, the tree's Publish goes through
         Assert.True((await SaveAsync(Published(await _build.LoadAsync(parent.Id)))).Success);
-        Assert.True(await ContentPublishing.SetPublishedAsync(child.Id, publish: true,
+        Assert.True(await ContentPublishing.PublishAsync(child.Id,
             services.GetRequiredService<IContentService>(), services.GetRequiredService<IBackOfficeAccessService>(),
             new AdministratorSignedIn(_site.CurrentUser.Id),
             new ValidateService<ContentItem>(services.GetRequiredService<ExtensionManager>(), notifications, text),

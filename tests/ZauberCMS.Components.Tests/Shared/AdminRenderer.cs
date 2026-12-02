@@ -106,9 +106,12 @@ internal static class AdminRenderer
         // runs one registers its own
         services.TryAdd(ServiceDescriptor.Singleton(typeof(ZauberCMS.Core.Sections.Interfaces.IBackOfficeAccessService),
             AdminErrorBoundaryTests.Unused.Create(typeof(ZauberCMS.Core.Sections.Interfaces.IBackOfficeAccessService))));
-        // The content tree's Publish and Unpublish run the editor's validators (R2.7)
+        // The content tree's Publish runs the editor's validators (R2.7); its Unpublish is the publishing service's
+        // (ZA-902), which a test that runs it registers
         services.TryAdd(ServiceDescriptor.Scoped(typeof(ZauberCMS.Core.Shared.Services.ValidateService<>),
             typeof(ZauberCMS.Core.Shared.Services.ValidateService<>)));
+        services.TryAdd(ServiceDescriptor.Singleton(typeof(ZauberCMS.Core.Content.Interfaces.IContentPublishingService),
+            AdminErrorBoundaryTests.Unused.Create(typeof(ZauberCMS.Core.Content.Interfaces.IContentPublishingService))));
     }
 
     /// <summary>A service provider with what every component is given (<see cref="RenderAsync{TComponent}"/>'s) and

@@ -9,8 +9,10 @@ using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Data;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
+using ZauberCMS.Core.Membership.Interfaces;
 using ZauberCMS.Core.Plugins;
 using ZauberCMS.Core.Shared.Models;
+using ZauberCMS.Core.Shared.Services;
 using ZauberCMS.Core.Shared.Validation.Interfaces;
 
 namespace ZauberCMS.Core.Content.Services;
@@ -19,12 +21,15 @@ namespace ZauberCMS.Core.Content.Services;
 /// The default <see cref="IContentPublishingService"/> (Roadmap R3.13, SB2; RV-143–RV-145). It publishes each page
 /// as the tree's Publish does (R2.7): the page loaded with its saved draft over it, checked by every discovered
 /// <see cref="IValidate{T}"/> of content, then saved published through <see cref="IContentService.SaveContentAsync"/>,
-/// which keeps the parent rule (R3.6), runs the save hooks and writes one audit row and one version for it.
+/// which keeps the parent rule (R3.6), runs the save hooks and writes one audit row and one version for it. Unpublish
+/// (ZA-902, RV-235) changes the stored row's published state alone, in one <c>SaveChangesAndLog</c> with its audit row.
 /// </summary>
 public class ContentPublishingService(
     IServiceScopeFactory serviceScopeFactory,
     IContentService contentService,
     ExtensionManager extensionManager,
+    ICacheService cacheService,
+    ICurrentUserAccessor currentUserAccessor,
     ILogger<ContentPublishingService> logger,
     IStringLocalizer<ZauberText> text)
     : IContentPublishingService
@@ -177,6 +182,71 @@ public class ContentPublishingService(
 
         handlerResult.Success = true;
         return handlerResult;
+    }
+
+    /// <inheritdoc />
+    public async Task<HandlerResult<Models.Content>> UnpublishContentAsync(UnpublishContentParameters parameters,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        var handlerResult = new HandlerResult<Models.Content>();
+        using var scope = serviceScopeFactory.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<IZauberDbContext>();
+
+        // The page as stored, loaded as a save loads it so a save hook sees all of it; a block or a page in the
+        // recycle bin is not one (AGENTS.md rule 4)
+        var content = await dbContext.Contents
+            .Include(x => x.PropertyData)
+            .Include(x => x.ContentRoles).ThenInclude(x => x.Role)
+            .FirstOrDefaultAsync(x => x.Id == parameters.ContentId && !x.Deleted && !x.IsNestedContent,
+                cancellationToken);
+        if (content == null)
+        {
+            handlerResult.AddMessage(text["content_notFound"], ResultMessageType.Error);
+            return handlerResult;
+        }
+
+        if (!content.Published)
+        {
+            // Already off the site: nothing to write (Umbraco's SuccessUnpublishAlready)
+            handlerResult.Success = true;
+            handlerResult.Entity = content;
+            return handlerResult;
+        }
+
+        // Its published state alone: its values, its saved draft (still a draft over it, as Umbraco keeps the edited
+        // version current), its blocks and its tag links stay as stored, so no version is made
+        var user = await currentUserAccessor.GetUserAsync(cancellationToken);
+        content.Published = false;
+        content.LastUpdatedById = user?.Id;
+        content.DateUpdated = DateTime.UtcNow;
+        // In the same change, so a vetoed or failed unpublish leaves no row (rule 5)
+        user.StageAudit(content, content.Name, AuditExtensions.AuditAction.Unpublish, dbContext);
+
+        // The transaction holds a second save an after-save hook asks for, as a content save's does
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var saved = await dbContext.SaveChangesAndLog(content, handlerResult, cacheService, extensionManager,
+                cancellationToken);
+            if (saved.Success)
+            {
+                await transaction.CommitAsync(cancellationToken);
+                // Again after the commit: SaveChangesAndLog cleared before it, and a read in between cached the old row
+                cacheService.ClearCachedItemsWithPrefix(nameof(Models.Content));
+            }
+            else
+            {
+                await transaction.RollbackAsync(cancellationToken);
+            }
+
+            return saved;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
     }
 
     /// <summary>

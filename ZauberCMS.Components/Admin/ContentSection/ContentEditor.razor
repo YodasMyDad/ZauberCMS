@@ -128,8 +128,8 @@ else if (!Loading)
     private readonly string _urlMessageFor = $"contentUrl{Guid.NewGuid():N}";
 
     // What a page's save does: Save keeps a draft over a published page (or saves an unpublished one), Save and
-    // publish publishes, Unpublish takes the page off the site
-    private enum SaveKind { Draft, Publish, Unpublish }
+    // publish publishes. Unpublish is not a save (UnpublishAsync, ZA-902)
+    private enum SaveKind { Draft, Publish }
 
     [Parameter] public Guid? ContentId { get; set; }
     [Parameter] public Guid? ParentId { get; set; }
@@ -754,7 +754,7 @@ else if (!Loading)
 
             if (WorkingCopy.Published)
             {
-                items.Add(new PublishMenuItem(L["content_unpublish"], "public_off", () => SaveAsync(SaveKind.Unpublish)));
+                items.Add(new PublishMenuItem(L["content_unpublish"], "public_off", UnpublishAsync));
             }
 
             return items;
@@ -1302,9 +1302,6 @@ else if (!Loading)
         var saveOnly = false;
         switch (kind)
         {
-            case SaveKind.Unpublish:
-                WorkingCopy.Published = false;
-                break;
             case SaveKind.Publish:
                 WorkingCopy.Published = true;
                 break;
@@ -1335,12 +1332,11 @@ else if (!Loading)
             return false;
         }
 
-        // What happened, to what (guide §6.7, §7.3): "'Home' saved", "'Home' published", "'Home' unpublished"
+        // What happened, to what (guide §6.7, §7.3): "'Home' saved", "'Home' published" (UnpublishAsync's own)
         var name = WorkingCopy.Name ?? string.Empty;
         NotificationService.ToastSuccess(kind switch
         {
             SaveKind.Publish => L["content_itemPublished", name],
-            SaveKind.Unpublish => L["content_itemUnpublished", name],
             _ => L["content_itemSaved", name]
         });
         var warnings = result.Messages.Where(m => m.MessageType == ResultMessageType.Warning).ToList();
@@ -1386,6 +1382,29 @@ else if (!Loading)
         }
 
         return true;
+    }
+
+    // The ▾'s Unpublish (ZA-902, RV-235): the stored page goes off the site, as Umbraco's does, by the tree's path. No
+    // field is validated and nothing typed is saved: the edits stay in the editor, still unsaved, on top of the page as
+    // stored now, which shows its new status (HandleContentChanged's reload, ZA-725)
+    private async Task UnpublishAsync()
+    {
+        if (IsReadOnly || WorkingCopy == null || ContentId is not { } contentId)
+        {
+            return;
+        }
+
+        // The page's reload when it changes is the user's own: quiet, its unsaved edits kept (ZA-725)
+        using (Services.GetService(typeof(ContentActionsInProgress)) is ContentActionsInProgress running
+                   ? running.Start(contentId)
+                   : null)
+        {
+            // Asked for here, not injected: a host that renders the editor without the publishing services still can
+            var publishing = (IContentPublishingService)Services.GetService(typeof(IContentPublishingService))!;
+            await ZauberCMS.Components.ContextMenus.ContentMenus.ContentPublishing.UnpublishAsync(contentId,
+                L["content_itemUnpublished", Content?.Name ?? WorkingCopy.Name ?? string.Empty], publishing,
+                BackOfficeAccess, AuthenticationStateProvider, NotificationService, AppState, L);
+        }
     }
 
     // ---- The ▾ menu (guide §6.8, §9: a menu button; ContentEditor.razor.js has its keys) ----

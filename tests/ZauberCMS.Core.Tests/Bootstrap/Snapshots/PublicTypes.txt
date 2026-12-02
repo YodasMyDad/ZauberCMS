@@ -474,6 +474,7 @@ ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.SaveContentParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.SaveContentTypeParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.SaveDomainParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.SetContentRolesParameters
+ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.UnpublishContentParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Services.BlockLabelService
 ZauberCMS.Core: ZauberCMS.Core.Content.Services.BlockLabelText
 ZauberCMS.Core: ZauberCMS.Core.Content.Services.BlockListNestedContentReferenceProvider

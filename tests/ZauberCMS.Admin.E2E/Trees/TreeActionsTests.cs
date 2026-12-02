@@ -429,12 +429,56 @@ public class TreeActionsTests(AdminSite site)
             await page.Locator(".rz-notification-item").Filter(new LocatorFilterOptions { HasText = "'Publish from tree' unpublished" })
                 .First.WaitForAsync();
             Assert.False((await site.Data.GetPageAsync(draft.Id))!.Published);
-            Assert.Equal(audits + 2, await AuditCountAsync("Publish from tree"));
+            // Unpublish is not a save of the page (ZA-902): its own row, "… Unpublished …"
+            Assert.Equal(audits + 1, await AuditCountAsync("Publish from tree"));
+            Assert.Equal(1, await AuditCountAsync("Publish from tree", "Unpublished"));
             await AdminPage.AssertNoErrorAsync(page);
         }
         finally
         {
             await site.Data.DeletePageAsync(draft.Id);
+        }
+    }
+
+    // ZA-902: the tree's Unpublish takes the stored page off the site with no field validation, as Umbraco's does, so a
+    // page stored with its required Heading empty (made required later, or saved by code) can be taken off
+    [Fact]
+    public async Task ZA902_unpublish_from_tree_takes_a_stored_page_with_an_empty_required_field_off_the_site()
+    {
+        const string name = "Unpublish invalid from tree";
+        var created = await site.Data.CreatePageAsync(name, site.Data.LegalId);
+        try
+        {
+            await site.Data.AsAdministratorAsync(async sp =>
+            {
+                var content = await site.Data.GetPageAsync(created.Id);
+                content!.PropertyData.Single(p => p.Alias == "heading").Value = string.Empty;
+                var saved = await sp.GetRequiredService<ZauberCMS.Core.Content.Interfaces.IContentService>().SaveContentAsync(
+                    new ZauberCMS.Core.Content.Parameters.SaveContentParameters { Content = content });
+                Assert.True(saved.Success, string.Join("; ", saved.Messages.Select(m => m.Message)));
+                return true;
+            });
+
+            await using var context = await site.NewContextAsync(width: 1440, height: 900);
+            var page = await context.NewPageAsync();
+            var row = await OpenLegalChildAsync(page, created.Id);
+            await (await SidebarTree.ActionAsync(row, "more")).ClickAsync();
+            await SidebarTree.ChooseAsync(page, "Unpublish");
+
+            await page.Locator(".rz-notification-item").Filter(new LocatorFilterOptions { HasText = $"'{name}' unpublished" })
+                .First.WaitForAsync();
+            var stored = await site.Data.GetPageAsync(created.Id);
+            Assert.False(stored!.Published);
+            Assert.Equal(string.Empty, stored.PropertyData.Single(p => p.Alias == "heading").Value ?? string.Empty);
+            Assert.Equal(1, await AuditCountAsync(name, "Unpublished"));
+            // The tree reloads: the name is a draft's (italic)
+            await page.WaitForFunctionAsync(
+                $"() => document.querySelector('[data-zauber-tree-item=\"{created.Id:D}\"]')?.classList.contains('zauber-tree-pending')");
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await site.Data.DeletePageAsync(created.Id);
         }
     }
 
@@ -505,12 +549,13 @@ public class TreeActionsTests(AdminSite site)
             "m => [...m.querySelectorAll('.rz-navigation-item-link')].map(e => e.offsetHeight)");
     }
 
-    // The audit rows the content save writes for a page: "{user} Updated {name}", by the signed-in administrator
-    private Task<int> AuditCountAsync(string pageName) =>
+    // The audit rows of a page by the signed-in administrator: the content save's "{user} Updated {name}", or
+    // another action's ("Unpublished")
+    private Task<int> AuditCountAsync(string pageName, string action = "Updated") =>
         site.Data.AsAdministratorAsync(async sp => (await sp.GetRequiredService<IAuditService>().QueryAuditsAsync(
             new QueryAuditsParameters
             {
                 AmountPerPage = 1000,
-                WhereClause = a => a.Description == $"{SampleSite.AdminName} Updated {pageName}"
+                WhereClause = a => a.Description == $"{SampleSite.AdminName} {action} {pageName}"
             })).Items.Count());
 }

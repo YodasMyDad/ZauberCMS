@@ -55,6 +55,7 @@ public static class AuditExtensions
             AuditAction.Misc => "Misc action on",
             AuditAction.Copy => "Copied",
             AuditAction.Restore => "Restored",
+            AuditAction.Unpublish => "Unpublished",
             _ => string.Empty
         };
     }
@@ -68,6 +69,7 @@ public static class AuditExtensions
         RecycleBin,
         Misc,
         Copy,
-        Restore
+        Restore,
+        Unpublish
     }
 }
