@@ -40,8 +40,9 @@ public class BlockListTests(AdminSite site)
             await Assertions.Expect(alpha.GetByRole(AriaRole.Button, new() { Name = "Move Alpha. Press Space to lift" }))
                 .ToHaveAttributeAsync("aria-describedby", new System.Text.RegularExpressions.Regex("^blockGrabHelp"));
 
-            // Add block (secondary, at the end): the panel, a value, Save; it is named by its place
-            await list.GetByRole(AriaRole.Button, new() { Name = "Add block", Exact = true }).ClickAsync();
+            // Add block (secondary, at the end): the panel, a value, Save; it is named by its place. The list allows one
+            // type, so Add names it (R4.10c's CreateLabel rule, joined in the P4 merge)
+            await list.GetByRole(AriaRole.Button, new() { Name = "Add Text block", Exact = true }).ClickAsync();
             await SavePanelAsync(page, "Third text");
             await Assertions.Expect(Labels(list)).ToHaveTextAsync(["Alpha", "Bravo", "Block three"]);
 

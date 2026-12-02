@@ -1,5 +1,4 @@
-﻿@using System.Text.Json
-@using Microsoft.Extensions.Logging
+﻿@using Microsoft.Extensions.Logging
 @using ZauberCMS.Components.Editors.Models
 @using ZauberCMS.Components.Editors.Settings
 @using ZauberCMS.Components.Editors.Components
@@ -21,7 +20,8 @@
     @if (State.Items.Any() || MaxBlocks != null)
     {
         <div class="block-list-bar">
-            @CountText
+            @{ var count = CountText(); }
+            <span class="block-list-count">@(count.Before)@if (count.Count != null){<b>@count.Count</b>}@(count.After)</span>
             @* Read-only rows are always open (their previews, guide §8.9), so the toggle is left out *@
             @if (!ReadOnly && State.Items.Any())
             {
@@ -112,15 +112,16 @@
         {
             @* At the nesting limit Add and the insert points are left out, and this says why (R4.13, bl-00b) *@
             <p class="block-list-limit" role="status">
-                <RadzenIcon Icon="info"/>
+                <RadzenIcon Icon="info" aria-hidden="true"/>
                 <span>@L["editors_blockDepthLimit", BlockLimits.MaxDepth]</span>
             </p>
         }
         else if (MaxReached)
         {
             @* At the list's maximum Add and the insert points are left out, and this says why (R4.7, bl-00b "List full") *@
-            <p class="zauber-block-limit" role="status">
-                <RadzenIcon Icon="info" aria-hidden="true"/><span>@L.Plural("editors_blockMaxReached", MaxBlocks!.Value)</span>
+            <p class="block-list-max" role="status">
+                <RadzenIcon Icon="info" aria-hidden="true"/>
+                <span>@L.Plural("editors_blockMaxReached", MaxBlocks!.Value)</span>
             </p>
         }
         else
@@ -131,7 +132,7 @@
                               Text="@AddLabel" Click="@(() => AddBlockAtAsync(State.Items.Count))"/>
                 @if (SettingsModel.MinBlocks is > 0 and var min)
                 {
-                    <span class="zauber-block-min">@L["editors_blockAtLeast", min]</span>
+                    <span class="block-list-min">@L["editors_blockAtLeast", min]</span>
                 }
             </div>
         }
@@ -249,33 +250,26 @@
     private int? MaxBlocks => SettingsModel.MaxBlocks is > 0 ? SettingsModel.MaxBlocks : null;
     private bool MaxReached => MaxBlocks is { } max && State.Items.Count >= max;
 
-    // "6 of 8 blocks" with the count in bold (one text in the translation's order, the count marked), or "6 blocks"
-    private RenderFragment CountText => builder =>
+    /// <summary>
+    /// The count bar's text (R4.7, bl-01): "6 of 8 blocks" with the count in bold (one text, in the translation's own
+    /// order: the count is marked in it), or "6 blocks" without a maximum.
+    /// </summary>
+    private (string Before, string? Count, string After) CountText()
     {
-        const string marker = "\u0001";
-        var count = State.Items.Count.ToString(System.Globalization.CultureInfo.CurrentCulture);
-        builder.OpenElement(0, "span");
-        builder.AddAttribute(1, "class", "zauber-block-count");
         if (MaxBlocks is not { } max)
         {
-            builder.AddContent(2, L.Plural("editors_blockCount", State.Items.Count).Value);
-        }
-        else
-        {
-            var text = L.Plural("editors_blockCountOfMax", max, marker).Value;
-            var at = text.IndexOf(marker, StringComparison.Ordinal);
-            builder.AddContent(3, at < 0 ? text : text[..at]);
-            if (at >= 0)
-            {
-                builder.OpenElement(4, "b");
-                builder.AddContent(5, count);
-                builder.CloseElement();
-                builder.AddContent(6, text[(at + marker.Length)..]);
-            }
+            return (L.Plural("editors_blockCount", State.Items.Count).Value, null, string.Empty);
         }
 
-        builder.CloseElement();
-    };
+        const string marker = "";
+        var text = L.Plural("editors_blockCountOfMax", max, marker).Value;
+        var at = text.IndexOf(marker, StringComparison.Ordinal);
+        return at < 0
+            ? (text, null, string.Empty)
+            : (text[..at], State.Items.Count.ToString(System.Globalization.CultureInfo.CurrentCulture),
+                text[(at + marker.Length)..]);
+    }
+
     private ContentEditScope? _loadedScope;
 
     // Preview copies (with the unsaved blocks inside each block), rebuilt when the list changes
@@ -398,25 +392,11 @@
     }
 
     /// <summary>
-    /// The block ids a value holds, when it is a Block List's value (a JSON list of ids); null for any other value. The
-    /// one place the list reads its value's format.
+    /// The block ids a value holds, when it is a Block List's value in either format (<see cref="BlockListValue"/>,
+    /// R4.10a): the blocks only, in order, never their settings rows; null for any other value.
     /// </summary>
-    internal static List<Guid>? ReadBlockIds(string? value)
-    {
-        if (value.IsNullOrWhiteSpace() || !value!.TrimStart().StartsWith('['))
-        {
-            return null;
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize<List<Guid>>(value)?.Where(id => id != Guid.Empty).Distinct().ToList();
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-    }
+    internal static List<Guid>? ReadBlockIds(string? value) =>
+        BlockListValue.TryParse(value, out var list) ? list.ContentIds.ToList() : null;
 
     /// <summary>
     /// Reads the blocks inside each of <paramref name="blocks"/> that is not read yet, for an open row's summary (bl-00b

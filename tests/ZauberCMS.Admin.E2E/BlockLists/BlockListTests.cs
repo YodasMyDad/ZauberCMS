@@ -12,8 +12,8 @@ namespace ZauberCMS.Admin.E2E.BlockLists;
 [Collection(TreeDataChangesCollection.Name)]
 public class BlockListTests(AdminSite site)
 {
-    // The Add button and the places between blocks, in the list as it is now and as the block rows' redesign draws it
-    private const string AddButton = ".zauber-block-add .rz-button, .block-list-add .rz-button";
+    // Add block and the places between blocks (the merged list: p4b's rows, p4a's limits)
+    private const string AddButton = ".block-list-add .rz-button";
     private const string InsertPoint = ".block-drop-zone";
 
     [Fact]
@@ -37,8 +37,8 @@ public class BlockListTests(AdminSite site)
             await AdminPage.GotoAsync(page, $"/admin/content/updatecontent/{full.Id}");
             await AdminPage.WaitForLoadedAsync(page);
             var list = page.Locator(".block-list-editor").First;
-            await Assertions.Expect(list.Locator(".zauber-block-count")).ToHaveTextAsync("2 of 2 blocks");
-            await Assertions.Expect(list.Locator(".zauber-block-count b")).ToHaveTextAsync("2");
+            await Assertions.Expect(list.Locator(".block-list-count")).ToHaveTextAsync("2 of 2 blocks");
+            await Assertions.Expect(list.Locator(".block-list-count b")).ToHaveTextAsync("2");
             var limit = list.GetByRole(AriaRole.Status).Filter(new() { HasText = "Maximum of 2 blocks reached" });
             await Assertions.Expect(limit).ToBeVisibleAsync();
             await Assertions.Expect(list.Locator(AddButton)).ToHaveCountAsync(0);
@@ -49,10 +49,10 @@ public class BlockListTests(AdminSite site)
             await AdminPage.GotoAsync(page, $"/admin/content/updatecontent/{room.Id}");
             await AdminPage.WaitForLoadedAsync(page);
             list = page.Locator(".block-list-editor").First;
-            await Assertions.Expect(list.Locator(".zauber-block-count")).ToHaveTextAsync("1 of 2 blocks");
+            await Assertions.Expect(list.Locator(".block-list-count")).ToHaveTextAsync("1 of 2 blocks");
             await Assertions.Expect(list.Locator(AddButton)).ToHaveCountAsync(1);
             await Assertions.Expect(list.Locator(InsertPoint)).Not.ToHaveCountAsync(0);
-            await Assertions.Expect(list.Locator(".zauber-block-limit")).ToHaveCountAsync(0);
+            await Assertions.Expect(list.Locator(".block-list-max")).ToHaveCountAsync(0);
             await AdminPage.AssertNoErrorAsync(page);
         }
         finally

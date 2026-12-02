@@ -12,7 +12,7 @@ namespace ZauberCMS.Admin.E2E.BlockLists;
 [Collection(TreeDataChangesCollection.Name)]
 public class NestedBlocksTests(AdminSite site)
 {
-    private const string AddButton = ".zauber-block-add .rz-button, .block-list-add .rz-button";
+    private const string AddButton = ".block-list-add .rz-button";
 
     [Fact]
     public async Task Nested_list_under_min_joins_page_summary()
@@ -36,7 +36,7 @@ public class NestedBlocksTests(AdminSite site)
             // A new Services block: its own list of tabs is empty, under its minimum of 1
             await page.Locator(".block-list-editor").First.Locator(AddButton).ClickAsync();
             var panel = page.Locator("[data-zauber-panel]").Last;
-            await Assertions.Expect(panel.Locator(".zauber-block-min")).ToHaveTextAsync("At least 1");
+            await Assertions.Expect(panel.Locator(".block-list-min")).ToHaveTextAsync("At least 1");
             await panel.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^(Save|Done)$") })
                 .ClickAsync();
             await Assertions.Expect(page.Locator("[data-zauber-panel]")).ToHaveCountAsync(0);
