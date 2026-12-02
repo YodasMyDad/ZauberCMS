@@ -154,6 +154,35 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 - Fix: each pager named after its grid, in the dashboard's rebuild. Test: axe on C01 with the best-practice rules
   reports no `landmark-unique`, seen failing first.
 
+### ZA-987 [Low/High] AdminUI.md and Services.md say what the code no longer does: the content page's toasts, the user page's roles refusal, the audit rows' writers
+- Where: `Docs/AdminUI.md:828-830` (the toasts: "the older `NotificationServiceExtensions` … which the content page still uses until its rebuild") and `:845-848` ("Every save form of the admin does this: … users and their password and roles panels") · `Docs/Services.md:528-538` ("Audit") · `ZauberCMS.Components/Core/Shared/Services/ValidateService.cs:12-16, 39-46` (the summaries) · Category: F (F6) · Since: 2026-12-01/02 (UI programme P3: R3.8, P3o's unpublish, ZA-781's copy pass; the version restore's row since before P3; found by the P3 review at `a78a6384`) · Roadmap: UI programme, P3's docs pass (`ui-p3w`)
+- Issue / Trigger: the content page calls `AdminToast` (`ToastNotSaved`, `ToastMessages`, `ToastError`, …) since
+  R3.8, and nothing in the admin calls `NotificationServiceExtensions` but `ValidateService<T>.CanSave(item,
+  validation)`, which calls `ShowSaveRefused`. `UserEditor.UpdateRoles` (`UserEditor.razor:364-403`) calls that
+  two-argument `CanSave` on purpose: the roles just chosen are dropped with a refused save and nothing else says so,
+  so the user page's roles path does toast. Services.md's `StageAudit` callers leave out
+  `ContentPublishingService.UnpublishContentAsync` (P3o), and its inline list leaves out
+  `ContentVersioningService.PublishVersionAsync` (the restore, directly or as the draft's
+  `SaveContentParameters.DraftAuditDescription`), which names the user from `PublishContentVersionParameters.PublishedByUserId`
+  and writes "Unknown …" with none, against "All name the caller from `ICurrentUserAccessor`; with nobody signed in
+  no audit row is written". `ValidateService`'s summaries still say a form calls the two-argument `CanSave` and that
+  it is "the content page's until UI redesign R3.8".
+- Fix: the docs and the two summaries say what the code does. Test: none (docs and comments); each claim checked
+  against `git grep` of the callers at `aef188f3`, and the release build.
+
+### ZA-988 [Low/High] P3's release notes miss a break, new public parameters and most of the text keys P3 added
+- Where: `Docs/Roadmap.md`, the "UI redesign P3…" sections · `ZauberCMS.Components/Admin/ContentSection/ContentListView.razor:6, 618` · `Shared/AdminFooterActions.razor:3, 101-104` · `Editors/Components/MediaPickerItemCrops.razor:27` · `Editors/MultipleMediaUpload.razor:111` · the English `Resources/ZauberText/*.resx` of Components and Core · Category: F (F1, F2) · Since: 2026-12-01/02 (UI programme P3, `098d5b05..aef188f3`; found by the P3 review at `a78a6384`) · Roadmap: UI programme, P3's docs pass (`ui-p3w`)
+- Issue / Trigger: `ContentListView` (public, in `PublicTypes.txt`) implements `IAsyncDisposable` in place of
+  `IDisposable` and its `Dispose()` is gone, so code that calls it no longer compiles; no release note says so.
+  `AdminFooterActions.SaveText`/`SaveBusyText`, `MediaPickerItemCrops.PropertyName` and
+  `MultipleMediaUpload.AdditionalAttributes` are new public parameters with no note. Of the 230 keys P3 added to the
+  English files, 87 are named in no release note (the content flows', the preview's, publishing's refusals and
+  Publish with descendants' among them), so a translator can't find them; every removed key is named. The P3h
+  section sits under "Open questions for the owner".
+- Fix: one section for P3 as a whole: the break, the new parameters, and every key P3 added, by `.resx` file; the
+  rest of the public API diff checked again (`PublicTypes.txt` at both commits, the changed public members of the
+  existing types). Test: none (docs); the key lists computed with git from the English `.resx` files at both
+  commits.
 
 ## Improvement proposals
 
