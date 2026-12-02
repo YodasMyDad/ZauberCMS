@@ -8174,6 +8174,44 @@ what axe and the comparison with the approved mock-ups found on the P6 screens (
   - Docs: `IMediaService.GetMediaUsageAsync`, `MediaUsage` and Services.md say a use inside a block is reported as
     its page (ZA-1272).
 
+### UI redesign P5g — the P5 pairs' last (a)s, the text box focus ring and the current crumb (ZA-1299, ZA-1340, ZA-1341, `Docs/ui-ux/ROADMAP.md`)
+
+Lane p5g closed what lane p5f left open of the comparison of the P5 screens with their approved mock-ups (ZA-1299), and
+two items every section shares: a focused text box's ring (ZA-1340) and the footer's current crumb (ZA-1341).
+Decisions RV-473 and RV-474 (`Docs/ui-ux/ROADMAP.md`); the findings and their tests in `.audit/history.md`; how it
+works in [AdminUI.md](AdminUI.md) ("Validation next to the field", the footer) and [Editors.md](Editors.md) (the
+settings form).
+
+- **Release notes (D18):**
+  - **Behaviour change, Core (t35-c):** saving a composition whose property alias another composition on a type
+    that uses both already has is refused with `content_propertyAliasUsedByTwoTypes` ("The alias 'x' is used by 'A'
+    and 'B', which are both on 'T'."), not the own-property sentence `content_propertyAliasUsedByComposition`.
+  - **Every section, visible (ZA-1340, ZA-1342):** a focused text box, text area, number box, password box, date
+    picker's box and list box filter draws the 2px focus ring at a 2px offset (guide §4.8), in Content, Media,
+    Structure, Settings, Users and the account pages, and a drop-down, multi-select and colour box reached by the
+    keyboard does too; they had only the accent edge and a 1px shadow, which now gives way to the ring (the 2px gap
+    shows; a box in error keeps its danger edge). `zauber-theme.css` sets Radzen's `--rz-input-focus-outline` and
+    `--rz-input-focus-shadow` on them; a site's own Radzen boxes in the admin get it too.
+  - **Every workspace (ZA-1341):** the footer's last crumb is the current page on its label (`aria-current="page"`,
+    the title colour at 500, as the mock-ups draw it); the type page's tree caption is no longer a second current
+    page. A plugin's workspace footer gives its last crumb as `RadzenBreadCrumbItem Text` (Docs/AdminUI.md).
+  - **New public parameters:** `PropertySettingsForm.CompactRows` (tight rows for a form of many switches) and
+    `PropertySettingsForm.Info` / `PropertySettingsInfo.Format` (the settings line's own sentence for a property on
+    one type; a composition's property keeps its own). The settings line bolds the property alone, not its type.
+  - **The editor note's settings (f10-f):** its text editor has six tools (bold, italic, underline, the two lists,
+    Insert link, which is ZauberCMS's labelled link panel, not Radzen's); a note's other formatting stays as
+    stored. The background colour is the colour editor's box with Clear beside it (no arrow, RV-474).
+  - The P5 pairs (ZA-1299): no browser "×" in any search box; at 768px and below the editor picker's 32px tiles
+    and 56px rows and a property's 54px description box; "Another type already has the alias" under the alias;
+    "Required message" and "Pattern message"; Change alias's old alias in the code face; "Preview image"; a
+    composition's row says "Sort order"; the pickers' lists on their label's line, 38px a row; the colour theme's
+    52px swatches; each crop on its own card, Add crop a small text button; the rich text settings' tight rows under
+    their own line; TinyMCE's API key drop-down 320px.
+  - **Text keys added:** `editors_rteSettingsInfo`. None removed. Reworded: `shared_validationRequiredMessage`,
+    `shared_validationPatternMessage`, `structure_elementTypePreviewImage`,
+    `structure_elementTypePreviewImageDescription`, `structure_blockLabelDescription`, `editors_contentTypesInfo`,
+    `editors_mediaTypesInfo`.
+
 ## Open questions for the owner
 
 - Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),

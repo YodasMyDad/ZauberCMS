@@ -172,7 +172,10 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   header band and the card is the chosen one's tab panel (the list editors' Settings and Data). The panel itself
   (`ContentTypePropertySettingsEditor`) titles itself with the property's name, "<editor> settings" under it, and
   says the settings belong to the property on its type (`OwnerName`, given by the opener), or for a composition's
-  property that they apply to every type that uses it. A plugin's settings component wraps its rows the same way
+  property that they apply to every type that uses it. A form of many switches sets `CompactRows` (each row a
+  `space-3` step above and under, the rich text editor's 26, `f10-n`), and a form whose switches need saying what they
+  do gives its own sentence for that line, `Info` (`{0}` the property, in bold as in every such line, `{1}` the type; a composition's
+  property keeps its own sentence; UI redesign P5g). A plugin's settings component wraps its rows the same way
   and looks and works like ZauberCMS's own; one that keeps its own `<form>` and `<AdminFooterActions
   SaveSubmitsForm="true" Cancel="…"/>` still works, and the panel draws the line and chip above it.
 - **An editor's own text** uses the admin's roles, as the content editor's fields do: a hint under an input (a limit,

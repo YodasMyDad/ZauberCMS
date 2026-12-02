@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+UI programme p5g (2026-12-02, lane p5g on `ui-p5g`, RV-473–RV-474; not an audit run): the rest of ZA-1299, the after-P5 pairs' (a)s lane p5f left open (`pairs-p5`), fixed, each with its regression test; ZA-1340 (a focused text box had no 2px ring) ZA-1341 (the footer's current crumb) and ZA-1342 (a drop-down's and a colour box's keyboard ring) found and fixed in the lane. Used: ZA-1340…ZA-1342, RV-473, RV-474 (ZA-1343…ZA-1349 unused, skipped, not to be filled).
 UI programme P7x (2026-12-02, lane p7x on `ui-p7x`, RV-430–RV-436; not an audit run): the after-P7 comparison with the approved mock-ups (`pairs-p7`): ZA-1240 (the snapshot suite's users list at 768px and below), ZA-1243…ZA-1257 (the pairs' defects), and the lead's items ZA-1241, ZA-1242 (a role property's panels) and ZA-1258 (a confirm took a moved-on focus back to Cancel: the SEO redirect test's flake), each fixed with its regression test. Used: ZA-1240…ZA-1258, RV-430…RV-436 (ZA-1259 and RV-437…RV-439 unused, skipped, not to be filled).
 UI programme p5f (2026-12-02, lane p5f on `ui-p5f`, RV-450–RV-455; not an audit run): the P5 review's fixes, ZA-1280…ZA-1298 (the import's pages, access at the write, null shapes, parent kinds, the unpublished badge, the second copy, live reads, the folder flip, Used by reads, the empty alias, the type page's focus, Enter in the tags, one confirm, Change tab with one tab, a describedby, Change alias's tests), and ZA-1299, the after-P5 comparison with the approved mock-ups (`pairs-p5`), its (a)s in part (the rest open in `report.md`). Used: ZA-1280…ZA-1299, RV-450…RV-455 (RV-456…RV-459 unused, skipped, not to be filled).
 UI programme p6f (2026-12-02, lane p6f on `ui-p6f`, RV-440–RV-447; not an audit run): P6's fix lane. The fresh P6 review's 14 findings (ZA-1260…ZA-1273, among them a replaced media file left on disk and served, ZA-1260, and a Folder-only picker taking files, ZA-1261), ZA-1165 (one Tab leaves every view bar), ZA-1274 and ZA-1275 (axe on every P6 screen) and ZA-1276…ZA-1279 (the after-P6 comparison with the mock-ups, `pairs-p6`), each fixed with its regression test seen failing first. Used: ZA-1165, ZA-1260…ZA-1279, RV-440…RV-447 (RV-448, RV-449 unused, skipped, not to be filled).
@@ -125,6 +126,49 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 ## Fixed, resolved, closed and declined
 
+- **UI programme p5g (2026-12-02, the rest of the P5 pairs and two shared items: ZA-1299, ZA-1340, ZA-1341; on
+  `ui-p5g`, rebased on `bede0de4`).** Not an audit run. Each fix's test was seen failing before it. Decisions RV-473,
+  RV-474 (`Docs/ui-ux/ROADMAP.md`); release notes in `Docs/Roadmap.md` ("UI redesign P5g"); the pairs again in
+  `C:/Projects/ZauberCMS-artifacts/pairs-p5/fixed/`, the verdicts in its README.
+  - **ZA-1299 (Medium, fixed)**: the after-P5 pairs' (a)s lane p5f left open or fixed in part. `t35-c`: saving a
+    composition whose alias another composition on a type that uses both has said the own-property sentence; it says
+    `content_propertyAliasUsedByTwoTypes`, naming both and the type (Core; test
+    `TypeValidationMessageTests.ZA1299_a_clash_between_two_compositions_names_both_and_the_type_they_are_on`, all three
+    providers). The type page (`TypeEditorTests.ZA1299_*` in `TypeEditorTests.PairsP5g.cs`, 6): no browser "×" in
+    a search box (`t02-b`, an element screenshot with and without any cancel button); at 390 the picker's 32px tiles
+    and 56px rows and the description box's 54px (`t10-a`, `t10-b`); the alias-taken message under the alias in the
+    name's column (`t35-d`); "Required message" and "Pattern message" (`t03-b`); Change alias's old alias in the
+    code face (`t03-c`, `EmphasisedText.Mono`); "Preview image" and its line, the block label's help (`t07-b`,
+    RV-473); a composition's row's visible "Sort order" (`t08-a`). The settings panels
+    (`PropertySettingsPairsTests`, 9 cases): the pickers' lists on their label's line, 38px a row (`f10-a`,
+    `f10-k`); the colour theme's 52px swatches, 10px apart, framed in the divider, the cross on a dark disc (`f10-d`,
+    light and dark); the editor note's six tools on the rich text frame, its 160px text, the colour box with Clear
+    beside it (`f10-f`, RV-474); each crop on its own card (`f10-h`); the rich text settings' tight rows under their
+    own line (`f10-n`, RV-473); TinyMCE's API key drop-down 320px (`f10-q`). Commits `1bfb65c6`, `bf0cf55a`,
+    `04cba3eb`, `ca7d0eee`.
+  - **ZA-1340 (Medium)**: a focused text box, text area, number box, password box, date picker's box or list box
+    filter drew its accent edge and a 1px shadow, no 2px ring at a 2px offset (guide §4.8, §6.2), in every section
+    (4 P5 pairs; lane p6f's pairs): Radzen's focus rules draw `--rz-input-focus-outline`, none in the Standard
+    theme. `zauber-theme.css` sets it (and its offset) on those inputs and rings a list box's filter. Test:
+    `TextInputFocusRingTests.ZA1340_every_text_type_input_draws_the_2px_ring_at_a_2px_offset` (eleven boxes in
+    Structure, Content, Media, Settings, Users and Your account; all failed before). `0fe33751`.
+  - **ZA-1341 (Low)**: the workspace footer's current crumb. Radzen's breadcrumb marked the last crumb's `li`, so
+    its label (the mock-ups' `span.rz-label[aria-current="page"]`) was drawn at 400 in the text colour, not the
+    theme's 500 in the title colour; the type page's tree caption, given as `Text`, was marked as a second current
+    page; lane p6f's media crumb carried the mark twice. Each footer gives its last crumb as `Text` (Radzen marks
+    its label), the caption as the item's content, the last label in the title colour. Test:
+    `FooterBreadcrumbTests.ZA1341_every_workspace_footer_marks_its_last_crumb_the_current_page` (a page, a type, a
+    media item, Global settings, a role, a user; failed on all six before). `ef03f7b8`.
+  - **ZA-1342 (Low)**: found by the lane's keyboard pass of the panels it changed: a drop-down's, a multi-select's and
+    a colour box's keyboard focus drew no ring (Radzen's focus rules for them draw `--rz-input-focus-outline` too, and
+    the colour picker's outranks the colour editor's own ring). Set on them while the focus is the keyboard's
+    (`:focus-visible`). Test: `TextInputFocusRingTests.ZA1342_a_drop_down_and_a_colour_box_draw_the_ring_on_keyboard_focus`
+    (both failed before). `a380ee75`.
+  - **The fresh re-measure** of the re-shot pairs (a new agent, `pairs-p5/detail-p5g/`) found four more, fixed in
+    `5e632fc0`, each test seen failing first: the 1px focus shadow sat in the ring's 2px gap (ZA-1340, ZA-1342; the
+    tests read the gap); the editor note's first line 30px under its area's top (`f10-f`, 10px drawn); the settings
+    line bolded the type as well as the property (every `f10-*`; `EmphasisedText.FormatFirst`); Add crop outlined,
+    drawn a small text button (`f10-h`, `f10-k`). The text guard's follow-up: `320fc3f3`.
 - **Lead, P4 merge (2026-12-02, after lane p4c: ZA-1330; after lanes p4e and p4g: ZA-1315).** Not an audit run.
   - **ZA-1330 (Low, tests)**: every axe run (`AxeReport.RunAsync`, page or part) measured the page at once, so a
     dialog or popup still fading in failed color-contrast. ZA-1207 had fixed it in one test (`LanguagesTests`);

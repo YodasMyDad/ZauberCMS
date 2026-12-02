@@ -1250,7 +1250,10 @@ the summary, so nothing is lost.
   has a message; pass the input's own description id as `describedBy` instead of an `aria-describedby` of its own
   (the later of the two attributes wins). Several keys shown at one input: `InputAttributes(inputId, [a, b])` and
   `<FieldMessage Fields="…">`. `zauber-theme.css` draws a 2px danger edge on Radzen's boxes from `aria-invalid`,
-  kept on hover and focus (the focus ring shows outside it); the message, the summary and a tab's count are in
+  kept on hover and focus (the focus ring shows outside it: every focused text box, text area, number box, date
+  picker's box and list box filter draws the one 2px ring at a 2px offset, `--rz-input-focus-outline` set on them,
+  ZA-1340, and a drop-down, multi-select or colour box the keyboard reaches does too, ZA-1342; their 1px focus shadow
+  gives way to the ring, so the 2px gap shows, as the mock-ups draw it); the message, the summary and a tab's count are in
   `zauber-components.css`, on the danger tokens (`color-danger-text`, the danger notice's tint), readable in both
   themes. A plugin's form in the admin's layout gets them; one with a layout of its own links the two files.
 - `FieldMessage` (`For` = the input's `Name`, unique on the page) shows the field's messages with the id the input
@@ -1590,7 +1593,11 @@ A site retheming the admin sets the `--zauber-*` tokens (or Radzen's `--rz-*` on
   (`ButtonStyle.Base`, `Variant.Outlined`) with `general_cancel` (UI guide §6.1, R1.4: `ButtonStyle.Success` is only
   the content editor's Save and publish); other
   buttons go in its content, before them, and a `Breadcrumb` at the start (Umbraco's workspace footer: the content
-  editor's pages above, the media item's folders above, ZP-211). At 768px and below a `RadzenBreadCrumb` there is
+  editor's pages above, the media item's folders above, ZP-211). Its last crumb, the item open, is a
+  `RadzenBreadCrumbItem` with `Text` (and the full name as its `title`): Radzen marks that label as the current page
+  (`aria-current="page"`), which the theme draws in the title colour at 500, as the mock-ups draw it; a crumb that is
+  not a page and not the last (the type page's tree caption) is the item's content, never its `Text`, which Radzen
+  would mark as a second current page (ZA-1341). At 768px and below a `RadzenBreadCrumb` there is
   not shown, so the footer is its buttons (UI guide §7.3); anything else in that slot (a block's Published switch)
   stays. The footer is sticky at `z-sticky`, over the page's own sticky parts (a grid's header). Save shows its own
   work (`AdminStateButton`, R3.3, mock-up `s12-g`): "Saving…" at once, `aria-busy` and `aria-disabled` but never
@@ -2156,7 +2163,8 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
 - **Radzen's HTML editor (D282, D287)**: its table tools title their buttons from the editor's `TableStrings` only
   (Radzen 13.3 and 13.4 leave them empty, so the buttons had no name): an editor with Radzen's default tools, or with
   `RadzenHtmlEditorTableTools`, passes `TableStrings="@HtmlEditorTableTitles.Create(L, radzenLocalizer)"`
-  (`ZauberCMS.Components.Editors.Models`, public, as the Editor Notes settings do). The admin's script
+  (`ZauberCMS.Components.Editors.Models`, public, for a site's or plugin's editor; the Editor Notes settings did until
+  P5g gave the note six tools, `f10-f`). The admin's script
   (`admin-accessibility.js`) does the rest for any editor: the colour tools' pickers take their tool's title as their
   name, and the toolbar is a WAI-ARIA toolbar (Radzen gives every tool `tabindex="-1"`, so the keyboard never reached
   it, ZA-438): one tool is in the Tab order (Shift+Tab from the text reaches it), the arrow keys, Home and End move
