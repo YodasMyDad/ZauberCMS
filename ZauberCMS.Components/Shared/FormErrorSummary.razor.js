@@ -1,6 +1,8 @@
 // After a failed save: the focus on the first field with a message (Docs/AdminUI.md "Validation next to the field", Roadmap D232).
 // A field is an element with aria-invalid="true" (an input) or data-zauber-invalid="true" (a property editor's
-// group, whose first control takes the focus), searched in page order in the summary's form, else its side panel.
+// group, whose first control takes the focus), searched in page order in the summary's workspace (the content page's
+// name is in its header band, outside the form), else its form, else its side panel. A summary's link to a field (R3.8)
+// focuses the control its message describes.
 const focusable = 'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), ' +
     'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
 
@@ -10,7 +12,8 @@ function isVisible(element) {
 
 // True when a field took the focus
 function focusField(summary) {
-    const root = summary.closest('form') ?? summary.closest('[role="dialog"]') ?? document.body;
+    const root = summary.closest('.zauber-ws') ?? summary.closest('form') ?? summary.closest('[role="dialog"]') ??
+        document.body;
     for (const field of root.querySelectorAll('[aria-invalid="true"], [data-zauber-invalid="true"]')) {
         if (!isVisible(field)) {
             continue;
@@ -50,4 +53,40 @@ export function focusFirstError(summary) {
     // Two frames: the page's own render (the inputs' aria-invalid, the tab with the first error chosen) can arrive
     // just after the summary's
     requestAnimationFrame(() => requestAnimationFrame(() => focusNow(summary, 10)));
+}
+
+// The control the message messageId describes (its aria-describedby names it): the control itself, or a property
+// editor's group's first control. True when it took the focus
+function focusDescribed(messageId) {
+    for (const field of document.querySelectorAll('[aria-describedby]')) {
+        if (!field.getAttribute('aria-describedby').split(/\s+/).includes(messageId) || !isVisible(field)) {
+            continue;
+        }
+
+        const target = field.matches(focusable) ? field : field.querySelector(focusable);
+        if (target && isVisible(target)) {
+            target.focus();
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function focusDescribedNow(summary, messageId, triesLeft) {
+    if (!summary || !summary.isConnected || focusDescribed(messageId)) {
+        return;
+    }
+
+    if (triesLeft > 0) {
+        // The form may still be showing the part the field is on (a tab)
+        setTimeout(() => focusDescribedNow(summary, messageId, triesLeft - 1), 50);
+    } else {
+        focusNow(summary, 0);
+    }
+}
+
+// A summary's link was chosen, or a refused save's first problem: the focus on that field once its part is shown
+export function focusDescribedField(summary, messageId) {
+    requestAnimationFrame(() => requestAnimationFrame(() => focusDescribedNow(summary, messageId, 10)));
 }

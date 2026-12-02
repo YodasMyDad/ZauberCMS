@@ -96,6 +96,8 @@ Radzen variables driven: **228** (`--rz-*` set in `overrides.css`) plus the 10-s
 | Size | `size-toast` | `380px` | same | — (used by the component layer / composed components) | A toast's width (`s12` toasts); a narrow window keeps `space-4` free each side. |
 | Size | `size-listbox` | `256px` | same | — (used by the component layer / composed components) | The fixed height of a `RadzenListBox` of choices that scrolls inside (`zauber-listbox`: allowed views, compositions, the editor settings forms; it was 250px). |
 | Size | `size-dialog` | `460px` | same | — (used by the component layer / composed components) | A confirm's width (`AdminConfirm`, `s12-a`): centred, capped at the window less `space-4` each side; at ≤768 a sheet at the bottom, `space-3` each side (`s12-d`). |
+| Size | `size-dialog-wide` | `480px` | same | — (used by the component layer / composed components) | A confirm that stays open to show what it started (`AdminConfirm` with `RunAsync`; Publish with descendants, `workspace/c19-a`, `c19-b`, `c19-d`): centred, capped at the window; at ≤768 full width at the top (`c19-e`). |
+| Size | `size-dialog-summary` | `560px` | same | — (used by the component layer / composed components) | That confirm's summary of what it did (`workspace/c19-c`). |
 | Focus | `focus-width` | `2px` | same | `--rz-outline-width` | Ring thickness (meets 2.4.13 ≥2px perimeter). |
 | Focus | `focus-offset` | `2px` | same | `--rz-outline-offset` | Gap between control and ring. |
 | Motion | `motion-fast` | `120ms cubic-bezier(0.2, 0, 0, 1)` | same | `--rz-transition` | Hover, focus, toggles. |

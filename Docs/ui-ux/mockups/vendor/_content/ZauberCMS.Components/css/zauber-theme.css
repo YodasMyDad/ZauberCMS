@@ -94,6 +94,8 @@
   --zauber-size-toast: 380px;
   --zauber-size-listbox: 256px;
   --zauber-size-dialog: 460px;
+  --zauber-size-dialog-wide: 480px;
+  --zauber-size-dialog-summary: 560px;
   --zauber-focus-width: 2px;
   --zauber-focus-offset: 2px;
   --zauber-motion-fast: 120ms cubic-bezier(0.2, 0, 0, 1);

@@ -712,8 +712,12 @@ button:not(:disabled):hover > .zauber-swatch {
 }
 
 /* FormErrorSummary: how many fields need correcting and the messages that belong to no field, in the danger notice's
-   look (zauber-alert-error; guide §6.13: the validation summary is the inline notice) */
+   look (zauber-alert-error; guide §6.13: the validation summary is the inline notice): its error icon, then the title
+   and the problems (the mock-ups' .zauber-alert; R3.8, 03-workspace-content-validation) */
 .zauber-form-errors {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--zauber-space-3);
   margin-bottom: var(--zauber-space-4);
   padding: var(--zauber-space-3) var(--zauber-space-4);
   border: var(--rz-border-width) solid color-mix(in srgb, var(--zauber-color-danger) 30%, transparent);
@@ -740,6 +744,30 @@ button:not(:disabled):hover > .zauber-swatch {
 
 .zauber-form-errors-fields {
   font-weight: 600;
+}
+
+.zauber-form-errors-icon {
+  flex: none;
+  font-size: var(--zauber-size-icon);
+  color: var(--zauber-color-danger-text);
+}
+
+.zauber-form-errors-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.zauber-form-errors-fields + ul {
+  margin-top: var(--zauber-space-1);
+}
+
+/* A problem's field, as a link to it (R3.8): in the notice's text colour, underlined */
+.zauber-form-errors a {
+  color: var(--zauber-color-on-danger-tint);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: var(--zauber-size-underline);
 }
 
 /* Empty: a live region that takes no room until it has something to say */
@@ -1336,6 +1364,45 @@ button:not(:disabled):hover > .zauber-swatch {
   color: var(--zauber-color-text-secondary);
 }
 
+/* Save and preview (R3.12, c17-a): the footer's first action, tertiary, with Radzen's top tooltip over its start
+   ("Save, then open the draft in a new tab" and its keys), shown by ContentEditor.razor.js on hover and keyboard focus
+   (is-open), hidden by Escape; the pointer can move onto it (its box reaches the button) */
+.zauber-preview-action {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.zauber-preview-tip.rz-tooltip {
+  display: none;
+  top: auto;
+  bottom: 100%;
+  left: 0;
+  padding-bottom: var(--zauber-space-1);
+  z-index: var(--zauber-z-menu);
+  transition: none;
+}
+
+.zauber-preview-tip.rz-tooltip.is-open {
+  display: block;
+}
+
+.zauber-preview-tip .rz-tooltip-content {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  padding: var(--zauber-space-icon-gap) calc(var(--zauber-space-2) + var(--zauber-space-1) / 2);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  white-space: nowrap;
+}
+
+/* The keys in the tooltip: a cap drawn in the tooltip's own text colour */
+.zauber-preview-tip .zauber-kbd {
+  border-color: currentColor;
+  background: transparent;
+  color: inherit;
+}
+
 /* Save and publish and its ▾ (guide §6.8): one control of two parts, a hairline between them, as Radzen's split
    button draws it; the menu opens upward from it, at its end (Umbraco's placement top-end; RV-162) */
 .zauber-publish {
@@ -1539,6 +1606,21 @@ button:not(:disabled):hover > .zauber-swatch {
 
   .zauber-publish > .rz-button.zauber-publish-toggle {
     width: var(--zauber-size-touch-target);
+  }
+
+  /* c17-e: Save and preview is its icon, a 44px target; its words stay its name */
+  .zauber-preview-button.rz-button {
+    min-width: var(--zauber-size-touch-target);
+  }
+
+  .zauber-preview-button .rz-button-text {
+    position: absolute;
+    width: var(--rz-border-width);
+    height: var(--rz-border-width);
+    margin: calc(var(--rz-border-width) * -1);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .zauber-publish-item {
@@ -2872,8 +2954,224 @@ button.zauber-tree-load-more {
   white-space: nowrap;
 }
 
+/* A confirm that stays open to show what it started (AdminConfirm with RunAsync; R3.13, Publish with descendants,
+   workspace/c19-*; guide §6.6): a dialog of its own, size-dialog-wide (Radzen's inline width), at least
+   size-dialog-summary while it lists what it did (c19-c); the head and the buttons stay, the body scrolls. Not a
+   confirm to Radzen (no rz-dialog-confirm), so at 768px and below Radzen draws it full width at the top (c19-e) */
+.rz-dialog.zauber-dlg.zauber-dlg-run {
+  max-width: calc(100% - var(--zauber-space-7));
+  max-height: calc(100% - var(--zauber-space-8));
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--zauber-radius-xl);
+  background: var(--zauber-color-surface-raised);
+  box-shadow: var(--zauber-elevation-3);
+}
+
+.rz-dialog.zauber-dlg.zauber-dlg-run:has(.zauber-dlg-body.is-wide) {
+  min-width: min(var(--zauber-size-dialog-summary), 100% - var(--zauber-space-7));
+}
+
+.zauber-dlg-run > .rz-dialog-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.zauber-dlg-run .zauber-dlg-head {
+  flex: none;
+  padding-inline-end: var(--zauber-space-6);
+}
+
+.zauber-dlg-run .zauber-dlg-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.zauber-dlg-run .zauber-dlg-btns {
+  flex: none;
+  padding: var(--zauber-space-5) var(--zauber-space-6);
+}
+
+.zauber-dlg-body b {
+  font-weight: 600;
+  color: var(--zauber-color-text-title);
+}
+
+.zauber-dlg-body a {
+  color: var(--zauber-color-accent-text);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: var(--zauber-size-underline);
+}
+
+/* Its one option, a RadzenCheckBox and its label, off by default (c19-a: "Include unpublished pages") */
+.zauber-dlg-check {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  min-height: var(--zauber-size-control-sm);
+  margin-top: var(--zauber-space-3);
+}
+
+.zauber-dlg-check .rz-chkbox-label {
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+  color: var(--zauber-color-text-title);
+  cursor: pointer;
+}
+
+/* The progress while it runs (guide §6.12, c19-b): what it is on and the percentage, over the bar */
+.zauber-dlg-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-2);
+  padding-top: var(--zauber-space-1);
+}
+
+.zauber-dlg-progress-text {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--zauber-space-3);
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+  color: var(--zauber-color-text-title);
+}
+
+.zauber-dlg-progress-value {
+  color: var(--zauber-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* RadzenProgressBar on the tokens (guide §6.12; the mock-ups' shared .rz-progressbar rule): space-2 high, fully
+   round, the track surface-hover, the value accent */
+.rz-progressbar {
+  --rz-progressbar-height: var(--zauber-space-2);
+  --rz-progressbar-border-radius: var(--zauber-radius-full);
+  background-color: var(--zauber-color-surface-hover);
+}
+
+.rz-progressbar .rz-progressbar-value {
+  background-color: var(--zauber-color-accent);
+}
+
+/* The summary (c19-c): what was published in the positive tint, then each group of pages, a heading over a list
+   whose rows are links to the pages, each its name and why */
+.zauber-dlg-done {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  margin: var(--zauber-space-1) 0 0;
+  padding: var(--zauber-space-3) var(--zauber-space-4);
+  border-radius: var(--zauber-radius-lg);
+  background: var(--zauber-color-positive-tint);
+  color: var(--zauber-color-on-positive-tint);
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+}
+
+.zauber-dlg-done .rzi {
+  flex: none;
+  font-size: var(--zauber-size-icon);
+  color: var(--zauber-color-positive-text);
+}
+
+.zauber-dlg-body .zauber-dlg-done b {
+  color: inherit;
+}
+
+/* A group's heading (AdminHeading, the Group role: type-heading), a step above its list */
+.zauber-dlg-group {
+  margin: var(--zauber-space-5) 0 var(--zauber-space-2);
+}
+
+.zauber-dlg-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: var(--rz-border-width) solid var(--zauber-color-divider);
+  border-radius: var(--zauber-radius-lg);
+  background: var(--zauber-color-surface);
+}
+
+.zauber-dlg-list > li + li {
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-dlg-body a.zauber-dlg-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--zauber-space-3);
+  min-height: var(--zauber-size-touch-target);
+  padding: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2) var(--zauber-space-4);
+  border-radius: inherit;
+  color: var(--zauber-color-text);
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.zauber-dlg-body a.zauber-dlg-row.is-one {
+  align-items: center;
+}
+
+.zauber-dlg-row > .rzi {
+  flex: none;
+  font-size: var(--zauber-size-icon-sm);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-dlg-row-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: calc(var(--zauber-space-1) / 2);
+  min-width: 0;
+}
+
+.zauber-dlg-row-name {
+  color: var(--zauber-color-accent-text);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: var(--zauber-size-underline);
+  overflow-wrap: anywhere;
+}
+
+.zauber-dlg-row-why {
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
 @media (max-width: 768px) {
-  .rz-dialog-wrapper.zauber-dlg-wrap {
+  .rz-dialog.zauber-dlg.zauber-dlg-run {
+    max-width: none;
+    max-height: 100%;
+    border-radius: 0;
+  }
+
+  .rz-dialog.zauber-dlg.zauber-dlg-run:has(.zauber-dlg-body.is-wide) {
+    min-width: 0;
+  }
+
+  .zauber-dlg-run .zauber-dlg-head {
+    padding: var(--zauber-space-5) var(--zauber-space-5) 0;
+  }
+
+  .zauber-dlg-run .zauber-dlg-body,
+  .zauber-dlg-run .zauber-dlg-body.is-inset {
+    padding: var(--zauber-space-3) var(--zauber-space-5) 0;
+  }
+
+  .zauber-dlg-run .zauber-dlg-btns {
+    padding: var(--zauber-space-5);
+  }
+
+  .zauber-dlg-check {
+    min-height: var(--zauber-size-touch-target);
+  }
+}
+
+@media (max-width: 768px) {
+  .rz-dialog-wrapper.zauber-dlg-wrap:not(.is-run) {
     align-items: flex-end;
     padding-bottom: var(--zauber-space-3);
   }

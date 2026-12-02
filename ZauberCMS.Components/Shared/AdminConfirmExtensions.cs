@@ -13,6 +13,10 @@ public static class AdminConfirmExtensions
     /// <summary>The class of the confirm's Radzen dialog: rz-dialog-confirm keeps Radzen's 768px rule from pinning it to the top.</summary>
     internal const string DialogClass = "rz-dialog-confirm zauber-dlg";
 
+    /// <summary>The class of a confirm that stays open for what it starts (<see cref="AdminConfirmOptions.RunAsync"/>).</summary>
+    internal const string RunDialogClass = "zauber-dlg zauber-dlg-run";
+
+
     /// <summary>
     /// Asks <paramref name="options"/>' question and waits for the answer: true when the user chose the verb, false for
     /// Cancel, Escape or the dialog closed another way.
@@ -22,6 +26,12 @@ public static class AdminConfirmExtensions
         ArgumentNullException.ThrowIfNull(dialogService);
         ArgumentNullException.ThrowIfNull(options);
 
+        // One that stays open for what it starts (R3.13, c19-*) is a dialog of its own: wider, its summary wider still
+        // (size-dialog-summary, a min-width by its body's class), and full width at the top at 768px and below
+        // (Radzen's rule for a dialog that is not a confirm), where a confirm is a sheet at the bottom
+        var runs = options.RunAsync != null;
+        options.Running = false;
+        options.Ran = false;
         var result = await dialogService.OpenAsync<AdminConfirm>(options.Title,
             new Dictionary<string, object?> { [nameof(AdminConfirm.Options)] = options },
             new DialogOptions
@@ -31,13 +41,15 @@ public static class AdminConfirmExtensions
                 ShowClose = false,
                 AriaLabel = options.Title,
                 CloseDialogOnEsc = true,
+                // Escape does nothing while what it started runs (no Cancel then, c19-b)
+                CanClose = runs ? () => Task.FromResult(!options.Running) : null,
                 CloseDialogOnOverlayClick = false,
                 // AdminConfirm puts the focus on Cancel itself (RV-32)
                 AutoFocusFirstElement = false,
-                Width = "var(--zauber-size-dialog)",
-                CssClass = DialogClass,
-                WrapperCssClass = "zauber-dlg-wrap"
+                Width = runs ? "var(--zauber-size-dialog-wide)" : "var(--zauber-size-dialog)",
+                CssClass = runs ? RunDialogClass : DialogClass,
+                WrapperCssClass = runs ? "zauber-dlg-wrap is-run" : "zauber-dlg-wrap"
             });
-        return result is true;
+        return result is true || options.Ran;
     }
 }

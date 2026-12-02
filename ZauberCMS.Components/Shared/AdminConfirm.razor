@@ -1,37 +1,87 @@
+@using Microsoft.Extensions.Logging
 @* The admin's confirm (UI-UX guide §6.6, §9; Roadmap R3.9; mock-ups screens-05-12/s12-a, s12-d), the body of a
    Radzen dialog: open it with DialogService.ConfirmAsync (AdminConfirmExtensions), not on its own. A lead icon, the
    title (what will happen, ending with "?"), the consequence, then Cancel (secondary) and the verb (primary, or
    danger red for what can't be undone). The focus starts on Cancel (RV-32: the accessibility rule over Umbraco's
    focus on the verb), and stays in the confirm while it is open (AdminConfirm.razor.js); Escape cancels. At 768px and
-   below it is a sheet at the bottom, the verb on top. *@
+   below it is a sheet at the bottom, the verb on top. With Options.RunAsync it stays open for what the verb starts
+   (R3.13, workspace/c19-*): its progress, the verb busy and no Cancel, then the result with Close; that one is a
+   dialog of its own, full width at the top at 768px and below. *@
 @implements IAsyncDisposable
 <div class="zauber-dlg-head">
-    @if (!string.IsNullOrEmpty(Options?.Icon))
+    @if (!string.IsNullOrEmpty(LeadIcon))
     {
         <span class="zauber-dlg-lead@(LeadClass)" aria-hidden="true">
-            <RadzenIcon Icon="@Options.Icon"/>
+            <RadzenIcon Icon="@LeadIcon"/>
         </span>
     }
-    <AdminHeading Role="AdminHeadingRole.Page" Level="2">@Options?.Title</AdminHeading>
+    <AdminHeading Role="AdminHeadingRole.Page" Level="2">@HeadTitle</AdminHeading>
 </div>
-@if (!string.IsNullOrWhiteSpace(Options?.Text))
+@switch (_stage)
 {
-    <div class="zauber-dlg-body@(string.IsNullOrEmpty(Options.Icon) ? null : " is-inset")">
-        <p class="zauber-dlg-text">@Options.Text</p>
-    </div>
+    case Stage.Asking:
+        @if (!string.IsNullOrWhiteSpace(Options?.Text) || Options?.Body != null)
+        {
+            <div class="zauber-dlg-body@(Inset)">
+                @if (!string.IsNullOrWhiteSpace(Options?.Text))
+                {
+                    <p class="zauber-dlg-text">@Options.Text</p>
+                }
+                @Options?.Body
+            </div>
+        }
+        break;
+    case Stage.Running:
+        <div class="zauber-dlg-body@(Inset)" aria-busy="true">
+            @* The progress (guide §6.12, c19-b): what it is on, said politely as it changes, and the bar *@
+            <div class="zauber-dlg-progress">
+                <div class="zauber-dlg-progress-text" role="status">
+                    <span>@_progress?.Text</span>
+                    <span class="zauber-dlg-progress-value" aria-hidden="true">@($"{Percent}%")</span>
+                </div>
+                <RadzenProgressBar Value="@Percent" Max="100" ShowValue="false"
+                                   aria-label="@Options?.ProgressLabel"
+                                   aria-valuetext="@(_progress?.ValueText ?? $"{Percent}%")"/>
+            </div>
+        </div>
+        break;
+    default:
+        @if (_result?.Body != null)
+        {
+            <div class="@ResultBodyClass">@_result.Body</div>
+        }
+        break;
 }
 <div class="zauber-dlg-btns">
-    <RadzenButton @ref="_cancel" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
-                  Text="@(Options?.CancelText ?? L["general_cancel"])" Click="@(() => DialogService.Close(false))"/>
-    @if (Options?.Danger == true)
+    @if (_stage == Stage.Finished)
     {
-        <RadzenButton ButtonStyle="ButtonStyle.Danger" Variant="Variant.Filled" Text="@Options.ConfirmText"
-                      Click="@(() => DialogService.Close(true))"/>
+        <RadzenButton @ref="_close" @key="@("close")" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
+                      Text="@L["general_close"]" Click="@(() => DialogService.Close(true))"/>
     }
     else
     {
-        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@Options?.ConfirmText"
-                      Click="@(() => DialogService.Close(true))"/>
+        @if (_stage == Stage.Asking)
+        {
+            <RadzenButton @ref="_cancel" @key="@("cancel")" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
+                          Text="@(Options?.CancelText ?? L["general_cancel"])" Click="@(() => DialogService.Close(false))"/>
+        }
+        @if (Options?.RunAsync != null)
+        {
+            @* The same button while it runs, so the focus a click gave it stays (guide §6.1: busy is aria-disabled) *@
+            <AdminStateButton @key="@("verb")" ButtonStyle="@(Options.Danger ? ButtonStyle.Danger : ButtonStyle.Primary)"
+                              Text="@Options.ConfirmText" BusyText="@Options.BusyText" IsBusy="@(_stage == Stage.Running)"
+                              Click="@RunAsync" data-zauber-confirm-stays=""/>
+        }
+        else if (Options?.Danger == true)
+        {
+            <RadzenButton @key="@("verb")" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Filled" Text="@Options.ConfirmText"
+                          Click="@(() => DialogService.Close(true))"/>
+        }
+        else
+        {
+            <RadzenButton @key="@("verb")" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@Options?.ConfirmText"
+                          Click="@(() => DialogService.Close(true))"/>
+        }
     }
 </div>
 
@@ -43,12 +93,40 @@
 
     [Inject] public IJSRuntime JsRuntime { get; set; } = null!;
 
+    [Inject] public ILogger<AdminConfirm> Logger { get; set; } = null!;
+
     private const string ScriptPath = "./_content/ZauberCMS.Components/Shared/AdminConfirm.razor.js";
 
+    private enum Stage { Asking, Running, Finished }
+
+    private Stage _stage = Stage.Asking;
+    private AdminConfirmProgress? _progress;
+    private AdminConfirmResult? _result;
+    private bool _focusClose;
     private RadzenButton? _cancel;
+    private RadzenButton? _close;
     private IJSObjectReference? _script;
 
-    private string LeadClass => (Options?.IconTone ?? (Options?.Danger == true ? AdminConfirmTone.Danger : AdminConfirmTone.Info)) switch
+    private string? LeadIcon => _result?.Icon ?? Options?.Icon;
+
+    private string? HeadTitle => _stage switch
+    {
+        Stage.Running => Options?.RunningTitle ?? Options?.Title,
+        Stage.Finished => _result?.Title,
+        _ => Options?.Title
+    };
+
+    // The body lines up under the title after a lead icon
+    private string? Inset => string.IsNullOrEmpty(LeadIcon) ? null : " is-inset";
+
+    // A wide result (a summary that lists what it did) makes the dialog wider (size-dialog-summary)
+    private string ResultBodyClass => $"zauber-dlg-body{Inset}{(_result?.Wide == true ? " is-wide" : null)}";
+
+    private int Percent => _progress is { Total: > 0 } progress
+        ? (int)Math.Round(Math.Clamp(progress.Current, 0, progress.Total) * 100d / progress.Total, MidpointRounding.AwayFromZero)
+        : 0;
+
+    private string LeadClass => (_result?.IconTone ?? Options?.IconTone ?? (Options?.Danger == true ? AdminConfirmTone.Danger : AdminConfirmTone.Info)) switch
     {
         AdminConfirmTone.Warning => " is-warning",
         AdminConfirmTone.Info => " is-info",
@@ -64,23 +142,83 @@
         }
     }
 
-    /// <inheritdoc />
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    // The verb of a confirm that stays open: what it starts runs here, its progress shown as it goes, then its result
+    private async Task RunAsync()
     {
-        if (!firstRender || _cancel is null)
+        if (_stage != Stage.Asking || Options?.RunAsync is not { } run)
         {
             return;
         }
 
+        _stage = Stage.Running;
+        Options.Running = true;
+        Options.Ran = true;
+        AdminConfirmResult result;
         try
         {
-            // Cancel first (guide §9): what can't be undone is never one Enter away
-            await _cancel.Element.FocusAsync();
-            // And it stays in the confirm: the menu it was chosen from gives the focus back to its button as it closes
-            _script = await JsRuntime.InvokeAsync<IJSObjectReference>("import", ScriptPath);
-            if (_script is not null)
+            result = await run(new ProgressSink(this));
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            Logger.LogError(exception, "What the confirm {Title} started failed", Options.Title);
+            result = new AdminConfirmResult
             {
-                await _script.InvokeVoidAsync("hold", _cancel.Element);
+                Title = L["general_actionFailed"],
+                Body = @<p class="zauber-dlg-text">@L["shared_errorDetailsInLog"]</p>,
+                Icon = "error",
+                IconTone = AdminConfirmTone.Danger
+            };
+        }
+
+        _result = result;
+        _stage = Stage.Finished;
+        _focusClose = true;
+        Options.Running = false;
+    }
+
+    // The progress a run reports, from whichever thread it reports on; drawn on the circuit's
+    private sealed class ProgressSink(AdminConfirm confirm) : IProgress<AdminConfirmProgress>
+    {
+        public void Report(AdminConfirmProgress value)
+        {
+            if (confirm._stage != Stage.Running)
+            {
+                return;
+            }
+
+            confirm._progress = value;
+            _ = confirm.InvokeAsync(() =>
+            {
+                if (confirm._stage == Stage.Running)
+                {
+                    confirm.StateHasChanged();
+                }
+            });
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (firstRender && _cancel is not null)
+            {
+                // Cancel first (guide §9): what can't be undone is never one Enter away
+                await _cancel.Element.FocusAsync();
+                // And it stays in the confirm: the menu it was chosen from gives the focus back to its button as it closes
+                _script = await JsRuntime.InvokeAsync<IJSObjectReference>("import", ScriptPath);
+                if (_script is not null)
+                {
+                    await _script.InvokeVoidAsync("hold", _cancel.Element);
+                }
+            }
+
+            if (_focusClose && _close is not null)
+            {
+                // The result is shown: Close, its one button, has the focus (the busy verb it replaces had it)
+                _focusClose = false;
+                await _close.Element.FocusAsync();
             }
         }
         catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)

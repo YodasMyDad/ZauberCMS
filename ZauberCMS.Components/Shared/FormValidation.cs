@@ -19,6 +19,9 @@ public sealed class FormValidation
 
     // The fields a FieldMessage shows, with how many show each (a field can be shown twice while a list re-renders)
     private readonly Dictionary<string, int> _shownFields = new(StringComparer.Ordinal);
+
+    // The input each shown field's message is under (its FieldMessage's For), for the summary's links (R3.8)
+    private readonly Dictionary<string, string> _inputIds = new(StringComparer.Ordinal);
     private bool _focusRequested;
 
     /// <summary>Raised after every change, for the components that show the messages.</summary>
@@ -211,9 +214,27 @@ public sealed class FormValidation
         return requested;
     }
 
-    /// <summary>A <see cref="FieldMessage"/> shows <paramref name="field"/>: its messages leave the summary.</summary>
-    internal void Show(string field)
+    /// <summary>The fields with a message, each once, in the order their first message came.</summary>
+    internal IEnumerable<string> InvalidFields => _fieldErrors.Select(e => e.Field).Distinct(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The id of the message under <paramref name="field"/>'s input while a <see cref="FieldMessage"/> shows it (the
+    /// input is described by it), for a link to the field; null when none shows it.
+    /// </summary>
+    internal string? MessageIdOf(string field) =>
+        _shownFields.ContainsKey(field) && _inputIds.TryGetValue(field, out var inputId) ? MessageId(inputId) : null;
+
+    /// <summary>
+    /// A <see cref="FieldMessage"/> shows <paramref name="field"/> under the input <paramref name="inputId"/> (its
+    /// <c>For</c>): its messages leave the summary.
+    /// </summary>
+    internal void Show(string field, string? inputId = null)
     {
+        if (!string.IsNullOrEmpty(inputId))
+        {
+            _inputIds[field] = inputId;
+        }
+
         _shownFields[field] = _shownFields.GetValueOrDefault(field) + 1;
         if (_shownFields[field] == 1 && IsInvalid(field))
         {
@@ -236,6 +257,7 @@ public sealed class FormValidation
         }
 
         _shownFields.Remove(field);
+        _inputIds.Remove(field);
         if (IsInvalid(field))
         {
             OnChanged();

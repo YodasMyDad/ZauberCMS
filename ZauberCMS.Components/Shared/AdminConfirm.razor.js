@@ -46,7 +46,8 @@ export function hold(cancel) {
 
     // Each way it closes: a click on one of its buttons (Enter and Space click a button too), or Escape
     const onClick = e => {
-        if (e.target instanceof Element && e.target.closest('button')) {
+        // Not the verb of a confirm that stays open to show what it started (R3.13): the dialog stays
+        if (e.target instanceof Element && e.target.closest('button:not([data-zauber-confirm-stays])')) {
             closing = true;
         }
     };

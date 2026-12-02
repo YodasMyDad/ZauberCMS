@@ -205,6 +205,40 @@ public class FormValidationTests
         Assert.DoesNotContain("need", empty);
     }
 
+    // R3.8 (03-workspace-content-validation): given the form's fields, the summary lists each problem as its field's
+    // label, a link to the message that describes the field, then its message, in the form's order, under the form's
+    // own title for the number of problems; a message no listed field shows is an item of its own
+    [Fact]
+    public async Task R38_the_summary_lists_each_problem_as_a_link_to_its_field_under_the_form_s_title()
+    {
+        var validation = new FormValidation();
+        validation.Show("Name", "nameBox");
+        validation.Show("Summary", "summaryGroup");
+        validation.Show("Hidden", "hiddenBox");
+        validation.AddFieldError("Summary", "Add a summary.");
+        validation.AddFieldError("Name", "Enter a name");
+        validation.AddError("The page was changed by someone else");
+        IReadOnlyList<FormErrorSummaryField> Fields() =>
+            [new("Name", "Name"), new("Summary", "SEO › Summary"), new("Hidden", "Hidden")];
+
+        var html = await AdminRenderer.RenderAsync<FormErrorSummary>(_ => { }, new Dictionary<string, object?>
+        {
+            [nameof(FormErrorSummary.Validation)] = validation,
+            [nameof(FormErrorSummary.Fields)] = (Func<IReadOnlyList<FormErrorSummaryField>>)Fields,
+            [nameof(FormErrorSummary.Title)] = (Func<int, string>)(count => $"Fix {count} problems before publishing")
+        });
+
+        Assert.Contains("<p class=\"zauber-form-errors-fields\">Fix 3 problems before publishing</p>", html);
+        var name = html.IndexOf("<a href=\"#nameBox-error\"", StringComparison.Ordinal);
+        var summary = html.IndexOf("<a href=\"#summaryGroup-error\"", StringComparison.Ordinal);
+        Assert.True(name > 0 && summary > name, html);
+        Assert.Contains(">Name</a>: Enter a name</li>", html);
+        Assert.Contains(">SEO &#x203A; Summary</a>: Add a summary.</li>", html);
+        Assert.Contains("<li>The page was changed by someone else</li>", html);
+        Assert.DoesNotContain("Hidden", html);
+        Assert.Contains("zauber-form-errors-icon", html);
+    }
+
     [Fact]
     public async Task A_property_editor_with_a_message_is_marked_and_its_input_described_by_it()
     {

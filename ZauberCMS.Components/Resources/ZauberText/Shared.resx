@@ -511,4 +511,8 @@
     <value>Discard</value>
     <comment>The unsaved-changes prompt's red button that drops the changes (s12-a, R3.9)</comment>
   </data>
+  <data name="shared_problemItem" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>An item of a validation summary that lists each problem (R3.8; 03-workspace-content-validation): "Summary: Add a summary." {0} = the field's label, a link to the field; {1} = its message</comment>
+  </data>
 </root>

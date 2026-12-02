@@ -262,6 +262,8 @@ One ring for everything: 2px wide at a 2px offset, using `color-focus` (in the d
 | `size-toast` | `380px` | same | — (used by the component layer / composed components) | A toast's width (`s12` toasts); a narrow window keeps `space-4` free each side. |
 | `size-listbox` | `256px` | same | — (used by the component layer / composed components) | The fixed height of a `RadzenListBox` of choices that scrolls inside (`zauber-listbox`: allowed views, compositions, the editor settings forms; it was 250px). |
 | `size-dialog` | `460px` | same | — (used by the component layer / composed components) | A confirm's width (`AdminConfirm`, `s12-a`): centred, capped at the window less `space-4` each side; at ≤768 a sheet at the bottom, `space-3` each side (`s12-d`). |
+| `size-dialog-wide` | `480px` | same | — (used by the component layer / composed components) | A confirm that stays open to show what it started (`AdminConfirm` with `RunAsync`; Publish with descendants, `workspace/c19-a`, `c19-b`, `c19-d`): centred, capped at the window; at ≤768 full width at the top (`c19-e`). |
+| `size-dialog-summary` | `560px` | same | — (used by the component layer / composed components) | That confirm's summary of what it did (`workspace/c19-c`). |
 
 ### 4.10 Other `--rz-*` settings (not 1:1 with a token)
 
