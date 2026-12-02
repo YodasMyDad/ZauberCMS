@@ -222,9 +222,6 @@
   <data name="general_size" xml:space="preserve">
     <value>Size</value>
   </data>
-  <data name="general_sort" xml:space="preserve">
-    <value>Sort</value>
-  </data>
   <data name="general_sorting" xml:space="preserve">
     <value>Sorting…</value>
     <comment>A Sort button while it sorts</comment>

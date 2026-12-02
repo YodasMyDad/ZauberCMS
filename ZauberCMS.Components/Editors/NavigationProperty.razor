@@ -1,41 +1,73 @@
 ﻿@using System.Text.Json
 @using Microsoft.Extensions.Logging
+@using ZauberCMS.Components.ContextMenus
 @using ZauberCMS.Components.Editors.Dialogs
 @using ZauberCMS.Core
 @using ZauberCMS.Core.Shared.Models
 @using ZauberCMS.Core.Shared
 @using ZauberCMS.Components.Editors.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
+@implements IAsyncDisposable
 
-@* The tree is named by its field (the property's name on a page, as the page's group round the editor is), so its
-   items are tied to the field's name; used on its own it is "Navigation items" (ZA-318) *@
-<BaseTree
-    TreeAlias="@Constants.Sections.Trees.NavigationPropertyTree"
-    AriaLabel="@Host.InputName(L["editors_navigationItems"])"
-    T="NavigationItem"
-    Data="@Data"
-    Expand="@OnExpandHandler"
-    Change="@OnChange"
-    ItemContextMenu="@(ReadOnly ? default : EventCallback.Factory.Create<TreeItemContextMenuEventArgs>(this, ItemContextMenu))"
-    @bind-Value="@Selection"
-    HasChildren="@(e => HasChildren(e))"
-    ShouldBeExpanded="@(e => ShouldBeExpanded(e))"
-    Template="@(CreateTreeTemplate<object>())">
-</BaseTree>
+@* E09 (UI redesign R3.17, mock-ups editors/e09-a to e09-d; RV-34): the items stay a tree in the property row, each row
+   its page or link icon, its name and then its URL (Umbraco's multi URL picker, input-multi-url.element.ts:376-385,
+   418), with the row's "…" and "+" as every tree row has them (R2.6, TreeNodeActions, here in the editor's own
+   template). "…" is Create…, Sort children… (only with items under it), a line and a red Delete that asks first
+   (input-multi-url.element.ts:318-327); "+" creates an item under the row. Add item is the dashed placeholder under the
+   tree, Sort items beside it while there is something to sort. In error (the property's message) Add carries the danger
+   edge and the message describes it; read-only the tree is there to read, with no "…", "+", Add or Sort. The tree is
+   named by its field (the property's name on a page, ZA-318); used on its own it is "Navigation items". *@
+<div class="zauber-editor-states">
+    @if (Data.Count > 0)
+    {
+        <div @ref="_box" class="@(ReadOnly ? "zauber-navtree is-ro" : "zauber-navtree")">
+            <BaseTree
+                TreeAlias="@Constants.Sections.Trees.NavigationPropertyTree"
+                AriaLabel="@Host.InputName(L["editors_navigationItems"])"
+                T="NavigationItem"
+                Data="@Data"
+                Expand="@OnExpandHandler"
+                Change="@OnChange"
+                DisableContextMenu="@ReadOnly"
+                ItemContextMenu="@(ReadOnly ? default : EventCallback.Factory.Create<TreeItemContextMenuEventArgs>(this, ItemContextMenu))"
+                @bind-Value="@Selection"
+                HasChildren="@(e => HasChildren(e))"
+                ShouldBeExpanded="@(e => ShouldBeExpanded(e))"
+                Template="@(CreateTreeTemplate<object>())">
+            </BaseTree>
+        </div>
+    }
+    else if (ReadOnly)
+    {
+        @* Nothing to read: the empty value, as every read-only editor shows one (guide §6.2) *@
+        <div class="zauber-ro"></div>
+    }
 
-@* Read-only (Roadmap D460): the tree to read, an item opened to read; no menu, Add or Sort *@
-@if (!ReadOnly)
-{
-<div class="zauber-picker-actions">
-    <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["editors_addItem"]" Click="@(() => AddNavigationItem())"/>
-    <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Text="@L["editors_sortItems"]" Click="@(() => SortChildren(Data))"/>
+    @* Read-only (Roadmap D460): the tree to read, an item opened to read; no menu, Add or Sort *@
+    @if (!ReadOnly)
+    {
+        <div class="zauber-navtree-bar">
+            @* Umbraco's placeholder Add (look="placeholder"); in error, the property's message describes it *@
+            <button @ref="_add" type="button" class="@(Host?.AriaInvalid != null ? "zauber-picker-add is-invalid" : "zauber-picker-add")"
+                    aria-describedby="@Host.DescribedBy()" @onclick="@(() => AddNavigationItem())">
+                <RadzenIcon Icon="add" aria-hidden="true"/>@L["editors_addItem"]
+            </button>
+            @* Nothing to sort with no items (it opened an empty panel) *@
+            @if (Data.Count > 0)
+            {
+                <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Icon="swap_vert" Text="@L["editors_sortItems"]"
+                              Click="@(() => SortChildren(Data, null))"/>
+            }
+        </div>
+    }
 </div>
-}
 
 @code {
     [Inject] public ContextMenuService ContextMenuService { get; set; } = null!;
     [Inject] public TreeState TreeState { get; set; } = null!;
-    
+    [Inject] private DialogService DialogService { get; set; } = null!;
+    [Inject] private IJSRuntime JsRuntime { get; set; } = null!;
+
     private readonly IStringLocalizer<ZauberText> _text;
 
     /// <summary>For code that only reads the editor's alias or type (a starter kit): its text is ZauberCMS's English.</summary>
@@ -58,7 +90,7 @@
     public List<string> Scripts { get; set; } = [];
     public List<string> Styles { get; set; } = [];
     public bool FullWidth { get; set; }
-    
+
     [Parameter] public string? Value { get; set; } = string.Empty;
     [Parameter] public string? Settings { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
@@ -72,14 +104,39 @@
 
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
-    /// <summary>The page's wrapper round the editor: the property's name names the tree (Docs/AdminUI.md "Accessibility").</summary>
+    /// <summary>
+    /// The page's wrapper round the editor: the property's name names the tree and the Sort panel, and its validation
+    /// marks Add (Docs/AdminUI.md "Accessibility").
+    /// </summary>
     [CascadingParameter] public DynamicContentProperty? Host { get; set; }
 
-    private object Selection { get; set; } = new();
+    // The menu's items, by the value Radzen's menu gives back
+    internal const int MenuCreate = 1;
+    internal const int MenuDelete = 2;
+    internal const int MenuSort = 3;
+
+    private object? Selection { get; set; }
     private List<NavigationItem> Data { get; set; } = [];
+
+    // The tree's box and Add: where the focus goes after a row's action (the tree's script reads the box)
+    private ElementReference _box;
+    private ElementReference _add;
+    private bool _focusAdd;
+    private IJSObjectReference? _treeScript;
+    private bool _disposed;
+
+    // The item whose "…" menu is open, so its button stays pressed (guide §6.3, tree state 14)
+    private NavigationItem? _menuFor;
+    private MouseEventArgs? _menuOpenedWith;
 
     protected override async Task OnInitializedAsync()
     {
+        // One context menu host serves every menu of the circuit: a row's "…" is pressed while its menu shows
+        ContextMenuService.OnOpen += HandleMenuOpened;
+        ContextMenuService.OnClose += HandleMenuClosed;
+        // Radzen closes the menu on a navigation without raising OnClose (ZA-439)
+        ContextMenuService.OnNavigate += HandleMenuClosed;
+
         if (!Value.IsNullOrWhiteSpace())
         {
             Data = JsonSerializer.Deserialize<List<NavigationItem>>(Value) ?? [];
@@ -98,6 +155,16 @@
         }
     }
 
+    // The value of the items: none at all (empty) once the last one is deleted, as before the first was added, so a
+    // required navigation with no items is refused ("[]" passed the page's required check)
+    private string Serialize() => Data.Count == 0 ? string.Empty : JsonSerializer.Serialize(Data);
+
+    private async Task SendAsync()
+    {
+        Value = Serialize();
+        await ValueChanged.InvokeAsync(Value);
+    }
+
     private async Task AddNavigationItem(NavigationItem? parentNavigationItem = null)
     {
         if (ModalService != null)
@@ -107,42 +174,46 @@
             {
                 dict.Add(nameof(NavigationItemEditor.ParentNavigationItem), parentNavigationItem);
             }
-            var dialog = ModalService.OpenSidePanel<NavigationItemEditor>(L["editors_navigationItem"], dict);
+
+            // A new item: the panel's title only, as e09-d draws it
+            var dialog = ModalService.OpenSidePanel<NavigationItemEditor>(L["editors_navigationItem"], null, PageIcon, dict);
             var result = await dialog.Result;
             if (result is { Confirmed: true, Data: NavigationItem item })
             {
                 if (parentNavigationItem != null)
                 {
-                  parentNavigationItem.Children.Add(item);   
+                    parentNavigationItem.Children.Add(item);
                 }
                 else
                 {
                     Data.Add(item);
                 }
-                Value = JsonSerializer.Serialize(Data);
-                await ValueChanged.InvokeAsync(Value);
+
+                await SendAsync();
             }
         }
     }
-    
-    private async Task SortChildren(List<NavigationItem> items)
+
+    /// <summary>
+    /// Opens the Sort panel for <paramref name="items"/>: the top level's ("Sort items", named by the property) or the
+    /// children of <paramref name="parent"/> ("Sort children", named by the item), as Umbraco's Sort children modal.
+    /// </summary>
+    private async Task SortChildren(List<NavigationItem> items, NavigationItem? parent)
     {
         if (ModalService != null)
         {
-            var dict = new Dictionary<string, object>
-            {
-                { nameof(NavigationItemSort.Items), items },
-                {nameof(NavigationItemSort.PropertyAlias), Alias}
-            };
-            var dialog = ModalService.OpenSidePanel<NavigationItemSort>(L["editors_sortItems"], dict);
+            var dict = new Dictionary<string, object> { { nameof(NavigationItemSort.Items), items } };
+            var (title, subtitle) = parent == null
+                ? (L["editors_sortItems"].Value, Host.InputName(L["editors_navigationItems"]))
+                : (L["contextMenus_sortChildren"].Value, parent.Name);
+            var dialog = ModalService.OpenSidePanel<NavigationItemSort>(title, subtitle, "swap_vert", dict);
             var result = await dialog.Result;
             // The panel orders a copy: the list takes the new order on Save only, so a panel closed without it
             // leaves the order as it was (ZA-539)
             if (result is { Confirmed: true, Data: List<NavigationItem> sorted })
             {
                 ApplyOrder(items, sorted);
-                Value = JsonSerializer.Serialize(Data);
-                await ValueChanged.InvokeAsync(Value);
+                await SendAsync();
             }
         }
     }
@@ -164,8 +235,9 @@
             // The panel edits the item itself: closed unsaved ("Discard changes"), it is put back as it was, so the
             // next save of the list does not store what was discarded (ZA-412)
             var before = (item.Name, item.Url, item.ContentId, item.SortOrder, item.OpenInNewWindow);
-            var dialog = ModalService.OpenSidePanel<NavigationItemEditor>(L["editors_navigationItem"],
-                new Dictionary<string, object>
+            // Titled "Navigation item", the item's name under it and its kind's icon (e09-b)
+            var dialog = ModalService.OpenSidePanel<NavigationItemEditor>(L["editors_navigationItem"], item.Name,
+                IconOf(item), new Dictionary<string, object>
                 {
                     { nameof(NavigationItemEditor.NavigationItem), item },
                     { nameof(NavigationItemEditor.ReadOnly), ReadOnly }
@@ -173,8 +245,7 @@
             var result = await dialog.Result;
             if (result is { Confirmed: true } && !ReadOnly)
             {
-                Value = JsonSerializer.Serialize(Data);
-                await ValueChanged.InvokeAsync(Value);
+                await SendAsync();
             }
             else
             {
@@ -190,24 +261,66 @@
             args.Children!.Data = item.Children;
             args.Children.TextProperty = "Name";
             args.Children.Template = CreateTreeTemplate<RadzenTreeItem>();
+            // Each level as the top one: a caret only on an item with items under it, open on them (Radzen takes every
+            // item of a level given no HasChildren for one with children)
+            args.Children.HasChildren = HasChildren;
+            args.Children.Expanded = ShouldBeExpanded;
 
             TreeState.NodeExpanded(item.Id);
         }
     }
 
-    private static RenderFragment<T> CreateTreeTemplate<T>() where T : class
+    // A page's icon and an address's (Umbraco's document and link icons; e09-a)
+    private const string PageIcon = "description";
+    private const string LinkIcon = "link";
+
+    internal static string IconOf(NavigationItem item) => item.ContentId != null ? PageIcon : LinkIcon;
+
+    /// <summary>
+    /// A row: the item's icon, its name (whole in its tooltip) and its URL after it, then the "…" and "+" (R2.6) unless
+    /// the editor is read-only.
+    /// </summary>
+    private RenderFragment<T> CreateTreeTemplate<T>() where T : class
     {
         return context => builder =>
         {
             var treeItem = context as RadzenTreeItem;
             if (treeItem?.Value is NavigationItem item)
             {
+                var name = item.Name ?? string.Empty;
                 builder.OpenComponent<RadzenIcon>(0);
-                builder.AddAttribute(1, "Icon", item.ContentId != null ? "note_add" : "description");
-                // Quieter than the name, in the theme's colour (ZA-535: an inline weight and dimgray the guard cannot see)
-                builder.AddAttribute(2, "class", "zauber-icon-muted");
+                builder.AddComponentParameter(1, nameof(RadzenIcon.Icon), IconOf(item));
+                builder.AddAttribute(2, "aria-hidden", "true");
                 builder.CloseComponent();
-                builder.AddContent(1, item.Name);
+
+                builder.OpenElement(3, "span");
+                builder.AddAttribute(4, "class", "zauber-navtree-name");
+                builder.AddAttribute(5, "title", name);
+                builder.AddContent(6, name);
+                builder.CloseElement();
+
+                if (!string.IsNullOrWhiteSpace(item.Url))
+                {
+                    builder.OpenElement(7, "span");
+                    builder.AddAttribute(8, "class", "zauber-navtree-url");
+                    builder.AddAttribute(9, "title", item.Url);
+                    builder.AddContent(10, item.Url);
+                    builder.CloseElement();
+                }
+
+                if (!ReadOnly)
+                {
+                    // The tree's own row buttons: "…" its menu, "+" an item under it (the one Create, so no menu)
+                    builder.OpenComponent<TreeNodeActions>(11);
+                    builder.AddComponentParameter(12, nameof(TreeNodeActions.Name), name);
+                    builder.AddComponentParameter(13, nameof(TreeNodeActions.Create), true);
+                    builder.AddComponentParameter(14, nameof(TreeNodeActions.Open), ReferenceEquals(_menuFor, item));
+                    builder.AddComponentParameter(15, nameof(TreeNodeActions.More),
+                        EventCallback.Factory.Create<MouseEventArgs>(this, () => OpenMenuFromButtonAsync(item)));
+                    builder.AddComponentParameter(16, nameof(TreeNodeActions.CreateClick),
+                        EventCallback.Factory.Create<MouseEventArgs>(this, () => CreateUnderAsync(item)));
+                    builder.CloseComponent();
+                }
             }
         };
     }
@@ -232,41 +345,82 @@
         return false;
     }
 
-    private List<ContextMenuItem> MenuItems(TreeItemContextMenuEventArgs args)
+    /// <summary>
+    /// The row's menu (e09-a; guide §6.13, §7.2): Create…, Sort children… when the item has items under it, then after a
+    /// line the destructive Delete, last and in red. No title row: the mock-up draws none.
+    /// </summary>
+    internal IReadOnlyList<ActionMenuItem> MenuItems(NavigationItem item)
     {
-        var items = new List<ContextMenuItem>();
-        // Some logic here
-        if (args.Value is NavigationItem navigationItem)
+        var items = new List<ActionMenuItem>
         {
-            items.Add(new ContextMenuItem { Text = L["general_create"], Value = 1 });
-            items.Add(new ContextMenuItem { Text = L["general_delete"], Value = 2 });
-            
-            if (navigationItem.Children.Any())
-            {
-                items.Add(new ContextMenuItem { Text = L["general_sort"], Value = 3 });   
-            }
+            new(L["contextMenus_createMenu"], "add", null, ContextMenuGroup.General, MenuCreate)
+        };
+        if (item.Children.Count > 0)
+        {
+            items.Add(new ActionMenuItem(L["contextMenus_sortChildrenMenu"], "swap_vert", null, ContextMenuGroup.General, MenuSort));
         }
-        
+
+        items.Add(new ActionMenuItem(L["general_delete"], "delete", null, ContextMenuGroup.Destructive, MenuDelete));
         return items;
     }
-    
+
+    // The right-click, the Menu key and Shift+F10 on a row: its menu where the tree says
     private void ItemContextMenu(TreeItemContextMenuEventArgs args)
     {
+        if (args.Value is NavigationItem item)
+        {
+            OpenMenu(args, item);
+        }
+    }
+
+    // "…": its menu below the button, as every tree row's (BaseTree.razor.js reads the button pressed last)
+    private async Task OpenMenuFromButtonAsync(NavigationItem item) => OpenMenu(await AnchorAsync(), item);
+
+    // "+": an item under this one (its only Create item, so it runs at once, R2.6)
+    private async Task CreateUnderAsync(NavigationItem item)
+    {
+        await AddNavigationItem(item);
+        await FocusTreeIfLostAsync();
+    }
+
+    private void OpenMenu(MouseEventArgs args, NavigationItem item)
+    {
+        var name = item.Name ?? string.Empty;
+        _menuFor = item;
+        _menuOpenedWith = args;
         // Radzen's menu takes an Action: the work runs as a task whose failure is logged and shown, never an async
         // void that would end the circuit (ZA-575)
-        ContextMenuService.Open(args, MenuItems(args), e => _ = RunMenuAsync(args, e));
+        ContextMenuService.Open(args, ActionMenu.Content(null, L["general_actionsFor", name], MenuItems(item),
+            e => _ = RunMenuAsync(item, e)));
+        StateHasChanged();
+    }
+
+    private void HandleMenuOpened(MouseEventArgs args, ContextMenuOptions options)
+    {
+        // Another menu of the circuit opened: this row's button is not pressed any more
+        if (!ReferenceEquals(args, _menuOpenedWith))
+        {
+            HandleMenuClosed();
+        }
+    }
+
+    private void HandleMenuClosed()
+    {
+        if (_menuFor == null || _disposed)
+        {
+            return;
+        }
+
+        _menuFor = null;
+        _menuOpenedWith = null;
+        _ = InvokeAsync(StateHasChanged);
     }
 
     [Inject] private ILogger<NavigationProperty> Logger { get; set; } = null!;
     [Inject] private NotificationService NotificationService { get; set; } = null!;
 
-    private async Task RunMenuAsync(TreeItemContextMenuEventArgs args, MenuItemEventArgs e)
+    private async Task RunMenuAsync(NavigationItem navigationItem, MenuItemEventArgs e)
     {
-        if (args.Value is not NavigationItem navigationItem)
-        {
-            return;
-        }
-
         try
         {
             await InvokeAsync(async () =>
@@ -274,14 +428,14 @@
                 ContextMenuService.Close();
                 switch (e.Value)
                 {
-                    case 1:
+                    case MenuCreate:
                         await AddNavigationItem(navigationItem);
                         break;
-                    case 2:
-                        await Delete(navigationItem);
+                    case MenuDelete:
+                        await DeleteAsync(navigationItem);
                         break;
-                    case 3:
-                        await SortChildren(navigationItem.Children);
+                    case MenuSort:
+                        await SortChildren(navigationItem.Children, navigationItem);
                         break;
                 }
 
@@ -293,6 +447,32 @@
             Logger.LogError(ex, "The navigation editor's menu action failed");
             NotificationService.ToastError(L["general_actionFailed"], L["trees_actionFailedDetail"]);
         }
+
+        // The menu's item, and a confirm opened from it, are gone and the focus went with them: it goes back to the
+        // tree, or to Add when the tree went with the last item (guide §9). A side panel the action opened keeps it
+        await FocusTreeIfLostAsync();
+    }
+
+    /// <summary>
+    /// Delete asks first, as Umbraco's multi URL picker does (input-multi-url.element.ts:318-327): our confirm (R3.9),
+    /// "Delete 'Studio'?", saying the items under it go too when it has any, Cancel first and focused, a red Delete.
+    /// </summary>
+    private async Task DeleteAsync(NavigationItem item)
+    {
+        var delete = await DialogService.ConfirmAsync(new AdminConfirmOptions
+        {
+            Title = L["editors_navigationItemDeleteConfirm", item.Name ?? string.Empty],
+            Text = item.Children.Count > 0 ? L["editors_navigationItemDeleteDetailWithChildren"] : L["editors_navigationItemDeleteDetail"],
+            ConfirmText = L["general_delete"],
+            CancelText = L["general_cancel"],
+            Danger = true,
+            Icon = "delete",
+            IconTone = AdminConfirmTone.Danger
+        });
+        if (delete)
+        {
+            await Delete(item);
+        }
     }
 
     // Removed wherever it is in the tree; the value is sent once (it was sent for every level searched)
@@ -300,8 +480,8 @@
     {
         if (Remove(item, Data))
         {
-            Value = JsonSerializer.Serialize(Data);
-            await ValueChanged.InvokeAsync(Value);
+            _focusAdd = Data.Count == 0;
+            await SendAsync();
         }
     }
 
@@ -316,13 +496,112 @@
 
         return list.Any(child => Remove(item, child.Children));
     }
-    
+
     private async Task OnChange()
     {
         if (Selection is NavigationItem item)
         {
             await UpdateNavigationItem(item);
+            // A row opens its item and is not left chosen: chosen, a second click on it raised nothing (Radzen's tree
+            // selects a node once), and it showed as selected in a field that has no selection
+            Selection = null;
         }
     }
 
+    // Where the row's "…" was pressed: below it (null, the window's corner, when the script is not there)
+    private async Task<MouseEventArgs> AnchorAsync()
+    {
+        if (await TreeScriptAsync() is { } script)
+        {
+            try
+            {
+                if (await script.InvokeAsync<Anchor?>("lastActionAnchor", _box) is { } at)
+                {
+                    return new MouseEventArgs { ClientX = at.X, ClientY = at.Y };
+                }
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+            {
+                Logger.LogDebug(ex, "The pressed button's position was not read");
+            }
+        }
+
+        return new MouseEventArgs();
+    }
+
+    private sealed record Anchor(double X, double Y);
+
+    // The tree's script (BaseTree loads the same module): where a row's button is, and the focus back to the tree
+    private async Task<IJSObjectReference?> TreeScriptAsync()
+    {
+        if (_treeScript == null && !_disposed)
+        {
+            try
+            {
+                _treeScript = await JsRuntime.InvokeAsync<IJSObjectReference>("import",
+                    "./_content/ZauberCMS.Components/Trees/BaseTree.razor.js");
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+            {
+                Logger.LogDebug(ex, "The tree's script was not loaded");
+            }
+        }
+
+        return _disposed ? null : _treeScript;
+    }
+
+    private async Task FocusTreeIfLostAsync()
+    {
+        if (Data.Count == 0 || await TreeScriptAsync() is not { } script)
+        {
+            return;
+        }
+
+        try
+        {
+            await script.InvokeVoidAsync("focusTreeIfLost", _box, false);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            // The browser is gone: there is no focus to put back
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The last item was deleted: the tree went with it, Add is what is left
+        if (_focusAdd && !ReadOnly)
+        {
+            _focusAdd = false;
+            try
+            {
+                await _add.FocusAsync();
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException or InvalidOperationException)
+            {
+                // The browser is gone, or Add is not drawn: there is nothing to focus
+            }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        ContextMenuService.OnOpen -= HandleMenuOpened;
+        ContextMenuService.OnClose -= HandleMenuClosed;
+        ContextMenuService.OnNavigate -= HandleMenuClosed;
+        if (_treeScript != null)
+        {
+            try
+            {
+                await _treeScript.DisposeAsync();
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+            {
+                // The browser is gone with the script
+            }
+
+            _treeScript = null;
+        }
+    }
 }

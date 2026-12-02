@@ -421,6 +421,18 @@
     <value>Navigation item</value>
     <comment>The side panel's title</comment>
   </data>
+  <data name="editors_navigationItemDeleteConfirm" xml:space="preserve">
+    <value>Delete '{0}'?</value>
+    <comment>Title of the confirm before a navigation item is deleted. {0} = the item's name</comment>
+  </data>
+  <data name="editors_navigationItemDeleteDetail" xml:space="preserve">
+    <value>The item is removed from the navigation.</value>
+    <comment>The confirm's text for an item with nothing under it</comment>
+  </data>
+  <data name="editors_navigationItemDeleteDetailWithChildren" xml:space="preserve">
+    <value>The item and the items under it are removed from the navigation.</value>
+    <comment>The confirm's text for an item with items under it</comment>
+  </data>
   <data name="editors_navigationItems" xml:space="preserve">
     <value>Navigation items</value>
     <comment>Accessible name of the navigation editor's tree</comment>

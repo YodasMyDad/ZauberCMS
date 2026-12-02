@@ -759,6 +759,254 @@ button:not(:disabled):hover > .zauber-swatch {
   }
 }
 
+/* ---- E09 Navigation editor (UI redesign R3.17; mock-ups editors/e09-a to e09-d, the classes of
+   editors/css/zauber-editors-b.css .zeb-navtree, .zeb-add, .zeb-urlrow and .zeb-sortrow; RV-34, RV-47). The items as
+   a tree in a control's box, each row its icon, its name and its URL after it, then the row's "…" and "+"
+   (TreeNodeActions, R2.6); under it the dashed Add and Sort items. Read-only, the tree on surface-alt with no border
+   (guide §6.2). ---- */
+
+/* An editor that draws its own error state (the dashed Add's danger edge): its group (DynamicContentProperty) draws no
+   line beside it */
+[data-zauber-invalid="true"]:has(> .zauber-editor-states) {
+  border-inline-start: 0;
+  padding-inline-start: 0;
+}
+
+.zauber-navtree {
+  padding: var(--zauber-space-1);
+  border: var(--rz-border-width) solid var(--zauber-color-border-control);
+  border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-surface);
+}
+
+.zauber-navtree.is-ro {
+  border-color: transparent;
+  background: var(--zauber-color-surface-alt);
+}
+
+/* The name keeps its width (up to 70% of the row, then an ellipsis; its tooltip has it all), the URL the room left */
+.zauber-navtree .rz-treenode-label > .zauber-navtree-name {
+  flex: none;
+  max-width: 70%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.zauber-navtree .rz-treenode-label > .zauber-navtree-url {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-inline-start: var(--zauber-space-2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-tertiary);
+}
+
+/* Keyboard focus is the focused row's ring (guide §4.8, e09-a), not a second one round the whole tree in its box */
+.zauber-navtree .rz-tree:focus-visible {
+  outline: none;
+}
+
+/* The field has no chosen item: a row opens its item (e09-a draws none selected). Radzen keeps the row opened last
+   marked as selected (.rz-treenode-content-selected), so it is drawn as every other row */
+.zauber-navtree .rz-treenode-content-selected {
+  background: transparent;
+}
+
+.zauber-navtree .rz-treenode-content-selected:hover {
+  background: var(--zauber-color-surface-hover);
+}
+
+.zauber-navtree .rz-treenode-content-selected::before {
+  content: none;
+}
+
+.zauber-navtree .rz-treenode-content-selected .rz-treenode-label {
+  color: var(--zauber-color-text);
+  font-weight: inherit;
+}
+
+.zauber-navtree .rz-treenode-content-selected .rz-treenode-label > .rzi:first-child {
+  color: var(--zauber-color-text-secondary);
+}
+
+/* The "…" and "+" at the row's end, with or without a URL before them */
+.zauber-navtree .zauber-node-actions {
+  margin-inline-start: auto;
+}
+
+/* Add item (filling the row) and Sort items, a step under the tree */
+.zauber-navtree-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--zauber-space-2);
+}
+
+.zauber-navtree + .zauber-navtree-bar {
+  margin-top: var(--zauber-space-2);
+}
+
+.zauber-navtree-bar > .zauber-picker-add {
+  flex: 1;
+  width: auto;
+}
+
+/* Add or Replace: Umbraco's placeholder button (input-document #btn-add, input-multi-url #renderAddButton,
+   look="placeholder"; RV-33, RV-34, the mock-ups' .zea-add and .zeb-add) */
+.zauber-picker-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--zauber-space-icon-gap);
+  width: 100%;
+  height: var(--zauber-size-control-md);
+  padding: 0 var(--zauber-space-3);
+  border: var(--rz-border-width) dashed var(--zauber-color-border-control);
+  border-radius: var(--zauber-radius-md);
+  background: transparent;
+  color: var(--zauber-color-accent-text);
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+  cursor: pointer;
+}
+
+.zauber-picker-add .rzi {
+  font-size: var(--zauber-size-icon-sm);
+}
+
+.zauber-picker-add:hover:not(:disabled) {
+  background: var(--zauber-color-surface-hover);
+}
+
+.zauber-picker-add:focus-visible {
+  border-style: solid;
+  border-color: var(--zauber-color-focus);
+  outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+  outline-offset: var(--zauber-focus-offset);
+}
+
+/* In error (the property's message, aria-describedby on the button): the 2px danger edge, solid */
+.zauber-picker-add.is-invalid {
+  border-style: solid;
+  border-color: var(--zauber-color-danger);
+  box-shadow: 0 0 0 var(--rz-border-width) var(--zauber-color-danger);
+}
+
+.zauber-picker-add:disabled {
+  opacity: var(--zauber-opacity-disabled);
+  cursor: default;
+}
+
+/* The item panel's URL row: the URL (a box, or a chosen page's URL to read) and the button that sets it; the line that
+   says a chosen page's URL follows it */
+.zauber-navitem-url {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+}
+
+.zauber-navitem-url > .rz-textbox,
+.zauber-navitem-url > .zauber-ro {
+  flex: 1;
+  min-width: 0;
+}
+
+.zauber-navitem-url > .rz-button {
+  flex: none;
+}
+
+.zauber-navitem-linked {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--zauber-space-icon-gap);
+  margin: var(--zauber-space-2) 0 0;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-navitem-linked .rzi {
+  flex: none;
+  font-size: var(--zauber-size-icon-sm);
+  color: var(--zauber-color-text-tertiary);
+}
+
+/* A Sort panel's rows in one card (e09-c): flush, a hairline between rows, each its handle, its name and its Up and
+   Down; the row moved last tinted */
+.rz-card.zauber-box.zauber-sort-box {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Named with the card, so it wins over SortRows' own space under a row (SortRows.razor.css, the tag editor's) */
+.rz-card.zauber-sort-box .zauber-sort-rows-row {
+  display: flex;
+  margin: 0;
+  align-items: center;
+  min-height: calc(var(--zauber-size-control-md) + var(--zauber-space-4));
+  padding: var(--zauber-space-1) var(--zauber-space-3) var(--zauber-space-1) var(--zauber-space-2);
+}
+
+.zauber-sort-box .zauber-sort-rows-row + .zauber-sort-rows-row {
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-sort-box .zauber-sort-rows-row > .rz-stack {
+  flex: 1;
+  min-width: 0;
+}
+
+.zauber-sort-box .zauber-sort-rows-row:has(.zauber-sort-name.is-moved) {
+  background: var(--zauber-color-accent-tint);
+}
+
+.zauber-sort-box .zauber-drag-handle {
+  color: var(--zauber-color-text-tertiary);
+}
+
+.zauber-sort-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+  color: var(--zauber-color-text-title);
+}
+
+/* 768px and below: 44px rows and targets (guide §10); the row's "+" is in its "…" menu there (Create…) */
+@media (max-width: 768px) {
+  .zauber-picker-add {
+    height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-navtree .rz-treenode-content,
+  .zauber-navtree .rz-treenode-content .rz-treenode-label {
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-navtree-bar > .rz-button,
+  .zauber-navitem-url > .rz-button {
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-navitem-url {
+    flex-wrap: wrap;
+  }
+
+  .zauber-navitem-url > .rz-textbox,
+  .zauber-navitem-url > .zauber-ro {
+    flex: 1 1 100%;
+  }
+
+  .zauber-sort-box .zauber-sort-rows-row .rz-button.rz-button-icon-only {
+    width: var(--zauber-size-touch-target);
+    min-width: var(--zauber-size-touch-target);
+    height: var(--zauber-size-touch-target);
+  }
+}
+
 /* ---- Validation next to the field (Docs/AdminUI.md, Roadmap D230-D233), folded in from validation.css (R1.5) on
    the danger tokens. An input's danger edge is zauber-theme.css's (aria-invalid). ---- */
 /* FieldMessage: the message under a field, its icon before it, in the danger text colour (guide §6.2). It wraps in a
