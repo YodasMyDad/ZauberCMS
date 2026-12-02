@@ -6,49 +6,71 @@
 @using ZauberCMS.Components.Seo
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-<RadzenTabs TabPosition="TabPosition.Left">
+@* E13 (UI redesign R3.17, editors/e13-a; RV-34): a full-width row by default (FullWidth), its own tabs on top as the
+   workspace's, its fields as property rows. Read-only (D460, guide §6.2) every field is text and the image a card
+   with no actions; the checker's tab still reads the page. A title over 60 characters or a description over 160 is
+   a warning, not a refusal: search engines cut a long one, they do not refuse it, so the description's box no
+   longer stops at 160 (its warning could never show) and the title's stays at 80 *@
+<RadzenTabs>
     <Tabs>
         <RadzenTabsItem Text="@L["editors_seoFields"]">
             <EditorRow>
                 <LeftColumn>
-                    <PropertyInfo Name="@L["editors_seoPageTitle"]"
-                                  Description="@L["editors_seoPageTitleInfo"]" For="@($"{_fieldPrefix}PageTitle")" DescriptionId="@($"{_fieldPrefix}PageTitleDescription")"/>
+                    <PropertyInfo Name="@L["editors_seoPageTitle"]" Description="@L["editors_seoPageTitleInfo"]"
+                                  For="@FieldFor("PageTitle")" LabelId="@($"{_fieldPrefix}PageTitleLabel")"
+                                  DescriptionId="@($"{_fieldPrefix}PageTitleDescription")"/>
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenTextBox Change="@(async () => await NotifyValueChanged())"
-                                   @bind-Value="@Meta.PageTitle" ReadOnly="@ReadOnly"
-                                   Name="@($"{_fieldPrefix}PageTitle")" aria-describedby="@($"{_fieldPrefix}PageTitleDescription")"
-                                   class="zauber-full-width"
-                                   MaxLength="80"/>
-                    @* The live region is always there, so a screen reader hears the warning when it appears *@
-                    <div class="zauber-field-hint" role="status">
-                        @if (!string.IsNullOrEmpty(Meta.PageTitle) && Meta.PageTitle.Length > 60)
-                        {
-                            <TailwindAlert Type="AlertType.Warning" Title="@L.Plural("editors_seoPageTitleLength", Meta.PageTitle.Length)" />
-                        }
-                    </div>
-
+                    @if (ReadOnly)
+                    {
+                        <div class="zauber-ro" aria-labelledby="@($"{_fieldPrefix}PageTitleLabel")">@Meta.PageTitle</div>
+                    }
+                    else
+                    {
+                        <RadzenTextBox Change="@(async () => await NotifyValueChanged())"
+                                       @bind-Value="@Meta.PageTitle"
+                                       Name="@($"{_fieldPrefix}PageTitle")" aria-describedby="@TitleDescribedBy"
+                                       class="zauber-full-width"
+                                       MaxLength="80"/>
+                        @* The live region is always there, so a screen reader hears the warning when it appears *@
+                        <div role="status">
+                            @if (TitleTooLong)
+                            {
+                                <TailwindAlert Type="AlertType.Warning" Compact="true" id="@($"{_fieldPrefix}PageTitleWarning")"
+                                               Title="@L.Plural("editors_seoPageTitleLength", Meta.PageTitle!.Length)"/>
+                            }
+                        </div>
+                    }
                 </CentreColumn>
             </EditorRow>
 
             <EditorRow>
                 <LeftColumn>
-                    <PropertyInfo Name="@L["editors_seoMetaDescription"]"
-                                  Description="@L["editors_seoMetaDescriptionInfo"]" For="@($"{_fieldPrefix}MetaDescription")" DescriptionId="@($"{_fieldPrefix}MetaDescriptionDescription")"/>
+                    <PropertyInfo Name="@L["editors_seoMetaDescription"]" Description="@L["editors_seoMetaDescriptionInfo"]"
+                                  For="@FieldFor("MetaDescription")" LabelId="@($"{_fieldPrefix}MetaDescriptionLabel")"
+                                  DescriptionId="@($"{_fieldPrefix}MetaDescriptionDescription")"/>
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenTextArea
-                        oninput="event.target.style.height = Math.max(event.target.clientHeight, event.target.scrollHeight) + 'px';"
-                        Change="@(async () => await NotifyValueChanged())"
-                        @bind-Value="@Meta.MetaDescription" ReadOnly="@ReadOnly"
-                        Name="@($"{_fieldPrefix}MetaDescription")" aria-describedby="@($"{_fieldPrefix}MetaDescriptionDescription")"
-                        class="zauber-full-width" MaxLength="160"/>
-                    <div class="zauber-field-hint" role="status">
-                        @if (!string.IsNullOrEmpty(Meta.MetaDescription) && Meta.MetaDescription.Length > 160)
-                        {
-                            <TailwindAlert Type="AlertType.Warning" Title="@L.Plural("editors_seoMetaDescriptionLength", Meta.MetaDescription.Length)" />
-                        }
-                    </div>
+                    @if (ReadOnly)
+                    {
+                        <div class="zauber-ro multi" aria-labelledby="@($"{_fieldPrefix}MetaDescriptionLabel")">@Meta.MetaDescription</div>
+                    }
+                    else
+                    {
+                        <RadzenTextArea
+                            oninput="event.target.style.height = Math.max(event.target.clientHeight, event.target.scrollHeight) + 'px';"
+                            Change="@(async () => await NotifyValueChanged())"
+                            @bind-Value="@Meta.MetaDescription"
+                            Name="@($"{_fieldPrefix}MetaDescription")" aria-describedby="@DescriptionDescribedBy"
+                            class="zauber-full-width"/>
+                        <div role="status">
+                            @if (DescriptionTooLong)
+                            {
+                                <TailwindAlert Type="AlertType.Warning" Compact="true" id="@($"{_fieldPrefix}MetaDescriptionWarning")"
+                                               Title="@L.Plural("editors_seoMetaDescriptionLength", Meta.MetaDescription!.Length)"/>
+                            }
+                        </div>
+                    }
                 </CentreColumn>
             </EditorRow>
 
@@ -73,56 +95,84 @@
 
             <EditorRow>
                 <LeftColumn>
-                    <PropertyInfo Name="@L["editors_seoHideFromSearchEngines"]"
-                                  Description="@L["editors_seoHideFromSearchEnginesInfo"]" For="@($"{_fieldPrefix}HideFromSearchEngines")"/>
+                    <PropertyInfo Name="@L["editors_seoHideFromSearchEngines"]" Description="@L["editors_seoHideFromSearchEnginesInfo"]"
+                                  For="@FieldFor("HideFromSearchEngines")" LabelId="@($"{_fieldPrefix}HideFromSearchEnginesLabel")"/>
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenSwitch @bind-Value="@Meta.HideFromSearchEngines" Name="@($"{_fieldPrefix}HideFromSearchEngines")" ReadOnly="@ReadOnly"
-                                  Change="@(async () => await NotifyValueChanged())"
-                                  InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_seoHideFromSearchEngines"].Value } })"/>
+                    @if (ReadOnly)
+                    {
+                        <div class="zauber-ro" aria-labelledby="@($"{_fieldPrefix}HideFromSearchEnginesLabel")">@YesNo(Meta.HideFromSearchEngines)</div>
+                    }
+                    else
+                    {
+                        <RadzenSwitch @bind-Value="@Meta.HideFromSearchEngines" Name="@($"{_fieldPrefix}HideFromSearchEngines")"
+                                      Change="@(async () => await NotifyValueChanged())"
+                                      InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_seoHideFromSearchEngines"].Value } })"/>
+                    }
                 </CentreColumn>
             </EditorRow>
         </RadzenTabsItem>
         <RadzenTabsItem Text="@L["editors_seoSitemap"]">
             <EditorRow>
                 <LeftColumn>
-                    <PropertyInfo Name="@L["editors_seoExcludeFromSitemap"]"
-                                  Description="@L["editors_seoExcludeFromSitemapInfo"]" For="@($"{_fieldPrefix}ExcludeFromSitemap")"/>
+                    <PropertyInfo Name="@L["editors_seoExcludeFromSitemap"]" Description="@L["editors_seoExcludeFromSitemapInfo"]"
+                                  For="@FieldFor("ExcludeFromSitemap")" LabelId="@($"{_fieldPrefix}ExcludeFromSitemapLabel")"/>
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenSwitch @bind-Value="@Meta.ExcludeFromSitemap" Name="@($"{_fieldPrefix}ExcludeFromSitemap")" ReadOnly="@ReadOnly"
-                                  Change="@(async () => await NotifyValueChanged())"
-                                  InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_seoExcludeFromSitemap"].Value } })"/>
+                    @if (ReadOnly)
+                    {
+                        <div class="zauber-ro" aria-labelledby="@($"{_fieldPrefix}ExcludeFromSitemapLabel")">@YesNo(Meta.ExcludeFromSitemap)</div>
+                    }
+                    else
+                    {
+                        <RadzenSwitch @bind-Value="@Meta.ExcludeFromSitemap" Name="@($"{_fieldPrefix}ExcludeFromSitemap")"
+                                      Change="@(async () => await NotifyValueChanged())"
+                                      InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_seoExcludeFromSitemap"].Value } })"/>
+                    }
                 </CentreColumn>
             </EditorRow>
             <EditorRow>
                 <LeftColumn>
-                    <PropertyInfo Name="@L["editors_seoChangeFrequency"]"
-                                  Description="@L["editors_seoChangeFrequencyInfo"]" For="@($"{_fieldPrefix}ChangeFrequency")"/>
+                    <PropertyInfo Name="@L["editors_seoChangeFrequency"]" Description="@L["editors_seoChangeFrequencyInfo"]"
+                                  For="@FieldFor("ChangeFrequency")" LabelId="@($"{_fieldPrefix}ChangeFrequencyLabel")"/>
                 </LeftColumn>
                 <CentreColumn>
-                    @* Radzen names a drop-down by its chosen text, not by the label: the name is given *@
-                    <RadzenDropDown
-                        @bind-Value="Meta.ChangeFrequency"
-                        Data="ChangeFrequencyOptions"
-                        TextProperty="Text"
-                        ValueProperty="Value"
-                        Name="@($"{_fieldPrefix}ChangeFrequency")" aria-label="@L["editors_seoChangeFrequency"]" ReadOnly="@ReadOnly"
-                        Change="@(async () => await NotifyValueChanged())"
-                        class="zauber-full-width" />
+                    @if (ReadOnly)
+                    {
+                        <div class="zauber-ro" aria-labelledby="@($"{_fieldPrefix}ChangeFrequencyLabel")">@ChangeFrequencyText(Meta.ChangeFrequency)</div>
+                    }
+                    else
+                    {
+                        @* Radzen names a drop-down by its chosen text, not by the label: the name is given *@
+                        <RadzenDropDown
+                            @bind-Value="Meta.ChangeFrequency"
+                            Data="ChangeFrequencyOptions"
+                            TextProperty="Text"
+                            ValueProperty="Value"
+                            Name="@($"{_fieldPrefix}ChangeFrequency")" aria-label="@L["editors_seoChangeFrequency"]"
+                            Change="@(async () => await NotifyValueChanged())"
+                            class="zauber-full-width" />
+                    }
                 </CentreColumn>
             </EditorRow>
 
             <EditorRow>
                 <LeftColumn>
-                    <PropertyInfo Name="@L["editors_seoPriority"]"
-                                  Description="@L["editors_seoPriorityInfo"]" For="@($"{_fieldPrefix}Priority")"/>
+                    <PropertyInfo Name="@L["editors_seoPriority"]" Description="@L["editors_seoPriorityInfo"]"
+                                  For="@FieldFor("Priority")" LabelId="@($"{_fieldPrefix}PriorityLabel")"/>
                 </LeftColumn>
                 <CentreColumn>
-                    @* Radzen's numeric makes its Name its aria-label unless AriaLabel is given *@
-                    @* Both report the change, as the other fields do: a page saved after changing only one of them kept the old value (ZA-312) *@
-                    <RadzenNumeric class="zauber-full-width" TValue="double" @bind-Value="@Meta.Priority" Name="@($"{_fieldPrefix}Priority")" ReadOnly="@ReadOnly" ShowUpDown="@(!ReadOnly)"
-                                   AriaLabel="@L["editors_seoPriority"]" Change="@(async () => await NotifyValueChanged())"/>
+                    @if (ReadOnly)
+                    {
+                        <div class="zauber-ro" aria-labelledby="@($"{_fieldPrefix}PriorityLabel")">@Meta.Priority.ToString(System.Globalization.CultureInfo.CurrentCulture)</div>
+                    }
+                    else
+                    {
+                        @* Radzen's numeric makes its Name its aria-label unless AriaLabel is given *@
+                        @* Both report the change, as the other fields do: a page saved after changing only one of them kept the old value (ZA-312) *@
+                        <RadzenNumeric class="zauber-full-width" TValue="double" @bind-Value="@Meta.Priority" Name="@($"{_fieldPrefix}Priority")"
+                                       AriaLabel="@L["editors_seoPriority"]" Change="@(async () => await NotifyValueChanged())"/>
+                    }
                 </CentreColumn>
             </EditorRow>
         </RadzenTabsItem>
@@ -170,6 +220,27 @@
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
     private Meta Meta { get; set; } = new();
+
+    // Over these, search engines cut the text (editors_seoPageTitleInfo, editors_seoMetaDescriptionInfo)
+    private const int TitleWarningLength = 60;
+    private const int DescriptionWarningLength = 160;
+
+    private bool TitleTooLong => Meta.PageTitle is { Length: > TitleWarningLength };
+    private bool DescriptionTooLong => Meta.MetaDescription is { Length: > DescriptionWarningLength };
+
+    // The help, then the warning while there is one
+    private string TitleDescribedBy => TitleTooLong
+        ? $"{_fieldPrefix}PageTitleDescription {_fieldPrefix}PageTitleWarning"
+        : $"{_fieldPrefix}PageTitleDescription";
+
+    private string DescriptionDescribedBy => DescriptionTooLong
+        ? $"{_fieldPrefix}MetaDescriptionDescription {_fieldPrefix}MetaDescriptionWarning"
+        : $"{_fieldPrefix}MetaDescriptionDescription";
+
+    // A label names its box; read-only there is no box, the text is named by the label's id instead
+    private string? FieldFor(string field) => ReadOnly ? null : $"{_fieldPrefix}{field}";
+
+    private string YesNo(bool value) => value ? L["general_yes"] : L["general_no"];
 
     /// <summary>The Open Graph image picker's settings: one image, never a folder or another kind of media, as an
     /// image picker in Umbraco (ZA-263). The picker refuses the rest when it is chosen.</summary>
