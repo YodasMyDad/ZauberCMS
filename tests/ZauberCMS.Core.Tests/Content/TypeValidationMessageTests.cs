@@ -42,6 +42,32 @@ public class TypeValidationMessageTests : IAsyncLifetime
         Assert.Equal(ValidationFields.PropertyName(own.Id), message.Field);
     }
 
+    // ZA-1299 (t35-c): saving a composition whose property clashes with another composition's on a type that uses both
+    // says the two-types sentence, naming both and the type, under the saved composition's property
+    [Fact]
+    public async Task ZA1299_a_clash_between_two_compositions_names_both_and_the_type_they_are_on()
+    {
+        var pageHeader = await SaveAsync(new ContentType
+        {
+            Name = "Page header", Alias = "pageHeader", IsComposition = true, ContentProperties = [TextBox("pageHeader", "Page header")]
+        });
+        var seo = await SaveAsync(new ContentType
+        {
+            Name = "SEO", Alias = "seo", IsComposition = true, ContentProperties = [TextBox("metaTitle", "Meta title")]
+        });
+        await SaveAsync(new ContentType { Name = "Article", Alias = "article", CompositionIds = [pageHeader.Id, seo.Id] });
+
+        var clashing = TextBox("pageHeader", "Page header");
+        seo.ContentProperties.Add(clashing);
+        var result = await SaveTypeAsync(seo);
+
+        Assert.False(result.Success);
+        var message = Assert.Single(result.Messages);
+        Assert.Equal("The alias 'pageHeader' is used by 'Page header' and 'SEO', which are both on 'Article'. Give each property its own alias.",
+            message.Message);
+        Assert.Equal(ValidationFields.PropertyName(clashing.Id), message.Field);
+    }
+
     [Fact]
     public async Task R519_a_type_alias_another_type_has_is_named_under_the_name()
     {

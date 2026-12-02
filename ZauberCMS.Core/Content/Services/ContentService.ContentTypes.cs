@@ -553,11 +553,16 @@ public partial class ContentService
                     }
 
                     // One side is the type being saved: the message names the other, the composition (or, saving a
-                    // composition, the type that has the alias), under the saved type's property (R5.19, t35-b)
+                    // composition, the type that has the alias), under the saved type's property (R5.19, t35-b). Saving
+                    // a composition whose alias another composition on a type has, the two and that type are named, as
+                    // a clash between two compositions is (t35-c; ZA-1299)
                     if (ReferenceEquals(first, contentType) || ReferenceEquals(source, contentType))
                     {
                         var other = ReferenceEquals(first, contentType) ? source : first;
-                        return (text["content_propertyAliasUsedByComposition", other.Name ?? string.Empty, alias], field);
+                        if (ReferenceEquals(type, contentType) || ReferenceEquals(other, type))
+                        {
+                            return (text["content_propertyAliasUsedByComposition", other.Name ?? string.Empty, alias], field);
+                        }
                     }
 
                     return (text["content_propertyAliasUsedByTwoTypes", alias, first.Name ?? string.Empty,
