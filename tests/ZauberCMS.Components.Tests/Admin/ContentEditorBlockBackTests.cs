@@ -213,6 +213,46 @@ public class ContentEditorBlockBackTests
         Assert.DoesNotContain("keeping changes", back.GetAttribute("aria-label")!, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task ZA1368_Page_error_summary_prunes_block_links_live_when_block_is_fixed_or_deleted()
+    {
+        using var site = new BlockPanels(renderHost: false);
+        var blockA = site.Block("Alpha", "");
+        var blockB = site.Block("Beta", "");
+        var page = site.PageWithBlocks("Home", blockA, blockB);
+        var host = site.RenderPage(page, blockA, blockB);
+
+        // Save refused because both unopened blocks have empty required Title (server check returns both field errors)
+        await host.Find(".zauber-ws > .zauber-footer-actions button[data-zauber-save]").ClickAsync(new MouseEventArgs());
+        host.WaitForAssertion(() =>
+        {
+            var links = host.FindAll(".zauber-form-errors a");
+            Assert.Equal(2, links.Count);
+        });
+
+        // Fix blockA through its panel (Edit -> fill Title -> Done): its summary link MUST vanish live without saving again (ZA-1368)
+        var editing = host.Find("button[aria-label='Edit Alpha']").ClickAsync(new MouseEventArgs());
+        host.WaitForAssertion(() => Assert.NotEmpty(host.FindAll($"[data-zauber-panel] [data-zauber-property='{site.TitleId}']")));
+        await host.FindAll("[data-zauber-panel] [data-zauber-property] input")[^1].ChangeAsync(new ChangeEventArgs { Value = "Alpha fixed" });
+        await host.FindAll("[data-zauber-panel] .zauber-footer-actions button")
+            .Last(b => b.TextContent.Trim().StartsWith("Done", StringComparison.Ordinal))
+            .ClickAsync(new MouseEventArgs());
+        await editing.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken);
+        host.WaitForAssertion(() => Assert.Empty(host.FindAll("[data-zauber-panel]")));
+
+        host.WaitForAssertion(() =>
+        {
+            var links = host.FindAll(".zauber-form-errors a");
+            Assert.Single(links);
+            Assert.Contains("Beta", links[0].TextContent, StringComparison.Ordinal);
+        });
+
+        // Deleting blockB clears its problems in RootScope (ForgetProblemsOf): summary must vanish completely without saving again
+        var list = host.FindComponent<BlockListEditorProperty>();
+        await host.InvokeAsync(() => list.Instance.Scope!.SetProblems(blockB.Id, [], []));
+        host.WaitForAssertion(() => Assert.Empty(host.FindAll(".zauber-form-errors")));
+    }
+
     /// <summary>
     /// Block panels on the side-panel shell, each a <see cref="ContentEditor"/> in block mode as the list opens it, with
     /// an element type whose Title is required.
@@ -221,10 +261,12 @@ public class ContentEditorBlockBackTests
     {
         private readonly ContentType _type;
         private readonly ContentType _containerType;
+        private readonly ContentType _pageType;
+        private readonly List<Content> _stored = [];
 
         private readonly System.Reflection.Assembly?[] _scanned = AssemblyManager.Assemblies.ToArray();
 
-        public BlockPanels()
+        public BlockPanels(bool renderHost = true)
         {
             AssemblyManager.SetAssemblies([typeof(TextProperty).Assembly, typeof(Content).Assembly]);
             _type = new ContentType { Name = "FAQ section", Alias = "faqSection", IsElementType = true };
@@ -247,30 +289,109 @@ public class ContentEditorBlockBackTests
                 Settings = System.Text.Json.JsonSerializer.Serialize(new { MinBlocks = 2 })
             });
 
+            _pageType = new ContentType { Name = "Page", Alias = "page", IsElementType = false };
+            var pageTab = new Tab { Name = "Content", SortOrder = 1 };
+            _pageType.Tabs.Insert(0, pageTab);
+            _pageType.ContentProperties.Add(new PropertyType
+            {
+                Id = PageBlocksId, Name = "Blocks", Alias = "blocks", TabId = pageTab.Id, TabAlias = pageTab.Alias,
+                Component = typeof(BlockListEditorProperty).FullName,
+                ComponentAlias = ZauberCMS.Core.Content.Services.BlockListNestedContentReferenceProvider.BlockListEditorAlias,
+                Settings = System.Text.Json.JsonSerializer.Serialize(new { Blocks = new[] { new { ElementTypeId = _type.Id } } })
+            });
+
             AdminRenderer.AddActionsMenuServices(Context.Services);
             Context.Services.AddSingleton<IModalService, ModalService>();
+            Context.Services.AddSingleton(Fake<ZauberCMS.Core.Sections.Interfaces.IBackOfficeAccessService>.Create((_, _) =>
+                Task.FromResult(true)));
+            Context.Services.AddSingleton(Fake<ZauberCMS.Core.Seo.Interfaces.ISeoService>.Create((method, _) =>
+                ContentEditorFailureTests.EditorSite.DefaultResult(method.ReturnType)));
+            Context.Services.AddSingleton(Fake<IContentVersioningService>.Create((method, _) =>
+                ContentEditorFailureTests.EditorSite.DefaultResult(method.ReturnType)));
             Context.Services.AddSingleton<IBlockLabelService, ZauberCMS.Core.Content.Services.BlockLabelService>();
             Context.Services.AddSingleton(Fake<ZauberCMS.Core.Shared.Services.ICacheService>.Create((_, args) =>
                 ((Delegate)args![1]!).DynamicInvoke()));
             Context.Services.AddSingleton(Fake<IContentService>.Create((method, args) => method.Name switch
             {
                 nameof(IContentService.GetContentTypeAsync) => Task.FromResult<ContentType?>(
-                    args?[0] is ZauberCMS.Core.Content.Parameters.GetContentTypeParameters { Id: var id } && id == _containerType.Id
-                        ? _containerType
+                    args?[0] is ZauberCMS.Core.Content.Parameters.GetContentTypeParameters { Id: var id }
+                        ? id == _containerType.Id ? _containerType
+                        : id == _pageType.Id ? _pageType
+                        : _type
                         : _type),
+                nameof(IContentService.QueryContentTypesAsync) => Task.FromResult(
+                    new PaginatedList<ContentType> { Items = [_type, _containerType, _pageType] }),
+                nameof(IContentService.GetContentAsync) => Task.FromResult<Content?>(
+                    args?[0] is ZauberCMS.Core.Content.Parameters.GetContentParameters { Id: var id }
+                        ? _stored.FirstOrDefault(c => c.Id == id)
+                        : null),
+                nameof(IContentService.QueryContentAsync) => Task.FromResult(new PaginatedList<Content>
+                {
+                    Items = args?[0] is ZauberCMS.Core.Content.Parameters.QueryContentParameters p && p.Ids.Count > 0
+                        ? _stored.Where(c => p.Ids.Contains(c.Id)).ToList()
+                        : []
+                }),
+                nameof(IContentService.SaveContentAsync) => HandleSave(args?[0] as ZauberCMS.Core.Content.Parameters.SaveContentParameters),
                 _ => ContentEditorFailureTests.EditorSite.DefaultResult(method.ReturnType)
             }));
             Context.Services.AddSingleton(Fake<IMembershipService>.Create((method, _) =>
                 ContentEditorFailureTests.EditorSite.DefaultResult(method.ReturnType)));
             Context.Services.AddSingleton(new UserManager<User>(Fake<IUserStore<User>>.Create((_, _) => null), null!, null!,
                 null!, null!, null!, null!, null!, null!));
-            Host = Context.Render<CascadingBlazoredModal>();
+            Host = renderHost ? Context.Render<CascadingBlazoredModal>() : null!;
         }
 
         public AdminTestContext Context { get; } = new();
         public IRenderedComponent<CascadingBlazoredModal> Host { get; }
         public Guid TitleId { get; } = Guid.NewGuid();
         public Guid ChildrenId { get; } = Guid.NewGuid();
+        public Guid PageBlocksId { get; } = Guid.NewGuid();
+
+        public Content PageWithBlocks(string name, params Content[] blocks)
+        {
+            var page = new Content
+            {
+                Name = name, ContentTypeId = _pageType.Id, ContentTypeAlias = _pageType.Alias,
+                IsRootContent = true, Published = true
+            };
+            page.PropertyData.Add(new ContentPropertyValue
+            {
+                ContentId = page.Id, ContentTypePropertyId = PageBlocksId, Alias = "blocks",
+                Value = System.Text.Json.JsonSerializer.Serialize(blocks.Select(b => b.Id))
+            });
+            return page;
+        }
+
+        public IRenderedComponent<CascadingBlazoredModal> RenderPage(Content page, params Content[] blocks)
+        {
+            _stored.Clear();
+            _stored.Add(page);
+            _stored.AddRange(blocks);
+            var rendered = Context.Render<CascadingBlazoredModal>(p => p
+                .AddChildContent<ContentEditor>(e => e.Add(x => x.ContentId, page.Id)));
+            rendered.WaitForAssertion(() => Assert.Equal(blocks.Length, rendered.FindAll(".block-list-item").Count));
+            return rendered;
+        }
+
+        private Task<HandlerResult<Content>> HandleSave(ZauberCMS.Core.Content.Parameters.SaveContentParameters? parameters)
+        {
+            var result = new HandlerResult<Content> { Success = true, Entity = parameters?.Content };
+            if (parameters?.Content == null) return Task.FromResult(result);
+            var drafts = (parameters.Blocks ?? []).ToDictionary(b => b.Id);
+            foreach (var stored in _stored.Where(c => c.IsNestedContent))
+            {
+                var current = drafts.GetValueOrDefault(stored.Id) ?? stored;
+                var title = current.PropertyData.FirstOrDefault(p => p.ContentTypePropertyId == TitleId)?.Value;
+                if (string.IsNullOrWhiteSpace(title))
+                {
+                    result.Success = false;
+                    result.AddMessage("Title is required", ResultMessageType.Error,
+                        ZauberCMS.Core.Shared.Validation.ValidationFields.BlockPropertyValue(current.Id, TitleId));
+                }
+            }
+
+            return Task.FromResult(result);
+        }
 
         public Content ContainerBlock(string name, params Content[] children)
         {

@@ -102,6 +102,7 @@ public sealed partial class ContentEditScope
         }
 
         // A block's problems go with its values (R4.12): the marks commit and roll back with the scope
+        var updatedIds = _problems.Count > 0 ? _problems.Keys.ToList() : null;
         foreach (var (id, problems) in _problems)
         {
             Parent._problems[id] = problems;
@@ -113,6 +114,10 @@ public sealed partial class ContentEditScope
         }
 
         Close();
+        if (updatedIds != null)
+        {
+            Parent.OnProblemsChanged(updatedIds);
+        }
     }
 
     /// <summary>Drops this scope's edits, those of blocks inside it included. Does nothing if already closed.</summary>
@@ -207,6 +212,11 @@ public sealed partial class ContentEditScope
     /// </summary>
     internal Task Settled => _settled.Task;
 
+    /// <summary>Raised with the affected block IDs when problems in this scope are set, updated, cleared, or committed from a child (ZA-1368).</summary>
+    internal event Action<IReadOnlyCollection<Guid>>? ProblemsChanged;
+
+    private void OnProblemsChanged(IReadOnlyCollection<Guid> blockIds) => ProblemsChanged?.Invoke(blockIds);
+
     /// <summary>
     /// The problems <paramref name="blockId"/> was left with (a block panel left with errors, R4.12), or none: it was
     /// left valid. They commit and roll back with this scope.
@@ -217,6 +227,7 @@ public sealed partial class ContentEditScope
         ThrowIfClosed();
         _problems[blockId] = problems;
         _ancestors[blockId] = ChainAncestors(blockId);
+        OnProblemsChanged([blockId]);
     }
 
     /// <summary>
@@ -230,6 +241,7 @@ public sealed partial class ContentEditScope
         ThrowIfClosed();
         _problems[blockId] = problems;
         _ancestors[blockId] = ancestors;
+        OnProblemsChanged([blockId]);
     }
 
     /// <summary>
@@ -293,6 +305,7 @@ public sealed partial class ContentEditScope
     /// </summary>
     internal void ClearChecked()
     {
+        List<Guid>? updatedIds = null;
         foreach (var (id, problems) in _problems.ToList())
         {
             if (!problems.Any(p => p.Checked)) continue;
@@ -306,6 +319,14 @@ public sealed partial class ContentEditScope
                 _problems.Remove(id);
                 _ancestors.Remove(id);
             }
+
+            updatedIds ??= [];
+            updatedIds.Add(id);
+        }
+
+        if (updatedIds != null)
+        {
+            OnProblemsChanged(updatedIds);
         }
     }
 

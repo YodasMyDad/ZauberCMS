@@ -868,8 +868,10 @@ else if (!Loading)
         get => _rootScope;
         set
         {
+            _rootScope.ProblemsChanged -= HandleRootScopeProblemsChanged;
             _rootScope = value;
             _rootScope.ItemName = () => WorkingCopy?.Name;
+            _rootScope.ProblemsChanged += HandleRootScopeProblemsChanged;
         }
     }
     private ContentEditScope CurrentScope => EditScope ?? RootScope;
@@ -890,6 +892,7 @@ else if (!Loading)
         // Back while the page loads: the Content section's start, until the page's parent is read (c02-b)
         _backName = L["sections_content"].Value;
         _rootScope.ItemName = () => WorkingCopy?.Name;
+        _rootScope.ProblemsChanged += HandleRootScopeProblemsChanged;
 
         // A block's panel is a level of the block panel stack (R4.4): the page's name first in its breadcrumb, its level's
         // chip, Back keeping its changes (R4.12) and the × closing every block panel
@@ -2230,6 +2233,43 @@ else if (!Loading)
     // The page's list each block field's path starts in, for the tab to show (R4.6)
     private readonly Dictionary<string, Guid> _blockFieldLists = new(StringComparer.Ordinal);
 
+    // Prunes stale block links from the page's FormErrorSummary whenever a block's problems are fixed or deleted (ZA-1368)
+    private void HandleRootScopeProblemsChanged(IReadOnlyCollection<Guid> updatedBlockIds)
+    {
+        if (_disposed || !IsPage || _blockFields.Count == 0 || updatedBlockIds.Count == 0)
+        {
+            return;
+        }
+
+        var updated = updatedBlockIds as IReadOnlySet<Guid> ?? updatedBlockIds.ToHashSet();
+        var current = RootScope.Problems;
+        var changed = false;
+        for (var i = _blockFields.Count - 1; i >= 0; i--)
+        {
+            var field = _blockFields[i].Field;
+            if (!TryParseBlockFieldKey(field, out var blockId, out var propertyId, out var inSettings) ||
+                !updated.Contains(blockId))
+            {
+                continue;
+            }
+
+            var stillHasProblem = current.TryGetValue(blockId, out var problems) &&
+                problems.Any(p => p.PropertyId == propertyId && p.InSettings == inSettings);
+            if (!stillHasProblem)
+            {
+                _blockFields.RemoveAt(i);
+                _blockFieldLists.Remove(field);
+                _validation.ClearField(field);
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
     // Each block left with problems (R4.12) that the page's values still reach: its problems join the page's summary,
     // each as the path to its field. A block removed since is not reached, so its problems no longer count
     private async Task<bool> AddBlockProblemsAsync()
@@ -2910,6 +2950,7 @@ else if (!Loading)
         _disposed = true;
         // Unsubscribe from events
         AppState.OnContentChanged -= HandleContentChanged;
+        _rootScope.ProblemsChanged -= HandleRootScopeProblemsChanged;
         _self?.Dispose();
         if (_footerScript is { } script)
         {
