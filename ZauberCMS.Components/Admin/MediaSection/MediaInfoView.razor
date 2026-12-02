@@ -1,0 +1,354 @@
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.Extensions.Logging
+@using ZauberCMS.Components.Admin.ContentSection
+@using ZauberCMS.Components.Editors.Models
+@using ZauberCMS.Core.Media.Models
+@using ZauberCMS.Core.Media.Parameters
+@using ZauberCMS.Core.Sections.Interfaces
+@implements IAsyncDisposable
+
+@* A media item's Info view (UI redesign R6.3; guide §7.8; RV-40; mock-ups media/g05-b, g05-e, k07-b), laid out as the
+   content workspace's (ContentInfoView: Umbraco's 1fr 350px, one column under 700px). On the left Links (the file's
+   address, opened in a new tab, with Copy link; none for a folder) and Referenced by (the pages and members whose
+   fields use the item, ten a page, a page named once for its blocks' uses too); on the right General (Status first
+   when the item is in the recycle bin, Created, Last updated, Type, Size, Dimensions when the file has them, ID with
+   Copy ID), as Umbraco's media-workspace-view-info and its reference info app. Read-only. *@
+<div class="zauber-info" data-zauber-info="">
+    <div class="zauber-info-grid">
+        <div class="zauber-info-col">
+            @if (Href is { } href)
+            {
+                <AdminBox Headline="@L["content_links"]" HeadlineLevel="2" Body="AdminBoxBody.Rows" data-zauber-info-card="links">
+                    <ul class="zauber-link-rows">
+                        <li class="zauber-link-row" data-zauber-link="">
+                            <RadzenIcon Icon="link" aria-hidden="true"/>
+                            <a class="rz-link" href="@href" target="_blank" rel="noopener">
+                                <span class="rz-link-text">@LinkText</span>
+                            </a>
+                            <IconButton Icon="@(_copied == CopiedLink ? "check" : "content_copy")" Size="ButtonSize.Small"
+                                        Label="@(_copied == CopiedLink ? L["content_linkCopied"] : L["content_copyLink"])"
+                                        Click="@(() => CopyAsync(CopiedLink, NavigationManager.ToAbsoluteUri(href).ToString()))"/>
+                        </li>
+                    </ul>
+                </AdminBox>
+            }
+
+            <AdminBox Headline="@L["media_referencedBy"]" HeadlineLevel="2" Text="@L["media_referencedByHelp"]"
+                      Body="AdminBoxBody.Flush" data-zauber-info-card="references">
+                <div class="zauber-mref-body">
+                    <AdminLoadRegion Name="@L["media_referencedBy"]" Loading="@_loading" Failed="@_failed" OnRetry="@LoadAsync">
+                        <Skeleton>
+                            <ul class="zauber-mref-list" aria-hidden="true">
+                                @for (var row = 0; row < 3; row++)
+                                {
+                                    <li class="zauber-mref">
+                                        <RadzenSkeleton class="zauber-skel is-avatar"/>
+                                        <span class="zauber-mref-text">
+                                            <RadzenSkeleton class="zauber-skel is-label"/>
+                                            <RadzenSkeleton class="zauber-skel is-help"/>
+                                        </span>
+                                    </li>
+                                }
+                            </ul>
+                        </Skeleton>
+                        <ChildContent>
+                            @if (_usages.Count == 0)
+                            {
+                                <p class="zauber-mref-none" data-zauber-references-none="">@L["media_referencedByNone"]</p>
+                            }
+                            else
+                            {
+                                <ul class="zauber-mref-list" aria-label="@L["media_referencedBy"]">
+                                    @foreach (var usage in PageOfUsages)
+                                    {
+                                        var page = usage.Source == MediaUsageSource.Content;
+                                        <li @key="(usage.Source, usage.ItemId)" class="zauber-mref" data-zauber-reference="@usage.ItemId">
+                                            <span class="zauber-mref-icon" aria-hidden="true">
+                                                <RadzenIcon Icon="@(page ? "description" : "person")"/>
+                                            </span>
+                                            <span class="zauber-mref-text">
+                                                @if (ItemUrl(usage) is { } url)
+                                                {
+                                                    <a class="rz-link zauber-mref-name" href="@url" title="@usage.ItemName">
+                                                        <span class="rz-link-text">@usage.ItemName</span>
+                                                    </a>
+                                                }
+                                                else
+                                                {
+                                                    <span class="zauber-mref-name" title="@usage.ItemName">@usage.ItemName</span>
+                                                }
+                                                <span class="zauber-mref-kind">@(page ? L["media_usagePage"] : L["media_usageMember"])</span>
+                                            </span>
+                                            @if (usage.ItemInRecycleBin)
+                                            {
+                                                <RadzenBadge BadgeStyle="BadgeStyle.Danger" Shade="Shade.Lighter" class="zauber-status-badge">@L["content_statusInRecycleBin"]</RadzenBadge>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+                                @if (_usages.Count >= MaxUsages)
+                                {
+                                    @* GetMediaUsageAsync stops at its maximum: say the list is not all of them *@
+                                    <p class="zauber-mref-none">@L["media_referencedByFirst", MaxUsages]</p>
+                                }
+                            }
+                        </ChildContent>
+                    </AdminLoadRegion>
+                </div>
+                @if (!_failed && PageCount > 1)
+                {
+                    <div class="zauber-pager">
+                        <span>@L["shared_pagerRange", (_page - 1) * PageSize + 1, Math.Min(_page * PageSize, _usages.Count), _usages.Count]</span>
+                        <nav class="zauber-pager-pages" aria-label="@L["shared_pagerNavigation"]">
+                            <IconButton Icon="chevron_left" Label="@L["shared_pagerPrevious"]" Size="ButtonSize.Small"
+                                        Disabled="@(_page == 1)" Click="@(() => ShowPage(_page - 1))"/>
+                            @foreach (var number in PageNumbers)
+                            {
+                                var shown = number;
+                                <button type="button" class="zauber-pager-page" aria-current="@(shown == _page ? "page" : null)"
+                                        aria-label="@L["shared_pageNumber", shown]" @onclick="@(() => ShowPage(shown))">@(shown)</button>
+                            }
+                            <IconButton Icon="chevron_right" Label="@L["shared_pagerNext"]" Size="ButtonSize.Small"
+                                        Disabled="@(_page == PageCount)" Click="@(() => ShowPage(_page + 1))"/>
+                        </nav>
+                    </div>
+                }
+            </AdminBox>
+        </div>
+
+        <div class="zauber-info-col">
+            <AdminBox Headline="@L["content_general"]" HeadlineLevel="2" Body="AdminBoxBody.Padded" data-zauber-info-card="general">
+                <dl class="zauber-dl">
+                    @if (Media.Deleted)
+                    {
+                        <dt>@L["general_status"]</dt>
+                        <dd data-zauber-info="status">
+                            <RadzenBadge BadgeStyle="BadgeStyle.Danger" Shade="Shade.Lighter" class="zauber-status-badge">@L["content_statusInRecycleBin"]</RadzenBadge>
+                        </dd>
+                    }
+
+                    <dt>@L["general_created"]</dt>
+                    <dd class="zauber-tabular-nums" data-zauber-info="created">
+                        <time datetime="@ContentInfoView.IsoDate(Media.DateCreated)">@ContentInfoView.AdminDate(Media.DateCreated)</time>
+                    </dd>
+
+                    <dt>@L["general_lastUpdated"]</dt>
+                    <dd class="zauber-tabular-nums" data-zauber-info="updated">
+                        <time datetime="@ContentInfoView.IsoDate(Media.DateUpdated)">@ContentInfoView.AdminDate(Media.DateUpdated)</time>
+                    </dd>
+
+                    <dt>@L["general_type"]</dt>
+                    <dd data-zauber-info="type">
+                        <span class="zauber-type-link"><RadzenIcon Icon="@Media.MediaType.GetIcon()" aria-hidden="true"/>@MediaMeta.TypeName(Media.MediaType, L)</span>
+                    </dd>
+
+                    @if (Media.MediaType != MediaType.Folder && Media.FileSize > 0)
+                    {
+                        <dt>@L["general_size"]</dt>
+                        <dd class="zauber-tabular-nums" data-zauber-info="size">@MediaMeta.Size(Media.FileSize, L)</dd>
+                    }
+
+                    @* Only when the file has them: the disk provider reads a raster image's size, an SVG has none *@
+                    @if (Media is { Width: > 0, Height: > 0 })
+                    {
+                        <dt>@L["media_dimensions"]</dt>
+                        <dd class="zauber-tabular-nums" data-zauber-info="dimensions">@L["editors_imageCropperCropSize", Media.Width, Media.Height]</dd>
+                    }
+
+                    <dt>@L["content_id"]</dt>
+                    <dd class="zauber-info-id">
+                        <span class="zauber-mono">@Media.Id</span>
+                        <IconButton Icon="@(_copied == CopiedId ? "check" : "content_copy")" Size="ButtonSize.Small"
+                                    Label="@(_copied == CopiedId ? L["content_idCopied"] : L["content_copyId"])"
+                                    Click="@(() => CopyAsync(CopiedId, Media.Id.ToString()))"/>
+                    </dd>
+                </dl>
+            </AdminBox>
+        </div>
+    </div>
+</div>
+
+@code {
+    /// <summary>The media item the view describes, as its page loaded or last saved it.</summary>
+    [Parameter, EditorRequired] public Media Media { get; set; } = null!;
+
+    [Inject] public IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
+    [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+    [Inject] public NotificationService NotificationService { get; set; } = null!;
+    [Inject] public IJSRuntime JsRuntime { get; set; } = null!;
+    [Inject] public ILogger<MediaInfoView> Logger { get; set; } = null!;
+
+    /// <summary>Referenced by's page size (RV-40: Umbraco's reference info app pages by 10).</summary>
+    internal const int PageSize = 10;
+
+    /// <summary>The most uses asked for (GetMediaUsageParameters' default): at it, the view says only the first are shown.</summary>
+    internal const int MaxUsages = 100;
+
+    // Copy link and Copy ID share the clipboard script of the content workspace's Info view
+    private const string ScriptPath = "./_content/ZauberCMS.Components/Admin/ContentSection/ContentInfoView.razor.js";
+    private const string CopiedLink = "link";
+    private const string CopiedId = "id";
+
+    private List<MediaUsage> _usages = [];
+    private Guid? _loadedFor;
+    private bool _loading = true;
+    private bool _failed;
+    private int _page = 1;
+    private bool _mayOpenContent;
+    private bool _mayOpenUsers;
+    private string? _copied;
+    private CancellationTokenSource? _copiedReset;
+    private IJSObjectReference? _script;
+    private bool _disposed;
+
+    // The file's address on the site (under its path base), or a provider's own full address; none for a folder
+    private string? Href => string.IsNullOrWhiteSpace(Media.Url)
+        ? null
+        : Uri.IsWellFormedUriString(Media.Url, UriKind.Absolute)
+            ? Media.Url
+            : NavigationManager.ToSiteUrl("/" + Media.Url.TrimStart('/'));
+
+    // As the mock-up writes it: the address from the site's root (/media/…/photo.jpg), or the provider's full address
+    private string LinkText => Uri.IsWellFormedUriString(Media.Url, UriKind.Absolute) ? Media.Url! : "/" + Media.Url!.TrimStart('/');
+
+    private int PageCount => (int)Math.Ceiling(_usages.Count / (double)PageSize);
+
+    private IEnumerable<MediaUsage> PageOfUsages => _usages.Skip((_page - 1) * PageSize).Take(PageSize);
+
+    // At most five page numbers, round the one shown (as the version history's pager)
+    private IEnumerable<int> PageNumbers
+    {
+        get
+        {
+            var first = Math.Max(1, Math.Min(_page - 2, PageCount - 4));
+            return Enumerable.Range(first, Math.Min(5, PageCount - first + 1));
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // A page's link only for users who may open Content, a member's only for Users' (D27: the page checks), as the
+        // content Info view links the content type for Structure's users
+        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        _mayOpenContent = await BackOfficeAccess.CanOpenSectionAsync(user, Constants.Sections.ContentSection);
+        _mayOpenUsers = await BackOfficeAccess.CanOpenSectionAsync(user, Constants.Sections.UsersSection);
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedFor != Media.Id)
+        {
+            _loadedFor = Media.Id;
+            await LoadAsync();
+        }
+    }
+
+    // The uses of this item only (not of what is in a folder), pages first, then members, each by name
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _failed = false;
+        try
+        {
+            var usages = await MediaService.GetMediaUsageAsync(new GetMediaUsageParameters
+            {
+                MediaIds = [Media.Id],
+                IncludeDescendants = false,
+                Max = MaxUsages
+            });
+            _usages = usages.OrderBy(u => u.Source).ThenBy(u => u.ItemName, StringComparer.CurrentCultureIgnoreCase).ToList();
+            _page = 1;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The view's other cards stay; Referenced by says it could not load, with Retry
+            Logger.LogError(ex, "The uses of media item {MediaId} could not be read", Media.Id);
+            _usages = [];
+            _failed = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void ShowPage(int page) => _page = Math.Clamp(page, 1, Math.Max(1, PageCount));
+
+    private string? ItemUrl(MediaUsage usage) => usage.Source switch
+    {
+        MediaUsageSource.Content when _mayOpenContent => NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{usage.ItemId}"),
+        MediaUsageSource.User when _mayOpenUsers => NavigationManager.ToSiteUrl($"{Urls.AdminUsersEdit}/{usage.ItemId}"),
+        _ => null
+    };
+
+    // Copy link and Copy ID: the button shows a check and says "copied" for 2 s (guide §6.1's success, as the content
+    // Info view's)
+    private async Task CopyAsync(string which, string text)
+    {
+        var copied = false;
+        try
+        {
+            if (_script == null)
+            {
+                var script = await JsRuntime.InvokeAsync<IJSObjectReference>("import", ScriptPath);
+                if (_disposed)
+                {
+                    await script.DisposeAsync();
+                    return;
+                }
+
+                _script = script;
+            }
+
+            copied = await _script.InvokeAsync<bool>("copy", text);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            Logger.LogDebug(ex, "The text was not copied");
+        }
+
+        if (!copied)
+        {
+            NotificationService.ToastError(L["content_copyFailed"]);
+            return;
+        }
+
+        _copiedReset?.Cancel();
+        _copiedReset?.Dispose();
+        _copiedReset = new CancellationTokenSource();
+        var reset = _copiedReset.Token;
+        _copied = which;
+        StateHasChanged();
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(2), reset);
+            _copied = null;
+            if (!_disposed)
+            {
+                StateHasChanged();
+            }
+        }
+        catch (TaskCanceledException)
+        {
+            // Copied again meanwhile, or gone
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        _copiedReset?.Cancel();
+        _copiedReset?.Dispose();
+        if (_script != null)
+        {
+            try
+            {
+                await _script.DisposeAsync();
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+            {
+                // The browser is gone with the page
+            }
+        }
+    }
+}

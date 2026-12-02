@@ -1,310 +1,344 @@
 ﻿@using Microsoft.AspNetCore.Components.Authorization
+@using ZauberCMS.Components.Editors.Models
 @using ZauberCMS.Core.Media.Models
 @using ZauberCMS.Core.Media.Parameters
 @using ZauberCMS.Core.Shared.Services
 @implements IDisposable
 
-@* "Discard changes?" before this page or panel drops its edits (ZA-317) *@
-<UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
-@if (Panel == null && IsUpdate && Media.Name is { Length: > 0 } name)
-{
-    @* On the media page, the browser title names the item (ZP-024); a panel leaves the page's title alone *@
-    <PageTitle>@L["media_pageTitle", name]</PageTitle>
-}
-@* The form's tabs and its Save: the page's box, or the side panel's content *@
-@{
-    // On the page, where the item is, as the content editor's footer starts (ZP-211); none in a side panel or at the top
-    RenderFragment? footerBreadcrumb = null;
-    if (Panel == null && _breadcrumb.Count > 0)
-    {
-        footerBreadcrumb = @<RadzenBreadCrumb>
-            <RadzenBreadCrumbItem Text=" "/>
-            @foreach (var folder in _breadcrumb)
-            {
-                <RadzenBreadCrumbItem Path="@NavigationManager.ToSiteUrl($"{Urls.AdminMediaFolder}/{folder.Id}")"
-                                      Text="@CrumbText(folder.Name)"/>
-            }
-        </RadzenBreadCrumb>;
-    }
-
-    RenderFragment formTabs = @<text>
-@* An item in the recycle bin opens read-only, with Restore (ZA-524, Roadmap D421) *@
-<RecycledItemNotice Binned="@Media.Deleted" Restore="@RestoreCallback"/>
-<RadzenTabs @bind-SelectedIndex="@SelectedIndex">
-    <Tabs>
-        <RadzenTabsItem Text="@(IsUpdate ? L["general_update"] : L["general_create"])">
-            @* A form: Enter in a box saves; in a side panel Cancel is beside Save (ZP-231, Roadmap D465) *@
-            <form @onsubmit="Save" @onsubmit:preventDefault>
-            @* Validation next to the field (Roadmap D232) *@
-            <FormErrorSummary Validation="@_validation"/>
-
-            <ReadOnlyFields ReadOnly="@Media.Deleted" DisableNativeControls="false">
-            @* The file beside the fields; stacked at 768px and below, where the fields had no room left (ZA-655) *@
-            <div class="zauber-media-form">
-
-                @if (Media.MediaType != MediaType.Folder)
-                {
-                    <div class="zauber-center">
-                        @if (Media.Url.IsNullOrWhiteSpace())
-                        {
-                            <div class="zauber-media-file zauber-media-file-choose">
-                                @if (NewFile != null)
-                                {
-                                    <PickerItem Icon="@NewFile.Name.ToFileType().GetIcon()" 
-                                                Text="@NewFile.Name"
-                                                Close="@(Media.Deleted ? default : EventCallback.Factory.Create(this, ClearNewFile))" />
-                                }
-
-                                <div class="zauber-file-drop">
-                                    <div class="zauber-file-drop-input">
-                                        <label>
-                                            <InputFile OnChange="@OnChange" disabled="@Media.Deleted" aria-label="@L["media_chooseFile"]"
-                                                       @attributes="@_validation.InputAttributes(FileField, nameof(SaveMediaParameters.FileToSave))"/>
-                                        </label>
-                                    </div>
-                                </div>
-                                <FieldMessage Validation="@_validation" For="@FileField" Field="@nameof(SaveMediaParameters.FileToSave)"/>
-                            </div>
-                        }
-                        else
-                        {
-                            if (Media.MediaType == MediaType.Image && !ShowsFocalPoint)
-                            {
-                                <img src="@Media.GetResizeUrl(300, urlGenerator: ImageUrls)" alt="@(Media.AltTag.IsNullOrWhiteSpace() ? Media.Name : Media.AltTag)"
-                                     class="zauber-media-preview"/>
-                            }
-                            else
-                            {
-                                <div class="zauber-media-file">
-                                    <PickerItem Text="@Media.Name"
-                                                Icon="@Media.MediaType.GetIcon()"
-                                                Close="@(Media.Deleted ? default : EventCallback.Factory.Create(this, ClearUrl))" />
-                                </div>
-                            }
-                        }
-                    </div>
-                }
-
-
-                <div class="zauber-media-fields">
-                    <EditorRow>
-                        <LeftColumn>
-                            <PropertyInfo Name="@L["general_name"]" Description="@L["media_nameDescription"]"
-                                          For="@NameField"/>
-                        </LeftColumn>
-                        <CentreColumn>
-                            <RadzenTextBox @ref="_nameBox" class="zauber-full-width" Name="@NameField" Placeholder="@L["general_name"]" @bind-Value="Media.Name" ReadOnly="@Media.Deleted"
-                                           @bind-Value:after="@(() => _validation.ClearField(nameof(Media.Name)))"
-                                           @attributes="@_validation.InputAttributes(NameField, nameof(Media.Name))"/>
-                            <FieldMessage Validation="@_validation" For="@NameField" Field="@nameof(Media.Name)"/>
-                        </CentreColumn>
-                    </EditorRow>
-                    @if (Media.MediaType == MediaType.Image)
-                    {
-                        <EditorRow>
-                            <LeftColumn>
-                                <PropertyInfo Name="@L["media_altTag"]" Description="@L["media_altTagDescription"]"
-                                              For="@AltTagField"/>
-                            </LeftColumn>
-                            <CentreColumn>
-                                <RadzenTextBox class="zauber-full-width" Name="@AltTagField" Placeholder="@L["media_altTag"]"
-                                               ReadOnly="@Media.Deleted" @bind-Value="Media.AltTag"/>
-                            </CentreColumn>
-                        </EditorRow>
-                    }
-                    @if (ShowsFocalPoint)
-                    {
-                        @* The image's own focal point (Roadmap D252), which its crops follow wherever it is used *@
-                        <EditorRow>
-                            <LeftColumn>
-                                <PropertyInfo Name="@L["media_focalPoint"]" Description="@L["media_focalPointDescription"]"/>
-                            </LeftColumn>
-                            <CentreColumn>
-                                <ImageCropperProperty Value="@_focalPointValue" ValueChanged="@OnFocalPointChanged" FixedImage="true" ReadOnly="@Media.Deleted"/>
-                            </CentreColumn>
-                        </EditorRow>
-                    }
-                    @if (!Media.Url.IsNullOrWhiteSpace() && Media.MediaType == MediaType.Image && !Media.Deleted)
-                    {
-                        <EditorRow>
-                            <CentreColumn>
-                                <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="delete"
-                                              Text="@L["media_deleteImage"]" Click="@(() => ClearUrl())"/>
-                            </CentreColumn>
-                        </EditorRow>
-
-                    }
-                    @if (Media.MediaType != MediaType.Folder)
-                    {
-                        <EditorRow>
-                            <LeftColumn>
-                                <PropertyInfo Name="@L["media_requiresAuthentication"]" Description="@L["media_requiresAuthenticationDescription"]"
-                                              For="@RequiresAuthenticationField"/>
-                            </LeftColumn>
-                            <CentreColumn>
-                                <RadzenSwitch @bind-Value="Media.RequiresAuthentication" Name="@RequiresAuthenticationField"
-                                              Disabled="@Media.Deleted"/>
-                            </CentreColumn>
-                        </EditorRow>   
-                    }
-                </div>
-            </div>
-            </ReadOnlyFields>
-
-            @* The workspace's footer (ZP-211, as the content editor's): where the item is, then Save; none for an
-               item in the recycle bin, whose notice offers Restore, as the content editor has none *@
-            @if (!Media.Deleted)
-            {
-                <AdminFooterActions SaveSubmitsForm="true" Breadcrumb="@footerBreadcrumb" Cancel="@PanelCancel"/>
-            }
-            </form>
-
-        </RadzenTabsItem>
-        @if (IsUpdate)
-        {
-            <RadzenTabsItem Text="@L["general_info"]">
-                <EditorRow>
-                    <LeftColumn>
-                        <PropertyInfo Name="@L["general_lastUpdated"]"/>
-                    </LeftColumn>
-                    <CentreColumn>
-                        @Media.DateUpdated.Humanize()
-                    </CentreColumn>
-                </EditorRow>
-                @if (Media.MediaType != MediaType.Folder)
-                {
-                    <EditorRow>
-                        <LeftColumn>
-                            <PropertyInfo Name="@L["media_fileUrl"]"/>
-                        </LeftColumn>
-                        <CentreColumn>
-                            @* In the theme's link colour: the browser's own blue was unreadable in the dark theme *@
-                            <a class="rz-link" href="@NavigationManager.ToSiteUrl(Media.Url ?? string.Empty)" target="_blank">
-                                /@Media.Url
-                            </a>
-                        </CentreColumn>
-                    </EditorRow>
-                    <EditorRow>
-                        <LeftColumn>
-                            <PropertyInfo Name="@L["general_size"]"/>
-                        </LeftColumn>
-                        <CentreColumn>
-                            @Media.FileSize
-                        </CentreColumn>
-                    </EditorRow>
-                    @if (Media.MediaType == MediaType.Image)
-                    {
-                        <EditorRow>
-                            <LeftColumn>
-                                <PropertyInfo Name="@L["media_width"]"/>
-                            </LeftColumn>
-                            <CentreColumn>
-                                @Media.Width
-                            </CentreColumn>
-                        </EditorRow>
-                        <EditorRow>
-                            <LeftColumn>
-                                <PropertyInfo Name="@L["media_height"]"/>
-                            </LeftColumn>
-                            <CentreColumn>
-                                @Media.Height
-                            </CentreColumn>
-                        </EditorRow>
-                    }
-                }
-            </RadzenTabsItem>
-        }
-    </Tabs>
-</RadzenTabs>
-</text>;
-}
+@* A media item's workspace (UI redesign R6.3; guide §6.14, §7.8; RV-40; mock-ups media/g05-a image, g05-b its Info,
+   g05-c a file, g05-d an SVG, g05-e a file's Info, g05-f no file, g05-g at 390, k07-a and k07-b in the recycle bin):
+   the content workspace's header band, canvas and footer (ContentEditor, and the type workspace's), so the three look
+   and behave alike. The band holds Back (to the item's folder, the Media start, or the recycle bin), the type's icon,
+   the name (the borderless box; read-only in the bin), the views Details | Info and the item's Actions (the tree's
+   menus: nothing is created under a file, so no Create). Details is one card: the file's row (its name and Remove
+   image or Remove file above the image with its focal point, an SVG's or other image's picture, or a file's tile; with
+   no file the single-file drop zone), then Alt text (an image) and Requires authentication. Info is MediaInfoView. A
+   folder has nothing to show in Details (Umbraco's media workspace shows its Details view only when the type has
+   properties): its page, where it is renamed, has Info only and no views. The footer: Media, the folders above it,
+   its name; Ctrl S and Save (Enter in a box saves too: the workspace is the form). An item in the recycle bin is shown
+   to read, with the bin's notice and Restore and no footer (D421). *@
 @if (_notFound)
 {
-    @* Not stored (deleted for good, or a stale address): the page said so and went to the section's start (ZA-524) *@
-}
-else if (Panel == null)
-{
-    @* On the page, its header: the item's name as stored (or Create Folder), its Actions (the tree's context menus for
-       this item, Roadmap D220) and Create; then the form is its box (Docs/AdminUI.md "Typography and page layout",
-       Roadmap D370). A side panel's title is its heading *@
-    <AdminPageHeader Title="@HeaderTitle" Icon="@HeaderIcon">
-        <Actions>
-            <EntityActionsMenu MediaId="@MediaId"/>
-            @* Nothing is made in the recycle bin: a binned item's Actions are the bin's (Restore, Delete) *@
-            @if (!Media.Deleted)
-            {
-                <CreateMediaButtons ParentId="@CreateParentId(_savedValues != null && IsUpdate ? Media : null, ParentId)"/>
-            }
-        </Actions>
-    </AdminPageHeader>
-    <AdminBox>@formTabs</AdminBox>
+    @* Not stored (deleted for good, or a stale address): the page said so and goes to the section's start (ZA-524) *@
 }
 else
 {
-    @formTabs
+    @if (Loaded && _savedName is { Length: > 0 } title)
+    {
+        @* The browser title names the item (ZP-024) *@
+        <PageTitle>@L["media_pageTitle", title]</PageTitle>
+    }
+    <form class="zauber-ws" @onsubmit="Save" @onsubmit:preventDefault>
+        @* "Discard changes?" before the page drops its edits (ZA-317) *@
+        <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
+        <div class="zauber-ws-head">
+            @if (Loaded)
+            {
+                <AdminHeading Role="AdminHeadingRole.Page" Level="1" class="zauber-visually-hidden">@_savedName</AdminHeading>
+            }
+            <div class="zauber-ws-row">
+                <IconButton Icon="arrow_back" Label="@L["content_backTo", _backName]" Click="@GoBack"/>
+                @if (Loaded)
+                {
+                    <span class="zauber-ws-icon" title="@MediaMeta.TypeName(Media.MediaType, L)">
+                        <RadzenIcon Icon="@Media.MediaType.GetIcon()" aria-hidden="true"/>
+                    </span>
+                    <div class="zauber-ws-name">
+                        @* The name's tooltip is on its box, so a long name cut short can be read (c02-d) *@
+                        <span class="zauber-ws-name-box" title="@Media.Name">
+                            <RadzenTextBox @ref="_nameBox" class="zauber-name-field zauber-name-input" Name="@NameField"
+                                           Placeholder="@L["general_name"]" Value="@Media.Name" ReadOnly="@Media.Deleted"
+                                           ValueChanged="@((string name) => { Media.Name = name; _validation.ClearField(nameof(Media.Name)); })"
+                                           aria-label="@L["general_name"]" @attributes="@_validation.InputAttributes(NameField, nameof(Media.Name))"/>
+                        </span>
+                    </div>
+                    @if (HasDetails)
+                    {
+                        @* Details and Info as a select bar (guide §6.4: views are not tabs) *@
+                        <RadzenSelectBar TValue="bool" Value="@_showInfo" ValueChanged="@((bool info) => _showInfo = info)"
+                                         class="zauber-viewbar" AriaLabel="@L["content_workspaceViews"]">
+                            <Items>
+                                <RadzenSelectBarItem Value="false" Icon="perm_media" Text="@L["general_details"]"/>
+                                <RadzenSelectBarItem Value="true" Icon="info" Text="@L["general_info"]"/>
+                            </Items>
+                        </RadzenSelectBar>
+                    }
+                    @* The tree's menus for this item, a plugin's too (D220); a binned item's are the bin's (Restore, Delete) *@
+                    <EntityActionsMenu MediaId="@MediaId" class="zauber-ws-actions"/>
+                }
+                else if (_skeletonShown)
+                {
+                    <RadzenSkeleton class="zauber-skel is-tile" aria-hidden="true"/>
+                    <div class="zauber-ws-name" aria-hidden="true">
+                        <RadzenSkeleton class="zauber-skel is-name"/>
+                    </div>
+                }
+            </div>
+            @if (Loaded)
+            {
+                <div class="zauber-ws-message">
+                    <FieldMessage Validation="@_validation" For="@NameField" Field="@nameof(Media.Name)"/>
+                </div>
+            }
+        </div>
+        @* An item in the recycle bin has no footer: the canvas ends a step under its last card (k07-a, .no-foot) *@
+        <div class="@(Loaded && Media.Deleted ? "zauber-ws-scroll no-foot" : "zauber-ws-scroll")">
+            <div class="zauber-ws-inner">
+                <AdminLoadRegion Name="@(_savedName ?? L["media_updateMedia"].Value)" Loading="@_loading" SkeletonChanged="@OnSkeletonChanged">
+                    <Skeleton>@CardSkeleton</Skeleton>
+                    <ChildContent>
+                        @if (Loaded)
+                        {
+                            @* Validation next to the field (Roadmap D232): the summary over the card, each message under its field *@
+                            <FormErrorSummary Validation="@_validation"/>
+                            @* An item in the recycle bin opens read-only, with Restore (ZA-524, Roadmap D421) *@
+                            <RecycledItemNotice Binned="@Media.Deleted" Restore="@RestoreCallback"/>
+                            @if (HasDetails && !_showInfo)
+                            {
+                                @* Details (g05-a, g05-c, g05-d, g05-f, k07-a): the file's row, Alt text for an image, Requires
+                                   authentication; in the recycle bin the values as text (guide §6.2, .zauber-ro), nothing to press *@
+                                <RadzenCard class="zauber-box zauber-tabcard" data-zauber-media-details="">
+                                    <ReadOnlyFields ReadOnly="@Media.Deleted" DisableNativeControls="false">
+                                        <div class="zauber-box-body">
+                                            <EditorRow>
+                                                <LeftColumn>
+                                                    @if (ShowsDropZone)
+                                                    {
+                                                        <PropertyInfo Name="@FileRowLabel" For="@FileField"/>
+                                                    }
+                                                    else
+                                                    {
+                                                        <PropertyInfo Name="@FileRowLabel" LabelId="@FileLabelId" Description="@FileRowHelp"/>
+                                                    }
+                                                </LeftColumn>
+                                                <CentreColumn>
+                                                    @* The file's row (RV-40): with a file, its name and Remove image or Remove file over the
+                                                       image (one the crop step can cut: its focal point, as the Image Cropper draws one; an
+                                                       SVG or another image: its picture) or a file's tile; a file just chosen: its name and
+                                                       Remove over its tile, saved with the item; with none, the drop zone *@
+                                                    @if (ShowsDropZone)
+                                                    {
+                                                        @* The single-file drop zone (g05-f): the input over the whole zone is what is clicked,
+                                                           dropped on and focused *@
+                                                        <div class="@(_validation.IsInvalid(nameof(SaveMediaParameters.FileToSave)) ? "zauber-mfile-drop is-invalid" : "zauber-mfile-drop")">
+                                                            <RadzenIcon Icon="upload" class="zauber-mfile-drop-icon" aria-hidden="true"/>
+                                                            <span class="zauber-mfile-drop-button" aria-hidden="true"><RadzenIcon Icon="attach_file"/>@L["media_chooseFile"]</span>
+                                                            <span aria-hidden="true">@L["media_dropFileHere"]</span>
+                                                            <InputFile OnChange="@OnChange" class="zauber-mfile-input" id="@FileField" aria-label="@L["media_chooseFile"]"
+                                                                       @attributes="@_validation.InputAttributes(FileField, nameof(SaveMediaParameters.FileToSave))"/>
+                                                        </div>
+                                                        <FieldMessage Validation="@_validation" For="@FileField" Field="@nameof(SaveMediaParameters.FileToSave)"/>
+                                                    }
+                                                    else if (NewFile is { } chosen)
+                                                    {
+                                                        <div role="group" aria-labelledby="@FileLabelId">
+                                                            <div class="zauber-mfile-bar">
+                                                                <span class="zauber-label zauber-mfile-name" title="@chosen.Name">@chosen.Name</span>
+                                                                <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small"
+                                                                              Text="@(chosen.Name.ToFileType() == MediaType.Image ? L["media_deleteImage"] : L["media_removeFile"])"
+                                                                              Click="@ClearNewFile"/>
+                                                            </div>
+                                                            <span class="zauber-mfile-tile">
+                                                                <RadzenIcon Icon="@chosen.Name.ToFileType().GetIcon()" aria-hidden="true"/>
+                                                                <span>@MediaMeta.TypeName(chosen.Name.ToFileType(), L)</span>
+                                                            </span>
+                                                        </div>
+                                                    }
+                                                    else if (ShowsFocalPoint)
+                                                    {
+                                                        <div role="group" aria-labelledby="@FileLabelId">
+                                                            <ImageCropperProperty @key="Media.Url" Value="@_focalPointValue" ValueChanged="@OnFocalPointChanged"
+                                                                                  FixedImage="true" ReadOnly="@Media.Deleted" FileName="@FileName">
+                                                                <FileActions>
+                                                                    <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small"
+                                                                                  Text="@L["media_deleteImage"]" Click="@ClearUrl"/>
+                                                                </FileActions>
+                                                            </ImageCropperProperty>
+                                                        </div>
+                                                    }
+                                                    else
+                                                    {
+                                                        <div role="group" aria-labelledby="@FileLabelId">
+                                                            <div class="zauber-mfile-bar">
+                                                                <span class="zauber-label zauber-mfile-name" title="@FileName">@FileName</span>
+                                                                @if (!Media.Deleted)
+                                                                {
+                                                                    <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small"
+                                                                                  Text="@(Media.MediaType == MediaType.Image ? L["media_deleteImage"] : L["media_removeFile"])"
+                                                                                  Click="@ClearUrl"/>
+                                                                }
+                                                            </div>
+                                                            @if (Media.MediaType == MediaType.Image)
+                                                            {
+                                                                <span class="zauber-mfile-picture">
+                                                                    <img src="@FileUrl" alt="@(string.IsNullOrWhiteSpace(Media.AltTag) ? FileName : Media.AltTag)"/>
+                                                                </span>
+                                                            }
+                                                            else
+                                                            {
+                                                                <span class="zauber-mfile-tile">
+                                                                    <RadzenIcon Icon="@Media.MediaType.GetIcon()" aria-hidden="true"/>
+                                                                    <span>@MediaMeta.TypeName(Media.MediaType, L)</span>
+                                                                </span>
+                                                            }
+                                                        </div>
+                                                    }
+                                                </CentreColumn>
+                                            </EditorRow>
+                                            @if (Media.MediaType == MediaType.Image)
+                                            {
+                                                <EditorRow>
+                                                    <LeftColumn>
+                                                        <PropertyInfo Name="@L["media_altTag"]" Description="@L["media_altTagDescription"]" For="@AltTagField"/>
+                                                    </LeftColumn>
+                                                    <CentreColumn>
+                                                        @if (Media.Deleted)
+                                                        {
+                                                            <RadzenTextBox Value="@Media.AltTag" ReadOnly="true" Name="@AltTagField" class="zauber-full-width zauber-ro"/>
+                                                        }
+                                                        else
+                                                        {
+                                                            <RadzenTextBox class="zauber-full-width" Name="@AltTagField" @bind-Value="Media.AltTag"/>
+                                                        }
+                                                    </CentreColumn>
+                                                </EditorRow>
+                                            }
+                                            <EditorRow>
+                                                <LeftColumn>
+                                                    <PropertyInfo Name="@L["media_requiresAuthentication"]" Description="@L["media_requiresAuthenticationDescription"]"
+                                                                  For="@(Media.Deleted ? null : RequiresAuthenticationField)" LabelId="@(Media.Deleted ? AuthLabelId : null)"/>
+                                                </LeftColumn>
+                                                <CentreColumn>
+                                                    @if (Media.Deleted)
+                                                    {
+                                                        <div class="zauber-ro" role="textbox" aria-readonly="true" aria-labelledby="@AuthLabelId">
+                                                            @(Media.RequiresAuthentication ? L["editors_switchOn"] : L["editors_switchOff"])
+                                                        </div>
+                                                    }
+                                                    else
+                                                    {
+                                                        <RadzenSwitch @bind-Value="Media.RequiresAuthentication" Name="@RequiresAuthenticationField"/>
+                                                    }
+                                                </CentreColumn>
+                                            </EditorRow>
+                                        </div>
+                                    </ReadOnlyFields>
+                                </RadzenCard>
+                            }
+                            else
+                            {
+                                <MediaInfoView Media="@Media"/>
+                            }
+                        }
+                    </ChildContent>
+                </AdminLoadRegion>
+            </div>
+        </div>
+        @if (Loaded && !Media.Deleted)
+        {
+            @* The workspace's footer (guide §6.14): where the item is (Media, its folders, its name as typed), Ctrl S, and
+               Save, the form's submit button (the primary role, guide §6.1) *@
+            <AdminFooterActions SaveSubmitsForm="true" IsBusy="@_saving">
+                <Breadcrumb>
+                    <RadzenBreadCrumb>
+                        <RadzenBreadCrumbItem Path="@NavigationManager.ToSiteUrl(Urls.AdminMediaBaseUrl)" Text="@L["sections_media"]"/>
+                        @foreach (var folder in _breadcrumb)
+                        {
+                            <RadzenBreadCrumbItem Path="@NavigationManager.ToSiteUrl($"{Urls.AdminMediaFolder}/{folder.Id}")" Text="@folder.Name"/>
+                        }
+                        <RadzenBreadCrumbItem>
+                            <span class="rz-label" title="@Media.Name">@Media.Name</span>
+                        </RadzenBreadCrumbItem>
+                    </RadzenBreadCrumb>
+                </Breadcrumb>
+            </AdminFooterActions>
+        }
+    </form>
 }
 
 @code {
-    // The page header's title and icon: the name as last loaded or saved, or Create Folder for a new folder; none while
-    // the item loads (not "Create Folder" over an image's page)
-    private string? HeaderTitle => _savedValues is not { } saved ? null : IsUpdate ? saved.Name : L["media_createFolder"].Value;
-    private string? HeaderIcon => _savedValues == null ? null : Media.MediaType.GetIcon();
-
-    /// <summary>
-    /// Where the header's Create makes a new item (ZA-523): in the folder the page shows, beside the file it shows (in
-    /// its folder), else where the create form was opened for. It made it at the root on an item's page.
-    /// </summary>
-    internal static Guid? CreateParentId(Media? shown, Guid? parentId) =>
-        shown == null ? parentId : shown.MediaType == MediaType.Folder ? shown.Id : shown.ParentId;
-
-    /// <summary>
-    /// Where the page goes once the form has made a new item (ZA-522): to the item's own page, in place of the create
-    /// form's, as the content editor does (ZA-369) and Umbraco's workspace replaces its "create" route. The create form
-    /// stayed, and saving it again inserted the same item twice. Nowhere in a side panel or after an update.
-    /// </summary>
-    internal static string? AddressAfterCreate(bool inPanel, bool wasUpdate, Media? saved) =>
-        inPanel || wasUpdate || saved == null ? null : $"{Urls.AdminUpdateMedia}/{saved.Id}";
+    // The card's skeleton while the item loads (guide §6.12; as the content workspace's, c02-b)
+    private static RenderFragment CardSkeleton => @<RadzenCard class="zauber-box zauber-tabcard">
+        <div class="zauber-box-body">
+            @for (var row = 0; row < 3; row++)
+            {
+                <div class="zauber-prop-row">
+                    <div class="zauber-prop">
+                        <div class="zauber-prop-label">
+                            <RadzenSkeleton class="zauber-skel is-label"/>
+                            <RadzenSkeleton class="zauber-skel is-help"/>
+                        </div>
+                        <div class="zauber-prop-editor">
+                            <RadzenSkeleton class="@(row == 0 ? "zauber-skel is-area" : "zauber-skel is-field")"/>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </RadzenCard>;
 
     [Inject] NotificationService NotificationService { get; set; } = null!;
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [Inject] public ValidateService<Media> ValidateService { get; set; } = null!;
     [CascadingParameter] public IModalService? ModalService { get; set; }
-    [CascadingParameter] private BlazoredModalInstance? Panel { get; set; }
-
-    // In a side panel (Create folder), Cancel beside Save closes it, asking first after an edit (D465); none on the page
-    private EventCallback<MouseEventArgs> PanelCancel => Panel is { } panel
-        ? EventCallback.Factory.Create<MouseEventArgs>(this, () => panel.RequestCloseAsync())
-        : default;
-    [Inject] private ZauberCMS.Core.Media.Interfaces.IImageUrlGenerator ImageUrls { get; set; } = null!;
     [Inject] private Microsoft.Extensions.Options.IOptions<ImageResize.Core.Configuration.ImageResizeOptions> ResizeOptions { get; set; } = null!;
+    [Inject] private ZauberCMS.Core.Sections.Interfaces.IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
+    [Inject] private ZauberCMS.Core.Shared.AppState AppState { get; set; } = null!;
 
+    /// <summary>Called with the item once it is saved.</summary>
     [Parameter] public EventCallback<Media> ValueChanged { get; set; }
-    [Parameter] public Guid? ParentId { get; set; }
+
+    /// <summary>The media item the page edits (an item in the recycle bin is shown to read).</summary>
     [Parameter] public Guid? MediaId { get; set; }
 
-    // The fields' names, which their rows' labels point at (D152), are unique on the page: this form also opens in a
-    // side panel (Create Folder) over the page that shows one
+    // The fields' names, which their rows' labels point at (D152): unique on the page
     private readonly string _fieldPrefix = $"mediaForm{Guid.NewGuid():N}";
     private string NameField => $"{_fieldPrefix}Name";
     private string AltTagField => $"{_fieldPrefix}AltTag";
     private string RequiresAuthenticationField => $"{_fieldPrefix}RequiresAuthentication";
     private string FileField => $"{_fieldPrefix}File";
+    private string FileLabelId => $"{_fieldPrefix}FileLabel";
+    private string AuthLabelId => $"{_fieldPrefix}AuthLabel";
 
     // The form's messages, each under its field (Docs/AdminUI.md "Validation next to the field")
     private readonly FormValidation _validation = new();
 
-    private bool IsUpdate { get; set; }
-    private int SelectedIndex { get; set; }
     private IBrowserFile? NewFile { get; set; }
     private string _focalPointValue = string.Empty;
+    private bool _showInfo;
+    private bool _loading = true;
+    private bool _skeletonShown;
+    private bool _saving;
 
-    // A saved image the crop step can cut has a focal point to set (D252); a new upload gets one once saved
-    private bool ShowsFocalPoint => IsUpdate && NewFile == null && Media.MediaType == MediaType.Image && !Media.Deleted &&
-                                    ZauberCMS.Components.Editors.Components.MediaPickerItemCrops.CanCrop(Media, ResizeOptions.Value);
     public Media Media { get; set; } = new() { MediaType = MediaType.Folder };
 
-    [Inject] private ZauberCMS.Core.Sections.Interfaces.IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
-    [Inject] private ZauberCMS.Core.Shared.AppState AppState { get; set; } = null!;
+    // Loaded, and its skeleton (if it showed) gone
+    private bool Loaded => _savedValues != null && !_loading && !_skeletonShown;
+
+    // A folder has nothing for Details: its page shows Info only, and no views
+    private bool HasDetails => Media.MediaType != MediaType.Folder;
+
+    // No stored file and none chosen: the drop zone (g05-f); never in the recycle bin, where nothing is chosen
+    private bool ShowsDropZone => string.IsNullOrWhiteSpace(Media.Url) && NewFile == null && !Media.Deleted;
+
+    // A stored image the crop step can cut has a focal point to set (D252), shown read-only in the bin (k07-a)
+    private bool ShowsFocalPoint => NewFile == null && Media.MediaType == MediaType.Image && !string.IsNullOrWhiteSpace(Media.Url) &&
+                                    ZauberCMS.Components.Editors.Components.MediaPickerItemCrops.CanCrop(Media, ResizeOptions.Value);
+
+    private string FileRowLabel => Media.MediaType == MediaType.Image ? L["media_image"] : L["media_file"];
+
+    // The focal point's help, for an image the crop step can cut (g05-a); none for an SVG or a file
+    private string? FileRowHelp => ShowsFocalPoint ? L["media_focalPointDescription"].Value : null;
+
+    // The file's name from its address, as Umbraco's file bar shows it (input-image-cropper.element.ts:195)
+    private string? FileName => string.IsNullOrWhiteSpace(Media.Url) ? Media.Name : Path.GetFileName(Media.Url.Split('?', '#')[0]);
+
+    // The original file, as the site serves it (an SVG is never resized)
+    private string? FileUrl => string.IsNullOrWhiteSpace(Media.Url)
+        ? null
+        : Uri.IsWellFormedUriString(Media.Url, UriKind.Absolute) ? Media.Url : NavigationManager.ToSiteUrl("/" + Media.Url.TrimStart('/'));
+
+    private void OnSkeletonChanged(bool shown) => _skeletonShown = shown;
 
     protected override void OnInitialized() => AppState.OnMediaChanged += HandleMediaChanged;
 
@@ -313,14 +347,14 @@ else
     // Raised in every circuit by any media change (a save, a move, a restore, a delete)
     private Task HandleMediaChanged(Media? changed, string username) => InvokeAsync(async () =>
     {
-        if (!IsUpdate || _notFound || MediaId is not { } id)
+        if (_notFound || _loading || MediaId is not { } id)
         {
             return;
         }
 
         if (Media.Deleted)
         {
-            // Restored elsewhere (the page's Actions, the bin's tree, someone else, with its folder): editable again
+            // Restored elsewhere (the page's Actions, the bin's page, someone else, with its folder): editable again
             if (await MediaService.GetMediaAsync(new GetMediaParameters { Id = id, IncludeDeleted = true }) is { Deleted: false })
             {
                 await LoadAsync();
@@ -330,11 +364,11 @@ else
             return;
         }
 
-        if (changed?.Id == id && Panel == null &&
-            await MediaService.GetMediaAsync(new GetMediaParameters { Id = id }) is { } now)
+        if (changed?.Id == id && await MediaService.GetMediaAsync(new GetMediaParameters { Id = id }) is { } now)
         {
-            // Moved (the page's Actions): the footer follows; what the form edits stays as it is (ZP-211)
+            // Moved (the page's Actions): Back and the footer follow; what the form edits stays as it is (ZP-211)
             _breadcrumb = await FoldersAboveAsync(MediaService, now);
+            ResolveBack(now);
             StateHasChanged();
         }
     });
@@ -355,42 +389,45 @@ else
 
     private async Task LoadAsync()
     {
-        if (MediaId != null)
+        _loading = true;
+        try
         {
-            IsUpdate = true;
             // An item in the recycle bin too: its page shows it read-only, with Restore (ZA-524, Roadmap D421)
-            if (await MediaService.GetMediaAsync(new GetMediaParameters { Id = MediaId, IncludeDeleted = true }) is not { } media)
+            if (MediaId == null ||
+                await MediaService.GetMediaAsync(new GetMediaParameters { Id = MediaId, IncludeDeleted = true }) is not { } media)
             {
                 await LeaveNotFoundAsync();
                 return;
             }
 
             Media = media;
-            _focalPointValue = new ImageCropperValue { MediaId = Media.Id, Src = Media.Url, FocalPoint = Media.GetFocalPoint() }.ToJson();
+            NewFile = null;
+            // The image's own focal point (D252) on its picture: the address alone, so the cropper looks nothing up
+            _focalPointValue = new ImageCropperValue { Src = Media.Url, FocalPoint = Media.GetFocalPoint() }.ToJson();
             // Restore is offered to a user who may open Media, whose bin it is in (the page checks, Roadmap D27)
             _mayRestore = Media.Deleted && await BackOfficeAccess.CanOpenSectionAsync(
                 (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User, Constants.Sections.MediaSection);
-            _breadcrumb = Panel == null && !Media.Deleted ? await FoldersAboveAsync(MediaService, Media) : [];
+            _breadcrumb = Media.Deleted ? [] : await FoldersAboveAsync(MediaService, Media);
+            ResolveBack(Media);
+            _savedName = Media.Name;
+            _savedValues = SavedValues();
         }
-
-        _savedValues = SavedValues();
+        finally
+        {
+            _loading = false;
+        }
     }
 
     // Not stored (deleted for good, a stale address or bookmark): said, and the page goes to the section's start in
-    // place of this address, as the content type page does (ZA-453); it failed on the item it did not find before
-    private async Task LeaveNotFoundAsync()
+    // place of this address, as the content type page does (ZA-453)
+    private Task LeaveNotFoundAsync()
     {
         _notFound = true;
         NotificationService.ToastError(L["media_notFound"], L["media_notFoundDetail"]);
-        if (Panel != null)
-        {
-            await Panel.CloseAsync(ModalResult.Cancel());
-            return;
-        }
-
         // Once drawn: a navigation while a full page load is still drawing its first page loads the next one in full,
         // and the notification went with it
         _leaveTo = NavigationManager.ToSiteUrl(Urls.AdminMediaBaseUrl);
+        return Task.CompletedTask;
     }
 
     private string? _leaveTo;
@@ -487,11 +524,46 @@ else
         return folders.Items.OrderBy(folder => above.IndexOf(folder.Id)).ToList();
     }
 
-    // A long name cut as the content editor's breadcrumb cuts it
-    private static string? CrumbText(string? name) => name?.Length > 30 ? string.Concat(name.AsSpan(0, 30), "...") : name;
+    // Where Back goes and what it says (guide §7.8, RV-40): a binned item's recycle bin; a folder's own page (where its
+    // Edit came from); else the folder the item is in, or the Media start at the top level
+    private string _backUrl = Urls.AdminMediaBaseUrl;
+    private string _backName = string.Empty;
+
+    private void ResolveBack(Media media)
+    {
+        (_backUrl, _backName) = BackTo(media, _breadcrumb, L["sections_media"].Value, L["media_recycleBin"].Value);
+    }
+
+    /// <summary>
+    /// Where a media item's Back goes and its name (R6.3): the media recycle bin for an item in it ("Back to Recycle
+    /// bin", k07-a); a folder's own page for a folder (its page here is where it is renamed); the folder it is in
+    /// (<paramref name="above"/>'s last) for a file; the Media start for a file at the top level.
+    /// </summary>
+    internal static (string Url, string Name) BackTo(Media media, IReadOnlyList<Media> above, string mediaName, string binName)
+    {
+        if (media.Deleted)
+        {
+            return (Urls.AdminMediaRecycleBin, binName);
+        }
+
+        if (media.MediaType == MediaType.Folder)
+        {
+            return ($"{Urls.AdminMediaFolder}/{media.Id}", media.Name ?? string.Empty);
+        }
+
+        return media.ParentId is { } parentId && above.LastOrDefault() is { } folder && folder.Id == parentId
+            ? ($"{Urls.AdminMediaFolder}/{folder.Id}", folder.Name ?? string.Empty)
+            : (Urls.AdminMediaBaseUrl, mediaName);
+    }
+
+    // Through the navigation, so unsaved changes are asked about first (UnsavedChangesGuard)
+    private void GoBack() => NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(_backUrl));
 
     private bool _loaded;
     private Guid? _loadedFor;
+
+    // The name as last loaded or saved: the page's h1 and the browser's title
+    private string? _savedName;
 
     // What the form last loaded or saved, for the unsaved-changes question (ZA-317); the focal point (D252) too
     private (string Name, string AltTag, string Url, bool RequiresAuthentication, string FocalPoint)? _savedValues;
@@ -522,65 +594,55 @@ else
         Media.SetFocalPoint(null);
     }
 
-    private void ClearNewFile()
-    {
-        NewFile = null;
-    }
+    private void ClearNewFile() => NewFile = null;
 
+    // Remove image or Remove file (RV-40): the drop zone takes the file's place; Save without a new one is refused
     private void ClearUrl()
     {
         Media.Url = string.Empty;
         Media.SetFocalPoint(null);
     }
 
-    private static string GetCompositeKey(Guid? mediaId, Guid? parentId)
-    {
-        return $"{mediaId?.ToString() ?? "null"}_{parentId?.ToString() ?? "null"}";
-    }
-
     private async Task Save()
     {
-        // An item in the recycle bin is read-only (D421): nothing is saved from it
-        if (Media.Deleted)
+        // An item in the recycle bin is read-only (D421): nothing is saved from it; one save at a time
+        if (Media.Deleted || _saving || _savedValues == null)
         {
             return;
         }
 
-        // The form's summary and fields say why a validator refused it: no toast (UI guide §6.7)
-        if (await ValidateService.CanSave(Media!, _validation, notify: false))
+        _saving = true;
+        try
         {
-            if (IsUpdate)
+            // The form's summary and fields say why a validator refused it: no toast (UI guide §6.7)
+            if (!await ValidateService.CanSave(Media, _validation, notify: false))
             {
-                // The form edits the item, not where it is: a Move or Sort since it was loaded (the page's Actions,
-                // the tree) is kept, not undone by the form's older copy (ZA-370)
-                await KeepStoredPlaceAsync(MediaService, Media);
+                return;
             }
 
-            var saveCommand = new SaveMediaParameters
+            // The form edits the item, not where it is: a Move or Sort since it was loaded (the page's Actions, the
+            // tree) is kept, not undone by the form's older copy (ZA-370)
+            await KeepStoredPlaceAsync(MediaService, Media);
+            var result = await MediaService.SaveMediaAsync(new SaveMediaParameters
             {
-                ParentFolderId = ParentId,
                 MediaToSave = Media,
-                IsUpdate = IsUpdate,
+                IsUpdate = true,
                 FileToSave = NewFile
-            };
-            var result = await MediaService.SaveMediaAsync(saveCommand);
+            });
             if (result.Success)
             {
-                // From now on the form edits the item it made: saving it again (a rename, a second click) updates
-                // it, where the create form inserted it a second time (ZA-522)
-                var created = !IsUpdate;
-                IsUpdate = true;
+                // As stored now: a new file gives the item its address, size, type and dimensions, and Info its date
+                Media = await MediaService.GetMediaAsync(new GetMediaParameters { Id = Media.Id, IncludeDeleted = true })
+                        ?? result.Entity ?? Media;
+
                 NewFile = null;
+                _focalPointValue = new ImageCropperValue { Src = Media.Url, FocalPoint = Media.GetFocalPoint() }.ToJson();
+                _savedName = Media.Name;
                 _savedValues = SavedValues();
                 NotificationService.ToastSuccess(L["media_itemSaved", Media.Name ?? string.Empty]);
                 if (ValueChanged.HasDelegate)
                 {
                     await ValueChanged.InvokeAsync(result.Entity);
-                }
-
-                if (AddressAfterCreate(Panel != null, !created, result.Entity) is { } address)
-                {
-                    NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(address), replace: true);
                 }
             }
             else
@@ -590,6 +652,10 @@ else
                 _validation.FocusFirstError();
                 NotificationService.ToastNotSaved(_validation, others, L);
             }
+        }
+        finally
+        {
+            _saving = false;
         }
     }
 

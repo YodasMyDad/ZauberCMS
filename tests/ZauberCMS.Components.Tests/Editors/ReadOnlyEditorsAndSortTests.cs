@@ -362,7 +362,6 @@ public class ReadOnlyEditorsAndSortTests
 
     [Theory]
     [InlineData("Editors/Dialogs/NavigationItemEditor.razor")]
-    [InlineData("Admin/MediaSection/Dialogs/UpdateMediaForm.razor")]
     public void ZP231_the_item_upload_and_media_forms_submit_from_the_footer_with_cancel_in_a_panel(string panel)
     {
         var source = EditorPanelFixesTests.Source(panel);

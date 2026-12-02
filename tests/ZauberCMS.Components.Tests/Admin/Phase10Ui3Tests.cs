@@ -49,7 +49,8 @@ public class Phase10Ui3Tests
 
         // The upload's drop zone is the mock-up's dashed box in the control's border colour (R3.17, editors/e05-d)
         Assert.Contains("border: var(--rz-border-width) dashed var(--zauber-color-border-control);", upload, StringComparison.Ordinal);
-        Assert.Contains("color-mix(in srgb, var(--rz-text-color) 35%, transparent)", media, StringComparison.Ordinal);
+        // The media item's single-file zone too (R6.3, media/g05-f)
+        Assert.Contains("border: var(--rz-border-width) dashed var(--zauber-color-border-control);", media, StringComparison.Ordinal);
         // The block list's drag tint went with R4.2 (bl-08 draws none): its rows and the blocks inside an open one are
         // on the theme's surfaces
         Assert.Contains("background-color: var(--zauber-color-surface-alt);", blocks, StringComparison.Ordinal);

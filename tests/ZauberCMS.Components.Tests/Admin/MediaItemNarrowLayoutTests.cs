@@ -4,34 +4,29 @@ namespace ZauberCMS.Components.Tests.Admin;
 
 /// <summary>
 /// ZA-655: at 390px the media item's Update tab was blank. Its file and its fields were two columns of a Tailwind
-/// <c>flex space-x-4</c> row that never wrapped, so the 22rem file box left the fields no width. The columns now
-/// stack at the guide's one breakpoint (§4.12, <c>max-width: 768px</c>) and the file box never outgrows the panel.
+/// <c>flex space-x-4</c> row that never wrapped, so the 22rem file box left the fields no width. Since R6.3 the item is
+/// the workspace: its file and fields are the one surface's property rows (<c>EditorRow</c>, which stack a row narrower
+/// than 700px, RV-19), and the file's tile and picture are never wider than their row.
 /// </summary>
 public class MediaItemNarrowLayoutTests
 {
     [Fact]
-    public void ZA655_the_media_item_s_file_and_fields_stack_at_768px_and_below()
+    public void ZA655_the_media_item_s_file_and_fields_are_rows_that_stack_and_its_file_never_outgrows_its_row()
     {
         var dialogs = Path.Combine(RepositoryRoot(), "ZauberCMS.Components", "Admin", "MediaSection", "Dialogs");
         var markup = File.ReadAllText(Path.Combine(dialogs, "UpdateMediaForm.razor"));
         var css = File.ReadAllText(Path.Combine(dialogs, "UpdateMediaForm.razor.css"));
 
-        // The row that never wrapped is gone; the two columns are the form's own classes
+        // The row that never wrapped is gone, and the side-by-side columns with it
         Assert.DoesNotContain("class=\"flex space-x-4\"", markup, StringComparison.Ordinal);
         Assert.DoesNotContain("w-[22rem]", markup, StringComparison.Ordinal);
-        Assert.Contains("<div class=\"zauber-media-form\">", markup, StringComparison.Ordinal);
-        Assert.Contains("<div class=\"zauber-media-fields\">", markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("zauber-media-form", markup, StringComparison.Ordinal);
+        Assert.True(Regex.Count(markup, "<EditorRow>") >= 3, "the file, Alt text and Requires authentication are rows");
 
-        // Side by side above the breakpoint, the fields taking what is left
-        Assert.Matches(@"\.zauber-media-form\s*\{[^}]*display: flex;", css);
-        Assert.Matches(@"\.zauber-media-fields\s*\{[^}]*min-width: 0;", css);
-        // The file's box is never wider than the panel
-        Assert.Matches(@"\.zauber-media-file\s*\{[^}]*max-width: 100%;", css);
-
-        // Stacked at 768px and below
-        var narrow = Regex.Match(css, @"@media \(max-width: 768px\)\s*\{(?<body>(?:[^{}]*\{[^}]*\})*)\s*\}");
-        Assert.True(narrow.Success, "No max-width: 768px block");
-        Assert.Matches(@"\.zauber-media-form\s*\{[^}]*flex-direction: column;", narrow.Groups["body"].Value);
+        // The file's tile and picture are never wider than their row
+        Assert.Matches(@"\.zauber-mfile-tile\s*\{[^}]*max-width: 100%;", css);
+        Assert.Matches(@"\.zauber-mfile-picture\s*\{[^}]*max-width: 100%;", css);
+        Assert.Matches(@"\.zauber-mfile-picture img\s*\{[^}]*max-width: 100%;", css);
     }
 
     private static string RepositoryRoot()

@@ -45,7 +45,7 @@
     else
     {
         <div class="zauber-cropper-toolbar">
-            <span class="zauber-label zauber-cropper-name" title="@(_media?.Name ?? _value.Src)">@(_media?.Name ?? _value.Src)</span>
+            <span class="zauber-label zauber-cropper-name" title="@ShownName">@ShownName</span>
             @ImageActions(null)
         </div>
 
@@ -217,6 +217,18 @@
     /// </summary>
     [Parameter] public ImageCropperFocalPoint? InheritedFocalPoint { get; set; }
 
+    /// <summary>
+    /// The name shown over the image; unset, the media item's name, else its address. The media item's page gives its
+    /// file's name (UI redesign R6.3, mock-up media/g05-a).
+    /// </summary>
+    [Parameter] public string? FileName { get; set; }
+
+    /// <summary>
+    /// With <see cref="FixedImage"/>, the buttons after the image's name (the media item's own Remove image, R6.3): a
+    /// fixed image has no Change image or Remove image of the editor's own. Not shown while <see cref="ReadOnly"/>.
+    /// </summary>
+    [Parameter] public RenderFragment? FileActions { get; set; }
+
     /// <summary>Whether the focal point can be set here (a Media Picker that gives picks none of their own: false).</summary>
     [Parameter] public bool AllowFocalPoint { get; set; } = true;
 
@@ -375,9 +387,15 @@
         }
     }
 
-    // Change image and Remove image, after the image's name; described by the warning while the image is missing
-    private RenderFragment? ImageActions(string? describedBy) => FixedImage || ReadOnly
+    // The name over the image: the one given, the media item's, or the stored address
+    private string? ShownName => string.IsNullOrWhiteSpace(FileName) ? _media?.Name ?? _value.Src : FileName;
+
+    // Change image and Remove image, after the image's name; described by the warning while the image is missing. A
+    // fixed image shows the buttons its page gives (FileActions) instead
+    private RenderFragment? ImageActions(string? describedBy) => ReadOnly
         ? null
+        : FixedImage
+        ? FileActions
         : @<text>
               <RadzenButton Click="@ChooseImage" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small"
                             Text="@L["editors_imageCropperChangeImage"]" aria-describedby="@describedBy"/>

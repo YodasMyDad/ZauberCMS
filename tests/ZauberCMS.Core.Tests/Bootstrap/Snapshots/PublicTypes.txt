@@ -74,11 +74,13 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.SectionTrees
 ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.UserProfile
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Buttons.CreateMediaButtons
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.CreateMedia
+ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.CreateMediaFolder
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Dialogs.CreateMediaFolderPanel
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Dialogs.MoveMedia
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Dialogs.UpdateMediaForm
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Folder
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.MediaIndex
+ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.MediaInfoView
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.MediaRecycleBin
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Navigation.MediaNavGroup
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Navigation.MediaRecycleBinTree

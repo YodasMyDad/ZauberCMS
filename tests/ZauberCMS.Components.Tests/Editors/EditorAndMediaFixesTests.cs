@@ -396,7 +396,8 @@ public class EditorAndMediaFixesTests
     [Fact]
     public async Task ZA524_a_binned_media_item_opens_read_only_with_a_notice_and_Restore()
     {
-        var binned = new MediaItem { Name = "Old logo", MediaType = MediaType.Folder, Deleted = true };
+        // A file: its Details card holds its fields (a folder's page has Info only, R6.3)
+        var binned = new MediaItem { Name = "Old logo", MediaType = MediaType.Pdf, Url = "media/old/old-logo.pdf", Deleted = true };
         await using var page = await MediaPage.RenderAsync(MediaService(p => p.IncludeDeleted ? binned : null), mayRestore: true, binned.Id);
 
         Assert.Empty(page.Renderer.Errors);
@@ -417,7 +418,7 @@ public class EditorAndMediaFixesTests
     [Fact]
     public async Task ZA524_Restore_is_not_offered_to_a_user_who_may_not_open_Media()
     {
-        var binned = new MediaItem { Name = "Old logo", MediaType = MediaType.Folder, Deleted = true };
+        var binned = new MediaItem { Name = "Old logo", MediaType = MediaType.Pdf, Url = "media/old/old-logo.pdf", Deleted = true };
         await using var page = await MediaPage.RenderAsync(MediaService(p => p.IncludeDeleted ? binned : null), mayRestore: false, binned.Id);
 
         Assert.Contains(page.Renderer.Elements(), e => e.Text.Contains("This item is in the recycle bin", StringComparison.Ordinal));
@@ -427,7 +428,7 @@ public class EditorAndMediaFixesTests
     [Fact]
     public async Task ZA524_Restore_takes_the_item_out_of_the_bin_and_the_page_is_editable_again()
     {
-        var item = new MediaItem { Name = "Old logo", MediaType = MediaType.Folder, Deleted = true };
+        var item = new MediaItem { Name = "Old logo", MediaType = MediaType.Pdf, Url = "media/old/old-logo.pdf", Deleted = true };
         var restored = new List<Guid>();
         var media = Fake<IMediaService>.Create((method, args) => method.Name switch
         {
@@ -440,7 +441,7 @@ public class EditorAndMediaFixesTests
         Task<HandlerResult<MediaItem>> Restore(RestoreMediaParameters parameters)
         {
             restored.Add(parameters.MediaId);
-            item = new MediaItem { Id = item.Id, Name = item.Name, MediaType = MediaType.Folder };
+            item = new MediaItem { Id = item.Id, Name = item.Name, MediaType = MediaType.Pdf, Url = item.Url };
             return Task.FromResult(new HandlerResult<MediaItem> { Success = true, Entity = item });
         }
 
@@ -481,7 +482,7 @@ public class EditorAndMediaFixesTests
     [Fact]
     public async Task ZA524_a_binned_item_s_page_follows_a_restore_made_elsewhere()
     {
-        var item = new MediaItem { Name = "Old logo", MediaType = MediaType.Folder, Deleted = true };
+        var item = new MediaItem { Name = "Old logo", MediaType = MediaType.Pdf, Url = "media/old/old-logo.pdf", Deleted = true };
         var media = Fake<IMediaService>.Create((method, args) => method.Name switch
         {
             nameof(IMediaService.GetMediaAsync) => Task.FromResult<MediaItem?>(
@@ -493,7 +494,7 @@ public class EditorAndMediaFixesTests
         Assert.Contains(page.Renderer.Elements(), e => e.Text.Contains("This item is in the recycle bin", StringComparison.Ordinal));
 
         // Restored from the bin's tree, the page's Actions or by someone else: the service tells every admin
-        item = new MediaItem { Id = item.Id, Name = item.Name, MediaType = MediaType.Folder };
+        item = new MediaItem { Id = item.Id, Name = item.Name, MediaType = MediaType.Pdf, Url = item.Url };
         await page.Renderer.Dispatcher.InvokeAsync(() => page.AppState.NotifyMediaSaved(item, "someone"));
 
         Assert.DoesNotContain(page.Renderer.Elements(), e => e.Text.Contains("This item is in the recycle bin", StringComparison.Ordinal));
@@ -768,7 +769,7 @@ public class EditorAndMediaFixesTests
     {
         var top = new MediaItem { Name = "Photos", MediaType = MediaType.Folder };
         var inner = new MediaItem { Name = "2026", MediaType = MediaType.Folder, ParentId = top.Id };
-        var image = new MediaItem { Name = "Beach", MediaType = MediaType.Folder, ParentId = inner.Id };
+        var image = new MediaItem { Name = "Beach", MediaType = MediaType.Pdf, Url = "media/beach/beach.pdf", ParentId = inner.Id };
         image.Path = [top.Id, inner.Id, image.Id];
         QueryMediaParameters? asked = null;
         var media = Fake<IMediaService>.Create((method, args) => method.Name switch
@@ -795,14 +796,21 @@ public class EditorAndMediaFixesTests
     }
 
     [Fact]
-    public async Task ZP211_an_item_at_the_top_has_no_breadcrumb_and_asks_for_no_folders()
+    public async Task ZP211_an_item_at_the_top_has_media_and_its_name_for_breadcrumb_and_asks_for_no_folders()
     {
-        var image = new MediaItem { Name = "Logo", MediaType = MediaType.Folder };
+        // R6.3 (RV-27): the footer starts with the Media section and ends with the item, with no folder between (the
+        // media service answers GetMediaAsync only, so a query for folders fails the test)
+        var image = new MediaItem { Name = "Logo", MediaType = MediaType.Pdf, Url = "media/logo/logo.pdf" };
         image.Path = [image.Id];
         await using var page = await MediaPage.RenderAsync(MediaService(_ => image), mayRestore: true, image.Id);
 
-        Assert.DoesNotContain(page.Renderer.Elements(), e => e["class"]?.Contains("zauber-footer-actions-start", StringComparison.Ordinal) == true);
+        var elements = page.Renderer.Elements();
+        Assert.Single(elements, e => e["class"]?.Contains("zauber-footer-actions-start", StringComparison.Ordinal) == true);
+        Assert.Single(elements, e => e.Name == "a" && e["href"] == "/admin/media");
+        Assert.DoesNotContain(elements, e => e.Name == "a" && e["href"]?.Contains("/admin/media/folder/", StringComparison.Ordinal) == true);
+        Assert.Single(elements, e => e.Name == "span" && e["class"] == "rz-label" && e.Text == "Logo");
         Assert.Single(page.Renderer.Elements(), e => e.Name == "button" && e["class"]?.Contains("zauber-btn-state", StringComparison.Ordinal) == true);
+        Assert.Empty(page.Renderer.Errors);
     }
 
     // ------------------------------------------------------------------------------------------------------------

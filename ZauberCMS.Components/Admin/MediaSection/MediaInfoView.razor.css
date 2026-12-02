@@ -1,0 +1,85 @@
+/* Referenced by (UI redesign R6.3; RV-40; mock-ups media/g05-b, g05-e, k07-b; the mock-ups' .zm-ref*): a row per page
+   or member, its icon in a 32px tile, the name as a link with "Page" or "Member" under it, and "In the recycle bin" at
+   the end; a hairline between rows; one line when nothing uses the item. The rest of the view is the content Info
+   view's (.zauber-info*, .zauber-link-row, .zauber-dl in zauber-components.css). Tokens only. */
+.zauber-mref-body {
+    padding-inline: var(--zauber-space-6);
+}
+
+.zauber-mref-list {
+    margin: 0;
+    padding: var(--zauber-space-1) 0;
+    list-style: none;
+}
+
+.zauber-mref {
+    display: flex;
+    align-items: center;
+    gap: var(--zauber-space-3);
+    padding-block: var(--zauber-space-3);
+}
+
+.zauber-mref + .zauber-mref {
+    border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-mref-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--zauber-size-control-sm);
+    height: var(--zauber-size-control-sm);
+    border-radius: var(--zauber-radius-md);
+    background: var(--zauber-color-surface-hover);
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-mref-icon ::deep .rzi {
+    font-size: var(--zauber-size-icon);
+}
+
+.zauber-mref-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* One line, cut with an ellipsis (whole in its tooltip) */
+.zauber-mref-name {
+    align-self: flex-start;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font: var(--zauber-type-label) var(--zauber-font-sans);
+    color: var(--zauber-color-text-title);
+}
+
+.rz-link.zauber-mref-name {
+    color: var(--zauber-color-accent-text);
+}
+
+.zauber-mref-kind {
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-mref-none {
+    margin: 0;
+    padding-block: var(--zauber-space-3);
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+}
+
+/* At 768px and below a row is a 56px target, its body space-4 in from the card's edges (as a body of rows) */
+@media (max-width: 768px) {
+    .zauber-mref-body {
+        padding-inline: var(--zauber-space-4);
+    }
+
+    .zauber-mref {
+        min-height: calc(var(--zauber-space-9) + var(--zauber-space-2));
+    }
+}

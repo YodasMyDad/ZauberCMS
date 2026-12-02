@@ -2,20 +2,17 @@
 @using ZauberCMS.Core.Shared
 @using ZauberCMS.Core.Media.Models
 @using ZauberCMS.Core.Media.Parameters
-@attribute [Route(Urls.AdminCreateMediaFolder)]
-@attribute [Route($"{Urls.AdminCreateMediaFolder}/{{ParentId:guid}}")]
 @attribute [Route($"{Urls.AdminUpdateMedia}/{{MediaId:guid}}")]
 @layout SectionLayout
 @implements IDisposable
 
 <PageTitle>@L["media_updateMedia"]</PageTitle>
 
-@* The form gives the page its header (the item's name, its Actions and Create) and its box, as the content editor
-   does (Docs/AdminUI.md "Typography and page layout", Roadmap D370) *@
-<UpdateMediaForm @key="GetCompositeKey(MediaId, ParentId)" MediaId="@MediaId" ParentId="@ParentId" />
+@* The media item's workspace (UI redesign R6.3): the form is the page, its header band, canvas and footer. The old
+   Create folder addresses are CreateMediaFolder's (R6.4) *@
+<UpdateMediaForm @key="MediaId" MediaId="@MediaId" />
 
 @code {
-    [Parameter] public Guid? ParentId { get; set; }
     [Parameter] public Guid? MediaId { get; set; }
     
     [Inject] public AppState AppState { get; set; } = null!;
@@ -43,11 +40,6 @@
                     await EntityPages.MediaPageAfterDeleteAsync(MediaService, now?.ParentId)));
             }
         });
-
-    private static string GetCompositeKey(Guid? mediaId, Guid? parentId)
-    {
-        return $"{mediaId?.ToString() ?? "null"}_{parentId?.ToString() ?? "null"}";
-    }
 
     public void Dispose()
     {

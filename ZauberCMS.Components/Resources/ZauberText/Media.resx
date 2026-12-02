@@ -13,11 +13,11 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="media_altTag" xml:space="preserve">
-    <value>Alt tag</value>
+    <value>Alt text</value>
     <comment>The image's alt text field, in the media editor</comment>
   </data>
   <data name="media_altTagDescription" xml:space="preserve">
-    <value>Optional: image alt tag</value>
+    <value>Optional: describes the image for people who can't see it.</value>
   </data>
   <data name="media_chooseFile" xml:space="preserve">
     <value>Choose a file</value>
@@ -39,14 +39,7 @@
     <comment>Media section: the name screen readers say for the arrow of the Create Folder button, which opens Create File</comment>
   </data>
   <data name="media_deleteImage" xml:space="preserve">
-    <value>Delete image</value>
-  </data>
-  <data name="media_fileUrl" xml:space="preserve">
-    <value>File URL</value>
-  </data>
-  <data name="media_height" xml:space="preserve">
-    <value>Height</value>
-    <comment>An image's height</comment>
+    <value>Remove image</value>
   </data>
   <data name="media_listingMedia" xml:space="preserve">
     <value>Listing media</value>
@@ -63,26 +56,18 @@
     <value>Requires authentication</value>
   </data>
   <data name="media_requiresAuthenticationDescription" xml:space="preserve">
-    <value>Check if the media requires authentication to view</value>
+    <value>Only visitors who are signed in can open the file.</value>
   </data>
   <data name="media_updateMedia" xml:space="preserve">
     <value>Update media</value>
     <comment>Page title</comment>
   </data>
-  <data name="media_width" xml:space="preserve">
-    <value>Width</value>
-    <comment>An image's width</comment>
-  </data>
   <data name="media_pageTitle" xml:space="preserve">
     <value>{0} - Media</value>
     <comment>Browser tab title of a media item's page or a folder's listing. {0} = the item's name</comment>
   </data>
-  <data name="media_focalPoint" xml:space="preserve">
-    <value>Focal point</value>
-    <comment>The point of an image that its crops keep in view</comment>
-  </data>
   <data name="media_focalPointDescription" xml:space="preserve">
-    <value>The point of the image that its crops keep in view, wherever it is used. A media picker or an image cropper can set its own.</value>
+    <value>The focal point is the part that crops keep in view wherever the image is used. A media picker or an image cropper can set its own.</value>
   </data>
   <data name="media_itemSaved" xml:space="preserve">
     <value>'{0}' saved</value>
@@ -219,5 +204,38 @@
   <data name="media_moveDestinationTopLevel" xml:space="preserve">
     <value>{0} will be moved to the top level.</value>
     <comment>The Move panel's status line with The top level chosen (R6.4, g07-b); {0} = the item, in bold</comment>
+  </data>
+  <data name="media_image" xml:space="preserve">
+    <value>Image</value>
+  </data>
+  <data name="media_file" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="media_removeFile" xml:space="preserve">
+    <value>Remove file</value>
+  </data>
+  <data name="media_dropFileHere" xml:space="preserve">
+    <value>or drop it here</value>
+  </data>
+  <data name="media_dimensions" xml:space="preserve">
+    <value>Dimensions</value>
+  </data>
+  <data name="media_referencedBy" xml:space="preserve">
+    <value>Referenced by</value>
+  </data>
+  <data name="media_referencedByHelp" xml:space="preserve">
+    <value>Pages and members whose fields use this item</value>
+  </data>
+  <data name="media_referencedByNone" xml:space="preserve">
+    <value>No page or member uses this item.</value>
+  </data>
+  <data name="media_referencedByFirst" xml:space="preserve">
+    <value>The first {0} are shown.</value>
+  </data>
+  <data name="media_usagePage" xml:space="preserve">
+    <value>Page</value>
+  </data>
+  <data name="media_usageMember" xml:space="preserve">
+    <value>Member</value>
   </data>
 </root>
