@@ -1,0 +1,173 @@
+using System.Text.Json;
+using Microsoft.Playwright;
+using ZauberCMS.Admin.E2E.Infrastructure;
+using ZauberCMS.Admin.E2E.RecycleBin;
+using ZauberCMS.Admin.E2E.Trees;
+using ZauberCMS.Components.Editors;
+using ZauberCMS.Components.Editors.Models;
+using ZauberCMS.Core.Content.Models;
+using ZauberCMS.Core.Shared.Models;
+
+namespace ZauberCMS.Admin.E2E.Workspace;
+
+/// <summary>
+/// The after-P3 comparison with the approved mock-ups (UI programme P3x, `pairs-p3`): each defect it found (ZA-1005 to
+/// ZA-1018) and each call on its notes (RV-280 to RV-286), checked by the computed style or the place the mock-up
+/// draws. Every test failed before its fix. The tests that need editors make their own type and page under Legal and
+/// remove them, so they run with the tests that add pages (TreeDataChangesCollection).
+/// </summary>
+[Collection(TreeDataChangesCollection.Name)]
+public class MockupPairsTests(AdminSite site)
+{
+    private const string Footer = ".zauber-ws > .zauber-footer-actions";
+
+    // ZA-1005: a destructive item's icon is in the danger colour as its text is, at rest and under the pointer, in both
+    // themes (c06-a, p08-c, p08-d): Radzen's context menu rule drew it in text-secondary
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ZA1005_a_destructive_menu_item_s_icon_is_in_the_danger_colour(bool dark)
+    {
+        await using var context = await site.NewContextAsync(1440, 900, dark: dark);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/content");
+        await (await SidebarTree.ActionAsync(SidebarTree.Row(page, site.Data.HomeId), "more")).ClickAsync();
+        var danger = SidebarTree.Menu(page).Locator(".zauber-menu-item--danger");
+        await danger.WaitForAsync();
+        var red = await TokenColourAsync(page, "--zauber-color-danger-text");
+
+        Assert.Equal(red, await StyleAsync(danger.Locator(".rzi"), "color"));
+        Assert.Equal(red, await StyleAsync(danger.Locator(".rz-navigation-item-text"), "color"));
+        await danger.HoverAsync();
+        await Assertions.Expect(danger.Locator(".rzi")).ToHaveCSSAsync("color", red);
+        await Assertions.Expect(danger.Locator(".rz-navigation-item-text")).ToHaveCSSAsync("color", red);
+    }
+
+    // ---- Steps ----
+
+    // Makes an editor page of these properties, opens it at this size and runs the check; removes the page after
+    private async Task WithEditorPageAsync(string name, int width, int height, Func<IPage, Task> check,
+        EditorTestProperty[] properties, bool dark = false)
+    {
+        var made = await EditorTestPage.CreateAsync(site, name, properties);
+        IBrowserContext? context = null;
+        try
+        {
+            context = await site.NewContextAsync(width, height, dark: dark);
+            await check(await OpenAsync(context, made.PageId));
+        }
+        finally
+        {
+            if (context != null)
+            {
+                await context.DisposeAsync();
+            }
+
+            await made.RemoveAsync();
+        }
+    }
+
+    private static EditorTestProperty[] FieldsAt390() =>
+    [
+        new("Title text", "titleText", new TextProperty(), null, "Spring opening"),
+        new("Summary", "summary", new TextAreaProperty(), null, "Doors open at nine."),
+        new("Quantity", "quantity", new NumericProperty(), J(new NumericPropertySettingsModel()), "42"),
+        new("Map key", "mapKey", new ApiKeysPickerProperty())
+    ];
+
+    private static EditorTestProperty[] Pickers() =>
+    [
+        new("Related pages", "relatedPages", new ContentPickerProperty(), J(new ContentPickerSettings { MaxAllowed = 5 })),
+        new("Gallery", "gallery", new MediaPickerProperty(), J(new MediaPickerSettings { MaxAllowed = 5 }))
+    ];
+
+    private static async Task<string> BorderAsync(ILocator box) =>
+        await StyleAsync(box, "borderTopWidth") + " " + await StyleAsync(box, "borderTopStyle") + " " +
+        await StyleAsync(box, "borderTopColor");
+
+    private static async Task<IPage> OpenAsync(IBrowserContext context, Guid id)
+    {
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, $"/admin/content/updatecontent/{id}");
+        await page.Locator(".zauber-ws-head input.zauber-name-input").WaitForAsync();
+        await AdminPage.WaitForLoadedAsync(page);
+        return page;
+    }
+
+    private static async Task<ILocator> OpenPublishWithDescendantsAsync(IPage page)
+    {
+        await page.Locator($"{Footer} .zauber-publish-toggle").ClickAsync();
+        await page.Locator($"{Footer} .zauber-publish-menu").GetByRole(AriaRole.Menuitem).First.ClickAsync();
+        var dialog = page.Locator(".rz-dialog.zauber-dlg-run");
+        await Assertions.Expect(dialog).ToBeVisibleAsync();
+        // Once Radzen's opening (a scale from the centre) has ended: its box no longer changes
+        var box = await BoxAsync(dialog);
+        for (var tries = 0; tries < 30; tries++)
+        {
+            await Task.Delay(100);
+            var next = await BoxAsync(dialog);
+            if (Math.Abs(next.Width - box.Width) < 0.5 && Math.Abs(next.Y - box.Y) < 0.5)
+            {
+                break;
+            }
+
+            box = next;
+        }
+
+        return dialog;
+    }
+
+    // How many pixels at the search box's end differ from its background: Chromium's clear "×" draws there while the box
+    // has text and the pointer
+    private static async Task<int> SearchClearPixelsAsync(IPage page, ILocator search)
+    {
+        var box = await BoxAsync(search);
+        var shot = await page.ScreenshotAsync(new PageScreenshotOptions
+        {
+            Clip = new Clip { X = box.X + box.Width - 32, Y = box.Y + 6, Width = 26, Height = box.Height - 12 },
+            Animations = ScreenshotAnimations.Disabled
+        });
+        var background = await StyleAsync(search, "backgroundColor");
+        return await page.EvaluateAsync<int>(
+            """
+            async ([data, back]) => {
+              const img = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob());
+              const canvas = document.createElement('canvas');
+              canvas.width = img.width; canvas.height = img.height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0);
+              const px = ctx.getImageData(0, 0, img.width, img.height).data;
+              const [r, g, b] = back.match(/\d+/g).map(Number);
+              let off = 0;
+              for (let i = 0; i < px.length; i += 4) {
+                if (Math.abs(px[i] - r) + Math.abs(px[i + 1] - g) + Math.abs(px[i + 2] - b) > 24) off++;
+              }
+              return off;
+            }
+            """, new object[] { Convert.ToBase64String(shot), background });
+    }
+
+    private static ILocator Group(IPage page, string property) =>
+        page.Locator($"[role=group][aria-label=\"{property}\"]").First;
+
+    private static async Task<LocatorBoundingBoxResult> BoxAsync(ILocator locator) =>
+        await locator.BoundingBoxAsync() ?? throw new InvalidOperationException("Not shown: " + locator);
+
+    private static async Task<float> HeightAsync(ILocator locator) => (await BoxAsync(locator)).Height;
+
+    private static Task<string> StyleAsync(ILocator locator, string property) =>
+        locator.EvaluateAsync<string>("(e, p) => getComputedStyle(e)[p]", property);
+
+    // The glyph a Radzen icon draws: its ::before content (Radzen's .rzi-* classes)
+    private static Task<string> GlyphAsync(ILocator icon) =>
+        icon.EvaluateAsync<string>("e => getComputedStyle(e, '::before').content");
+
+    // A token's colour as the browser computes it (rgb(…))
+    private static Task<string> TokenColourAsync(IPage page, string token) => page.EvaluateAsync<string>(
+        "t => { const e = document.createElement('i'); e.style.color = `var(${t})`; document.body.append(e); " +
+        "const c = getComputedStyle(e).color; e.remove(); return c; }", token);
+
+    private static float Px(string value) => float.Parse(value.Replace("px", ""), System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string J<T>(T value) => JsonSerializer.Serialize(value);
+}

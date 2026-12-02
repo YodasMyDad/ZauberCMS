@@ -3273,6 +3273,17 @@ button.zauber-tree-load-more {
   background: var(--zauber-color-divider);
 }
 
+/* A destructive item (ActionMenu, every menu built on it: a tree's "…", Actions, a row's "…") in the danger colour,
+   its icon too, at rest and under the pointer (c06-a, p08-c, p08-d). Radzen 13.4 colours a context menu's icon by
+   .rz-context-menu .rz-menu:not(.rz-profile-menu) .rz-navigation-item-link .rzi:not(…), from --rz-menu-item-icon-color
+   and --rz-menu-item-icon-hover-color, over any selector of ours: the item sets those variables (ZA-1005) */
+.zauber-menu-item--danger {
+  --rz-menu-item-color: var(--zauber-color-danger-text);
+  --rz-menu-item-hover-color: var(--zauber-color-danger-text);
+  --rz-menu-item-icon-color: var(--zauber-color-danger-text);
+  --rz-menu-item-icon-hover-color: var(--zauber-color-danger-text);
+}
+
 .zauber-menu-item--danger .rz-navigation-item-link,
 .zauber-menu-item--danger .rz-navigation-item-link .rzi,
 .zauber-menu-item--danger .rz-navigation-item-text {
