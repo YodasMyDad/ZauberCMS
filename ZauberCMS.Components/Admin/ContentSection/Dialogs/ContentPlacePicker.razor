@@ -10,7 +10,11 @@
     <div class="zauber-box-body zauber-places">
         @if (ShowTopLevel)
         {
+            @* Greyed out, not hidden, when the page's type isn't allowed there (M3.9), its tooltip saying why; aria-disabled,
+               so it keeps the focus and the tooltip *@
             <button type="button" class="zauber-place-top" aria-pressed="@(TopLevelChosen ? "true" : "false")"
+                    aria-disabled="@(TopLevelAllowed ? null : "true")"
+                    title="@(TopLevelAllowed ? null : L["content_notAllowedAtTopLevel", Page.Name ?? string.Empty].Value)"
                     @onclick="ChooseTopLevelAsync">
                 <RadzenIcon Icon="start" aria-hidden="true"/>
                 @L["content_theTopLevel"]
@@ -34,8 +38,11 @@
     /// <summary>The tree's accessible name ("Choose where to move Careers").</summary>
     [Parameter, EditorRequired] public string TreeLabel { get; set; } = string.Empty;
 
-    /// <summary>True to offer "The top level" above the tree (Move, when the page's type is allowed there).</summary>
+    /// <summary>True to offer "The top level" above the tree (Move).</summary>
     [Parameter] public bool ShowTopLevel { get; set; }
+
+    /// <summary>False when the page's type isn't allowed at the top level: it is greyed out, and choosing it does nothing.</summary>
+    [Parameter] public bool TopLevelAllowed { get; set; } = true;
 
     /// <summary>The place chosen: a page, or null with <see cref="TopLevelChosen"/> for the top level.</summary>
     [Parameter] public Content? Chosen { get; set; }
@@ -66,6 +73,11 @@
 
     private Task ChooseTopLevelAsync()
     {
+        if (!TopLevelAllowed)
+        {
+            return Task.CompletedTask;
+        }
+
         _treeValue = null;
         return PlaceChosen.InvokeAsync(null);
     }

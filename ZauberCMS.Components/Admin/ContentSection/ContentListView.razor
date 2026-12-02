@@ -29,12 +29,17 @@
             </div>
             <div class="zauber-ws-actions">
                 <EntityActionsMenu ContentId="@ContentId"/>
+                @* At 768px and below Edit is its icon and Create is "Create" (s09-d), so the band's buttons fit *@
                 <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="edit" Text="@L["general_edit"]"
+                              class="zauber-list-edit" aria-label="@L["content_editItem", Content?.Name ?? string.Empty]"
                               Click="OpenContentEditor"/>
                 @if (_createTypes.Count > 0)
                 {
-                    <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="add" Text="@CreateText"
-                                  Click="CreateAsync"/>
+                    <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Click="CreateAsync">
+                        <RadzenIcon Icon="add" class="rz-button-icon-left" aria-hidden="true"/>
+                        <span class="rz-button-text zauber-list-create-long">@CreateText</span>
+                        <span class="rz-button-text zauber-list-create-short">@L["content_create"]</span>
+                    </RadzenButton>
                 }
             </div>
         </div>

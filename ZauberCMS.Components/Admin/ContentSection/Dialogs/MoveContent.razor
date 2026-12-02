@@ -2,13 +2,13 @@
 @using ZauberCMS.Core.Shared
 
 @* Move (R3.16; mock-ups workspace/c10-b, c10-d at 390, c10-f, c10-e; RV-29): choose a place, then press Move; nothing
-   moves before (today "Move to root" moved at once). "The top level" is offered when the page's type is allowed there
-   and the page isn't there already; places that can't take the page are greyed out (ContentPlacePicker). Move runs here,
+   moves before (today "Move to root" moved at once). "The top level" is first, greyed out when the page's type isn't
+   allowed there; places that can't take the page are greyed out (ContentPlacePicker). Move runs here,
    busy as "Moving…": the page moves with its subtree, the panel closes and says so; a move the server refuses (a change
    made meanwhile) closes it with the error toast (c10-e). A form, so Enter moves as the button does (D443). *@
 <form @onsubmit="MoveAsync" @onsubmit:preventDefault>
     <ContentPlacePicker Page="@Item" Lede="@EmphasisedText.Format(L["content_chooseWhereToMove"], Item.Name ?? string.Empty)" TreeLabel="@L["content_moveTreeLabel", Item.Name ?? string.Empty]"
-                        ShowTopLevel="@_topLevelAllowed" Chosen="@_chosen" TopLevelChosen="@_topLevel" PlaceChosen="@Choose"/>
+                        ShowTopLevel="true" TopLevelAllowed="@_topLevelAllowed" Chosen="@_chosen" TopLevelChosen="@_topLevel" PlaceChosen="@Choose"/>
     <p class="zauber-flow-status" role="status">@Status</p>
 
     <AdminFooterActions SaveSubmitsForm="true" SaveText="@L["general_move"]" SaveBusyText="@L["general_moving"]"
@@ -38,9 +38,9 @@
     // Once: a side panel hands its parameters in again on every render (ZA-411)
     protected override async Task OnInitializedAsync()
     {
-        // The top level when the page's type may be there and the page isn't there already (no control that can't work)
+        // The top level takes the page when its type may be there (as the server refused a move there before)
         var type = Item.ContentType ?? await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = Item.ContentTypeId });
-        _topLevelAllowed = Item.ParentId != null && type?.AllowAtRoot == true;
+        _topLevelAllowed = type?.AllowAtRoot == true;
     }
 
     private void Choose(Content? place)

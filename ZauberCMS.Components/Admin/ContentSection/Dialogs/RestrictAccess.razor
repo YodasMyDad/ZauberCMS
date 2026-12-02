@@ -61,13 +61,14 @@
                                     <div class="zauber-check">
                                         <RadzenCheckBox TValue="bool" Name="@id" Value="@_ticked.Contains(role.Id)"
                                                         ValueChanged="@((bool on) => Tick(role.Id, on))"/>
-                                        <label class="rz-chkbox-label" for="@id">
+                                        @* Radzen's label: it names the checkbox (its aria-labelledby) *@
+                                        <RadzenLabel class="rz-chkbox-label" Component="@id">
                                             @if (!string.IsNullOrWhiteSpace(role.Icon))
                                             {
                                                 <RadzenIcon Icon="@role.Icon" aria-hidden="true"/>
                                             }
                                             @role.Name
-                                        </label>
+                                        </RadzenLabel>
                                     </div>
                                 }
                             </div>

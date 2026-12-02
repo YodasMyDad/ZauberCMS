@@ -392,8 +392,14 @@ else
 
         if (Value is Content refused && Selectable != null && !Selectable(refused))
         {
-            // A greyed-out place: nothing is chosen, and what was chosen stays (RV-29)
+            // A greyed-out place: nothing is chosen, and what was chosen stays (RV-29). Radzen keeps the node it selected
+            // whatever its value is set to, so the tree is drawn again from the value, where it is on the screen
             Value = _lastValue;
+            if (_tree != null)
+            {
+                await _tree.RebuildAsync(refused.Id);
+            }
+
             return;
         }
 

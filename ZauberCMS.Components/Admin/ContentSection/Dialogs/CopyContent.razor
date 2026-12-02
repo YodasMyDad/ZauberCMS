@@ -20,8 +20,10 @@
                                   Description="@L["content_includeDescendantsHelp", Content.Name ?? string.Empty]"/>
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenCheckBox @bind-Value="@CopyContentCommand.IncludeDescendants" Name="copyContentIncludeDescendants"
-                                    TValue="bool"/>
+                    <div class="zauber-check">
+                        <RadzenCheckBox @bind-Value="@CopyContentCommand.IncludeDescendants" Name="copyContentIncludeDescendants"
+                                        TValue="bool"/>
+                    </div>
                 </CentreColumn>
             </EditorRow>
         </div>
