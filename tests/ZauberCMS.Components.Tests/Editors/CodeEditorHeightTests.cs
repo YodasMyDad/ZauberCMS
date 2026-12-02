@@ -1,3 +1,4 @@
+using Radzen;
 using System.Text.RegularExpressions;
 using ZauberCMS.Components.Editors;
 using ZauberCMS.Components.Tests.Shared;
@@ -12,7 +13,7 @@ namespace ZauberCMS.Components.Tests.Editors;
 public class CodeEditorHeightTests
 {
     private static Task<string> RenderAsync(int height) =>
-        AdminRenderer.RenderAsync<CodeEditorProperty>(_ => { }, new Dictionary<string, object?>
+        AdminRenderer.RenderAsync<CodeEditorProperty>(services => services.AddRadzenComponents(), new Dictionary<string, object?>
         {
             [nameof(CodeEditorProperty.Settings)] = $$"""{"Height":{{height}}}""",
             [nameof(CodeEditorProperty.Value)] = "<p>Hi</p>"

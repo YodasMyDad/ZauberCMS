@@ -4,19 +4,31 @@
 @using ZauberCMS.Core.Settings.Interfaces
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-@* Not before the key is known: the editor loads TinyMCE's script with the key in its address on its first render *@
-@* Read-only (D460): TinyMCE's readonly mode (the text shown, not editable, its tools off); changed with the page *@
-@if (_keyLoaded)
-{
-    <Editor
-        Field="@(() => Value)"
-        Conf="@EditorConf"
-        Value="@Value"
-        ApiKey="@ApiKey"
-        Readonly="@ReadOnly"
-        ValueChanged="@(s => OnChange(s))"
-    />
-}
+@implements IDisposable
+
+@* R3.17 (mock-up editors/e08-a): TinyMCE's skin and content styles follow the admin's theme (oxide, oxide-dark; the
+   editor is made again when the admin switches); one ring round it on focus, its danger edge in error
+   (zauber-components.css, .zauber-tinymce). Not before the key is known: the editor loads TinyMCE's script with the key in
+   its address on its first render. Read-only (D460, guide §6.2) the stored HTML is shown as text, sanitised, and no
+   editor is loaded *@
+<div class="zauber-editor-states">
+    @if (ReadOnly)
+    {
+        <div class="zauber-ro rte">@ReadOnlyHtml.Of(Value, ZauberOptions)</div>
+    }
+    else if (_keyLoaded)
+    {
+        <div class="zauber-tinymce">
+            <Editor @key="@_dark"
+                    Field="@(() => Value)"
+                    Conf="@ThemedConf()"
+                    Value="@Value"
+                    ApiKey="@ApiKey"
+                    ValueChanged="@(s => OnChange(s))"
+            />
+        </div>
+    }
+</div>
 
 @code {
     //https://www.tiny.cloud/docs/tinymce/latest/menus-configuration-options/
@@ -57,6 +69,38 @@
     public bool FullWidth { get; set; }
     
     [Inject] public IApiKeyService ApiKeyService { get; set; } = null!;
+    [Inject] private ThemeService ThemeService { get; set; } = null!;
+    [Inject] private Microsoft.Extensions.Options.IOptions<ZauberCMS.Core.Settings.ZauberSettings> ZauberOptions { get; set; } = null!;
+
+    // The admin's theme when the editor was made: TinyMCE takes its skin only then, so a switch makes it again
+    private bool _dark;
+
+    // The settings' options with the admin theme's skin and content styles: TinyMCE's oxide and default, or oxide-dark
+    // and dark (R3.17, e08-a). Made again only when the theme changes, so the editor is given the same options each time
+    private Dictionary<string, object>? _themedConf;
+    private bool? _themedConfDark;
+
+    private Dictionary<string, object> ThemedConf()
+    {
+        if (_themedConf == null || _themedConfDark != _dark)
+        {
+            // Add, as the other options: an indexer with a literal reads as a text key to the guard (D94)
+            _themedConf = new Dictionary<string, object>(EditorConf);
+            _themedConf.Add("skin", _dark ? "oxide-dark" : "oxide");
+            _themedConf.Add("content_css", _dark ? "dark" : "default");
+            _themedConfDark = _dark;
+        }
+
+        return _themedConf;
+    }
+
+    private void OnAdminThemeChanged() => _ = InvokeAsync(() =>
+    {
+        _dark = ZauberCMS.Components.Admin.Layout.AdminTheme.IsDark(ThemeService.Theme);
+        StateHasChanged();
+    });
+
+    public void Dispose() => ThemeService.ThemeChanged -= OnAdminThemeChanged;
 
     private TinyMcePropertySettingsModel SettingsModel { get; set; } = new();
     private string? ApiKey { get; set; }
@@ -70,6 +114,8 @@
 
     protected override async Task OnInitializedAsync()
     {
+        _dark = ZauberCMS.Components.Admin.Layout.AdminTheme.IsDark(ThemeService.Theme);
+        ThemeService.ThemeChanged += OnAdminThemeChanged;
         SettingsModel = Settings.FromJson<TinyMcePropertySettingsModel>();
         EditorConf.Add("menubar", SettingsModel.ShowMenuBar ? string.Join(" ", SettingsModel.SelectedMenuBar) : "false");
         EditorConf.Add("toolbar", string.Join(" ", SettingsModel.SelectedToolBar));

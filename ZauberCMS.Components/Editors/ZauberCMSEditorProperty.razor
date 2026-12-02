@@ -11,12 +11,28 @@
 @using Radzen
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-@* Read-only (D460): the editor's own ReadOnly (not editable, its toolbar off) *@
-<ZauberRichTextEditor Value="@Value"
-                      ValueChanged="@OnValueChanged"
-                      ReadOnly="@ReadOnly"
-                      Settings="@EditorSettings"
-                      @bind-Theme="@_theme" />
+@implements IDisposable
+
+@* R3.17 (mock-up editors/e08-a): the editor starts in the admin's theme and follows it, on the admin's tokens while it
+   shows that theme (zauber-components.css, .zauber-zrte); one ring round it on focus, its danger edge in error; its
+   editing area named by the property. Read-only (D460, guide §6.2) the stored HTML is shown as text, sanitised, links
+   kept, and no editor is loaded *@
+<div class="zauber-editor-states">
+    @if (ReadOnly)
+    {
+        <div class="zauber-ro rte">@ReadOnlyHtml.Of(Value, ZauberOptions)</div>
+    }
+    else
+    {
+        <div class="zauber-zrte">
+            <ZauberRichTextEditor Value="@Value"
+                                  ValueChanged="@OnValueChanged"
+                                  Settings="@EditorSettings"
+                                  AriaLabel="@Host.InputName(L["editors_zauberEditor"])"
+                                  @bind-Theme="@_theme" />
+        </div>
+    }
+</div>
 
 @code {
     [Parameter] public string? Value { get; set; } = string.Empty;
@@ -29,7 +45,12 @@
 
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
+    /// <summary>The page's host of this editor: its property name names the editing area.</summary>
+    [CascadingParameter] public DynamicContentProperty? Host { get; set; }
+
     [Inject] public NotificationService NotificationService { get; set; } = null!;
+    [Inject] private ThemeService ThemeService { get; set; } = null!;
+    [Inject] private Microsoft.Extensions.Options.IOptions<ZauberCMS.Core.Settings.ZauberSettings> ZauberOptions { get; set; } = null!;
     [Inject] public ZauberCMS.Core.Shared.Services.IRichTextEmbedService EmbedService { get; set; } = null!;
     
     private readonly IStringLocalizer<ZauberText> _text;
@@ -60,8 +81,29 @@
     private bool _initialized;
     private bool _referencesChecked;
 
-    // RTE "Auto" follows the OS colour scheme; the admin UI is light, so start light (the toolbar toggle still works).
+    // The admin's theme, not the OS colour scheme ("Auto"): the editor starts in it and follows the admin's switch; its
+    // own toolbar switch still shows the other one (R3.17)
     private ZauberCMS.RTE.Models.Theme _theme = ZauberCMS.RTE.Models.Theme.Light;
+
+    private static ZauberCMS.RTE.Models.Theme AdminEditorTheme(string? adminTheme) =>
+        ZauberCMS.Components.Admin.Layout.AdminTheme.IsDark(adminTheme)
+            ? ZauberCMS.RTE.Models.Theme.Dark
+            : ZauberCMS.RTE.Models.Theme.Light;
+
+    protected override void OnInitialized()
+    {
+        _theme = AdminEditorTheme(ThemeService.Theme);
+        ThemeService.ThemeChanged += OnAdminThemeChanged;
+    }
+
+    // Raised on the thread of the circuit that switched it
+    private void OnAdminThemeChanged() => _ = InvokeAsync(() =>
+    {
+        _theme = AdminEditorTheme(ThemeService.Theme);
+        StateHasChanged();
+    });
+
+    public void Dispose() => ThemeService.ThemeChanged -= OnAdminThemeChanged;
 
     protected override async Task OnParametersSetAsync()
     {

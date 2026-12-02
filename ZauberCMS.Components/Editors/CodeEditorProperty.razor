@@ -4,11 +4,25 @@
 @using BlazorMonaco.Editor
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-@* The editor's height from its settings: a custom property on this editor's own box, read by its class
-   (CodeEditorProperty.razor.css). A <style> here was page-wide, so every code editor on a page took the height of the
-   last one drawn *@
-<div class="zauber-code-editor" style="--zc-code-editor-height: @(SettingsModel.Height)px">
- <StandaloneCodeEditor @ref="_editor" OnDidInit="@OnEditorInit" OnDidChangeModelContent="@(e => OnChangeEditor(e))" ConstructionOptions="EditorConstructionOptions" />
+@implements IDisposable
+@inject IJSRuntime JS
+
+@* R3.17 (mock-up editors/e08-a): Monaco in its vs theme, vs-dark while the admin is dark (it follows the admin's switch);
+   one ring round it on focus and its danger edge in error (zauber-components.css, .zauber-code-editor). The height from
+   its settings is a custom property on this editor's own box, read by its class (CodeEditorProperty.razor.css): a
+   <style> here was page-wide. Read-only (D460, guide §6.2) the code is shown as monospace text with its lines, and no
+   editor is loaded *@
+<div class="zauber-editor-states">
+    @if (ReadOnly)
+    {
+        <pre class="zauber-ro code">@Value</pre>
+    }
+    else
+    {
+        <div class="zauber-code-editor" style="--zc-code-editor-height: @(SettingsModel.Height)px">
+            <StandaloneCodeEditor @ref="_editor" OnDidChangeModelContent="@(e => OnChangeEditor(e))" ConstructionOptions="EditorConstructionOptions" />
+        </div>
+    }
 </div>
 
 @code {
@@ -56,34 +70,31 @@
 
     private CodeEditorPropertySettingsModel SettingsModel { get; set; } = new();
 
-    // Read-only (D460): Monaco's own readOnly option, given when the editor is made and changed with the page
-    // (a page restored becomes editable again); the editor in the browser has it once it has started
-    private bool _editorStarted;
-    private bool _shownReadOnly;
+    [Inject] private ThemeService ThemeService { get; set; } = null!;
+
+    // Monaco's theme for the admin's: one for every Monaco on the page, as Monaco has one
+    private string MonacoTheme => ZauberCMS.Components.Admin.Layout.AdminTheme.IsDark(ThemeService.Theme) ? "vs-dark" : "vs";
 
     protected override void OnInitialized()
     {
         SettingsModel = Settings.FromJson<CodeEditorPropertySettingsModel>();
+        ThemeService.ThemeChanged += OnAdminThemeChanged;
     }
 
-    protected override Task OnParametersSetAsync() => _editorStarted ? ShowReadOnlyAsync() : Task.CompletedTask;
-
-    private Task OnEditorInit()
+    // Raised on the thread of the circuit that switched it; Monaco's theme is set in its browser
+    private void OnAdminThemeChanged() => _ = InvokeAsync(async () =>
     {
-        _editorStarted = true;
-        return ShowReadOnlyAsync();
-    }
-
-    private async Task ShowReadOnlyAsync()
-    {
-        if (_shownReadOnly == ReadOnly)
+        try
         {
-            return;
+            await BlazorMonaco.Editor.Global.SetTheme(JS, MonacoTheme);
         }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            // The browser is gone or Monaco is not there: the next editor drawn takes the theme
+        }
+    });
 
-        _shownReadOnly = ReadOnly;
-        await _editor.UpdateOptions(new EditorUpdateOptions { ReadOnly = ReadOnly });
-    }
+    public void Dispose() => ThemeService.ThemeChanged -= OnAdminThemeChanged;
 
     private async Task OnChangeEditor(ModelContentChangedEvent e)
     {
@@ -97,15 +108,13 @@
     
     private StandaloneEditorConstructionOptions EditorConstructionOptions(StandaloneCodeEditor editor)
     {
-        _shownReadOnly = ReadOnly;
         return new StandaloneEditorConstructionOptions
         {
-            ReadOnly = ReadOnly,
             AutomaticLayout = true,
             GlyphMargin = true,
             Value = Code,
             Language = SettingsModel.Language,
-            Theme = "vs",
+            Theme = MonacoTheme,
             // The editor's text area is named by the property (Docs/AdminUI.md "Accessibility")
             AriaLabel = Host.InputName(L["editors_codeEditor"])
         };
