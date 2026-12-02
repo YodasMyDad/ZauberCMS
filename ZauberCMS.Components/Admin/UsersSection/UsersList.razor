@@ -261,40 +261,61 @@ else
         _lastPage = 1;
         _failed = false;
         _loading = true;
-        await LoadRoleAsync();
-        if (_role != null)
+        if (await LoadRoleAsync() && _role != null)
         {
             await LoadAsync(1, append: false);
         }
     }
 
-    private async Task LoadRoleAsync()
+    /// <summary>
+    /// Reads the role at the address and whether the signed-in user may change it. False when another role's address
+    /// was opened while it read (the tree's nodes reuse this page): that one's answer is shown, never this one's, as
+    /// the role page drops a stale answer (ZA-1211).
+    /// </summary>
+    private async Task<bool> LoadRoleAsync()
     {
-        _role = RoleId is { } id ? await MembershipService.GetRoleAsync(new GetRoleParameters { Id = id }) : null;
-        // A role that isn't there (deleted, a stale address) is said in place, with the way to the section (RV-27)
-        _notFound = _role?.Name == null;
-        if (_role?.Name == null)
+        var id = RoleId;
+        var role = id is { } roleId ? await MembershipService.GetRoleAsync(new GetRoleParameters { Id = roleId }) : null;
+        if (RoleId != id)
         {
+            return false;
+        }
+
+        if (role?.Name == null)
+        {
+            // A role that isn't there (deleted, a stale address) is said in place, with the way to the section (RV-27)
             _role = null;
-            return;
+            _notFound = true;
+            return true;
         }
 
         // Edit role only for a role the signed-in user may change (D68: one they are in, never Admin unless they are an
         // administrator), so the refusal comes before the button (RV-350)
         var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
-        _mayEditRole = (await BackOfficeAccess.CanEditRoleAsync(user, _role.Id)).Allowed;
+        var mayEdit = (await BackOfficeAccess.CanEditRoleAsync(user, role.Id)).Allowed;
+        if (RoleId != id)
+        {
+            return false;
+        }
+
+        _role = role;
+        _notFound = false;
+        _mayEditRole = mayEdit;
+        return true;
     }
 
     // Bumped by every load: a load that ends after a later one was asked for (a filter typed on, a page) is not shown
     private int _loadVersion;
 
-    private async Task LoadAsync(int page, bool append)
+    // Pages page…lastPage (one page when not given); appended, the page after the last one shown
+    private async Task LoadAsync(int page, bool append, int? lastPage = null)
     {
-        if (_role?.Name is not { } roleName)
+        if (_role?.Name is not { } roleName || _role.Id != RoleId)
         {
             return;
         }
 
+        var roleId = _role.Id;
         var version = ++_loadVersion;
         _failed = false;
         if (!append)
@@ -305,20 +326,25 @@ else
         try
         {
             var filter = string.IsNullOrWhiteSpace(_appliedFilter) ? null : _appliedFilter;
+            // Every page asked for in one query (a reload keeps the pages Show more added, ZA-1213)
+            var last = append ? page : Math.Max(page, lastPage ?? page);
+            var (pageIndex, amountPerPage, skip) = ListPages.PagesQuery(page, last, PageSize);
             var result = await MembershipService.QueryUsersAsync(new QueryUsersParameters
             {
                 Roles = [roleName],
-                PageIndex = page,
-                AmountPerPage = PageSize,
+                PageIndex = pageIndex,
+                AmountPerPage = amountPerPage,
                 SearchTerm = filter,
                 // Newest updated first: the rows read in "Last updated" order (RV-42)
                 OrderBy = GetUsersOrderBy.DateUpdatedDescending
             });
-            if (version != _loadVersion)
+            // Not a later load's, nor another role's (ZA-1211)
+            if (version != _loadVersion || _role?.Id != roleId || RoleId != roleId)
             {
                 return;
             }
 
+            var items = result.Items.Skip(skip).Take((last - page + 1) * PageSize).ToList();
             _total = result.TotalItems;
             if (filter == null)
             {
@@ -334,10 +360,10 @@ else
             {
                 // Rows are keyed by id: one already shown (the list changed since) is not drawn twice
                 var shown = _rows.Select(r => r.Id).ToHashSet();
-                _rows.AddRange(result.Items.Where(item => shown.Add(item.Id)));
+                _rows.AddRange(items.Where(item => shown.Add(item.Id)));
                 _lastPage = page;
             }
-            else if (!result.Items.Any() && page > 1 && result.TotalItems > 0)
+            else if (items.Count == 0 && page > 1 && result.TotalItems > 0)
             {
                 // The page shown emptied (its last user deleted): the last page there is now
                 await LoadAsync((result.TotalItems - 1) / PageSize + 1, append: false);
@@ -345,9 +371,10 @@ else
             }
             else
             {
-                _rows = result.Items.DistinctBy(item => item.Id).ToList();
+                _rows = items.DistinctBy(item => item.Id).ToList();
                 _page = page;
-                _lastPage = page;
+                // The pages read that still hold a user (a delete may have emptied the last one)
+                _lastPage = Math.Max(page, Math.Min(last, (result.TotalItems + PageSize - 1) / PageSize));
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -370,7 +397,8 @@ else
     private async Task<int> CountRoleAsync(string roleName) =>
         (await MembershipService.QueryUsersAsync(new QueryUsersParameters { Roles = [roleName], AmountPerPage = 1 })).TotalItems;
 
-    private Task ReloadAsync() => LoadAsync(_page, append: false);
+    // Every page shown, the ones Show more added too: a change made anywhere keeps the rows and the focus (ZA-1213)
+    private Task ReloadAsync() => LoadAsync(_page, append: false, lastPage: _lastPage);
 
     private Task GoToPageAsync(int page) => LoadAsync(Math.Max(1, page), append: false);
 
@@ -468,7 +496,12 @@ else
                 }
 
                 var name = _role.Name ?? string.Empty;
-                await LoadRoleAsync();
+                if (!await LoadRoleAsync())
+                {
+                    // Another role's address opened meanwhile: that one is loading
+                    return;
+                }
+
                 if (_role == null)
                 {
                     var me = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User.Identity?.Name;

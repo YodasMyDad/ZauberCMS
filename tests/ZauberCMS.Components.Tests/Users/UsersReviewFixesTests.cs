@@ -34,8 +34,9 @@ using ZauberCMS.Core.Shared.Models;
 namespace ZauberCMS.Components.Tests.Users;
 
 /// <summary>
-/// The P7 review's Users findings (lane p7f): the D68 check asked again at the write (ZA-1210) and Delete offered on a
-/// role the user can never delete (ZA-1212).
+/// The P7 review's Users findings (lane p7f): the D68 check asked again at the write (ZA-1210), the users list that kept
+/// a role no longer at its address (ZA-1211), Delete offered on a role the user can never delete (ZA-1212) and the
+/// users list cut back to one page by a change after "Show more" (ZA-1213).
 /// </summary>
 public class UsersReviewFixesTests
 {
@@ -152,6 +153,79 @@ public class UsersReviewFixesTests
             TreeContextMenuSource.ArgsFor(UsersSectionTree.RoleNode(new Role { Name = Constants.Roles.AdminRoleName }), null, 0, 0)));
     }
 
+    // ---- ZA-1211: the users list drops a role no longer at its address ----
+
+    [Fact]
+    public async Task ZA1211_a_role_read_that_ends_after_another_role_was_opened_is_not_shown()
+    {
+        using var site = new ListSite();
+        var alpha = site.AddRole("Alpha", users: 3);
+        var beta = site.AddRole("Beta", users: 2);
+        var alphaRead = site.HoldRole(alpha.Id);
+
+        // Alpha opened, its read slow; Beta opened from the tree in the same page meanwhile
+        var list = site.Context.Render<UsersList>(p => p.Add(x => x.RoleId, alpha.Id));
+        list.Render(p => p.Add(x => x.RoleId, beta.Id));
+        list.WaitForAssertion(() => Assert.Equal("Beta", list.Find("h1").TextContent.Trim()));
+        list.WaitForAssertion(() => Assert.Equal(2, Rows(list).Count));
+
+        // Alpha's read ends last: it is dropped, Beta stays, and Alpha's users are never asked for
+        alphaRead.SetResult();
+        await Task.Delay(200, Xunit.TestContext.Current.CancellationToken);
+        await list.InvokeAsync(() => { });
+        Assert.Equal("Beta", list.Find("h1").TextContent.Trim());
+        Assert.Equal(2, Rows(list).Count);
+        Assert.DoesNotContain("Alpha", site.QueriedRoles);
+    }
+
+    // ---- ZA-1213: a change keeps the pages Show more added ----
+
+    [Fact]
+    public async Task ZA1213_a_change_made_anywhere_keeps_the_users_show_more_added()
+    {
+        using var site = new ListSite();
+        var role = site.AddRole("Editor", users: 120);
+        var list = site.Context.Render<UsersList>(p => p.Add(x => x.RoleId, role.Id));
+        list.WaitForAssertion(() => Assert.Equal(UsersList.PageSize, Rows(list).Count));
+
+        list.Find(".zauber-list-more button").Click();
+        list.WaitForAssertion(() => Assert.Equal(2 * UsersList.PageSize, Rows(list).Count));
+
+        // A user saved anywhere: the list loads again, every page shown, in one query
+        var queries = site.Queries.Count;
+        await list.InvokeAsync(() => site.Context.Services.GetRequiredService<AppState>().NotifyUserChanged(null, "someone"));
+        list.WaitForAssertion(() => Assert.True(site.Queries.Count > queries));
+        list.WaitForAssertion(() => Assert.Equal(2 * UsersList.PageSize, Rows(list).Count));
+        Assert.Contains(site.Queries.Skip(queries), q => q is { PageIndex: 1, AmountPerPage: 2 * UsersList.PageSize });
+        // The rows in their order, the third page still to show
+        Assert.Equal(site.UsersOf(role).Take(2 * UsersList.PageSize).Select(u => u.UserName),
+            Rows(list).Select(r => r.QuerySelector(".zauber-list-name")!.TextContent.Trim()));
+        Assert.Contains("20", list.Find(".zauber-list-more button").TextContent, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(1, 1, 50, 1, 50, 0)]
+    [InlineData(1, 3, 50, 1, 150, 0)]
+    [InlineData(3, 4, 50, 2, 100, 0)]
+    [InlineData(2, 3, 50, 1, 150, 50)]
+    [InlineData(5, 5, 20, 5, 20, 0)]
+    [InlineData(4, 6, 10, 2, 30, 0)]
+    [InlineData(6, 7, 10, 2, 40, 10)]
+    public void ZA1213_pages_shown_are_read_in_one_query_of_whole_pages(int first, int last, int size, int pageIndex,
+        int amount, int skip) =>
+        Assert.Equal((pageIndex, amount, skip), ListPages.PagesQuery(first, last, size));
+
+    [Theory]
+    [InlineData(0, 20, 20)]
+    [InlineData(20, 20, 20)]
+    [InlineData(39, 20, 40)]
+    [InlineData(40, 20, 40)]
+    [InlineData(41, 20, 60)]
+    public void ZA1217_a_reload_reads_the_whole_pages_of_the_rows_shown(int shown, int size, int take) =>
+        Assert.Equal(take, ListPages.ReloadTake(shown, size));
+
+    private static IReadOnlyList<IElement> Rows(IRenderedComponent<UsersList> list) => list.FindAll(".zauber-list-stack li");
+
     /// <summary>An access service whose <paramref name="check"/> allows the first time and refuses after.</summary>
     private static (IBackOfficeAccessService Access, List<string> Asked) AllowedThenRefused(string check)
     {
@@ -255,5 +329,79 @@ public class UsersReviewFixesTests
     private sealed class FailingErrorBoundaryLogger : Microsoft.AspNetCore.Components.Web.IErrorBoundaryLogger
     {
         public ValueTask LogErrorAsync(Exception exception) => throw new InvalidOperationException("The panel failed", exception);
+    }
+
+    /// <summary>The users list over roles and users the test makes, whose role reads can be held.</summary>
+    private sealed class ListSite : IDisposable
+    {
+        private readonly List<Role> _roles = [];
+        private readonly Dictionary<Guid, List<User>> _users = [];
+        private readonly Dictionary<Guid, TaskCompletionSource> _held = [];
+
+        public ListSite()
+        {
+            Context.Services.AddSingleton(Fake<IBackOfficeAccessService>.Create((method, _) => method.Name switch
+            {
+                nameof(IBackOfficeAccessService.CanEditRoleAsync) => Task.FromResult(BackOfficeAccessResult.Allow),
+                nameof(IBackOfficeAccessService.CanGiveRole) => true,
+                _ => throw new InvalidOperationException($"{method.Name} was not expected")
+            }));
+            AdminRenderer.AddActionsMenuServices(Context.Services);
+            Context.Services.AddSingleton(Fake<IMembershipService>.Create((method, args) => method.Name switch
+            {
+                nameof(IMembershipService.GetRoleAsync) => GetRoleAsync(((GetRoleParameters)args![0]!).Id),
+                nameof(IMembershipService.QueryUsersAsync) => Task.FromResult(Query((QueryUsersParameters)args![0]!)),
+                _ => throw new InvalidOperationException($"{method.Name} was not expected")
+            }));
+        }
+
+        public AdminTestContext Context { get; } = new();
+        public List<QueryUsersParameters> Queries { get; } = [];
+        public List<string> QueriedRoles { get; } = [];
+
+        public Role AddRole(string name, int users)
+        {
+            var role = new Role { Id = Guid.NewGuid(), Name = name };
+            _roles.Add(role);
+            _users[role.Id] = Enumerable.Range(1, users)
+                .Select(i => new User { Id = Guid.NewGuid(), UserName = $"{name} user {i:000}", Email = $"{name.ToLowerInvariant()}{i}@example.test" })
+                .ToList();
+            return role;
+        }
+
+        public IReadOnlyList<User> UsersOf(Role role) => _users[role.Id];
+
+        public TaskCompletionSource HoldRole(Guid roleId) =>
+            _held[roleId] = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        private async Task<Role?> GetRoleAsync(Guid? id)
+        {
+            if (id is { } roleId && _held.Remove(roleId, out var hold))
+            {
+                await hold.Task;
+            }
+
+            return _roles.FirstOrDefault(r => r.Id == id);
+        }
+
+        private PaginatedList<User> Query(QueryUsersParameters parameters)
+        {
+            lock (Queries)
+            {
+                Queries.Add(parameters);
+                QueriedRoles.AddRange(parameters.Roles);
+            }
+
+            var role = _roles.Single(r => parameters.Roles.Contains(r.Name!));
+            var users = _users[role.Id];
+            return new PaginatedList<User>
+            {
+                Items = users.Skip((parameters.PageIndex - 1) * parameters.AmountPerPage).Take(parameters.AmountPerPage).ToList(),
+                TotalItems = users.Count,
+                PageIndex = parameters.PageIndex
+            };
+        }
+
+        public void Dispose() => Context.Dispose();
     }
 }
