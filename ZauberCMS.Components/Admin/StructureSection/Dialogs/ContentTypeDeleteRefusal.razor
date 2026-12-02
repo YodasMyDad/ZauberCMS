@@ -97,8 +97,18 @@
     /// <summary>The list's accessible name ("Types that use SEO", "Pages with Hero blocks").</summary>
     [Parameter] public string? ListLabel { get; set; }
 
-    // Cross-section links to Content render as plain text when the user cannot open Content (R8.1, SC-14)
-    private bool _mayOpenContent = true;
+    // Cross-section links to Content render as plain text until access is confirmed (R8.1, SC-14, ZA-1474)
+    private bool _mayOpenContent;
+
+    protected override void OnInitialized()
+    {
+        var auth = Services.GetService(typeof(AuthenticationStateProvider)) as AuthenticationStateProvider;
+        var access = Services.GetService(typeof(IBackOfficeAccessService)) as IBackOfficeAccessService;
+        if (auth == null || access == null)
+        {
+            _mayOpenContent = true;
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {

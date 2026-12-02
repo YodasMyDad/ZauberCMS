@@ -1,18 +1,31 @@
 using System.Security.Claims;
+using Blazored.Modal.Services;
+using Bunit;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Radzen;
+using ImageResize.Core.Configuration;
+using ZauberCMS.Components.Admin.Dashboards;
 using ZauberCMS.Components.Admin.Layout;
 using ZauberCMS.Components.Admin.StructureSection.Dialogs;
+using ZauberCMS.Components.Editors;
+using ZauberCMS.Components.Shared;
 using ZauberCMS.Components.Tests.Accessibility;
 using ZauberCMS.Components.Tests.Shared;
+using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Models;
+using ZauberCMS.Core.Media.Interfaces;
+using ZauberCMS.Core.Media.Models;
+using ZauberCMS.Core.Membership.Interfaces;
+using ZauberCMS.Core.Membership.Models;
 using ZauberCMS.Core.Plugins;
 using ZauberCMS.Core.Sections.Interfaces;
 using ZauberCMS.Core.Shared;
+using ZauberCMS.Core.Shared.Models;
 
 namespace ZauberCMS.Components.Tests.Admin;
 
@@ -67,6 +80,11 @@ public class SectionDashboardsTests
     {
         public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
             Task.FromResult(new AuthenticationState(user));
+    }
+
+    private sealed class PendingAuthStateProvider(Task<AuthenticationState> task) : AuthenticationStateProvider
+    {
+        public override Task<AuthenticationState> GetAuthenticationStateAsync() => task;
     }
 
     private static void AddDashboardServices(IServiceCollection services)
@@ -153,5 +171,208 @@ public class SectionDashboardsTests
 
         Assert.Contains("Secret Page", html, StringComparison.Ordinal);
         Assert.DoesNotContain("<a ", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ZA1474_ContentTypeDeleteRefusal_hides_links_while_section_check_is_pending()
+    {
+        using var context = new AdminTestContext();
+        var tcs = new TaskCompletionSource<bool>();
+        context.Services.AddSingleton<AuthenticationStateProvider>(new FixedAuthStateProvider(new ClaimsPrincipal(new ClaimsIdentity())));
+        context.Services.AddSingleton(Fake<IBackOfficeAccessService>.Create((method, _) => method.Name switch
+        {
+            nameof(IBackOfficeAccessService.CanOpenSectionAsync) => tcs.Task,
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+
+        var usagePage = new ContentTypeUsagePage(Guid.NewGuid(), "Pending Page", "/pending", Guid.NewGuid(), ContentTypeUsageState.Live);
+        var cut = context.Render<ContentTypeDeleteRefusal>(p => p
+            .Add(c => c.Pages, [usagePage])
+            .Add(c => c.ListLabel, "Pages"));
+
+        // Must NOT flash a clickable <a> link before CanOpenSectionAsync resolves
+        Assert.Empty(cut.FindAll("a"));
+
+        tcs.SetResult(true);
+        await Task.Yield();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a")));
+    }
+
+    [Fact]
+    public async Task ZA1474_ContentPickerProperty_hides_Open_while_section_check_is_pending()
+    {
+        using var context = new AdminTestContext();
+        var tcs = new TaskCompletionSource<bool>();
+        context.Services.AddSingleton<AuthenticationStateProvider>(new FixedAuthStateProvider(new ClaimsPrincipal(new ClaimsIdentity())));
+        context.Services.AddSingleton(Fake<IBackOfficeAccessService>.Create((method, _) => method.Name switch
+        {
+            nameof(IBackOfficeAccessService.CanOpenSectionAsync) => tcs.Task,
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+        context.Services.AddSingleton(Fake<IContentService>.Create((method, _) => method.Name switch
+        {
+            nameof(IContentService.QueryContentAsync) => Task.FromResult(new PaginatedList<Content>()),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+
+        var cut = context.Render<ContentPickerProperty>();
+        Assert.Null(cut.FindComponent<PickedItemList<Content>>().Instance.Open);
+
+        tcs.SetResult(true);
+        await Task.Yield();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.FindComponent<PickedItemList<Content>>().Instance.Open));
+    }
+
+    [Fact]
+    public async Task ZA1474_MediaPickerProperty_hides_Open_while_section_check_is_pending()
+    {
+        using var context = new AdminTestContext();
+        var tcs = new TaskCompletionSource<bool>();
+        context.Services.AddSingleton<AuthenticationStateProvider>(new FixedAuthStateProvider(new ClaimsPrincipal(new ClaimsIdentity())));
+        context.Services.AddSingleton(Fake<IBackOfficeAccessService>.Create((method, _) => method.Name switch
+        {
+            nameof(IBackOfficeAccessService.CanOpenSectionAsync) => tcs.Task,
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+        context.Services.AddSingleton(Options.Create(new ImageResizeOptions()));
+        context.Services.AddSingleton(Fake<IImageUrlGenerator>.Create((_, _) => "/media/t.jpg"));
+        context.Services.AddSingleton(Fake<IMediaService>.Create((method, _) => method.Name switch
+        {
+            nameof(IMediaService.QueryMediaAsync) => Task.FromResult(new PaginatedList<Media>()),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+
+        var cut = context.Render<MediaPickerProperty>();
+        Assert.Null(cut.FindComponent<PickedItemList<Media>>().Instance.Open);
+
+        tcs.SetResult(true);
+        await Task.Yield();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.FindComponent<PickedItemList<Media>>().Instance.Open));
+    }
+
+    [Fact]
+    public async Task ZA1476_SectionDashboards_does_not_flash_EmptyContent_while_auth_is_pending()
+    {
+        var previous = AssemblyManager.Assemblies.ToArray();
+        AssemblyManager.SetAssemblies([typeof(SectionDashboardsTests).Assembly]);
+        try
+        {
+            using var context = new AdminTestContext();
+            var authTcs = new TaskCompletionSource<AuthenticationState>();
+            context.Services.AddAuthorizationCore();
+            context.Services.AddSingleton<AuthenticationStateProvider>(new PendingAuthStateProvider(authTcs.Task));
+            context.Services.AddSingleton<ExtensionManager>();
+
+            RenderFragment empty = b =>
+            {
+                b.OpenElement(0, "p");
+                b.AddAttribute(1, "class", "empty-marker");
+                b.AddContent(2, "Choose a setting");
+                b.CloseElement();
+            };
+
+            var cut = context.Render<SectionDashboards>(p => p
+                .Add(s => s.SectionAlias, "NoDashboardsSection")
+                .Add(s => s.Title, "Settings")
+                .Add(s => s.EmptyContent, empty));
+
+            // Must NOT flash EmptyContent before OnInitializedAsync finishes
+            Assert.Empty(cut.FindAll(".empty-marker"));
+
+            authTcs.SetResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity())));
+            await Task.Yield();
+            cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".empty-marker")));
+        }
+        finally
+        {
+            AssemblyManager.SetAssemblies(previous);
+        }
+    }
+
+    [Fact]
+    public void ZA1478_MediaPickerProperty_omits_Open_button_when_Media_section_is_closed()
+    {
+        using var context = new AdminTestContext();
+        var mediaId = Guid.NewGuid();
+        context.Services.AddSingleton<AuthenticationStateProvider>(new FixedAuthStateProvider(new ClaimsPrincipal(new ClaimsIdentity())));
+        context.Services.AddSingleton(Fake<IBackOfficeAccessService>.Create((method, _) => method.Name switch
+        {
+            nameof(IBackOfficeAccessService.CanOpenSectionAsync) => Task.FromResult(false),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+        context.Services.AddSingleton(Options.Create(new ImageResizeOptions()));
+        context.Services.AddSingleton(Fake<IImageUrlGenerator>.Create((_, _) => "/media/thumb.jpg"));
+        context.Services.AddSingleton(Fake<IMediaService>.Create((method, _) => method.Name switch
+        {
+            nameof(IMediaService.QueryMediaAsync) => Task.FromResult(new PaginatedList<Media>
+            {
+                TotalItems = 1,
+                Items = [new Media { Id = mediaId, Name = "Hero Banner", MediaType = MediaType.Image, Url = "/media/hero.jpg" }]
+            }),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+
+        var cut = context.Render<MediaPickerProperty>(p => p.Add(c => c.Value, $"[\"{mediaId}\"]"));
+        Assert.Contains("Hero Banner", cut.Markup, StringComparison.Ordinal);
+        Assert.Null(cut.FindComponent<PickedItemList<Media>>().Instance.Open);
+        Assert.DoesNotContain("open_in_new", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ZA1478_ContentPickerProperty_omits_Open_button_when_Content_section_is_closed()
+    {
+        using var context = new AdminTestContext();
+        var contentId = Guid.NewGuid();
+        context.Services.AddSingleton<AuthenticationStateProvider>(new FixedAuthStateProvider(new ClaimsPrincipal(new ClaimsIdentity())));
+        context.Services.AddSingleton(Fake<IBackOfficeAccessService>.Create((method, _) => method.Name switch
+        {
+            nameof(IBackOfficeAccessService.CanOpenSectionAsync) => Task.FromResult(false),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+        context.Services.AddSingleton(Fake<IContentService>.Create((method, _) => method.Name switch
+        {
+            nameof(IContentService.QueryContentAsync) => Task.FromResult(new PaginatedList<Content>
+            {
+                TotalItems = 1,
+                Items = [new Content { Id = contentId, Name = "About Us", Url = "about-us", Published = true }]
+            }),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+
+        var cut = context.Render<ContentPickerProperty>(p => p.Add(c => c.Value, $"[\"{contentId}\"]"));
+        Assert.Contains("About Us", cut.Markup, StringComparison.Ordinal);
+        Assert.Null(cut.FindComponent<PickedItemList<Content>>().Instance.Open);
+        Assert.DoesNotContain("open_in_new", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ZA1478_MainContentDashboard_omits_GoToStructure_and_shows_restricted_help_when_Structure_is_closed()
+    {
+        using var context = new AdminTestContext();
+        context.Services.AddSingleton<AuthenticationStateProvider>(new FixedAuthStateProvider(new ClaimsPrincipal(new ClaimsIdentity())));
+        context.Services.AddSingleton(Fake<IBackOfficeAccessService>.Create((method, _) => method.Name switch
+        {
+            nameof(IBackOfficeAccessService.CanOpenSectionAsync) => Task.FromResult(false),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+        context.Services.AddSingleton(Fake<IModalService>.Create((method, _) =>
+            throw new InvalidOperationException($"{method.Name} was not expected")));
+        context.Services.AddSingleton(Fake<IMembershipService>.Create((method, _) => method.Name switch
+        {
+            nameof(IMembershipService.GetCurrentUserAsync) => Task.FromResult<User?>(null),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+        context.Services.AddSingleton(Fake<IContentService>.Create((method, _) => method.Name switch
+        {
+            nameof(IContentService.GetDataGridContentAsync) => Task.FromResult(new DataGridResult<Content>()),
+            nameof(IContentService.QueryContentTypesAsync) => Task.FromResult(new PaginatedList<ContentType>()),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+
+        var cut = context.Render<MainContentDashboard>();
+        var landing = cut.Find(".zauber-dash-landing");
+        Assert.DoesNotContain("Go to Structure", landing.TextContent, StringComparison.Ordinal);
+        Assert.Empty(landing.QuerySelectorAll("button"));
+        Assert.Contains("administrator", landing.TextContent, StringComparison.OrdinalIgnoreCase);
     }
 }

@@ -85,8 +85,18 @@
 
     // Each pick's own focal point and crop areas (Roadmap D251, D253), by media id; written with the ids
     private readonly Dictionary<Guid, MediaPickerItem> _picks = new();
-    // Omit Open when the user cannot open Media (R8.1, SC-14)
-    private bool _mayOpenMedia = true;
+    // Omit Open until Media access is confirmed (R8.1, SC-14, ZA-1474)
+    private bool _mayOpenMedia;
+
+    protected override void OnInitialized()
+    {
+        var auth = Services.GetService(typeof(AuthenticationStateProvider)) as AuthenticationStateProvider;
+        var access = Services.GetService(typeof(IBackOfficeAccessService)) as IBackOfficeAccessService;
+        if (auth == null || access == null)
+        {
+            _mayOpenMedia = true;
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {

@@ -100,6 +100,7 @@ else
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
 
     private List<ISectionDashboard> _ordered = [];
+    private bool _loaded;
     private int SelectedIndex { get; set; }
     private readonly string _tabsId = $"sectionTabs{Guid.NewGuid():N}";
 
@@ -110,6 +111,7 @@ else
         var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
         var dashboards = await ForSectionAsync(ExtensionManager, SectionAlias, user, AuthorizationService, AuthorizationPolicyProvider);
         _ordered = dashboards.Values.OrderBy(x => x.SortOrder).ToList();
+        _loaded = true;
     }
 
     private void OnTabChange(int index) => SelectedIndex = index;
@@ -133,7 +135,7 @@ else
                 <DynamicComponent Type="@only.GetType()"/>
             </AdminErrorBoundary>
         }
-        else if (EmptyContent != null)
+        else if (_loaded && EmptyContent != null)
         {
             @EmptyContent
         }

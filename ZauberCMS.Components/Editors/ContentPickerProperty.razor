@@ -74,8 +74,18 @@
     private bool Replaces => PickerLimit.Replaces(SettingsModel.MaxAllowed) && ContentItems.Count > 0;
     private bool IsFull => PickerLimit.IsFull(SettingsModel.MaxAllowed, ContentItems.Count);
     
-    // Omit Open when the user cannot open Content (R8.1, SC-14)
-    private bool _mayOpenContent = true;
+    // Omit Open until Content access is confirmed (R8.1, SC-14, ZA-1474)
+    private bool _mayOpenContent;
+
+    protected override void OnInitialized()
+    {
+        var auth = Services.GetService(typeof(AuthenticationStateProvider)) as AuthenticationStateProvider;
+        var access = Services.GetService(typeof(IBackOfficeAccessService)) as IBackOfficeAccessService;
+        if (auth == null || access == null)
+        {
+            _mayOpenContent = true;
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
