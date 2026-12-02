@@ -2135,10 +2135,17 @@
             var result = await ContentService.SaveContentTypeAsync(saveContentTypeCommand);
             if (result.Success)
             {
-                _edited.Remember(EditedNow());
-                _rememberedSortOrders.Remember(ContentType, AllProperties);
                 // What this save stored, so its own change event is not taken for one made elsewhere (ZA-598)
-                if (await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = ContentType.Id }) is { } saved)
+                var saved = await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = ContentType.Id });
+                // A name, alias or description typed while the save ran is not in what it stored: the page keeps it
+                // unsaved, so leaving still asks; it was remembered as saved (the ZA-1195 test's race, recorded with ZA-1293)
+                if (saved == null || !TypedDuringSave(saved))
+                {
+                    _edited.Remember(EditedNow());
+                    _rememberedSortOrders.Remember(ContentType, AllProperties);
+                }
+
+                if (saved != null)
                 {
                     _stored.Remember(StoredValues(saved));
                     _storedIsElementType = saved.IsElementType;
@@ -2199,6 +2206,12 @@
             }
         }
     }
+
+    // The header's typed values differ from what the save stored: typed while it ran
+    private bool TypedDuringSave(ContentType saved) =>
+        !string.Equals(saved.Name ?? string.Empty, ContentType.Name ?? string.Empty, StringComparison.Ordinal) ||
+        !string.Equals(saved.Alias ?? string.Empty, ContentType.Alias ?? string.Empty, StringComparison.Ordinal) ||
+        !string.Equals(saved.Description ?? string.Empty, ContentType.Description ?? string.Empty, StringComparison.Ordinal);
 
     private async Task AddEditTab(Tab? tab)
     {

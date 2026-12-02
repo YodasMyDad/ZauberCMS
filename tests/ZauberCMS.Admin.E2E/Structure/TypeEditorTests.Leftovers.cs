@@ -38,6 +38,10 @@ public partial class TypeEditorTests
             await page.Keyboard.TypeAsync("fast");
             await page.Keyboard.PressAsync("Enter");
             await Assertions.Expect(page.Locator($"{Alias} input.zauber-alias-input:focus, .zauber-toasts > .zauber-toast")).ToHaveCountAsync(1);
+            // Under load the box can still have the focus while that Enter's save runs (its render not back yet): wait for
+            // the save to finish before the next step, or it lands over the next edit (lane p5f, the ZA-1195 race)
+            await page.WaitForTimeoutAsync(500);
+            await Assertions.Expect(page.Locator("[data-zauber-save][aria-busy=true]")).ToHaveCountAsync(0);
 
             // Unlocked, typed and Enter: saved with the alias, the box locked
             if (await box.CountAsync() == 0)

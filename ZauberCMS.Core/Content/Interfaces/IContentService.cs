@@ -52,9 +52,11 @@ public interface IContentService
     /// Imports a content type package. A package whose alias a type on the site has is refused unless
     /// <see cref="ImportContentTypeParameters.UpdateExisting"/> is set (R5.18); then, with
     /// <see cref="ImportContentTypeParameters.AllowRemovals"/> off (the default), an import that would delete content
-    /// is refused, its result saying what it would delete. A file that isn't a package is refused.
-    /// The default implementation, for an implementation written before it, imports the package as the
-    /// <c>string</c> overload does.
+    /// is refused, its result saying what it would delete. A file that isn't a package is refused. The package's pages
+    /// are imported only with <see cref="ImportContentTypeParameters.IncludeContent"/>; without it the type is imported
+    /// alone and a warning says how many pages were left out (the <c>string</c> overload imports the type alone too;
+    /// UI redesign p5f, ZA-1280). The default implementation, for an implementation written before it, imports the
+    /// package as the <c>string</c> overload does.
     /// </summary>
     Task<HandlerResult<ContentType>> ImportContentTypeAsync(ImportContentTypeParameters parameters,
         CancellationToken cancellationToken = default) =>

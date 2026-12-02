@@ -275,8 +275,7 @@ public partial class TypeEditorTests
             // The empty tab's "Delete this tab", by the keyboard, then Delete in the confirm
             await page.Locator($"{Shown} .zauber-empty").GetByRole(AriaRole.Button, new() { Name = "Delete this tab" }).FocusAsync();
             await page.Keyboard.PressAsync("Enter");
-            await page.Locator(Confirm).GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true }).FocusAsync();
-            await page.Keyboard.PressAsync("Enter");
+            await ConfirmDeleteByKeyboardAsync(page);
             await Assertions.Expect(tabs).ToHaveTextAsync(["Content", "Extras"]);
             await Assertions.Expect(page.Locator($"{Head} [role=tab][aria-selected=true]")).ToHaveTextAsync("Extras");
             await Assertions.Expect(page.Locator($"{Head} [role=tab][aria-selected=true]")).ToBeFocusedAsync();
@@ -285,8 +284,7 @@ public partial class TypeEditorTests
             await OpenAsync(page, empty.Id);
             await page.Locator($"{Head} .zauber-ws-tools").GetByRole(AriaRole.Button, new() { Name = "Edit tab", Exact = true }).ClickAsync();
             await page.Locator(Panel).Locator(".zauber-footer-actions-start").GetByRole(AriaRole.Button, new() { Name = "Delete tab" }).ClickAsync();
-            await page.Locator(Confirm).GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true }).FocusAsync();
-            await page.Keyboard.PressAsync("Enter");
+            await ConfirmDeleteByKeyboardAsync(page);
             await Assertions.Expect(page.Locator(Panel)).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator($"{Head} .zauber-ws-tools").GetByRole(AriaRole.Button, new() { Name = "Add tab", Exact = true }))
                 .ToBeFocusedAsync();
@@ -297,6 +295,17 @@ public partial class TypeEditorTests
             await DeleteTypeAsync(type.Id);
             await DeleteTypeAsync(empty.Id);
         }
+    }
+
+    // The confirm puts its first focus on Cancel (RV-32) once it is drawn: wait for it, then Tab to Delete and press
+    // Enter, as a keyboard user does (a focus set on Delete before that first focus was taken back to Cancel)
+    private static async Task ConfirmDeleteByKeyboardAsync(IPage page)
+    {
+        var confirm = page.Locator(Confirm);
+        await Assertions.Expect(confirm.GetByRole(AriaRole.Button, new() { Name = "Cancel", Exact = true })).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Tab");
+        await Assertions.Expect(confirm.GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true })).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Enter");
     }
 
     // ZA-1293: Enter in the unlocked alias box saved, the box went with the lock, and the focus fell to the page

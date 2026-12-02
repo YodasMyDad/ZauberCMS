@@ -210,6 +210,31 @@ public class StructureReviewFixesTests
         Assert.Contains(site.Renderer.Elements(), e => e.Text.Contains("after you opened it", StringComparison.Ordinal));
     }
 
+    // ---- The ZA-1195 test's race (recorded with ZA-1293): an edit typed while a save runs ----
+
+    [Fact]
+    public async Task ZA1293_a_name_typed_while_the_save_runs_stays_unsaved()
+    {
+        var article = new ContentType { Name = "Article", Alias = "article", Tabs = [new Tab { Name = "Content", SortOrder = 1 }] };
+        await using var site = await TypePageSite.CreateAsync([article], article);
+
+        // Save, held at the service; the editor goes on typing in the name box meanwhile
+        var save = site.HoldSave();
+        var submit = site.Renderer.RaiseAsync(site.Renderer.Elements().First(e => e.Name == "form"), "onsubmit", EventArgs.Empty);
+        await PanelSite.WaitForAsync(() => site.SaveCalled ? "called" : null);
+        await site.Renderer.RaiseAsync(site.NameBox(), "onchange", new ChangeEventArgs { Value = "My edit" });
+        save.SetResult(new HandlerResult<ContentType> { Success = true });
+        await submit.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken);
+
+        // The name typed is not what was stored, so it is still an unsaved change: a change made elsewhere keeps it and
+        // says so, where a page that took it for saved showed the stored type and dropped it
+        site.Stored(article.Id).Description = "Changed elsewhere";
+        await site.ChangedAsync(site.Stored(article.Id));
+
+        Assert.Equal("My edit", site.NameBox()["value"]);
+        Assert.Contains(site.Renderer.Elements(), e => e.Text.Contains("after you opened it", StringComparison.Ordinal));
+    }
+
     // ---- ZA-1297: the data source drop-down is described by the source's help only when the help is drawn ----
 
     [Fact]
@@ -246,6 +271,27 @@ public class StructureReviewFixesTests
 
         public int UsedByReads(Guid compositionId) => _usedByReads.GetValueOrDefault(compositionId);
 
+        private TaskCompletionSource<HandlerResult<ContentType>>? _heldSave;
+
+        public bool SaveCalled { get; private set; }
+
+        /// <summary>The next save stores the type as it is sent, and answers when the test says.</summary>
+        public TaskCompletionSource<HandlerResult<ContentType>> HoldSave() =>
+            _heldSave = new TaskCompletionSource<HandlerResult<ContentType>>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        private Task<HandlerResult<ContentType>> Save(SaveContentTypeParameters parameters)
+        {
+            if (parameters.ImpactOnly || parameters.ContentType == null)
+            {
+                return Task.FromResult(new HandlerResult<ContentType> { Success = true });
+            }
+
+            _types[parameters.ContentType.Id] = Copy(parameters.ContentType);
+            SaveCalled = true;
+            return Interlocked.Exchange(ref _heldSave, null)?.Task ??
+                   Task.FromResult(new HandlerResult<ContentType> { Success = true });
+        }
+
         private Task<ContentType?> Read(GetContentTypeParameters parameters) =>
             Task.FromResult(_types.TryGetValue(parameters.Id, out var stored) ? Copy(stored) : null);
 
@@ -280,8 +326,8 @@ public class StructureReviewFixesTests
             {
                 // A copy each time, as a read from the database is
                 nameof(IContentService.GetContentTypeAsync) => site!.Read((GetContentTypeParameters)args![0]!),
-                // RB.5's dry run of a removal: nothing would go
-                nameof(IContentService.SaveContentTypeAsync) => Task.FromResult(new HandlerResult<ContentType> { Success = true }),
+                // A save stores the type as sent; RB.5's dry run of a removal: nothing would go
+                nameof(IContentService.SaveContentTypeAsync) => site!.Save((SaveContentTypeParameters)args![0]!),
                 nameof(IContentService.QueryContentTypesAsync) => site!.Query((QueryContentTypesParameters)args![0]!),
                 _ => throw new InvalidOperationException($"{method.Name} was not expected")
             });
