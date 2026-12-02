@@ -1,16 +1,20 @@
 @using Microsoft.Extensions.DependencyInjection
 @implements IDisposable
+@implements IAsyncDisposable
 
 @* A region that loads (UI-UX guide §6.12, §7.9, §9; Roadmap R3.3; mock-ups screens-05-12/s12-g, s09-c): its content
    once loaded, a skeleton while it loads and the inline error with Retry when the load failed. The skeleton shows only
-   after 300 ms, so a fast load goes straight to the content with no flash; once shown it stays at least 300 ms. The
-   region is aria-busy while it loads, and a load that showed the skeleton ends with a polite "{0} loaded." for screen
-   readers (RV-110). Retry runs OnRetry, shows the skeleton and moves the focus to the region. The page owns the load:
+   after 300 ms, so a fast load goes straight to the content with no flash; once shown it stays at least 300 ms. A
+   first load draws nothing in those 300 ms; a reload (a sort, a page of a list, a change: the content was shown when
+   it started) keeps the content drawn, so its controls and the focus on them stay, and when the skeleton then takes
+   their place the region takes the focus first (ZA-964). The region is aria-busy while it loads, and a load that
+   showed the skeleton ends with a polite "{0} loaded." for screen readers (RV-110). Retry runs OnRetry, shows the
+   skeleton and moves the focus to the region. The page owns the load:
    it sets Loading while it runs and Failed when it failed. Give a Skeleton at the content's final row heights;
    without one it is Rows bars. A page that draws more of its skeleton outside the region (the content workspace's
    header band and footer, c02-b) follows SkeletonChanged, so all of it shows and goes together. *@
-<div @ref="_region" class="zauber-load-region" role="group" aria-label="@Name" aria-busy="@(IsBusy ? "true" : "false")" tabindex="-1">
-    @if (_phase != Phase.Idle)
+<div @ref="_region" id="@Id" class="zauber-load-region" role="group" aria-label="@Name" aria-busy="@(IsBusy ? "true" : "false")" tabindex="-1">
+    @if (DrawsSkeleton)
     {
         <div class="zauber-skeleton@(_phase == Phase.Waiting ? " is-waiting" : null)" aria-hidden="true">
             @if (Skeleton is not null)
@@ -46,6 +50,12 @@
     /// <summary>The region's name ("Recent activity"): its accessible name, "{0} could not be loaded" and "{0} loaded.".</summary>
     [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
 
+    /// <summary>
+    /// The region's element id, for a page that gives it the focus once what had it is gone (the recycle bin's Empty
+    /// recycle bin, ZA-966); none when left out.
+    /// </summary>
+    [Parameter] public string? Id { get; set; }
+
     /// <summary>True while the page loads the region's content.</summary>
     [Parameter] public bool Loading { get; set; }
 
@@ -77,8 +87,12 @@
 
     [Inject] public IServiceProvider Services { get; set; } = null!;
 
-    // Waiting: the first 300 ms, nothing drawn; Showing: the skeleton; Holding: the load ended while the skeleton had
-    // shown for less than its least time
+    [Inject] public IJSRuntime JsRuntime { get; set; } = null!;
+
+    private const string ScriptPath = "./_content/ZauberCMS.Components/Shared/AdminLoadRegion.razor.js";
+
+    // Waiting: the first 300 ms, nothing drawn (a reload's content kept); Showing: the skeleton; Holding: the load ended
+    // while the skeleton had shown for less than its least time
     private enum Phase { Idle, Waiting, Showing, Holding }
 
     private ElementReference _region;
@@ -88,8 +102,16 @@
     private bool _wasLoading;
     private bool _focusRegion;
     private string? _announcement;
+    // The last render drew the content; the load running started from it (a reload), so it stays while it waits
+    private bool _drewContent;
+    private bool _reload;
+    private IJSObjectReference? _script;
+    private bool _disposed;
 
     private bool IsBusy => _phase != Phase.Idle;
+
+    // The skeleton's frame (hidden for the first 300 ms) or its bars: a reload keeps its content while it waits
+    private bool DrawsSkeleton => _phase is Phase.Showing or Phase.Holding || (_phase == Phase.Waiting && !_reload);
 
     private TimeProvider Time => Services.GetService<TimeProvider>() ?? TimeProvider.System;
 
@@ -113,9 +135,10 @@
                 return;
             }
 
-            // A new load: nothing drawn yet, the skeleton after the delay
+            // A new load: nothing drawn yet (a reload keeps what it shows), the skeleton after the delay
+            _reload = _drewContent;
             _phase = Phase.Waiting;
-            Wait(SkeletonDelay, ShowSkeleton);
+            Wait(SkeletonDelay, ShowSkeletonAsync);
             return;
         }
 
@@ -124,6 +147,7 @@
             // Done before the skeleton showed: straight to the content, nothing to announce
             Stop();
             _phase = Phase.Idle;
+            _reload = false;
             return;
         }
 
@@ -137,7 +161,11 @@
             else
             {
                 _phase = Phase.Holding;
-                Wait(left, Finish);
+                Wait(left, _ =>
+                {
+                    Finish();
+                    return Task.CompletedTask;
+                });
             }
         }
     }
@@ -145,6 +173,8 @@
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // What this render drew: a load that starts from the content is a reload
+        _drewContent = !DrawsSkeleton && !Failed;
         if (!_focusRegion)
         {
             return;
@@ -169,8 +199,18 @@
         await OnRetry.InvokeAsync();
     }
 
-    private void ShowSkeleton()
+    private async Task ShowSkeletonAsync(CancellationToken cancellationToken)
     {
+        if (_reload)
+        {
+            // The skeleton takes the place of the content: the focus in it goes to the region first (ZA-964)
+            await HoldFocusAsync();
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+        }
+
         _phase = Phase.Showing;
         _shownAt = Time.GetUtcNow();
         _ = SkeletonChanged.InvokeAsync(true);
@@ -180,6 +220,7 @@
     {
         Stop();
         _phase = Phase.Idle;
+        _reload = false;
         _ = SkeletonChanged.InvokeAsync(false);
         if (!Failed)
         {
@@ -188,14 +229,40 @@
         }
     }
 
-    private void Wait(TimeSpan delay, Action then)
+    // Moves the focus to the region when it is inside it (on content the skeleton is about to take away)
+    private async Task HoldFocusAsync()
+    {
+        try
+        {
+            if (_script == null)
+            {
+                var script = await JsRuntime.InvokeAsync<IJSObjectReference>("import", ScriptPath);
+                if (_disposed)
+                {
+                    await script.DisposeAsync();
+                    return;
+                }
+
+                _script = script;
+            }
+
+            await _script.InvokeVoidAsync("holdFocus", _region);
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException
+                                              or TaskCanceledException)
+        {
+            // The browser is gone, or the script could not load: the skeleton shows all the same
+        }
+    }
+
+    private void Wait(TimeSpan delay, Func<CancellationToken, Task> then)
     {
         Stop();
         var timer = _timer = new CancellationTokenSource();
         _ = WaitAsync(delay, then, timer.Token);
     }
 
-    private async Task WaitAsync(TimeSpan delay, Action then, CancellationToken cancellationToken)
+    private async Task WaitAsync(TimeSpan delay, Func<CancellationToken, Task> then, CancellationToken cancellationToken)
     {
         try
         {
@@ -206,15 +273,18 @@
             return;
         }
 
-        await InvokeAsync(() =>
+        await InvokeAsync(async () =>
         {
             if (cancellationToken.IsCancellationRequested)
             {
                 return;
             }
 
-            then();
-            StateHasChanged();
+            await then(cancellationToken);
+            if (!_disposed)
+            {
+                StateHasChanged();
+            }
         });
     }
 
@@ -225,5 +295,30 @@
         _timer = null;
     }
 
-    public void Dispose() => Stop();
+    public void Dispose()
+    {
+        _disposed = true;
+        Stop();
+    }
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+        var script = _script;
+        _script = null;
+        if (script == null)
+        {
+            return;
+        }
+
+        try
+        {
+            await script.DisposeAsync();
+        }
+        catch (Exception exception) when (exception is JSDisconnectedException or TaskCanceledException or ObjectDisposedException)
+        {
+            // The circuit has gone with the page, or is going (ZA-972)
+        }
+    }
 }

@@ -92,6 +92,59 @@ public class StatesKitTests
         region.WaitForAssertion(() => Assert.Single(region.FindAll(".rows")));
     }
 
+    // ZA-964: a list sorted from its header (or paged, or reloaded after a change) whose load yields (SQL Server,
+    // PostgreSQL; SQLite's calls end at once): the region drew its hidden skeleton in place of the rows for the first
+    // 300 ms, so the rows blinked out and the sort button that had the focus went, the focus falling to the page. A
+    // reload keeps the rows and the button while it waits; when the bars then take their place, the region takes the
+    // focus first
+    [Fact]
+    public async Task ZA964_a_reload_keeps_the_content_while_it_waits_then_the_region_takes_the_focus()
+    {
+        using var context = NewContext(out var time);
+        var script = context.JSInterop.SetupModule("./_content/ZauberCMS.Components/Shared/AdminLoadRegion.razor.js");
+        script.SetupVoid("holdFocus", _ => true).SetVoidResult();
+        var host = context.Render<ReloadingHost>();
+        Assert.Single(host.FindAll("button.sort"));
+        Assert.Equal("false", Region(host).GetAttribute("aria-busy"));
+        // The region's element reference, as the first render gave it
+        var regionId = Region(host).GetAttribute("blazor:elementReference");
+        Assert.False(string.IsNullOrEmpty(regionId));
+
+        // The sort's load yields: the region is busy, the rows and the button stay for 300 ms
+        var sorted = host.Find("button.sort").ClickAsync(new MouseEventArgs());
+        Assert.Equal("true", Region(host).GetAttribute("aria-busy"));
+        Assert.Single(host.FindAll("button.sort"));
+        Assert.Empty(host.FindAll(".zauber-skeleton"));
+        time.Advance(299 * Ms);
+        Assert.Single(host.FindAll("button.sort"));
+        Assert.Empty(script.Invocations);
+
+        // From 300 ms the bars, the focus first given to the region (when it was in the rows; the script looks)
+        time.Advance(Ms);
+        host.WaitForAssertion(() => Assert.NotEmpty(host.FindAll(".zauber-skeleton .rz-skeleton")));
+        Assert.Empty(host.FindAll(".zauber-skeleton.is-waiting"));
+        var held = Assert.Single(script.Invocations);
+        Assert.Equal("holdFocus", held.Identifier);
+        Assert.Equal(regionId, ((ElementReference)held.Arguments[0]!).Id);
+
+        // Loaded: the rows again, said politely
+        await host.InvokeAsync(host.Instance.Loaded);
+        await sorted;
+        time.Advance(300 * Ms);
+        host.WaitForAssertion(() => Assert.Single(host.FindAll("button.sort")));
+        Assert.Equal("Journal loaded.", host.Find("[role=status]").TextContent.Trim());
+
+        // A reload that ends inside 300 ms never takes the rows away, and moves no focus
+        var again = host.Find("button.sort").ClickAsync(new MouseEventArgs());
+        time.Advance(200 * Ms);
+        Assert.Single(host.FindAll("button.sort"));
+        await host.InvokeAsync(host.Instance.Loaded);
+        await again;
+        time.Advance(TimeSpan.FromSeconds(1));
+        Assert.Single(host.FindAll("button.sort"));
+        Assert.Single(script.Invocations);
+    }
+
     // R3.4, c02-b: the content workspace draws the band's and the footer's skeleton outside the region, while the
     // region says its bars show; nothing on a load that ends inside 300 ms
     [Fact]
@@ -311,6 +364,44 @@ public class StatesKitTests
     // The face that shows: the one not marked is-off
     private static string Face(IElement button) =>
         button.QuerySelector(".zauber-btn-face:not(.is-off) .rz-button-text")!.TextContent.Trim();
+
+    /// <summary>A list loaded once, whose sort button loads it again with a load that yields until
+    /// <see cref="Loaded"/>.</summary>
+    private sealed class ReloadingHost : ComponentBase
+    {
+        private bool _loading;
+        private TaskCompletionSource? _load;
+
+        public void Loaded()
+        {
+            _load?.SetResult();
+        }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<AdminLoadRegion>(0);
+            builder.AddComponentParameter(1, nameof(AdminLoadRegion.Name), "Journal");
+            builder.AddComponentParameter(2, nameof(AdminLoadRegion.Loading), _loading);
+            builder.AddComponentParameter(3, nameof(AdminLoadRegion.ChildContent), (RenderFragment)(rows =>
+            {
+                rows.OpenElement(0, "button");
+                rows.AddAttribute(1, "class", "sort");
+                rows.AddAttribute(2, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, SortAsync));
+                rows.AddContent(3, "Name");
+                rows.CloseElement();
+                rows.AddMarkupContent(4, "<p class=\"rows\">Rows</p>");
+            }));
+            builder.CloseComponent();
+        }
+
+        private async Task SortAsync()
+        {
+            _loading = true;
+            _load = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            await _load.Task;
+            _loading = false;
+        }
+    }
 
     /// <summary>A page whose region's load failed, and that loads again on Retry.</summary>
     private sealed class LoadingHost : ComponentBase

@@ -3341,8 +3341,9 @@ button.zauber-tree-load-more {
   opacity: 1;
 }
 
-/* AdminLoadRegion: nothing drawn for the first 300ms (the skeleton keeps its frame and row heights, .is-waiting), then
-   the bars; the region is where the focus goes after Retry */
+/* AdminLoadRegion: a first load draws nothing for the first 300ms (the skeleton keeps its frame and row heights,
+   .is-waiting; a reload keeps its content), then the bars; the region is where the focus goes after Retry, and when a
+   reload's bars take the place of content that had it (ZA-964) */
 .zauber-load-region:focus {
   outline: none;
 }
