@@ -1610,23 +1610,29 @@ button:not(:disabled):hover > .zauber-swatch {
 
   .zauber-ws > .zauber-footer-actions {
     padding-inline: var(--zauber-space-3);
+    padding-block: var(--zauber-space-2);
   }
 
-  /* 02d: the hint goes, Save keeps its width, Save and publish takes the rest (its ▾ a 44px target) */
+  /* 02d: the hint goes, Save keeps its width, Save and publish takes the rest (its ▾ a 44px target).
+     Allow wrapping below 360px so 320px viewports stay within WCAG 1.4.10 Reflow without changing 390px+ (ZA-1550). */
   .zauber-footer-hint {
     display: none;
   }
 
   .zauber-ws > .zauber-footer-actions > .zauber-footer-actions-end {
     flex: 1 1 auto;
+    flex-wrap: wrap;
+    min-width: 0;
   }
 
   .zauber-ws .zauber-publish {
     flex: 1 1 auto;
+    min-width: 0;
   }
 
   .zauber-ws .zauber-publish > .rz-button.zauber-publish-main {
     flex: 1 1 auto;
+    min-width: 0;
   }
 
   .zauber-publish > .rz-button.zauber-publish-toggle {
@@ -5523,6 +5529,11 @@ button.zauber-tree-load-more {
 
   .zauber-zrte .zauber-rte {
     --rte-toolbar-button-size: var(--zauber-size-touch-target);
+  }
+
+  /* ZA-1550: allow RTE toolbar button groups to wrap inside narrow (320px) viewports */
+  .zauber-zrte .rte-toolbar-block {
+    flex-wrap: wrap;
   }
 }
 

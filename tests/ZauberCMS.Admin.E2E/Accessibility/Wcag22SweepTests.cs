@@ -201,32 +201,63 @@ public class Wcag22SweepTests(AdminSite site)
             (maxW) => {
               const docW = document.documentElement.scrollWidth;
               const bodyW = document.body ? document.body.scrollWidth : 0;
-              if (docW <= maxW && bodyW <= maxW) return { ok: true };
               const culprits = [];
-              for (const el of document.querySelectorAll('*')) {
+              const inInert = el => !!el.closest('[inert], [aria-hidden="true"]');
+              const isVisible = el => {
+                if (inInert(el)) return false;
                 const s = getComputedStyle(el);
-                if (s.display === 'none' || s.visibility === 'hidden') continue;
+                if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) return false;
                 const r = el.getBoundingClientRect();
-                if (r.width === 0 || r.height === 0) continue;
-                // Skip descendants inside an explicit horizontal scroll container (e.g. data table or tab strip)
-                let scrolledParent = false;
-                let p = el.parentElement;
-                while (p && p !== document.documentElement) {
-                  const ps = getComputedStyle(p);
-                  if ((ps.overflowX === 'auto' || ps.overflowX === 'scroll' || ps.overflowX === 'hidden' || ps.overflowX === 'clip') && p.getBoundingClientRect().right <= maxW + 1) {
-                    scrolledParent = true;
-                    break;
-                  }
-                  p = p.parentElement;
-                }
-                if (scrolledParent) continue;
-                if (r.right > maxW + 1) {
-                  const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).slice(0, 3).join('.') : '';
-                  culprits.push(`${el.tagName.toLowerCase()}${cls ? '.' + cls : ''} (right=${Math.round(r.right)}, w=${Math.round(r.width)})`);
-                  if (culprits.length >= 6) break;
+                if (r.width <= 0 || r.height <= 0) return false;
+                if (r.right <= 0) return false;
+                return true;
+              };
+              const describe = el => {
+                const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).slice(0, 3).join('.') : '';
+                return `${el.tagName.toLowerCase()}${cls ? '.' + cls : ''}`;
+              };
+              const allowedScrollerSelector = '.zauber-list-wrap, .zauber-list-table, .rz-data-grid-data, .rz-tabview-nav, pre';
+
+              // 1. Check document/body overflow
+              if (docW > maxW + 1) culprits.push(`documentElement.scrollWidth=${docW} > ${maxW}`);
+              if (bodyW > maxW + 1) culprits.push(`body.scrollWidth=${bodyW} > ${maxW}`);
+
+              // If a modal/side-panel dialog is open, inspect it; otherwise inspect the page
+              const openDialogs = [...document.querySelectorAll('[role=dialog]')].filter(isVisible);
+              const scope = openDialogs.length > 0 ? openDialogs[openDialogs.length - 1] : document;
+
+              // 2. Check internal scroll/layout containers and chrome bars (ZA-1550: .rz-layout clips overflow: hidden,
+              // hiding internal container overflow from documentElement.scrollWidth)
+              const containers = scope.querySelectorAll(
+                '.zauber-ws-scroll, .zauber-panel-body, .rz-body, .rz-header, .zauber-ws-head, .zauber-ws-foot, .zauber-footer-actions, .zauber-panel-head');
+              for (const c of containers) {
+                if (!isVisible(c)) continue;
+                if (c.clientWidth > 0 && c.scrollWidth > c.clientWidth + 1) {
+                  culprits.push(`container ${describe(c)} (scrollW=${Math.round(c.scrollWidth)}, clientW=${Math.round(c.clientWidth)})`);
                 }
               }
-              return { ok: false, docW, bodyW, culprits };
+
+              // 3. Check visible non-allowed elements extending past the 320px viewport
+              for (const el of scope.querySelectorAll('*')) {
+                if (culprits.length >= 10) break;
+                if (!isVisible(el)) continue;
+                if (el.classList.contains('zauber-sr-only') || el.classList.contains('rz-sr-only') || el.classList.contains('zauber-skip')) continue;
+                const r = el.getBoundingClientRect();
+                // Skip descendants inside intentional horizontal scroll widgets (data tables, tab strips, <pre>)
+                const allowedParent = el.parentElement ? el.parentElement.closest(allowedScrollerSelector) : null;
+                if (allowedParent && allowedParent.getBoundingClientRect().right <= maxW + 1) continue;
+                // Skip elements clipped inside an explicitly non-scrolling decorative/truncating box only if not interactive
+                if (r.right > maxW + 1) {
+                  // Only report leaf/interactive or direct container culprits to keep diagnostics focused
+                  const isInteractive = el.matches('a, button, input, select, textarea, [role=button], [role=link], [role=tab], [role=radio]');
+                  const hasClippedOverflow = el.scrollWidth > el.clientWidth + 1;
+                  if (isInteractive || el.children.length === 0 || hasClippedOverflow) {
+                    culprits.push(`${describe(el)} (right=${Math.round(r.right)}, w=${Math.round(r.width)})`);
+                  }
+                }
+              }
+
+              return { ok: culprits.length === 0, docW, bodyW, culprits };
             }
             """, width);
 
