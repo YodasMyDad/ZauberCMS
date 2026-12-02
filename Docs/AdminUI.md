@@ -506,7 +506,7 @@ time the menu opens; null when it is gone), so an action never saves the page's 
 The content type page (a content type, element type, composition or folder), the role page and the user page have it
 too (Roadmap D441, ZP-230), at the end of their header's tools, from their tree's items: the content type page's item
 is the stored `ContentType` with its tree (`StructureContentTypeTree`, `StructureElementTypeTree` or
-`StructureCompositionsTree`) and the Structure section (Create and Create Folder on a folder, Copy, Move); the role
+`StructureCompositionsTree`) and the Structure section (Create and Create Folder on a folder, Copy, Move, Export); the role
 page's the role's node under Roles (a `TreeBranch` with `BranchType` `Role`, `UsersSectionTree.RoleNode`); the user
 page's the stored `User` (the Users tree has no node for a user, R2.14), both with `UsersTree` and the Users section. A page
 whose tree has no item for it shows no button (a plugin's tree with none). Delete is a tree action of the Structure and
@@ -515,8 +515,9 @@ so it is in the trees' menus and these pages' Actions, and the pages have no Del
 `DeleteContentTypeContextMenu` (`ContextMenus/Structure`: a type, element type, composition or folder; Structure access
 asked first), `DeleteRoleContextMenu` and `DeleteUserContextMenu` (`ContextMenus/UsersMenus`: a role's node under
 Roles, never Admin, after `CanDeleteRoleAsync`; the `User` the user page gives, after `CanEditUserAsync`, D68). Each asks
-first, naming the item, and shows the service's reason when it refuses (a type in use, a folder with types in it, a
-role pages are restricted to, your own account, the last administrator). A page whose item is deleted, from its Actions,
+first, naming the item, and shows the service's reason when it refuses (a role pages are restricted to, your own
+account, the last administrator). A type's delete says what holds it back before it asks (below, "Structure: delete,
+move, export and import"). A page whose item is deleted, from its Actions,
 the tree or by someone else, leaves without asking, as D223's content pages do: the content type page for its folder
 while that is there, else Structure; the role and user pages for Users; someone else's delete is said ("{name} was
 deleted by {user}"). The content type page's Save keeps the parent the type is stored under, so a Move from the
@@ -569,6 +570,24 @@ with asks first (its properties named, RB.5's count, "The {composition} composit
 again); one ticked since the last save goes without asking. Is element type is a value to read with why while the
 stored type has pages (an element type: blocks), from RB.7's usage read when Settings is first shown; the service
 refuses the flip too (`content_elementTypeChangeInUse`, in the "Not saved" toast), as Umbraco's does.
+**Structure: delete, move, export and import (UI redesign R5.13, R5.16, R5.18; mock-ups `types/t11-*`, `t31-a`,
+`t32-*`, `t36-*`; RV-370–RV-375).** `DeleteContentTypeContextMenu` reads what holds an item back before it asks: a
+content type's pages (`QueryContentTypesParameters.IncludeUsage`: its pages, those in the recycle bin counted), an
+element type's pages that hold its blocks (`ContentTypeUsage.BlockPages`, each once with its address and how it holds
+them: live, draft only, recycle bin), a composition's types (`UsingCompositionId`), a folder's contents (any kind). Any
+of those is said in the admin's confirm as a short alert (`AdminConfirmOptions.Alert`: Close only, focused; body
+`ContentTypeDeleteRefusal`, each type or page a link); only an item nothing holds back gets the red confirm. The
+service refuses the same deletes as the safety net, a composition's naming its types. `MoveContentType` (the Move
+panel) lists "The top level" and then the folders of the item's own tree only (`ContentTypeTree.FoldersOnly`), a
+folder's own subtree greyed out (`ContentTypeTree.Selectable`), and saves the move itself when Move is pressed.
+`ExportContentTypeContextMenu` (every type, not a folder) downloads `{alias}.json`, the type without its pages
+(`ExportContentTypeAsync`), through `wwwroot/js/admin-download.js`, with no dialog or toast; it checks Structure access
+first. Import… is an `ISectionNavGroupAction` on each Structure caption (`ImportTypeNavMenu`: General part, so not on
+"+") that opens `ImportContentType`: a drop zone over an `InputFile` (`.json`), the file read as it is chosen
+(`ContentTypePackage.Read`) and shown as a card, Import unavailable until then; a type the site has is refused in the
+panel with a link to it (the service's `content_importAliasExists`), warnings keep the panel open with Close, and with
+none it closes with a toast. A plugin adds its own import or export the same way: an `ITreeContextMenu` on the
+Structure trees or an `ISectionNavGroupAction` on a caption.
 
 **A tab shared with a composition (Roadmap D275, D300, D350).** A content type's tab and a composition's tab of the same
 name are one tab on the content type page and the content page, and both order its properties the same way
@@ -650,11 +669,11 @@ the layout, ZA-723).
 published as stored: never published, or with a saved draft), Unpublish (a published page), Public access…, Culture
 and hostnames…, SEO checker, Refresh (root pages), Move to recycle bin. Media folder: Create folder…, Upload media…,
 Move…, Sort children…, Refresh, Move to recycle bin; a file: Move…, Move to recycle bin. Structure: a type: Copy…,
-Move…, Delete; a folder: Create (kind)…, Create folder…, Move…, Delete. Settings: the Languages node Create… and the
+Move…, Export, Delete; a folder: Create (kind)…, Create folder…, Move…, Delete. Settings: the Languages node Create… and the
 Dictionary node Create dictionary item… (each opens its page with the Create panel open, `?create=true`, so the page's
 list shows the new item); the other Settings nodes have none. Users: a role, Delete (none on Admin). Headers and
 captions: Content Create content… and Sort content…; Media Create folder… and Create media…; Users Create role…;
-Structure's captions Create (kind)… and Create folder…; Settings › Languages Create language… and Create dictionary
+Structure's captions Create (kind)…, Create folder… and, after a separator, Import… (not on "+"); Settings › Languages Create language… and Create dictionary
 item…. The tree's **Publish** and **Unpublish** (`ContextMenus/ContentMenus/PublishContentContextMenu.cs`) act on the
 page as it is stored, and check first that the user may open Content (`IBackOfficeAccessService`; services do no
 authorisation, D27). Publish takes the editor's path: it loads the page with its saved draft's values over it, runs the

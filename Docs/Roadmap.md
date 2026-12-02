@@ -7583,6 +7583,63 @@ workspace". Decisions RV-310 and on, findings ZA-1060 and on (`.audit/history.md
     `structure_isElementTypeLockedPages_one`/`_other`, `structure_isElementTypeLockedBlocks_one`/`_other`.
   - No public type, schema or setting changed.
 
+### UI redesign P5c — type deletes, Move, Export and Import (R5.13, R5.16 in part, R5.18, ZA-1150, ZA-1151, `Docs/ui-ux/ROADMAP.md`)
+
+The plan's decisions for this part are RV-370–RV-375 in `Docs/ui-ux/ROADMAP.md`; its findings (ZA-1150, ZA-1151) are in
+`.audit/history.md`. The flows: [AdminUI.md](AdminUI.md) "Structure: delete, move, export and import"; the import's
+service behaviour: [Services.md](Services.md).
+
+- **R5.13, R5.16**: Delete on a type, element type, composition or folder reads what holds it back and says it first,
+  in the confirm's short alert with Close only (`types/t11-a`, `t32-a`…`t32-d`): a type's pages and how many are in
+  the recycle bin, an element type's pages with their address and state, a composition's types, a folder's contents.
+  Only an item nothing holds back gets the red confirm (`t11-b`). The Move panel (`t31-a`) lists the top level and
+  the folders of the item's own tree only, greys out a folder's own subtree, and moves when Move is pressed.
+  The property and tab delete confirms of R5.16 (`t33-a`, `t33-b`) are left for the lane that builds the Design view.
+- **R5.18**: Export on the "…" of every type (not a folder) downloads `{alias}.json` at once; Import… on each
+  Structure caption's "…" opens the import panel (`t36-a`…`t36-g`).
+- **Release notes (D18):**
+  - **Behaviour change:** `IContentService.ImportContentTypeAsync` refuses a package whose alias a type on the site
+    already has (`content_importAliasExists`, naming the type and its group); before, it updated that type. Set the new
+    `ImportContentTypeParameters.UpdateExisting` to update it as before (then `AllowRemovals` decides, as before,
+    whether the update may delete content). The `string` overload refuses too.
+  - A file that isn't a content type package (not JSON, JSON of another shape, a type with neither name nor alias) is
+    refused with `content_importInvalidJson`; text that isn't JSON threw a `JsonException` out of the import
+    (ZA-1150). New `ContentTypePackage.Read(string)` reads a package, null for such a file.
+  - The import's warnings name the type: "The composition {0} isn't on this site, so {1} doesn't use it.", "The
+    folder {0} isn't on this site, so {1} is at the top level.", "The child type {0} isn't on this site, so {1}
+    doesn't allow it." (`content_importCompositionNotFound`, `content_importParentNotFound`,
+    `content_importChildTypeNotFound` gain `{1}`, the type's name).
+  - A composition's delete refusal names the types that use it (the first five, then how many more):
+    `content_compositionInUse` becomes `content_compositionInUse_one` and `_other`.
+  - `ContentTypeUsage` (a type's usage, `QueryContentTypesParameters.IncludeUsage`) gains `BlockPages`: an element
+    type's pages that hold its blocks, each with how. New public types (in the `PublicApiTests` snapshot):
+    `ContentTypeUsagePage`, `ContentTypeUsageState`, `ContentTypeDeleteRefusal` (the refusal's body),
+    `ImportContentType` (the import panel), `ExportContentTypeContextMenu`, `ImportTypeNavMenu` and its
+    `ImportContentTypeNavMenu`, `ImportElementTypeNavMenu`, `ImportCompositionNavMenu`.
+  - `ContentTypeTree` gains `FoldersOnly`, `Selectable` and `AriaDescribedBy` (optional). `MoveContentType` moves the
+    type itself when Move is pressed (it handed a parent id back for its opener to save) and closes with the saved
+    type; its `ParentId` is `[Obsolete]` and no longer read.
+  - The Structure trees' type menu has Export after Move…; each Structure caption's menu has Import… after a
+    separator.
+  - The admin's rules after the property settings form's in `zauber-components.css` (the Users pages', the type
+    delete refusals') apply at every width again: a merge had left a 768px block open above them (ZA-1151).
+  - Text keys: removed `content_compositionInUse`, `content_moveToRoot`, `contextMenus_moveContentType`,
+    `structure_moveIntoFoldersOnly`, `structure_notAContentType`. Changed: `structure_chooseWhereToMove` (a full
+    stop), `content_importInvalidJson`, `content_importCompositionNotFound`, `content_importParentNotFound`,
+    `content_importChildTypeNotFound`. New: `content_compositionInUse_one`/`_other`, `content_importAliasExists`,
+    `content_importInContentTypes`, `content_importInElementTypes`, `content_importInCompositions`,
+    `contextMenus_export`, `contextMenus_import`, `structure_moveFoldersOnly`, `structure_moveStatus`,
+    `structure_moveToTheTopLevel`, `structure_chooseMovePlace`, `structure_moveTreeLabel`, `structure_typeNotLoaded`,
+    `structure_deleteRefusedTitle`, `structure_deleteTypeTitle`, `structure_typeInUsePages_one`/`_other`,
+    `structure_typeInUseRecycled_one`/`_other`, `structure_typeInUseAllRecycled_one`/`_other`,
+    `structure_typeInUseHelp_one`/`_other`, `structure_folderNotEmpty`, `structure_elementTypeInUse_one`/`_other`,
+    `structure_elementTypeInUseDraft`, `structure_compositionInUse_one`/`_other`, `structure_compositionUnused`,
+    `structure_kindElementType`, `structure_kindComposition`, `structure_typesUsingIt`, `structure_typesInFolder`,
+    `structure_pagesWithBlocks`, `structure_importTitle`, `structure_importBusy`, `structure_importLede`,
+    `structure_importDrop`, `structure_importFileHelp`, `structure_importChooseFirst`, `structure_importNotImported`,
+    `structure_importedWithout`, `structure_imported`, `structure_importTooLarge`, `structure_importNotRead`,
+    `structure_cannotExportContentType`.
+
 ## Open questions for the owner
 
 - Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),

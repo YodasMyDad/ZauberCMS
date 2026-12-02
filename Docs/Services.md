@@ -329,7 +329,11 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   properties whose editor has an `ITagReferenceProvider` (discovered; the built-in one reads `ZauberCMS.Tags`). A draft
   leaves them; a permanent delete removes them; a tag id that no longer exists is skipped. An item whose type has no
   tag property keeps links set through `ITagService.SaveTagItemAsync`. Property editors don't write to the database.
-- Content type import over an existing alias keeps the ids of the tabs and properties it already has (matched by
+- Content type import refuses a package whose alias a type on the site has (`content_importAliasExists`, naming the
+  type and its group; R5.18, RV-370), and a file that isn't a package (`ContentTypePackage.Read` returns null:
+  not JSON, another shape, a type with neither name nor alias; `content_importInvalidJson`, ZA-1150). Its warnings
+  (a composition, child type or folder the site lacks) name the imported type.
+- With `ImportContentTypeParameters.UpdateExisting`, an import over an existing alias keeps the ids of the tabs and properties it already has (matched by
   alias), so stored values stay attached; a property the type has and the package does not is taken off, and its
   values go (RB.5, "Content types and compositions" below): such an import is refused, saying what it would delete
   (pages and blocks, values, blocks; the save refuses it from what it staged, before storing anything), unless
