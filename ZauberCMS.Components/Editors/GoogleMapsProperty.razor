@@ -4,31 +4,46 @@
 @using ZauberCMS.Components.Editors.Settings
 @using ZauberCMS.Core.Settings
 @using ZauberCMS.Core.Settings.Interfaces
+@using ZauberCMS.Core.Shared.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-@if (Location is { Lat: not 0, Lng: not 0 })
+@* E13 (UI redesign R3.17, editors/e13-a): the saved place as text over the map; a click on the map moves the pin.
+   Without the site's GoogleMaps key the map is not loaded at all (it would ask Google without a key and show Google's
+   own error over a broken map, guide §2.1): the warning says the key is needed, and the stored place is kept as it is. *@
+@* A place on the equator or the prime meridian is a place: only "none saved and no default" shows no text *@
+@if (_hasPlace)
 {
-    <p class="zauber-help">@L["editors_mapLocation", Location.Lat, Location.Lng]</p>
+    @if (ReadOnly)
+    {
+        @* Read-only (D460, guide §6.2): the place as text; the map still pans and zooms to read it *@
+        <div class="zauber-ro zauber-map-place-ro">@L["editors_mapLocation", Location.Lat, Location.Lng]</div>
+    }
+    else
+    {
+        <p class="zauber-help zauber-map-place">@L["editors_mapLocation", Location.Lat, Location.Lng]</p>
+    }
 }
 @* Not before the key is known: the map loads Google's script with the key on its first render *@
 @if (_keyLoaded && ApiKey.IsNullOrWhiteSpace())
 {
-    <p class="zauber-help">@L["editors_googleMapsNoApiKey"]</p>
+    <TailwindAlert Type="AlertType.Warning" Compact="true" Title="@L["editors_googleMapsNoApiKey"]" class="zauber-alert-before"/>
 }
-
-@if (_keyLoaded)
+else if (_keyLoaded)
 {
-    <RadzenGoogleMap ApiKey="@ApiKey" MapId="@(MapId.ToString())" @ref="Map"
-                     class="zauber-height-6"
-                     Options=@(new Dictionary<string, object> { { "disableDoubleClickZoom", true } })
-                     Zoom="@SettingsModel.ZoomLevel" 
-                     Center="@(Location)" 
-                     MapClick="@OnMapClick">
-        <Markers>
-            @* Named by its place: an unnamed marker is a button with no name (axe aria-command-name, ZA-530) *@
-            <RadzenGoogleMapMarker Title="@L["editors_mapLocation", Location.Lat, Location.Lng]" Position="@(Location)" />
-        </Markers>
-    </RadzenGoogleMap>
+    @* The map takes the keyboard (Google's panning and zoom), our ring round it; the property's error edge on it *@
+    <div class="@(Host?.AriaInvalid != null ? "zauber-map zauber-invalid-edge" : "zauber-map")">
+        <RadzenGoogleMap ApiKey="@ApiKey" MapId="@(MapId.ToString())" @ref="Map"
+                         class="zauber-height-6"
+                         Options=@(new Dictionary<string, object> { { "disableDoubleClickZoom", true } })
+                         Zoom="@SettingsModel.ZoomLevel"
+                         Center="@(Location)"
+                         MapClick="@OnMapClick">
+            <Markers>
+                @* Named by its place: an unnamed marker is a button with no name (axe aria-command-name, ZA-530) *@
+                <RadzenGoogleMapMarker Title="@L["editors_mapLocation", Location.Lat, Location.Lng]" Position="@(Location)" />
+            </Markers>
+        </RadzenGoogleMap>
+    </div>
 }
 
 @code {
@@ -69,6 +84,9 @@
 
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
+    /// <summary>The page's host of this editor: its validation message marks the map.</summary>
+    [CascadingParameter] public DynamicContentProperty? Host { get; set; }
+
     private GoogleMapsSettingsModel SettingsModel { get; set; } = new();
     private GoogleMapPosition Location { get; set; } = new();
     private RadzenGoogleMap? Map { get; set; }
@@ -76,6 +94,9 @@
     private string? ApiKey { get; set; }
     [Inject] public IApiKeyService ApiKeyService { get; set; } = null!;
     private bool _keyLoaded;
+
+    // A place is saved, set by the settings' default or clicked: its text shows (it was hidden at a latitude or longitude of 0)
+    private bool _hasPlace;
     
     // Once per editor: a new map id on every parameter set rebuilt the map and lost its position (ZA-127)
     protected override async Task OnInitializedAsync()
@@ -85,10 +106,12 @@
         if (!Value.IsNullOrWhiteSpace())
         {
             Location = JsonSerializer.Deserialize<GoogleMapPosition>(Value) ?? new GoogleMapPosition { Lat = 51.5074, Lng = 0.1278};
+            _hasPlace = true;
         }
         else if (SettingsModel is { DefaultLng: not null, DefaultLat: not null })
         {
             Location.Lng = SettingsModel.DefaultLng.Value;
+            _hasPlace = true;
             Location.Lat = SettingsModel.DefaultLat.Value;
         }
 
@@ -107,6 +130,7 @@
             return;
         }
 
+        _hasPlace = true;
         Location.Lat = args.Position.Lat;
         Location.Lng = args.Position.Lng;
         await ValueChanged.InvokeAsync(JsonSerializer.Serialize(Location));

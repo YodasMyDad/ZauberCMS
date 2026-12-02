@@ -1,0 +1,28 @@
+/* E13 (editors/e13-a, the mock-ups' .zeb-above / .zeb-map): the saved place over the map, a step above it */
+.zauber-map-place {
+    margin: 0 0 var(--zauber-space-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.zauber-ro.zauber-map-place-ro {
+    margin-bottom: var(--zauber-space-2);
+}
+
+/* The map in a hairline box; the ring round it while it has the keyboard (Google's own focus is inside) */
+.zauber-map {
+    border: var(--rz-border-width) solid var(--zauber-color-divider);
+    border-radius: var(--zauber-radius-md);
+    overflow: hidden;
+    background: var(--zauber-color-surface-alt);
+}
+
+.zauber-map:has(:focus-visible) {
+    border-color: var(--zauber-color-focus);
+    outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+    outline-offset: var(--zauber-focus-offset);
+}
+
+/* In error: the 2px danger edge (zauber-invalid-edge's), which the hairline above would cover */
+.zauber-map.zauber-invalid-edge {
+    border-color: var(--zauber-color-danger);
+}
