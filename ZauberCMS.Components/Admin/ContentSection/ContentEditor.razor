@@ -722,7 +722,7 @@ else if (!Loading)
                 }
                 @* The page's name as it is typed (Umbraco's breadcrumb follows the name too): the item's Text, which Radzen
                    marks as the current page (aria-current on its label, drawn in the title colour at 500; ZA-1341) *@
-                <RadzenBreadCrumbItem Text="@WorkingCopy!.Name" title="@WorkingCopy!.Name"/>
+                <RadzenBreadCrumbItem Text="@CrumbName" title="@CrumbName"/>
             </RadzenBreadCrumb>
         </Breadcrumb>
         <ChildContent>
@@ -842,6 +842,9 @@ else if (!Loading)
     private List<Tab> OrderedTabs => _form.OrderedTabs;
     private List<PropertyType> AllProperties => _form.Properties;
     private List<Content> Breadcrumb { get; set; } = [];
+
+    // The footer's last crumb: the page's name as it is typed (ZA-1341)
+    private string? CrumbName => WorkingCopy?.Name;
     private User? LastUpdatedBy { get; set; }
     private bool Loading { get; set; } = true;
     private Content? WorkingCopy { get; set; }

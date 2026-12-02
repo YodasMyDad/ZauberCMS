@@ -43,7 +43,8 @@
             {
                 (true, not null) => EmphasisedText.Format(L["structure_settingsBelongToComposition"], property, owner),
                 (true, null) => EmphasisedText.Format(L["structure_settingsBelongToCompositionProperty"], property),
-                (false, not null) => EmphasisedText.Format(Format ?? L["structure_settingsBelongTo"], property, owner),
+                (false, not null) when Format is { } own => EmphasisedText.Format(own, property, owner),
+                (false, not null) => EmphasisedText.Format(L["structure_settingsBelongTo"], property, owner),
                 _ => EmphasisedText.Format(L["structure_settingsBelongToProperty"], property)
             };
         }

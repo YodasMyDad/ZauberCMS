@@ -32,6 +32,7 @@ public partial class ZauberTextResourceTests
         "ZauberCMS.Components/Admin/Layout/CurrentUserPanel.razor: layout_signInWith", // split at {0} round a link
         "ZauberCMS.Components/Admin/Layout/CurrentUserPanel.razor: layout_emailLinkSent", // split at {0} round the address
         "ZauberCMS.Components/Editors/MultipleMediaUpload.razor: media_fileRefusedRow", // {0} in bold, {1} put in by the caller (R6.2)
+        "ZauberCMS.Components/Editors/Settings/RichTextEditorSettings.razor: editors_rteSettingsInfo", // the settings line's own sentence: PropertySettingsInfo puts {0} and {1} in bold (f10-n)
     ];
 
     // The folders whose text is converted: their files may not keep hard-coded text. Not recursive: each folder is
@@ -187,6 +188,7 @@ public partial class ZauberTextResourceTests
         "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: @property.Name",
         "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: @property.Description",
         "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: @ancestor.Name",
+        "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: @CrumbName",
         "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: @LoadRegionName",
         // R3.8 (P3n): the summary's title is read through L.Plural
         "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: @SummaryTitle",
@@ -674,7 +676,7 @@ public partial class ZauberTextResourceTests
     private static int ArgumentsFor(string value) => Placeholders(value) is { Count: > 0 } found ? found.Max() + 1 : 0;
 
     // EmailHtml.Paragraph(text["k"], open, close), InstallerMarkup.WithCode(L["k"], "a", "b") and
-    // EmphasisedText.Format(L["k"], name) (the names in bold, R3.16) fill the key's placeholders themselves: the arguments after the key's ']' up to the wrapper's ')'. Null when not wrapped.
+    // EmphasisedText.Format(L["k"], name) (the names in bold, R3.16) and EmphasisedText.Mono (in the code face) fill the key's placeholders themselves: the arguments after the key's ']' up to the wrapper's ')'. Null when not wrapped.
     private static int? WrapperArguments(string source, int indexer, int end)
     {
         var before = source.AsSpan(0, indexer).TrimEnd();
@@ -685,7 +687,7 @@ public partial class ZauberTextResourceTests
 
         before = before.TrimEnd();
         if (!before.EndsWith("Paragraph(", StringComparison.Ordinal) && !before.EndsWith("WithCode(", StringComparison.Ordinal) &&
-            !before.EndsWith("EmphasisedText.Format(", StringComparison.Ordinal))
+            !before.EndsWith("EmphasisedText.Format(", StringComparison.Ordinal) && !before.EndsWith("EmphasisedText.Mono(", StringComparison.Ordinal))
         {
             return null;
         }
