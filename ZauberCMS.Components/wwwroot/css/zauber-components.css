@@ -5308,6 +5308,15 @@ button.zauber-tree-load-more {
   display: none;
 }
 
+/* TinyMCE.Blazor's own text area, which shows only while TinyMCE's script cannot load: in the input's colours, so a
+   dark admin draws no light box with the browser's border (RV-284) */
+.zauber-tinymce textarea {
+  border: var(--rz-border-width) solid var(--zauber-color-border-control);
+  border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-surface);
+  color: var(--zauber-color-text);
+}
+
 /* The code editor (Monaco in .zauber-code-editor): Monaco paints inside, in its own vs or vs-dark theme */
 .zauber-code-editor {
   border: var(--rz-border-width) solid var(--zauber-color-border-control);

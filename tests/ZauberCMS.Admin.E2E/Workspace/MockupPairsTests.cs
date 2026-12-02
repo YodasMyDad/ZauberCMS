@@ -426,6 +426,35 @@ public class MockupPairsTests(AdminSite site)
         }
     }
 
+    // RV-284: TinyMCE's script never loads here (the harness answers other hosts with an image), so TinyMCE.Blazor's own
+    // text area is what shows: it is named by the property (axe label), as Umbraco names its editor
+    [Fact]
+    public async Task RV284_the_TinyMCE_fallback_text_area_is_named_by_its_property()
+    {
+        var made = await EditorTestPage.CreateAsync(site, "TinyMCE fallback",
+            new EditorTestProperty("Body", "body", new TinyMceProperty(), null, "<p>Text in TinyMCE.</p>"));
+        IBrowserContext? context = null;
+        try
+        {
+            context = await site.NewContextAsync(1440, 900);
+            var page = await OpenAsync(context, made.PageId);
+            var area = Group(page, "Body").Locator(".zauber-tinymce textarea");
+            await area.WaitForAsync();
+
+            await Assertions.Expect(area).ToHaveAccessibleNameAsync("Body");
+            Assert.Equal(await TokenColourAsync(page, "--zauber-color-border-control"), await StyleAsync(area, "borderTopColor"));
+        }
+        finally
+        {
+            if (context != null)
+            {
+                await context.DisposeAsync();
+            }
+
+            await made.RemoveAsync();
+        }
+    }
+
     // ---- Steps ----
 
     // Makes an editor page of these properties, opens it at this size and runs the check; removes the page after

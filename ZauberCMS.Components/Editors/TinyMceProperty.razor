@@ -19,7 +19,13 @@
     else if (_keyLoaded)
     {
         <div class="zauber-tinymce">
+            @* Its own text area, which TinyMCE replaces once its script loads, is named by the property as the
+               editing area is: while the script cannot load (no network, a blocked host, a CSP) it is what shows
+               (RV-284, as Umbraco names its editor by the property; axe label). TinyMCE.Blazor passes no attribute to
+               the text area, so a label points at it by its id *@
+            <label for="@_editorId" class="zauber-visually-hidden">@Host.InputName(L["editors_tinyMce"])</label>
             <Editor @key="@_dark"
+                    Id="@_editorId"
                     Field="@(() => Value)"
                     Conf="@ThemedConf()"
                     Value="@Value"
@@ -33,6 +39,9 @@
 @code {
     // The stored HTML to read while read-only (guide §6.2), sanitised once per value
     private readonly ReadOnlyHtml _readOnlyHtml = new();
+
+    // The id of TinyMCE.Blazor's text area, which the hidden label names (RV-284)
+    private readonly string _editorId = $"zauber-tinymce-{Guid.NewGuid():N}";
 
     //https://www.tiny.cloud/docs/tinymce/latest/menus-configuration-options/
     [Parameter] public string? Value { get; set; } = string.Empty;
