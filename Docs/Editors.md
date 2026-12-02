@@ -186,7 +186,8 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
 - Editor reads it: `var settings = Settings.FromJson<XSettingsModel>();` (string extension) or
   `this.GetPropertySettings<XSettingsModel>()`.
 - Adding a settings property: give it a default so old JSON still deserialises. Never rename/remove one without a
-  compat read (see `BlockListEditorSettingsModel` reading the old `Styleheets` key).
+  compat read (see `BlockListEditorSettingsModel` reading the old `Styleheets` key, and its `AllowedElementTypeIds`,
+  read into `Blocks` rows and no longer written, UI redesign R4.10c).
 
 ## Variants
 
@@ -199,7 +200,10 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   data source, which the editors read first, so the typed items are what they list. The Tags settings' site tags are
   in a card of their own marked "Saved at once": `TagEditor` saves each change at once, for the whole site.
 - Rich-text toolbar extensions: `Editors/ToolbarItems/`.
-- Block lists: [BlockListEditor.md](BlockListEditor.md).
+- Block lists: [BlockListEditor.md](BlockListEditor.md); the list's settings (block types with their settings types,
+  the number of blocks, the Add button's label, stylesheets) are §12 there. Their form (`editor-settings/f10-b`) adds a
+  block type through `ElementTypePickerPanel` (one element type, those already listed greyed out), which uses
+  `ContentTypeTree`'s picker parameters `Selectable` and `Chosen`, as the content picker's tree does.
 
 ## Availability
 

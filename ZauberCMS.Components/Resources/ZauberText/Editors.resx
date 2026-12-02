@@ -55,12 +55,6 @@
     <value>Block {0}</value>
     <comment>A new block's name; {0} = its number in words, in the admin's language (one, two, …)</comment>
   </data>
-  <data name="editors_blockElementTypes" xml:space="preserve">
-    <value>Allowed element types</value>
-  </data>
-  <data name="editors_blockElementTypesInfo" xml:space="preserve">
-    <value>The element types this block list can use. None: all element types.</value>
-  </data>
   <data name="editors_blockList" xml:space="preserve">
     <value>Block list</value>
   </data>
@@ -71,7 +65,8 @@
     <value>Stylesheets</value>
   </data>
   <data name="editors_blockStylesheetsInfo" xml:space="preserve">
-    <value>Stylesheets the blocks need in the editor, relative to the site root, such as /css/styles.css.</value>
+    <value>Stylesheets the block previews need, relative to the site root, such as /css/styles.css.</value>
+    <comment>The Block List settings' Stylesheets row's help (UI redesign R4.10c, editor-settings/f10-b)</comment>
   </data>
   <data name="editors_changeFrequencyAlways" xml:space="preserve">
     <value>Always</value>
@@ -682,9 +677,6 @@
   <data name="editors_selectComponents" xml:space="preserve">
     <value>Select components</value>
   </data>
-  <data name="editors_selectElementTypes" xml:space="preserve">
-    <value>Select element types</value>
-  </data>
   <data name="editors_selectFolder" xml:space="preserve">
     <value>Select folder</value>
   </data>
@@ -1272,6 +1264,90 @@
   <data name="editors_blockChangesNotKeptText" xml:space="preserve">
     <value>The page was reloaded while the block was open: open the block again and redo the changes.</value>
     <comment>Text of the editors_blockChangesNotKept toast</comment>
+  </data>
+  <data name="editors_blockTypes" xml:space="preserve">
+    <value>Blocks</value>
+    <comment>The Block List settings' row of block types (UI redesign R4.10c, editor-settings/f10-b): its label. Not editors_catalogueTypes, the catalogue's list of block types</comment>
+  </data>
+  <data name="editors_blockTypesInfo" xml:space="preserve">
+    <value>The element types this list can add, each with its own settings type if it has one. None: every element type can be added.</value>
+    <comment>The Block List settings' Blocks row's help (UI redesign R4.10c)</comment>
+  </data>
+  <data name="editors_blockTypesElementType" xml:space="preserve">
+    <value>Element type</value>
+    <comment>The Block List settings' Blocks rows: the caption over each row's element type (UI redesign R4.10c)</comment>
+  </data>
+  <data name="editors_blockTypesSettingsType" xml:space="preserve">
+    <value>Settings type</value>
+    <comment>The Block List settings' Blocks rows: the caption over each row's settings type (UI redesign R4.10c)</comment>
+  </data>
+  <data name="editors_blockTypesNoSettings" xml:space="preserve">
+    <value>No settings</value>
+    <comment>The Block List settings' Blocks rows: what an empty settings type drop-down says (UI redesign R4.10c)</comment>
+  </data>
+  <data name="editors_blockTypesSettingsFor" xml:space="preserve">
+    <value>Settings type for {0}</value>
+    <comment>The Block List settings' Blocks rows: a row's settings type drop-down's name (UI redesign R4.10c). {0} = the element type's name</comment>
+  </data>
+  <data name="editors_blockTypesAdd" xml:space="preserve">
+    <value>Add block type</value>
+    <comment>The Block List settings' Blocks row: the button that opens the element-type picker (UI redesign R4.10c, editor-settings/f10-b-2)</comment>
+  </data>
+  <data name="editors_blockTypePickerTitle" xml:space="preserve">
+    <value>Choose an element type</value>
+    <comment>The Block List settings' element-type picker: the side panel's title and its tree's name (UI redesign R4.10c, editor-settings/f10-b-2)</comment>
+  </data>
+  <data name="editors_blockTypePickerUsed" xml:space="preserve">
+    <value>Greyed-out element types are already in this list.</value>
+    <comment>The Block List settings' element-type picker: the line over the tree when some types are already in the list (UI redesign R4.10c, editor-settings/f10-b-2)</comment>
+  </data>
+  <data name="editors_blockTypePickerSearch" xml:space="preserve">
+    <value>Search element types</value>
+    <comment>The Block List settings' element-type picker: the search box's name (UI redesign R4.10c, editor-settings/f10-b-2)</comment>
+  </data>
+  <data name="editors_blockTypeRemoveTitle" xml:space="preserve">
+    <value>Remove '{0}' from this list?</value>
+    <comment>The Block List settings: the confirm before a block type is removed from the list (UI redesign R4.10c, editor-settings/f10-b-6). {0} = the element type's name</comment>
+  </data>
+  <data name="editors_blockTypeRemoveBody" xml:space="preserve">
+    <value>Pages keep their {0} blocks, but a list that holds one can't be changed and saved until that block is deleted.</value>
+    <comment>The Block List settings' remove confirm: its text (UI redesign R4.10c, editor-settings/f10-b-6). {0} = the element type's name</comment>
+  </data>
+  <data name="editors_blockTypeRemoveBody2" xml:space="preserve">
+    <value>Nothing changes until you save these settings.</value>
+    <comment>The Block List settings' remove confirm: its second line (UI redesign R4.10c, editor-settings/f10-b-6)</comment>
+  </data>
+  <data name="editors_blockAmount" xml:space="preserve">
+    <value>Number of blocks</value>
+    <comment>The Block List settings' row of the minimum and maximum (UI redesign R4.10c, editor-settings/f10-b). Not editors_blockCount, the list's own count</comment>
+  </data>
+  <data name="editors_blockAmountInfo" xml:space="preserve">
+    <value>How many blocks the list must hold. Empty: no limit.</value>
+    <comment>The Block List settings' Number of blocks row's help (UI redesign R4.10c)</comment>
+  </data>
+  <data name="editors_blockMinimum" xml:space="preserve">
+    <value>Minimum</value>
+    <comment>The Block List settings' Number of blocks: the minimum box's label (UI redesign R4.10c)</comment>
+  </data>
+  <data name="editors_blockMaximum" xml:space="preserve">
+    <value>Maximum</value>
+    <comment>The Block List settings' Number of blocks: the maximum box's label (UI redesign R4.10c)</comment>
+  </data>
+  <data name="editors_blockNoLimit" xml:space="preserve">
+    <value>No limit</value>
+    <comment>The Block List settings' Number of blocks: what an empty box says (UI redesign R4.10c)</comment>
+  </data>
+  <data name="editors_blockMinOverMax" xml:space="preserve">
+    <value>The minimum can't be more than the maximum.</value>
+    <comment>The Block List settings: a Save with the minimum over the maximum is refused, shown under both boxes (UI redesign R4.10c, editor-settings/f10-b-3)</comment>
+  </data>
+  <data name="editors_blockCreateLabel" xml:space="preserve">
+    <value>Add button label</value>
+    <comment>The Block List settings' row of the text on the list's Add button (UI redesign R4.10c, editor-settings/f10-b)</comment>
+  </data>
+  <data name="editors_blockCreateLabelInfo" xml:space="preserve">
+    <value>The text on the list’s Add button. Empty: “Add block”.</value>
+    <comment>The Block List settings' Add button label row's help (UI redesign R4.10c)</comment>
   </data>
   <data name="editors_deleteBlockNested" xml:space="preserve">
     <value>Everything inside it is removed too.</value>

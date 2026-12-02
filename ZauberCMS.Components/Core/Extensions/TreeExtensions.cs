@@ -318,15 +318,31 @@ public static class TreeExtensions
     }
 
     public static RenderFragment<T> CreateContentTypeTreeTemplate<T>() where T : class =>
-        CreateContentTypeTreeTemplate<T>(null, null);
+        ContentTypeTreeTemplate<T>(null, null, null, foldersChoosable: false);
 
     /// <summary>
-    /// As <see cref="CreateContentTypeTreeTemplate{T}()"/>, for a picker: a type or folder <paramref name="selectable"/>
-    /// refuses is greyed out (<see cref="TreeItemOffAttribute"/>) and said as ", can't be chosen" in the admin's
-    /// language (the Move panel's folders, R5.16).
+    /// As <see cref="CreateContentTypeTreeTemplate{T}()"/>, for a picker of folders (the Move panel's, R5.16): a folder or
+    /// type <paramref name="selectable"/> refuses is greyed out (<see cref="TreeItemOffAttribute"/>) and said as
+    /// ", can't be chosen" in the admin's language.
     /// </summary>
     internal static RenderFragment<T> CreateContentTypeTreeTemplate<T>(Func<ContentType, bool>? selectable,
-        IStringLocalizer<ZauberText>? text) where T : class
+        IStringLocalizer<ZauberText>? text) where T : class =>
+        ContentTypeTreeTemplate<T>(text, selectable, null, foldersChoosable: true);
+
+    /// <summary>
+    /// As <see cref="CreateContentTypeTreeTemplate{T}()"/>, a picker's (the Block List settings' element-type picker,
+    /// UI redesign R4.10c, <c>editor-settings/f10-b-2</c>; as the content picker's tree, R3.19): a type
+    /// <paramref name="selectable"/> refuses is greyed out, said as ", can't be chosen" and marked
+    /// <see cref="TreeItemOffAttribute"/> (its row is <c>aria-disabled</c>); a type <paramref name="chosen"/> says is
+    /// chosen has a tick at the row's end, said as ", chosen". A folder is never greyed out: it opens.
+    /// </summary>
+    internal static RenderFragment<T> CreateContentTypeTreeTemplate<T>(IStringLocalizer<ZauberText> text,
+        Func<ContentType, bool>? selectable, Func<ContentType, bool>? chosen) where T : class =>
+        ContentTypeTreeTemplate<T>(text, selectable, chosen, foldersChoosable: false);
+
+    // foldersChoosable: whether a folder can be greyed out (a picker of folders) or always opens (a picker of types)
+    private static RenderFragment<T> ContentTypeTreeTemplate<T>(IStringLocalizer<ZauberText>? text,
+        Func<ContentType, bool>? selectable, Func<ContentType, bool>? chosen, bool foldersChoosable) where T : class
     {
         return context => builder =>
         {
@@ -343,19 +359,19 @@ public static class TreeExtensions
                 builder.AddAttribute(2, "class", "zauber-icon-muted");
                 builder.CloseComponent();
 
-
+                var off = selectable != null && (foldersChoosable || !content.IsFolder) && !selectable(content);
                 builder.OpenElement(3, "span");
                 // One line, cut with an ellipsis; the whole name in its tooltip (R2.5)
                 builder.AddAttribute(4, "class", "zauber-tree-name");
                 builder.AddAttribute(5, "title", content.Name);
-                if (selectable != null && !selectable(content))
+                if (off)
                 {
-                    // A place a picker can't choose: its row is aria-disabled, set by the tree's script from this mark
+                    // A place or type the picker can't choose: its row is aria-disabled, set by the tree's script from this mark
                     builder.AddAttribute(6, TreeItemOffAttribute, "true");
                 }
 
                 builder.AddContent(7, content.Name); // the text
-                if (text != null && selectable != null && !selectable(content))
+                if (text != null && off)
                 {
                     builder.OpenElement(8, "span");
                     builder.AddAttribute(9, "class", "rz-sr-only");
@@ -364,6 +380,25 @@ public static class TreeExtensions
                 }
 
                 builder.CloseElement();
+
+                if (chosen != null && !content.IsFolder && chosen(content))
+                {
+                    builder.OpenElement(11, "span");
+                    builder.AddAttribute(12, "class", "zauber-tree-chosen");
+                    builder.OpenComponent<RadzenIcon>(13);
+                    builder.AddAttribute(14, "Icon", "check");
+                    builder.AddAttribute(15, "aria-hidden", "true");
+                    builder.CloseComponent();
+                    if (text != null)
+                    {
+                        builder.OpenElement(16, "span");
+                        builder.AddAttribute(17, "class", "rz-sr-only");
+                        builder.AddContent(18, text["editors_pickerChosenItem"].Value);
+                        builder.CloseElement();
+                    }
+
+                    builder.CloseElement();
+                }
             }
         };
     }

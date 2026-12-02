@@ -1,69 +1,223 @@
 ﻿@using ZauberCMS.Components.Editors.Models
+@using ZauberCMS.Components.Editors.Dialogs
 @using ZauberCMS.Core.Content.Parameters
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<BlockListEditorSettingsModel>
 
-@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
+@* The Block List's settings (UI redesign R4.10c; mock-ups editor-settings/f10-b v2, f10-b-2 to f10-b-6; RV-3, RV-37;
+   Umbraco's block list configuration, block/block-list/property-editors/block-list-editor/Umbraco.BlockList.ts):
+   Blocks, one row per block type (the element type fixed once added, its settings type a drop-down, empty for none,
+   and a Remove that asks first); Add block type opens the element-type picker with the types already listed greyed
+   out; Number of blocks, a minimum and a maximum (empty: no limit), a minimum over the maximum refused on Save under
+   both; the Add button's label; the previews' stylesheets. No Blocks keeps today's meaning: every element type.
+   A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465). *@
 <form @onsubmit="Save" @onsubmit:preventDefault>
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_blockStylesheets"]" Description="@L["editors_blockStylesheetsInfo"]"/>
-    </LeftColumn>
-    <CentreColumn>
-        <ListEditor TItem="string" @bind-Value="@Settings.Stylesheets" />
-    </CentreColumn>
-</EditorRow>
+<FormErrorSummary Validation="@_validation"/>
+<AdminBox Body="AdminBoxBody.Rows" class="zauber-tabcard">
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_blockTypes"]" Description="@L["editors_blockTypesInfo"]"
+                          LabelId="blockListSettingsBlocksLabel" DescriptionId="blockListSettingsBlocksHelp"/>
+        </LeftColumn>
+        <CentreColumn>
+            <div class="zauber-block-types" role="group" aria-labelledby="blockListSettingsBlocksLabel"
+                 aria-describedby="blockListSettingsBlocksHelp">
+                @if (Settings.Blocks.Count > 0)
+                {
+                    <div class="zauber-block-types-cap" aria-hidden="true">
+                        <span>@L["editors_blockTypesElementType"]</span>
+                        <span>@L["editors_blockTypesSettingsType"]</span>
+                        <span></span>
+                    </div>
+                    <ul class="zauber-block-types-list">
+                        @foreach (var block in Settings.Blocks)
+                        {
+                            var name = TypeName(block.ElementTypeId);
+                            <li @key="block.ElementTypeId" class="zauber-block-type-row" data-zauber-block-type="@block.ElementTypeId">
+                                <span class="zauber-block-type">
+                                    <span class="zauber-block-type-icon" aria-hidden="true"><RadzenIcon Icon="@TypeIcon(block.ElementTypeId)"/></span>
+                                    <span class="zauber-block-type-name" title="@name">@name</span>
+                                </span>
+                                <RadzenDropDown TValue="Guid?" @bind-Value="@block.SettingsElementTypeId" Data="@ElementTypes"
+                                                TextProperty="@nameof(ContentType.Name)" ValueProperty="@nameof(ContentType.Id)"
+                                                AllowClear="true" Placeholder="@L["editors_blockTypesNoSettings"]"
+                                                class="zauber-block-type-settings"
+                                                aria-label="@L["editors_blockTypesSettingsFor", name]"/>
+                                <IconButton Icon="delete" Variant="Variant.Outlined" Label="@L["general_removeNamed", name]"
+                                            Click="@(() => RemoveAsync(block))" data-zauber-remove="block-type"/>
+                            </li>
+                        }
+                    </ul>
+                }
+                <PickerAddButton @ref="_addType" Text="@L["editors_blockTypesAdd"]" Click="@AddTypeAsync"
+                                 data-zauber-list-add="block-type"/>
+            </div>
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_blockElementTypes"]" Description="@L["editors_blockElementTypesInfo"]"/>
-    </LeftColumn>
-    <CentreColumn>
-            <RadzenListBox @bind-Value="@Settings.AllowedElementTypeIds"
-                           Data="@ElementTypes"
-                           FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                           FilterOperator="StringFilterOperator.StartsWith"
-                           AllowFiltering="true"
-                           TextProperty="Name"
-                           ValueProperty="Id"
-                           Multiple="true"
-                           SelectAllText="@L["shared_selectAll"]"
-                           AllowClear="true"
-                           Placeholder="@L["editors_selectElementTypes"]"
-                           class="zauber-listbox"
-                           aria-label="@L["editors_blockElementTypes"]"/>
-    </CentreColumn>
-</EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_blockAmount"]" Description="@L["editors_blockAmountInfo"]"
+                          LabelId="blockListSettingsAmountLabel"/>
+        </LeftColumn>
+        <CentreColumn>
+            <div class="zauber-block-range" role="group" aria-labelledby="blockListSettingsAmountLabel">
+                <span class="zauber-block-range-num">
+                    <label class="zauber-label" for="@MinId">@L["editors_blockMinimum"]</label>
+                    @* RadzenNumeric gives InputAttributes to its input, its other attributes to a wrapper *@
+                    <RadzenNumeric TValue="int?" @bind-Value="@Settings.MinBlocks" Min="0" Name="@MinId"
+                                   Placeholder="@L["editors_blockNoLimit"]" class="zauber-num zauber-block-range-box"
+                                   InputAttributes="@NumberAttributes(MinId, L["editors_blockMinimum"])"/>
+                </span>
+                <span class="zauber-block-range-dash" aria-hidden="true">–</span>
+                <span class="zauber-block-range-num">
+                    <label class="zauber-label" for="@MaxId">@L["editors_blockMaximum"]</label>
+                    <RadzenNumeric TValue="int?" @bind-Value="@Settings.MaxBlocks" Min="0" Name="@MaxId"
+                                   Placeholder="@L["editors_blockNoLimit"]" class="zauber-num zauber-block-range-box"
+                                   InputAttributes="@NumberAttributes(MaxId, L["editors_blockMaximum"])"/>
+                </span>
+            </div>
+            @* One message under both boxes: each is described by it (the minimum's own id) *@
+            <FieldMessage Validation="@_validation" For="@MinId" Field="@AmountField"/>
+        </CentreColumn>
+    </EditorRow>
+
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_blockCreateLabel"]" Description="@L["editors_blockCreateLabelInfo"]"
+                          For="blockListSettingsCreateLabel"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenTextBox @bind-Value="@Settings.CreateLabel" Name="blockListSettingsCreateLabel" class="zauber-full-width"
+                           Placeholder="@L["editors_addBlock"]" aria-label="@L["editors_blockCreateLabel"]"/>
+        </CentreColumn>
+    </EditorRow>
+
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_blockStylesheets"]" Description="@L["editors_blockStylesheetsInfo"]"/>
+        </LeftColumn>
+        <CentreColumn>
+            <ListEditor TItem="string" @bind-Value="@Settings.Stylesheets"/>
+        </CentreColumn>
+    </EditorRow>
+</AdminBox>
 
 <AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
 </form>
 
-
 @code {
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
+    [CascadingParameter] public IModalService? ModalService { get; set; }
+    [Inject] public DialogService DialogService { get; set; } = null!;
 
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     public BlockListEditorSettingsModel Settings { get; set; } = new();
 
+    private const string MinId = "blockListSettingsMin";
+    private const string MaxId = "blockListSettingsMax";
+
+    /// <summary>The key of the Number of blocks' message (a minimum over the maximum), under both boxes.</summary>
+    internal const string AmountField = nameof(BlockListEditorSettingsModel.MinBlocks);
+
+    private readonly FormValidation _validation = new();
+    private PickerAddButton? _addType;
     private List<ContentType> ElementTypes { get; set; } = [];
 
     protected override async Task OnInitializedAsync()
     {
+        // Settings saved before Blocks (AllowedElementTypeIds) load as rows without settings (the model reads them)
         Settings = this.GetPropertySettings();
 
-        // Load all element types
+        // Every element type: the rows' names and icons, and the settings types to choose from
         var result = await ContentService.QueryContentTypesAsync(new QueryContentTypesParameters
         {
-            AmountPerPage = 1000,
+            AmountPerPage = int.MaxValue,
             OnlyElementTypes = true,
             OrderBy = GetContentTypesOrderBy.Name
         });
 
-        ElementTypes = result.Items.ToList();
+        ElementTypes = result.Items.Where(t => !t.IsFolder).ToList();
+    }
+
+    // A box's id (its label's for), its name (Radzen names a numeric by its Name otherwise) and its message: both boxes
+    // are described by the one message under them
+    private Dictionary<string, object> NumberAttributes(string id, string label)
+    {
+        var attributes = new Dictionary<string, object>(_validation.InputAttributes(MinId, AmountField), StringComparer.Ordinal)
+        {
+            ["id"] = id,
+            ["aria-label"] = label
+        };
+        return attributes;
+    }
+
+    private ContentType? TypeOf(Guid id) => ElementTypes.FirstOrDefault(t => t.Id == id);
+
+    // A type deleted since keeps its row until it is removed (a type delete takes it out of the settings, RB.6)
+    private string TypeName(Guid id) => TypeOf(id)?.Name ?? L["general_unknown"].Value;
+
+    private string TypeIcon(Guid id) => TypeOf(id)?.Icon is { Length: > 0 } icon ? icon : "description";
+
+    // Add block type: the element-type picker, the types already listed greyed out (f10-b-2); a type is added once
+    private async Task AddTypeAsync()
+    {
+        if (ModalService == null) return;
+        var parameters = new Dictionary<string, object>
+        {
+            [nameof(ElementTypePickerPanel.Used)] = Settings.Blocks.Select(b => b.ElementTypeId).ToList()
+        };
+        var result = await ModalService.OpenSidePanel<ElementTypePickerPanel>(L["editors_blockTypePickerTitle"], null,
+            "widgets", parameters).Result;
+        if (result is { Confirmed: true, Data: ContentType chosen } &&
+            Settings.Blocks.All(b => b.ElementTypeId != chosen.Id))
+        {
+            Settings.Blocks.Add(new BlockListBlockType { ElementTypeId = chosen.Id });
+        }
+
+        StateHasChanged();
+        if (_addType != null)
+        {
+            await _addType.FocusAsync();
+        }
+    }
+
+    // Remove asks first, with a primary Remove: nothing is deleted (f10-b-6, RV-37)
+    private async Task RemoveAsync(BlockListBlockType block)
+    {
+        var name = TypeName(block.ElementTypeId);
+        var confirmed = await DialogService.ConfirmAsync(new AdminConfirmOptions
+        {
+            Title = L["editors_blockTypeRemoveTitle", name],
+            Text = L["editors_blockTypeRemoveBody", name],
+            Body = @<p class="zauber-dlg-text">@L["editors_blockTypeRemoveBody2"]</p>,
+            ConfirmText = L["general_remove"]
+        });
+        if (!confirmed) return;
+
+        Settings.Blocks.Remove(block);
+        StateHasChanged();
+        if (_addType != null)
+        {
+            await _addType.FocusAsync();
+        }
     }
 
     private async Task Save()
     {
+        _validation.Clear();
+        if (Settings.MinBlocks is { } min && Settings.MaxBlocks is { } max && min > max)
+        {
+            // The form's summary and the message under both boxes say why: no toast (UI guide §6.7)
+            _validation.AddFieldError(AmountField, L["editors_blockMinOverMax"]);
+            _validation.FocusFirstError();
+            return;
+        }
+
+        // Empty boxes are no limit, as is a number under 1 (the save's reader treats it so too)
+        Settings.MinBlocks = Settings.MinBlocks is > 0 ? Settings.MinBlocks : null;
+        Settings.MaxBlocks = Settings.MaxBlocks is > 0 ? Settings.MaxBlocks : null;
+        Settings.CreateLabel = string.IsNullOrWhiteSpace(Settings.CreateLabel) ? null : Settings.CreateLabel.Trim();
         await this.SavePropertySettings(Settings);
     }
 }

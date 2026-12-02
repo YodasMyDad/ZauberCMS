@@ -23,7 +23,11 @@ else
     DisableContextMenu="DisableContextMenu"
     DisableSectionOnlyContextMenu="DisableSectionOnlyContextMenu"
     ShouldBeExpanded="@(e => ShouldBeExpanded(e))"
-    Template="@(TreeExtensions.CreateContentTypeTreeTemplate<object>(Selectable, L))">
+    Template="@(FoldersOnly
+                    ? TreeExtensions.CreateContentTypeTreeTemplate<object>(Selectable, L)
+                    : Selectable == null && Chosen == null
+                        ? TreeExtensions.CreateContentTypeTreeTemplate<object>()
+                        : TreeExtensions.CreateContentTypeTreeTemplate<object>(L, Selectable, Chosen))">
 </BaseTree>
 }
 
@@ -41,9 +45,11 @@ else
     [Parameter] public bool FoldersOnly { get; set; }
 
     /// <summary>
-    /// A picker's rule for what can be chosen (as <c>ContentTree.Selectable</c>; the Move panel greys out the moved
-    /// folder's own subtree): the others are greyed out, said as ", can't be chosen", their rows <c>aria-disabled</c>,
-    /// and choosing one changes nothing; their carets still open them. Null: everything can be chosen.
+    /// A picker's rule for what can be chosen (as <c>ContentTree.Selectable</c>): the others are greyed out, said as
+    /// ", can't be chosen", their rows <c>aria-disabled</c>, and choosing one changes nothing; their carets still open
+    /// them. With <see cref="FoldersOnly"/> the folders are the choices (the Move panel greys out the moved folder's own
+    /// subtree, R5.16); otherwise a folder is never chosen, its caret opens it (the Block List settings' element-type
+    /// picker, R4.10c). Null: every node can be selected, as the section's tree.
     /// </summary>
     [Parameter] public Func<ContentType, bool>? Selectable { get; set; }
 
@@ -73,6 +79,9 @@ else
     /// <summary>Show compositions (and their folders) instead of content types.</summary>
     [Parameter] public bool OnlyCompositions { get; set; }
 
+    /// <summary>A picker's chosen types: a tick at the row's end, said as ", chosen". None: no type is marked.</summary>
+    [Parameter] public Func<ContentType, bool>? Chosen { get; set; }
+
     // Content types are few: the whole tree is loaded once and every level is read from it. The tree used to query
     // per expanded node and block the circuit on a query per node to draw the expand arrows (ZA-054).
     private ILookup<Guid?, ContentType> _byParent = Array.Empty<ContentType>().ToLookup(x => x.ParentId);
@@ -87,6 +96,9 @@ else
 
     private IEnumerable<ContentType> Roots => Data.Any() ? Data : _byParent[null];
 
+    private BaseTree<ContentType>? _tree;
+    private object? _lastValue;
+
     protected override void OnInitialized()
     {
         AppState.OnContentTypeChanged += HandleContentTypeChanged;
@@ -94,8 +106,8 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        // The choice the caller shows (a picker's place, none once its top level is chosen) is the one a greyed-out
-        // row leaves chosen
+        // What a refused click goes back to: the choice the caller shows (a picker's place, none once its top level is
+        // chosen)
         _lastValue = Value;
         if (_loadedFor != (OnlyElementTypes, OnlyCompositions))
         {
@@ -138,7 +150,11 @@ else
         {
             args.Children!.Data = _byParent[content.Id].ToList();
             args.Children.TextProperty = "Name";
-            args.Children.Template = TreeExtensions.CreateContentTypeTreeTemplate<RadzenTreeItem>(Selectable, L);
+            args.Children.Template = FoldersOnly
+                ? TreeExtensions.CreateContentTypeTreeTemplate<RadzenTreeItem>(Selectable, L)
+                : Selectable == null && Chosen == null
+                    ? TreeExtensions.CreateContentTypeTreeTemplate<RadzenTreeItem>()
+                    : TreeExtensions.CreateContentTypeTreeTemplate<RadzenTreeItem>(L, Selectable, Chosen);
             args.Children.HasChildren = HasChildren;
             // Folders that were open stay open when the tree reloads
             args.Children.Expanded = ShouldBeExpanded;
@@ -149,10 +165,11 @@ else
 
     private async Task OnChangeHandler()
     {
-        if (Value is ContentType refused && Selectable != null && !Selectable(refused))
+        if (Selectable != null && Value is ContentType refused && ((!FoldersOnly && refused.IsFolder) || !Selectable(refused)))
         {
-            // A greyed-out place: nothing is chosen, and what was chosen stays. Radzen keeps the node it selected
-            // whatever its value is set to, so the tree is drawn again from the value, where it is on the screen
+            // A picker: a greyed-out place or type, or a folder in a picker of types, is not a choice, and what was
+            // chosen stays (as the content picker's tree, RV-29). Radzen keeps the node it selected whatever its value is
+            // set to, so the tree is drawn again from the value, where it is on the screen
             Value = _lastValue;
             if (_tree != null)
             {

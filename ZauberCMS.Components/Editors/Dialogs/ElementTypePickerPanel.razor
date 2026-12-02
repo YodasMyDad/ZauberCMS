@@ -1,0 +1,145 @@
+@using ZauberCMS.Core.Content.Parameters
+
+@* The Block List settings' "Add block type" picker (UI redesign R4.10c; mock-up editor-settings/f10-b-2; RV-37;
+   Umbraco's block type picker, block/block-type/components/input-block-type/input-block-type.element.ts:96-119, 186).
+   One choice: the element types in their folders, as the Structure section's tree shows them, those already in the
+   list greyed out (not hidden) with one line above saying why. A search by name replaces the tree while it is typed
+   ("3 items match."), as the content picker's does (ContentPickerPanel). Choose gives the chosen type; Cancel, Close
+   and Escape give none. No "Create new element type". *@
+<div class="zauber-picker-panel">
+    <span class="zauber-picker-search">
+        <RadzenIcon Icon="search" aria-hidden="true"/>
+        <input type="search" class="rz-textbox zauber-full-width" @bind="_search" @bind:event="oninput"
+               aria-label="@L["editors_blockTypePickerSearch"]" placeholder="@L["general_search"]"
+               aria-controls="@(Searching && Results.Count > 0 ? _resultsId : null)" autocomplete="off"/>
+    </span>
+
+    @* Said as it changes: the matches while searching; else why types are greyed out *@
+    <div class="zauber-picker-status" role="status">
+        @if (Searching)
+        {
+            <p>@(Results.Count == 0 ? L["shared_chooserNoMatches"] : L.Plural("shared_chooserMatches", Results.Count))</p>
+        }
+        else if (Used.Count > 0)
+        {
+            <p>@L["editors_blockTypePickerUsed"]</p>
+        }
+    </div>
+
+    @if (Searching)
+    {
+        @if (Results.Count > 0)
+        {
+            <RadzenCard class="zauber-picker-box">
+                <ul id="@_resultsId" class="zauber-picker-results" aria-label="@L["editors_searchResults"]">
+                    @foreach (var type in Results)
+                    {
+                        var isChosen = IsChosen(type);
+                        var choosable = IsChoosable(type);
+                        <li @key="type.Id">
+                            <button type="button" class="zauber-plain-button zauber-picker-result" aria-pressed="@(isChosen ? "true" : "false")"
+                                    aria-disabled="@(choosable ? null : "true")" @onclick="() => Choose(type)">
+                                <span class="@(isChosen ? "zauber-pick-check is-on" : "zauber-pick-check")" aria-hidden="true">
+                                    @if (isChosen)
+                                    {
+                                        <RadzenIcon Icon="check"/>
+                                    }
+                                </span>
+                                <span class="zauber-picked-icon" aria-hidden="true"><RadzenIcon Icon="@(string.IsNullOrWhiteSpace(type.Icon) ? "description" : type.Icon)"/></span>
+                                <span class="zauber-picker-result-text">
+                                    <span class="@(choosable ? "zauber-picker-result-name" : "zauber-picker-result-name is-off")">@Highlighted(type.Name)</span>
+                                    @if (!choosable)
+                                    {
+                                        <span class="rz-sr-only">@L["editors_pickerCannotChoose"]</span>
+                                    }
+                                </span>
+                            </button>
+                        </li>
+                    }
+                </ul>
+            </RadzenCard>
+        }
+    }
+    else
+    {
+        <RadzenCard class="zauber-picker-box zauber-picker-tree">
+            <ContentTypeTree OnlyElementTypes="true" AriaLabel="@L["editors_blockTypePickerTitle"]" DisableContextMenu="true"
+                             DisableSectionOnlyContextMenu="true" Value="@_chosen" ValueChanged="OnTreeChosen"
+                             Selectable="@IsChoosable" Chosen="@IsChosen"/>
+        </RadzenCard>
+    }
+</div>
+
+<AdminFooterActions Cancel="@(() => BlazoredModal.RequestCloseAsync())" Save="@ChooseAsync" SaveText="@L["general_choose"]"/>
+
+@code {
+    [CascadingParameter] private BlazoredModalInstance BlazoredModal { get; set; } = null!;
+
+    /// <summary>The element types already in the list: greyed out, never chosen.</summary>
+    [Parameter] public IReadOnlyCollection<Guid> Used { get; set; } = [];
+
+    private readonly string _resultsId = $"zauberBlockTypeResults{Guid.NewGuid():N}";
+    private List<ContentType> _types = [];
+    private ContentType? _chosen;
+    private string _search = string.Empty;
+
+    private bool Searching => _search.Trim().Length > 0;
+
+    // The search's matches, by name in the admin's culture, ignoring case
+    private List<ContentType> Results => _types
+        .Where(t => ContentPickerPanel.MatchOf(t.Name, _search) != null)
+        .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Element types are few: all are read once, as the tree reads them
+        var result = await ContentService.QueryContentTypesAsync(new QueryContentTypesParameters
+        {
+            AmountPerPage = int.MaxValue,
+            OnlyElementTypes = true,
+            OrderBy = GetContentTypesOrderBy.Name
+        });
+        _types = result.Items.Where(t => !t.IsFolder).ToList();
+    }
+
+    private bool IsChoosable(ContentType type) => !type.IsFolder && !Used.Contains(type.Id);
+
+    private bool IsChosen(ContentType type) => _chosen?.Id == type.Id;
+
+    private void OnTreeChosen(object? value)
+    {
+        if (value is ContentType type)
+        {
+            Choose(type);
+        }
+    }
+
+    private void Choose(ContentType type)
+    {
+        if (IsChoosable(type))
+        {
+            _chosen = type;
+        }
+    }
+
+    // The name, with the part that matches the search in bold
+    private RenderFragment Highlighted(string? name) => builder =>
+    {
+        if (ContentPickerPanel.MatchOf(name, _search) is not { } parts)
+        {
+            builder.AddContent(0, name ?? string.Empty);
+            return;
+        }
+
+        builder.AddContent(1, parts.Before);
+        builder.OpenElement(2, "mark");
+        builder.AddContent(3, parts.Match);
+        builder.CloseElement();
+        builder.AddContent(4, parts.After);
+    };
+
+    // Nothing chosen: as Cancel
+    private Task ChooseAsync() => _chosen == null
+        ? BlazoredModal.CloseAsync(ModalResult.Cancel())
+        : BlazoredModal.CloseAsync(ModalResult.Ok(_chosen));
+}

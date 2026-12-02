@@ -7649,6 +7649,22 @@ The decisions for this part are RV-290 onwards in `Docs/ui-ux/ROADMAP.md`; how i
   { Content? Settings }`: `RenderBlock` (new `Settings` parameter) and the editor's `BlockPreview` (new `Settings`
   parameter) give a view or preview that implements it the block's settings, and give one that does not nothing, so
   existing views keep working. `RenderBlock` picks its view when its parameters change rather than at each render.
+- **R4.10c, the list's settings (API, `editor-settings/f10-b`):** `BlockListEditorSettingsModel` gains `Blocks`
+  (`List<BlockListBlockType>`, new public: `ElementTypeId`, `SettingsElementTypeId`), `MinBlocks`, `MaxBlocks`,
+  `CreateLabel` and `SettingsElementTypeOf(id)`. Settings saved with `AllowedElementTypeIds` load as `Blocks` rows and
+  are written as `Blocks` (the old key is no longer written, nor the `"Styleheets": null` it wrote); the
+  `AllowedElementTypeIds` property stays, now a view of `Blocks` that writes rows when set, so code that set it keeps
+  working. The form: Blocks rows with a settings type drop-down and a Remove that asks first, Add block type through
+  the new public `ElementTypePickerPanel`, the minimum and maximum (a minimum over the maximum refused under both),
+  the Add button's label, the stylesheets; the Allowed element types list box is gone. `ContentTypeTree` gains the
+  optional picker parameters `Selectable` and `Chosen`. Text keys: new `editors_blockTypes`, `editors_blockTypesInfo`,
+  `editors_blockTypesElementType`, `editors_blockTypesSettingsType`, `editors_blockTypesNoSettings`,
+  `editors_blockTypesSettingsFor`, `editors_blockTypesAdd`, `editors_blockTypePickerTitle`,
+  `editors_blockTypePickerUsed`, `editors_blockTypePickerSearch`, `editors_blockTypeRemoveTitle`,
+  `editors_blockTypeRemoveBody`, `editors_blockTypeRemoveBody2`, `editors_blockAmount`, `editors_blockAmountInfo`,
+  `editors_blockMinimum`, `editors_blockMaximum`, `editors_blockNoLimit`, `editors_blockMinOverMax`,
+  `editors_blockCreateLabel`, `editors_blockCreateLabelInfo`; changed `editors_blockStylesheetsInfo`; **removed
+  (breaking, v5)** `editors_blockElementTypes`, `editors_blockElementTypesInfo`, `editors_selectElementTypes`.
 
 ### UI redesign P5c — type deletes, Move, Export and Import (R5.13, R5.16 in part, R5.18, ZA-1150, ZA-1151, `Docs/ui-ux/ROADMAP.md`)
 

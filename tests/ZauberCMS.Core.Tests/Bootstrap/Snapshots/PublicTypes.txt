@@ -215,6 +215,7 @@ ZauberCMS.Components: ZauberCMS.Components.Editors.DatePickerProperty
 ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.ContentLinkDialog
 ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.ContentPickerPanel
 ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.EditorNotesDialog
+ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.ElementTypePickerPanel
 ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.ListContentTypes
 ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.ListMaterialIconsDialog
 ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.Models.ContentLinkResult
@@ -233,6 +234,7 @@ ZauberCMS.Components: ZauberCMS.Components.Editors.Interfaces.ISupportsBlockList
 ZauberCMS.Components: ZauberCMS.Components.Editors.ListManagerProperty
 ZauberCMS.Components: ZauberCMS.Components.Editors.MaterialIconsPickerProperty
 ZauberCMS.Components: ZauberCMS.Components.Editors.MediaPickerProperty
+ZauberCMS.Components: ZauberCMS.Components.Editors.Models.BlockListBlockType
 ZauberCMS.Components: ZauberCMS.Components.Editors.Models.BlockListEditorSettingsModel
 ZauberCMS.Components: ZauberCMS.Components.Editors.Models.BlockListState
 ZauberCMS.Components: ZauberCMS.Components.Editors.Models.CodeEditorPropertySettingsModel

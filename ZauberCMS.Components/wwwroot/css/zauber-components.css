@@ -7239,3 +7239,152 @@ button.zauber-ws-icon:focus-visible {
     height: var(--zauber-size-touch-target);
   }
 }
+
+/* ---- The Block List's settings (UI redesign R4.10c; mock-ups editor-settings/f10-b v2, f10-b-3 to f10-b-5, the
+   mock-up's zf10-* classes): Blocks, one row per block type (the element type, its settings type, Remove), Add block
+   type last; Number of blocks, a minimum and a maximum (Umbraco's number range). ---- */
+.zauber-block-types {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-2);
+}
+
+.zauber-block-types-cap,
+.zauber-block-type-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--zauber-space-10) * 5)) var(--zauber-size-control-md);
+  gap: var(--zauber-space-2);
+  align-items: center;
+}
+
+.zauber-block-types-cap {
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  font-weight: 500;
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-block-types-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The element type, fixed once added: its icon and name in a quiet box */
+.zauber-block-type {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  min-width: 0;
+  height: var(--zauber-size-control-md);
+  padding-inline: var(--zauber-space-1) var(--zauber-space-3);
+  border: var(--rz-border-width) solid var(--zauber-color-divider);
+  border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-surface-alt);
+}
+
+.zauber-block-type-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--zauber-size-icon) + var(--zauber-space-2));
+  height: calc(var(--zauber-size-icon) + var(--zauber-space-2));
+  border-radius: var(--zauber-radius-sm);
+  background: var(--zauber-color-surface-hover);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-block-type-icon .rzi {
+  font-size: var(--zauber-size-icon-sm);
+}
+
+.zauber-block-type-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  color: var(--zauber-color-text-title);
+}
+
+/* RadzenDropDown: the settings type fills its column */
+.rz-dropdown.zauber-block-type-settings {
+  width: 100%;
+}
+
+.zauber-block-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--zauber-space-2) var(--zauber-space-3);
+}
+
+.zauber-block-range-num {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-1);
+}
+
+.zauber-block-range-num .zauber-label {
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  font-weight: 500;
+  color: var(--zauber-color-text-secondary);
+}
+
+/* RadzenNumeric (zauber-num): 120px, as f10-b draws it */
+.rz-numeric.zauber-num.zauber-block-range-box {
+  width: calc(var(--zauber-space-10) * 2 - var(--zauber-space-2));
+}
+
+.zauber-block-range-dash {
+  display: inline-flex;
+  align-items: center;
+  height: var(--zauber-size-control-md);
+  color: var(--zauber-color-text-secondary);
+}
+
+/* At 768px and below (f10-b-4, f10-b-5): each block type on two lines, the type, then its settings type and a 44px
+   Remove; the numbers stack, each at least 200px wide (guide §6.2) */
+@media (max-width: 768px) {
+  .zauber-block-types-cap {
+    display: none;
+  }
+
+  .zauber-block-type-row {
+    grid-template-columns: minmax(0, 1fr) var(--zauber-size-touch-target);
+    padding-bottom: var(--zauber-space-2);
+    border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+  }
+
+  .zauber-block-type-row:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .zauber-block-type {
+    grid-column: 1 / -1;
+    height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-block-type-row > .rz-button.rz-button-icon-only {
+    width: var(--zauber-size-touch-target);
+    min-width: var(--zauber-size-touch-target);
+    height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-block-range {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .zauber-block-range-dash {
+    display: none;
+  }
+
+  .rz-numeric.zauber-num.zauber-block-range-box {
+    width: 100%;
+  }
+}
