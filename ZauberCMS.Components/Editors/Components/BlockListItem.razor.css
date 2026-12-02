@@ -238,6 +238,32 @@
     width: 75%;
 }
 
+/* A type the list no longer allows (R4.7; bl-00b "Type not allowed", the mock-ups' .zbl-block.is-error and
+   .zbl-err-dot): a danger edge and a danger pill with its icon and "Not allowed", never the colour alone. Lifted, it
+   keeps the lifted look */
+.block-list-item.is-error:not(.is-lifted) {
+    border-color: var(--zauber-color-danger);
+    box-shadow: inset var(--zauber-size-indicator) 0 0 var(--zauber-color-danger);
+}
+
+.block-list-item-error {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--zauber-space-1);
+    min-height: calc(var(--zauber-space-5) + var(--zauber-space-1) / 2);
+    padding-inline: var(--zauber-space-2);
+    border-radius: var(--zauber-radius-full);
+    background-color: var(--zauber-color-danger-tint);
+    font: var(--zauber-type-caption) var(--zauber-font-sans);
+    color: var(--zauber-color-on-danger-tint);
+    --rz-icon-size: calc(var(--zauber-space-3) + var(--zauber-space-1) / 2);
+}
+
+.block-list-item-error ::deep .rzi {
+    color: var(--zauber-color-danger-text);
+}
+
 /* 768 and below (bl-10): 44px targets, no toggle (rows stay as they are), the icon smaller; Settings is in the ⋮ menu.
    Edit and ⋮ are always shown (guide §8.1: the actions are always visible on touch; the drawn tap on the label is not
    built, as the row is not a button: RV-302) */

@@ -5,9 +5,10 @@ using ZauberCMS.Admin.E2E.Trees;
 namespace ZauberCMS.Admin.E2E.BlockLists;
 
 /// <summary>
-/// A Block List's maximum in the editor (UI redesign R4.7; bl-01, bl-00b "List full"): the count above the blocks says
-/// "{n} of {max} blocks"; at the maximum Add and the insert points are left out, not disabled, and "Maximum of {max}
-/// blocks reached" says why. The test makes its own types and page under Legal.
+/// A Block List's rules in the editor (UI redesign R4.7; bl-01, bl-00b "List full", "Type not allowed"): the count above
+/// the blocks says "{n} of {max} blocks"; at the maximum Add and the insert points are left out, not disabled, and
+/// "Maximum of {max} blocks reached" says why; a block of a type the list no longer allows says "Not allowed" on its row
+/// and why under the list. The tests make their own types and pages under Legal.
 /// </summary>
 [Collection(TreeDataChangesCollection.Name)]
 public class BlockListTests(AdminSite site)
@@ -53,6 +54,45 @@ public class BlockListTests(AdminSite site)
             await Assertions.Expect(list.Locator(AddButton)).ToHaveCountAsync(1);
             await Assertions.Expect(list.Locator(InsertPoint)).Not.ToHaveCountAsync(0);
             await Assertions.Expect(list.Locator(".block-list-max")).ToHaveCountAsync(0);
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await samples.DeleteAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Not_allowed_block_says_so_on_its_row_and_why_under_the_list()
+    {
+        var samples = new BlockListSamples(site);
+        try
+        {
+            var card = await samples.ElementTypeAsync("Card");
+            var video = await samples.ElementTypeAsync("Video");
+            var pageType = await samples.PageTypeAsync("Mixed page", null);
+            var tour = BlockListSamples.Block(video, "Studio tour");
+            var first = BlockListSamples.Block(card, "First card");
+            var mixed = await samples.PageAsync(pageType, "Mixed", [tour, first], tour, first);
+
+            // The list's types are set after the page was made: Card only
+            await samples.SetListSettingsAsync(pageType, "blocks", new { Blocks = new[] { new { ElementTypeId = card.Id } } });
+
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await context.NewPageAsync();
+            await AdminPage.GotoAsync(page, $"/admin/content/updatecontent/{mixed.Id}");
+            await AdminPage.WaitForLoadedAsync(page);
+            var list = page.Locator(".block-list-editor").First;
+
+            var tourRow = list.GetByRole(AriaRole.Group, new() { Name = "Studio tour", Exact = true });
+            await Assertions.Expect(tourRow).ToHaveClassAsync(new System.Text.RegularExpressions.Regex(@"\bis-error\b"));
+            await Assertions.Expect(tourRow.Locator(".block-list-item-error span")).ToHaveTextAsync("Not allowed");
+            var cardRow = list.GetByRole(AriaRole.Group, new() { Name = "First card", Exact = true });
+            await Assertions.Expect(cardRow.Locator(".block-list-item-error")).ToHaveCountAsync(0);
+            await Assertions.Expect(list.Locator(".block-list-error span")).ToHaveTextAsync(
+                $"{video.Name} isn't allowed in Blocks. Delete this block before you change the list.");
+            // The block still opens and deletes
+            await Assertions.Expect(tourRow.GetByRole(AriaRole.Button, new() { Name = "Edit Studio tour", Exact = true })).ToBeVisibleAsync();
             await AdminPage.AssertNoErrorAsync(page);
         }
         finally

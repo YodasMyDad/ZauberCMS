@@ -1,5 +1,5 @@
 /* The block list (UI redesign P4; guide §8; mock-ups blocklist/bl-00b, bl-01, bl-08; the mock-ups' .zbl, .zbl-bar,
-   .zbl-count, .zbl-list, .zbl-children, .zbl-add, .zbl-limit): the bar with the count and Expand all /
+   .zbl-count, .zbl-list, .zbl-children, .zbl-add, .zbl-limit, .zbl-err): the bar with the count and Expand all /
    Collapse all, the rows 8px apart (the places between them are BlockListDropZone), Add block under them with the
    minimum, or the line that says why there is none. A preview that is not in a shadow root (no stylesheets set) is kept
    inside the list. Token values only */
@@ -107,6 +107,25 @@
     font: var(--zauber-type-small) var(--zauber-font-sans);
     color: var(--zauber-color-text-secondary);
     --rz-icon-size: var(--zauber-space-4);
+}
+
+/* Why a block's row says "Not allowed" (R4.7, bl-00b "Type not allowed"), under the blocks */
+.block-list-error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--zauber-space-icon-gap);
+    margin: var(--zauber-space-2) 0 0;
+    padding: var(--zauber-space-2) calc(var(--zauber-space-2) + var(--zauber-space-1) / 2);
+    border-radius: var(--zauber-radius-md);
+    background-color: var(--zauber-color-danger-tint);
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-on-danger-tint);
+    --rz-icon-size: var(--zauber-space-4);
+}
+
+.block-list-error ::deep .rzi {
+    flex: none;
+    color: var(--zauber-color-danger-text);
 }
 
 /* In place of Add at the nesting limit (bl-00b "Depth limit") */

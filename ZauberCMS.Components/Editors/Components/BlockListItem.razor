@@ -64,6 +64,13 @@
             }
         </div>
 
+        @if (NotAllowed)
+        {
+            @* A type the list no longer allows (R4.7, bl-00b "Type not allowed"): the list says why under it *@
+            <span class="block-list-item-error" id="@NotAllowedId">
+                <RadzenIcon Icon="error" aria-hidden="true"/><span>@L["editors_blockNotAllowed"]</span>
+            </span>
+        }
         @if (!Content.Published)
         {
             <span class="block-list-item-unpublished" id="@UnpublishedId">@L["editors_blockUnpublished"]</span>
@@ -80,7 +87,7 @@
                    @ref="_edit"
                    draggable="false"
                    aria-label="@L["editors_openItem", Name]"
-                   aria-describedby="@(Content.Published ? null : UnpublishedId)"
+                   aria-describedby="@StatusIds"
                    @onclick="HandleEdit"
                    @onclick:preventDefault
                    @onclick:stopPropagation
@@ -95,7 +102,7 @@
                 <RadzenButton @ref="_editButton" Icon="edit" ButtonStyle="ButtonStyle.Base"
                               Variant="Variant.Text" Size="ButtonSize.Small" draggable="false"
                               aria-label="@L["editors_editItem", Name]"
-                              aria-describedby="@(Content.Published ? null : UnpublishedId)"
+                              aria-describedby="@StatusIds"
                               title="@L["general_edit"]"
                               Click="HandleEdit"
                               @onkeydown="@(e => HandleRowKey(e, FocusTarget.Edit))"/>
@@ -164,6 +171,12 @@
     /// </summary>
     [Parameter] public bool ShowSettings { get; set; }
 
+    /// <summary>
+    /// True when the list no longer allows the block's type (R4.7): the row has a danger edge and says "Not allowed"
+    /// (the list says why under its blocks). The block still opens, moves and deletes.
+    /// </summary>
+    [Parameter] public bool NotAllowed { get; set; }
+
     /// <summary>True while the block is lifted from the keyboard (its handle pressed, R4.15).</summary>
     [Parameter] public bool Lifted { get; set; }
 
@@ -224,6 +237,7 @@
         "block-list-item",
         Expanded ? "is-open" : null,
         Content.Published ? null : "is-unpublished",
+        NotAllowed ? "is-error" : null,
         IsDragging ? "is-dragsource" : null,
         Lifted ? "is-lifted" : null,
         ReadOnly ? "is-readonly" : null
@@ -233,6 +247,12 @@
 
     // A block appears once on the page (a panel's lists hold the blocks below it), so its id makes the ids unique
     private string UnpublishedId => $"blockUnpublished{Content.Id:N}";
+    private string NotAllowedId => $"blockNotAllowed{Content.Id:N}";
+
+    // What the row's status badges say, for its Edit (or Open): "Not allowed", "Unpublished"
+    private string? StatusIds =>
+        string.Join(' ', new[] { NotAllowed ? NotAllowedId : null, Content.Published ? null : UnpublishedId }
+            .Where(id => id != null)) is { Length: > 0 } ids ? ids : null;
     private string BodyId => $"blockBody{Content.Id:N}";
 
     /// <summary>The ⋮ menu's items (RV-35): Edit, Settings (with a settings view), Move up (not the first), Move down

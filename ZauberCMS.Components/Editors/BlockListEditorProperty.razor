@@ -71,6 +71,7 @@
                                    ShowPreview="@ShowsPreview(item, contentType)"
                                    NestedBlocks="@NestedBlocksOf(item)"
                                    Lifted="@(_lifted?.Id == item.Id)"
+                                   NotAllowed="@IsNotAllowed(item)"
                                    HelpId="@_helpId"
                                    OnEdit="OpenBlockAtAsync"
                                    OnDelete="HandleDelete"
@@ -99,6 +100,17 @@
                                    SlotText="@SlotText(State.Items.Count)"/>
             }
         </div>
+
+        @* A block whose type the list no longer allows (its types changed after it was added; R4.7, bl-00b "Type not
+           allowed"): its row says "Not allowed", and this says why under the list, once per type. A save that changes
+           the list refuses it (content_disallowedBlockType) *@
+        @foreach (var type in NotAllowedTypes())
+        {
+            <p class="block-list-error">
+                <RadzenIcon Icon="error" aria-hidden="true"/>
+                <span>@L["editors_blockTypeNotAllowed", type.Name ?? string.Empty, ListName]</span>
+            </p>
+        }
 
         @if (!ReadOnly)
         {
@@ -183,6 +195,9 @@
     /// <summary>The scope of the content editor this list sits in; block edits go into child scopes of it.</summary>
     [CascadingParameter] public ContentEditScope? Scope { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
+
+    /// <summary>The property row the list is in: its name names the list in the list's messages.</summary>
+    [CascadingParameter] public ZauberCMS.Components.Admin.DynamicContentProperty? Host { get; set; }
     [Inject] public NotificationService NotificationService { get; set; } = null!;
     [Inject] public DialogService DialogService { get; set; } = null!;
     [Inject] public ILogger<BlockListEditorProperty> Logger { get; set; } = null!;
@@ -269,6 +284,24 @@
             : (text[..at], State.Items.Count.ToString(System.Globalization.CultureInfo.CurrentCulture),
                 text[(at + marker.Length)..]);
     }
+
+    /// <summary>
+    /// True when the list names its block types and <paramref name="item"/>'s is not one of them (R4.7): a block added
+    /// before the list's types changed. With no types named, every element type is allowed.
+    /// </summary>
+    private bool IsNotAllowed(Content item) =>
+        SettingsModel.Blocks.Count > 0 && SettingsModel.Blocks.All(b => b.ElementTypeId != item.ContentTypeId);
+
+    /// <summary>The types of the list's blocks it does not allow, each once, in the blocks' order.</summary>
+    private IEnumerable<ContentType> NotAllowedTypes() =>
+        State.Items.Where(IsNotAllowed)
+            .Select(item => State.ContentTypes.GetValueOrDefault(item.ContentTypeId))
+            .OfType<ContentType>()
+            .DistinctBy(type => type.Id);
+
+    /// <summary>The list's name in its messages: the property's name, as its row labels it (else its alias).</summary>
+    private string ListName => !string.IsNullOrWhiteSpace(Host?.PropertyName) ? Host!.PropertyName!
+        : PropertyAlias ?? string.Empty;
 
     private ContentEditScope? _loadedScope;
 

@@ -13,7 +13,8 @@ namespace ZauberCMS.Components.Tests.Editors;
 /// The list's own rules on the block rows (the P4 merge of lane p4a's R4.7 and R4.10 with lane p4b's R4.1 and R4.13;
 /// mock-ups blocklist/bl-00b, bl-01, bl-03): the count sits in the bar beside Expand all; at the list's maximum Add and
 /// the insert points are left out and a line says why, in the place the nesting limit's line takes; the minimum is
-/// beside Add, whose text is the list's own label; the blocks inside an open block are read in both value formats, never listing a
+/// beside Add, whose text is the list's own label; a block of a type the list no longer allows says "Not allowed" on
+/// its row and why under the list; the blocks inside an open block are read in both value formats, never listing a
 /// settings row as a block.
 /// </summary>
 public class BlockListRulesTests
@@ -125,6 +126,42 @@ public class BlockListRulesTests
             ]
         }));
         Assert.Equal("Add block", AddText(new BlockListEditorSettingsModel()));
+    }
+
+    [Fact]
+    public void A_block_of_a_type_the_list_no_longer_allows_says_so()
+    {
+        using var context = new AdminTestContext();
+        var parking = Faq("Parking?");
+        var hours = Faq("Opening hours?");
+        var text = Plain("Intro");
+        Content[] blocks = [parking, text, hours];
+        BlockListKeyboardTests.AddListServices(context.Services, blocks);
+
+        var list = RenderList(context, new BlockListEditorSettingsModel
+        {
+            Blocks = [new BlockListBlockType { ElementTypeId = BlockListKeyboardTests.PlainTypeId }]
+        }, blocks);
+        list.WaitForAssertion(() => Assert.Equal(3, list.FindAll(".block-list-item").Count));
+
+        var rows = list.FindAll(".block-list-item");
+        Assert.Equal([true, false, true], rows.Select(r => r.ClassList.Contains("is-error")));
+        var badge = rows[0].QuerySelector(".block-list-item-error")!;
+        Assert.Equal("Not allowed", badge.QuerySelector("span")!.TextContent.Trim());
+        Assert.Null(rows[1].QuerySelector(".block-list-item-error"));
+        // Edit says it too
+        Assert.Contains(badge.Id!, list.Find("button[aria-label='Edit Q: Parking?']").GetAttribute("aria-describedby"));
+
+        // Why, under the list: once for the type, named by the list's row
+        var reason = Assert.Single(list.FindAll(".block-list-error"));
+        Assert.Equal("FAQ item isn't allowed in Page sections. Delete this block before you change the list.",
+            reason.QuerySelector("span")!.TextContent.Trim());
+
+        // No types named: every type is allowed
+        var open = RenderList(context, new BlockListEditorSettingsModel(), blocks);
+        open.WaitForAssertion(() => Assert.Equal(3, open.FindAll(".block-list-item").Count));
+        Assert.Empty(open.FindAll(".block-list-item.is-error"));
+        Assert.Empty(open.FindAll(".block-list-error"));
     }
 
     [Fact]
