@@ -52,6 +52,34 @@ public class DarkThemeSweepTests(AdminSite site)
         await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-zauber-theme", "light");
         var lightScheme = await page.EvaluateAsync<string>("() => getComputedStyle(document.documentElement).colorScheme");
         Assert.DoesNotContain("dark", lightScheme, StringComparison.OrdinalIgnoreCase);
+
+        // ZA-1558: Account pages with no cookie follow prefers-color-scheme: dark; explicit light cookie overrides it
+        await using var noCookieDarkCtx = await site.Browser.NewContextAsync(new BrowserNewContextOptions
+        {
+            BaseURL = site.BaseUrl,
+            ViewportSize = new ViewportSize { Width = 1440, Height = 900 },
+            ColorScheme = ColorScheme.Dark
+        });
+        var noCookiePage = await noCookieDarkCtx.NewPageAsync();
+        await noCookiePage.GotoAsync("/Account/Login", new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle });
+        await Assertions.Expect(noCookiePage.Locator("#email")).ToBeVisibleAsync();
+        Assert.Null(await AdminThemes.TokenModeAsync(noCookiePage));
+        var osDarkScheme = await noCookiePage.EvaluateAsync<string>("() => getComputedStyle(document.documentElement).colorScheme");
+        Assert.Contains("dark", osDarkScheme, StringComparison.OrdinalIgnoreCase);
+
+        await using var explicitLightCtx = await site.Browser.NewContextAsync(new BrowserNewContextOptions
+        {
+            BaseURL = site.BaseUrl,
+            ViewportSize = new ViewportSize { Width = 1440, Height = 900 },
+            ColorScheme = ColorScheme.Dark
+        });
+        await explicitLightCtx.AddCookiesAsync([AdminThemes.Cookie(site.BaseUrl, "standard")]);
+        var explicitLightPage = await explicitLightCtx.NewPageAsync();
+        await explicitLightPage.GotoAsync("/Account/Login", new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle });
+        await Assertions.Expect(explicitLightPage.Locator("#email")).ToBeVisibleAsync();
+        await Assertions.Expect(explicitLightPage.Locator("html")).ToHaveAttributeAsync("data-zauber-theme", "light");
+        var explicitLightScheme = await explicitLightPage.EvaluateAsync<string>("() => getComputedStyle(document.documentElement).colorScheme");
+        Assert.DoesNotContain("dark", explicitLightScheme, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -92,25 +120,21 @@ public class DarkThemeSweepTests(AdminSite site)
         // G01: Media dashboard
         await OpenAdminDarkAsync(page, "/admin/media", ".zauber-page-title", "G01-media-dashboard");
 
-        // F01: Structure dashboard (both tabs)
+        // F01: Structure dashboard (both tabs — ZA-1558 unconditional)
         await OpenAdminDarkAsync(page, "/admin/structure", ".zauber-page-title", "F01-structure-dashboard");
         var infoTab = page.Locator(".zauber-ws-tabs [role=tab]").Filter(new() { HasText = "Info" });
-        if (await infoTab.CountAsync() > 0)
-        {
-            await infoTab.First.ClickAsync();
-            await AdminPage.WaitForLoadedAsync(page);
-            await VerifyDarkAndAxeAsync(page, "F01-structure-dashboard-info", checkAdminTheme: true);
-        }
+        await Assertions.Expect(infoTab).ToHaveCountAsync(1);
+        await infoTab.ClickAsync();
+        await AdminPage.WaitForLoadedAsync(page);
+        await VerifyDarkAndAxeAsync(page, "F01-structure-dashboard-info", checkAdminTheme: true);
 
-        // I01: Users dashboard (both tabs)
+        // I01: Users dashboard (both tabs — ZA-1558 unconditional)
         await OpenAdminDarkAsync(page, "/admin/users", ".zauber-page-title", "I01-users-dashboard");
-        var rolesTab = page.Locator(".zauber-ws-tabs [role=tab]").Filter(new() { HasText = "roles" });
-        if (await rolesTab.CountAsync() > 0)
-        {
-            await rolesTab.First.ClickAsync();
-            await AdminPage.WaitForLoadedAsync(page);
-            await VerifyDarkAndAxeAsync(page, "I01-users-dashboard-roles", checkAdminTheme: true);
-        }
+        var rolesTab = page.Locator(".zauber-ws-tabs [role=tab]").Filter(new() { HasText = "Latest roles" });
+        await Assertions.Expect(rolesTab).ToHaveCountAsync(1);
+        await rolesTab.ClickAsync();
+        await AdminPage.WaitForLoadedAsync(page);
+        await VerifyDarkAndAxeAsync(page, "I01-users-dashboard-roles", checkAdminTheme: true);
 
         // J06a: Admin 404 (in Content section)
         await OpenAdminDarkAsync(page, "/admin/content/this-page-does-not-exist", ".zauber-page-state h1", "J06a-admin-404");
@@ -271,7 +295,8 @@ public class DarkThemeSweepTests(AdminSite site)
             await VerifyDarkAndAxeAsync(page, "J05h-installer-review", checkAdminTheme: false);
 
             await page.GetByRole(AriaRole.Button, new() { Name = "Install" }).ClickAsync();
-            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+            // ZA-1556: wait for the post-install redirect to /admin rather than racy NetworkIdle
+            await AdminPage.WaitForUrlAsync(page, u => new Uri(u).AbsolutePath.StartsWith("/admin", StringComparison.Ordinal));
 
             // J08c: NewSite fallback page in dark mode
             await page.GotoAsync("/", new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle });

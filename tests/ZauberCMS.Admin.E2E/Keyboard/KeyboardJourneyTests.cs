@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Infrastructure;
@@ -42,29 +43,50 @@ public class KeyboardJourneyTests(AdminSite site)
 
     private static async Task AssertFocusVisibleAsync(IPage page, string what)
     {
-        var hasRing = await page.EvaluateAsync<bool>(
+        var result = await page.EvaluateAsync<JsonElement>(
             """
             () => {
                 const el = document.activeElement;
-                if (!el || el === document.body || el === document.documentElement) return false;
-                const check = e => {
-                    if (!e) return false;
-                    const s = getComputedStyle(e);
-                    const hasOutline = s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0;
-                    const hasShadow = !!s.boxShadow && s.boxShadow !== 'none';
-                    return hasOutline || hasShadow;
-                };
-                if (check(el) || check(el.parentElement)) return true;
+                if (!el || el === document.body || el === document.documentElement) {
+                    return { ok: false, reason: 'activeElement is body/document' };
+                }
                 // Tree draws its focus ring on the active descendant row (.rz-treenode-content.rz-state-focused)
+                let target = el;
                 if (el.getAttribute('role') === 'tree') {
                     const activeId = el.getAttribute('aria-activedescendant');
-                    const activeNode = activeId ? document.getElementById(activeId) : el.querySelector('.rz-state-focused');
-                    return check(activeNode);
+                    target = (activeId ? document.getElementById(activeId) : el.querySelector('.rz-state-focused')) ?? el;
                 }
-                return false;
+                const readIndicator = e => {
+                    const s = getComputedStyle(e);
+                    const ow = parseFloat(s.outlineWidth) || 0;
+                    const oc = s.outlineColor || '';
+                    const outlineVisible = s.outlineStyle !== 'none' && ow >= 2 && oc !== 'rgba(0, 0, 0, 0)' && oc !== 'transparent';
+                    return {
+                        outlineVisible,
+                        outline: `${s.outlineWidth} ${s.outlineStyle} ${s.outlineColor}`,
+                        boxShadow: s.boxShadow || 'none'
+                    };
+                };
+                const focused = readIndicator(target);
+                if (focused.outlineVisible) {
+                    return { ok: true, reason: '' };
+                }
+                // ZA-1557: when focus is indicated via box-shadow (e.g. inputs) instead of a >=2px outline,
+                // verify the box-shadow actually changes between focused and blurred states (no resting-shadow false positives).
+                if (target === el && focused.boxShadow !== 'none') {
+                    el.blur();
+                    const blurred = readIndicator(el);
+                    el.focus({ preventScroll: true });
+                    if (blurred.boxShadow !== focused.boxShadow) {
+                        return { ok: true, reason: '' };
+                    }
+                }
+                const cls = typeof target.className === 'string' ? target.className.trim().split(/\s+/).slice(0, 3).join('.') : '';
+                return { ok: false, reason: `${target.tagName.toLowerCase()}${cls ? '.' + cls : ''} outline="${focused.outline}" boxShadow="${focused.boxShadow}"` };
             }
             """);
-        Assert.True(hasRing, $"Expected visible focus indicator on {what}");
+        Assert.True(result.GetProperty("ok").GetBoolean(),
+            $"Expected visible focus indicator on {what} ({result.GetProperty("reason").GetString()})");
     }
 
     [Fact]
@@ -105,7 +127,9 @@ public class KeyboardJourneyTests(AdminSite site)
         await Assertions.Expect(page.Locator("#zauber-drawer")).ToHaveAttributeAsync("aria-label", "Media tree");
         await AdminPage.WaitForLoadedAsync(page);
 
-        // On navigation, focus moves to the new view's heading/main (guide §9); return to header to Tab back to Content
+        // ZA-1557: on navigation, focus moves to the new view's heading/main (guide §9); then return to header to Tab back to Content
+        await page.WaitForFunctionAsync(
+            "() => { const m = document.querySelector('main, [role=main]'); return !!m && (document.activeElement === m || m.contains(document.activeElement)); }");
         await page.Locator(".rz-header .zauber-brand").FocusAsync();
         await TabUntilAsync(page,
             "() => document.activeElement?.tagName === 'A' && (document.activeElement?.innerText || '').trim() === 'Content'",
@@ -135,7 +159,12 @@ public class KeyboardJourneyTests(AdminSite site)
         await menu.WaitForAsync();
         await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('.rz-context-menu')");
 
+        // ZA-1557: verify ArrowDown actually changes the active menu item in the tree context menu
+        const string activeTreeMenuItem = "(() => document.activeElement?.closest('.rz-menu')?.getAttribute('aria-activedescendant') ?? null)()";
+        await page.WaitForFunctionAsync(activeTreeMenuItem + " != null");
+        var treeMenuBefore = await page.EvaluateAsync<string?>(activeTreeMenuItem);
         await page.Keyboard.PressAsync("ArrowDown");
+        await page.WaitForFunctionAsync($"b => ({activeTreeMenuItem}) != null && ({activeTreeMenuItem}) !== b", treeMenuBefore);
         Assert.True(await page.EvaluateAsync<bool>("() => !!document.activeElement?.closest('.rz-context-menu')"));
 
         await page.Keyboard.PressAsync("Escape");
@@ -289,8 +318,7 @@ public class KeyboardJourneyTests(AdminSite site)
                 "name => [...document.querySelectorAll('input')].some(i => i.value === name)", SampleSite.SiteName);
             await AdminPage.WaitForLoadedAsync(page);
 
-            // 1. Tab to Global settings header tabs and switch General -> Media -> Identity -> General by keyboard
-            await page.Locator(".zauber-ws-head").FocusAsync();
+            // 1. Tab to Global settings header tabs and switch General -> Media -> Identity -> General by keyboard (ZA-1557: no non-focusable .zauber-ws-head FocusAsync)
             await TabUntilAsync(page,
                 "() => document.activeElement?.getAttribute('role') === 'tablist' && !!document.activeElement?.closest('.zauber-ws-tabs')",
                 presses: 25);

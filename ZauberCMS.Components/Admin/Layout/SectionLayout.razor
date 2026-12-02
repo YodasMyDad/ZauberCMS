@@ -181,11 +181,14 @@
     // The sections the user may open, read once and shared by the header's links and the drawer's tiles (ZA-729)
     private readonly SectionList _sections = new();
 
+    private string? _lastPath;
+
     protected override void OnInitialized()
     {
         // The appearance toggle: the design tokens follow Radzen's stylesheet without a reload (data-zauber-theme on
         // <html>, wwwroot/js/admin-theme.js; D506). The page was drawn with the cookie's mode already.
         ThemeService.ThemeChanged += OnThemeChanged;
+        _lastPath = new Uri(NavigationManager.Uri).AbsolutePath;
         NavigationManager.LocationChanged += OnLocationChanged;
     }
 
@@ -291,19 +294,23 @@
         _afterRender = _drawerOpen ? FocusDrawerAsync : FocusMenuButtonAsync;
     }
 
-    // Going to another page (a tree item, a section) closes the drawer, and the focus goes to the new page's main
-    // region rather than stay on a link the drawer has hidden
+    // Going to another page (a tree item, a section) closes the drawer, and moves focus to the new page's main
+    // region (guide §9, ZA-1557) rather than leaving focus on a header/drawer link or stale element.
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
-        if (!_drawerOpen)
+        var path = new Uri(e.Location).AbsolutePath;
+        var pathChanged = !string.Equals(path, _lastPath, StringComparison.OrdinalIgnoreCase);
+        _lastPath = path;
+        if (!_drawerOpen && !pathChanged)
         {
             return;
         }
 
         _ = InvokeAsync(() =>
         {
+            var wasDrawerOpen = _drawerOpen;
             _drawerOpen = false;
-            _afterRender = FocusMainAsync;
+            _afterRender = wasDrawerOpen ? FocusMainAsync : FocusMainIfOutsideAsync;
             StateHasChanged();
         });
     }
@@ -339,6 +346,18 @@
             {
                 await _body.Element.FocusAsync();
             }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException or InvalidOperationException)
+        {
+            // The circuit is going: there is nothing to focus
+        }
+    }
+
+    private async Task FocusMainIfOutsideAsync()
+    {
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("zauberFocusMainIfOutside", "zauber-main");
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException or InvalidOperationException)
         {

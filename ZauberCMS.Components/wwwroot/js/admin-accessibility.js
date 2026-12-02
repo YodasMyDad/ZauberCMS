@@ -356,6 +356,22 @@
         main.focus();
     }, true);
 
+    // 7b. On route navigation (SectionLayout, guide §9, ZA-1557): move focus to the new view's main region unless
+    //     the new page already placed focus inside main or an open dialog holds focus.
+    window.zauberFocusMainIfOutside = id => {
+        const main = document.getElementById(id);
+        if (!main) {
+            return;
+        }
+
+        const active = document.activeElement;
+        if (active && (active === main || main.contains(active) || active.closest?.('[role="dialog"]'))) {
+            return;
+        }
+
+        main.focus();
+    };
+
     // 8. Keys a control's own script used to add once it had loaded, an import and a round trip after the control was
     //    drawn: a key pressed before that was lost (ZA-747). This script is in the page before any of the admin is
     //    drawn (it is not prerendered), so they are taken here, for the whole document, from the first render.
