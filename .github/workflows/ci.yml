@@ -61,9 +61,15 @@ jobs:
         run: ./tests/ZauberCMS.Admin.E2E/bin/Release/net11.0/playwright.ps1 install --with-deps chromium
 
       # The PostgreSQL and Redis tests start Docker containers (Testcontainers; Docker is on the runner). CI is
-      # set by GitHub, so a container that can't start fails the run instead of skipping those tests.
-      - name: Run tests
-        run: dotnet test --solution ZauberCMS.sln -c Release --no-build
+      # set by GitHub, so a container that can't start fails the run instead of skipping those tests. Run the unit
+      # and database suites before Playwright so Docker containers do not starve Chromium's timing on the runner.
+      - name: Run unit and integration tests
+        run: |
+          dotnet test --project tests/ZauberCMS.Core.Tests/ZauberCMS.Core.Tests.csproj -c Release --no-build
+          dotnet test --project tests/ZauberCMS.Components.Tests/ZauberCMS.Components.Tests.csproj -c Release --no-build
+
+      - name: Run admin E2E tests
+        run: dotnet test --project tests/ZauberCMS.Admin.E2E/ZauberCMS.Admin.E2E.csproj -c Release --no-build
 
       # Fails on any package with a known vulnerability, direct or transitive, of any severity. A failure here also
       # stops publishing (publish-nuget needs this job).
