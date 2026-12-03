@@ -68,6 +68,14 @@
     <value>Stylesheets the block previews need, relative to the site root, such as /css/styles.css.</value>
     <comment>The Block List settings' Stylesheets row's help (UI redesign R4.10c, editor-settings/f10-b)</comment>
   </data>
+  <data name="editors_blockExpandPreviews" xml:space="preserve">
+    <value>Expand previews by default</value>
+    <comment>The Block List settings' switch to open block previews automatically on load (ZA-1571)</comment>
+  </data>
+  <data name="editors_blockExpandPreviewsInfo" xml:space="preserve">
+    <value>Open every block's preview automatically when a page is opened, and when new blocks are added.</value>
+    <comment>Help text for editors_blockExpandPreviews (ZA-1571)</comment>
+  </data>
   <data name="editors_changeFrequencyAlways" xml:space="preserve">
     <value>Always</value>
     <comment>A sitemap change frequency</comment>

@@ -215,6 +215,30 @@ public class BlockListEditorSettingsTests
         Assert.Equal("For Body", capturedOptions!.Subtitle);
     }
 
+    [Fact]
+    public void Expand_previews_by_default_defaults_off_and_round_trips()
+    {
+        using var context = NewContext();
+        var saved = new List<string>();
+        var cut = RenderSettings(context, "{}", saved);
+
+        var label = cut.Find("label[for=blockListSettingsExpandPreviews]");
+        Assert.Equal("Expand previews by default", label.TextContent.Trim());
+        var toggle = cut.Find("input[name=blockListSettingsExpandPreviews]");
+        Assert.False(toggle.HasAttribute("checked"));
+
+        // Enable and save
+        cut.Find(".rz-switch").Click();
+        cut.Find("form").Submit();
+        var json = Assert.Single(saved);
+        var model = JsonSerializer.Deserialize<BlockListEditorSettingsModel>(json)!;
+        Assert.True(model.ExpandPreviewsByDefault);
+
+        // Reloading saved settings restores the checked state
+        var reloaded = RenderSettings(context, json, []);
+        Assert.True(reloaded.Find("input[name=blockListSettingsExpandPreviews]").HasAttribute("checked"));
+    }
+
     // A search result's button, by the type's name
     private static AngleSharp.Dom.IElement Result(IRenderedComponent<ElementTypePickerPanel> cut, string name) =>
         cut.FindAll(".zauber-picker-result")

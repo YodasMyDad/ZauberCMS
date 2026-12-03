@@ -74,6 +74,51 @@ public class BlockPreviewTests
     }
 
     [Fact]
+    public void Blank_stylesheets_render_inline_and_valid_stylesheets_update_shadow_root()
+    {
+        WithTestAssembly(() =>
+        {
+            using var context = NewContext();
+            var block = Block(PlainPreview.Alias, "title", "Styled block");
+            var type = new ContentType { Alias = PlainPreview.Alias };
+
+            // Blank/whitespace stylesheet entries fall back to inline rendering without calling JS
+            var inline = context.Render<BlockPreview>(p => p
+                .Add(x => x.Content, block)
+                .Add(x => x.ContentType, type)
+                .Add(x => x.Stylesheets, ["", "   "]));
+
+            inline.WaitForAssertion(() =>
+                Assert.Equal("Styled block", inline.Find(".block-preview").TextContent.Trim()));
+            Assert.DoesNotContain(context.JSInterop.Invocations, inv => inv.Identifier == "zauberSetBlockPreview");
+
+            // Real stylesheets are trimmed, blank entries skipped, and passed to zauberSetBlockPreview
+            var styled = context.Render<BlockPreview>(p => p
+                .Add(x => x.Content, block)
+                .Add(x => x.ContentType, type)
+                .Add(x => x.Stylesheets, [" /css/site.css ", ""]));
+
+            styled.WaitForAssertion(() =>
+            {
+                var call = Assert.Single(context.JSInterop.Invocations, inv => inv.Identifier == "zauberSetBlockPreview");
+                var paths = Assert.IsType<List<string>>(call.Arguments[1]);
+                Assert.Equal(["/css/site.css"], paths);
+                Assert.Equal("Styled block", Assert.IsType<string>(call.Arguments[2]).Trim());
+            });
+
+            // Updating Stylesheets on an existing preview syncs the shadow root without needing a new block
+            styled.Render(p => p.Add(x => x.Stylesheets, ["/css/site.css", "/css/blocks.css"]));
+            styled.WaitForAssertion(() =>
+            {
+                var calls = context.JSInterop.Invocations.Where(inv => inv.Identifier == "zauberSetBlockPreview").ToList();
+                Assert.Equal(2, calls.Count);
+                var paths = Assert.IsType<List<string>>(calls[1].Arguments[1]);
+                Assert.Equal(["/css/site.css", "/css/blocks.css"], paths);
+            });
+        });
+    }
+
+    [Fact]
     public void The_site_s_view_gets_the_settings_only_when_it_takes_them()
     {
         WithTestAssembly(() =>

@@ -103,6 +103,16 @@
             </div>
         </CentreColumn>
     </EditorRow>
+
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_blockExpandPreviews"]" Description="@L["editors_blockExpandPreviewsInfo"]"
+                          For="blockListSettingsExpandPreviews"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenSwitch @bind-Value="@Settings.ExpandPreviewsByDefault" Name="blockListSettingsExpandPreviews"/>
+        </CentreColumn>
+    </EditorRow>
 </PropertySettingsForm>
 
 @code {

@@ -423,6 +423,10 @@
     private string? _givenValue;
     private Task? _typesLoad;
     private int _loadGeneration;
+    // Expand previews on the first load when configured (ExpandPreviewsByDefault), keeping the user's open/closed
+    // state across saves of the same item while resetting if the component is reused for another item.
+    private bool _initialExpandApplied;
+    private Guid? _initialExpandedFor;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -556,14 +560,31 @@
                 Content?.Id, PropertyAlias, missingIds.Count, string.Join(", ", missingIds));
         }
 
-        // A block's row stays open or closed through a reload (a save) for as long as the editor is open
+        // A block's row stays open or closed through a reload (a save) for as long as the editor is open; on first
+        // load, a list with ExpandPreviewsByDefault opens every row automatically (ZA-1571)
+        if (_initialExpandedFor != null && Content?.Id != _initialExpandedFor)
+        {
+            _initialExpandApplied = false;
+        }
+
+        var expanded = !_initialExpandApplied && SettingsModel.ExpandPreviewsByDefault
+            ? orderedItems.Select(x => x.Id).ToHashSet()
+            : State.Expanded.Where(id => orderedItems.Any(x => x.Id == id)).ToHashSet();
+        _initialExpandApplied = true;
+        _initialExpandedFor = Content?.Id;
+
         State = State with
         {
             Items = orderedItems,
-            Expanded = State.Expanded.Where(id => orderedItems.Any(x => x.Id == id)).ToHashSet()
+            Expanded = expanded
         };
         _previews.Clear();
-        _children.Clear();
+        // Keep expanded rows' nested-block entries until LoadNestedBlocksAsync replaces them so BlockPreview stays
+        // mounted and updates its shadow root in place across reloads instead of unmounting and flickering CSS
+        foreach (var id in _children.Keys.Where(id => orderedItems.All(x => x.Id != id) || (!ReadOnly && !expanded.Contains(id))).ToList())
+        {
+            _children.Remove(id);
+        }
         _childrenGeneration++;
 
         // A lift or a drag under way keeps its block (by id: the page writes the value back after each move, which
@@ -583,7 +604,7 @@
         }
 
         await RefreshLabelsAsync();
-        await LoadNestedBlocksAsync(orderedItems.Where(x => ReadOnly || State.IsExpanded(x.Id)));
+        await LoadNestedBlocksAsync(orderedItems.Where(x => ReadOnly || State.IsExpanded(x.Id)), force: true);
     }
 
     /// <summary>
@@ -594,13 +615,14 @@
         BlockListValue.TryParse(value, out var list) ? list.ContentIds.ToList() : null;
 
     /// <summary>
-    /// Reads the blocks inside each of <paramref name="blocks"/> that is not read yet, for an open row's summary (bl-00b
-    /// "Container expanded"): from the edit's scope first, the rest from the database in one query, as the list reads
-    /// its own. A value that is not a block list, or ids that are not blocks (a picked page), add none.
+    /// Reads the blocks inside each of <paramref name="blocks"/> that is not read yet (or all of them when
+    /// <paramref name="force"/> is true), for an open row's summary (bl-00b "Container expanded"): from the edit's
+    /// scope first, the rest from the database in one query, as the list reads its own. A value that is not a block
+    /// list, or ids that are not blocks (a picked page), add none.
     /// </summary>
-    private async Task LoadNestedBlocksAsync(IEnumerable<Content> blocks)
+    private async Task LoadNestedBlocksAsync(IEnumerable<Content> blocks, bool force = false)
     {
-        var toRead = blocks.Where(b => !_children.ContainsKey(b.Id)).ToList();
+        var toRead = force ? blocks.ToList() : blocks.Where(b => !_children.ContainsKey(b.Id)).ToList();
         if (toRead.Count == 0) return;
 
         // A reload while this reads starts again: what this read is then of the list as it was
@@ -1154,8 +1176,18 @@
 
         // Into the list's value as a pair with its settings row, when it has one (R4.10d's BlockListEntry)
         State = State.AddItem(added, Math.Clamp(place, 0, State.Items.Count));
+        if (SettingsModel.ExpandPreviewsByDefault)
+        {
+            State = State.SetExpanded(added.Id, true);
+        }
+
         _pendingFocus = (added.Id, BlockListItem.FocusTarget.Edit);
         await NotifyChanges((added.Id, pasted.Entity.Settings?.Id));
+        if (State.IsExpanded(added.Id))
+        {
+            await LoadNestedBlocksAsync([added], force: true);
+        }
+
         await RefreshLabelsAsync(x => x.Id == added.Id || LabelShowsPlace(x));
         var position = State.Items.FindIndex(x => x.Id == added.Id);
         Announce(L["editors_blockPasted", LabelOf(position), position + 1, State.Items.Count]);
@@ -1610,10 +1642,22 @@
             saved.ContentTypeAlias = ct.Alias;
         }
 
-        State = contentToEdit != null ? State.UpdateItem(saved) : State.AddItem(saved, insertAtIndex);
-        // Only this block's preview changed (it, or a block inside it, was edited), and the blocks inside it
+        var added = contentToEdit == null;
+        State = added ? State.AddItem(saved, insertAtIndex) : State.UpdateItem(saved);
+        if (added && SettingsModel.ExpandPreviewsByDefault)
+        {
+            State = State.SetExpanded(saved.Id, true);
+        }
+
+        // Only this block's preview changed (it, or a block inside it, was edited), and the blocks inside it.
+        // Keep an expanded block's nested-children entry while NotifyChanges renders so BlockPreview stays mounted
+        // and updates its shadow root in place instead of unmounting and reloading its stylesheets (ZA-1571).
         _previews.Remove(saved.Id);
-        _children.Remove(saved.Id);
+        if (!State.IsExpanded(saved.Id))
+        {
+            _children.Remove(saved.Id);
+        }
+
         // Its settings row as the panel kept it, or none: the list holds the pair (R4.10d; a row of another type, or one
         // its type no longer has, is then no longer reached, and the page's save deletes it)
         var savedSettings = edited.Settings is { } settings ? Scope.GetDraft(settings.Id) : null;
@@ -1631,11 +1675,10 @@
         await NotifyChanges((saved.Id, savedSettings?.Id));
         if (State.IsExpanded(saved.Id))
         {
-            await LoadNestedBlocksAsync([saved]);
+            await LoadNestedBlocksAsync([saved], force: true);
         }
 
         // The edited block's label; an added block moves the ones after it, so the labels that show a place too
-        var added = contentToEdit == null;
         await RefreshLabelsAsync(x => x.Id == saved.Id || (added && LabelShowsPlace(x)));
         if (added)
         {

@@ -250,6 +250,178 @@ public class BlockListTests(AdminSite site)
         });
     }
 
+    // ZA-1571: Custom Stylesheets render inside an open shadow root without leaking into the admin UI, editing an
+    // expanded block updates the shadow root in place without unmounting the host or re-fetching its <link>, and
+    // ExpandPreviewsByDefault opens existing and newly added blocks automatically.
+    [Fact]
+    public async Task Custom_stylesheets_render_in_shadow_dom_and_live_edits_preserve_shadow_root()
+    {
+        var cssDir = Path.Combine(site.Root, "wwwroot", "css");
+        Directory.CreateDirectory(cssDir);
+        var cssFile = Path.Combine(cssDir, "e2e-block-preview.css");
+        await File.WriteAllTextAsync(cssFile,
+            ".e2e-styled-card { border-left: 6px solid rgb(59, 85, 230); padding: 8px; }\n" +
+            "body, .zauber-ws-head { border-left: 19px solid rgb(200, 0, 0); }\n",
+            TestContext.Current.CancellationToken);
+
+        var elementType = await site.Data.AsAdministratorAsync(async sp =>
+        {
+            var content = sp.GetRequiredService<IContentService>();
+            var tab = new ZauberCMS.Core.Shared.Models.Tab { Name = "Content", SortOrder = 1 };
+            var tabs = new ZauberCMS.Core.Content.Models.ContentType().Tabs;
+            tabs.Insert(0, tab);
+            var editor = new TextAreaProperty();
+            var type = new ZauberCMS.Core.Content.Models.ContentType
+            {
+                Name = "Styled text block",
+                Alias = TestShadowTextBlockPreview.Alias,
+                Icon = "notes",
+                IsElementType = true,
+                Tabs = tabs,
+                ContentProperties =
+                [
+                    new ZauberCMS.Core.Shared.Models.PropertyType
+                    {
+                        Name = "Text",
+                        Alias = "text",
+                        TabId = tab.Id,
+                        TabAlias = tab.Alias,
+                        SortOrder = 1,
+                        Component = editor.GetType().FullName!,
+                        ComponentAlias = editor.Alias
+                    }
+                ]
+            };
+            var saved = await content.SaveContentTypeAsync(new SaveContentTypeParameters { ContentType = type });
+            if (!saved.Success || saved.Entity == null)
+            {
+                throw new InvalidOperationException(string.Join("; ", saved.Messages.Select(m => m.Message)));
+            }
+
+            return saved.Entity;
+        });
+
+        try
+        {
+            await WithBlockPageAsync("ZA-1571 shadow preview", ["Alpha", "Bravo"], async (page, _, _) =>
+            {
+                var list = page.Locator(".block-list-editor");
+                var bulk = list.Locator(".block-list-bulk");
+
+                // 1. ExpandPreviewsByDefault opens every row immediately without marking the page dirty
+                await Assertions.Expect(list.Locator(".block-list-item-body")).ToHaveCountAsync(2);
+                await Assertions.Expect(bulk).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("Collapse all$"));
+                await Assertions.Expect(page.Locator(".zauber-ws-head").GetByText("Unsaved changes")).ToHaveCountAsync(0);
+
+                // 2. Shadow root renders the custom IContentBlockPreview HTML with custom CSS applied and zero leak outside
+                await page.WaitForFunctionAsync("""
+                    () => {
+                        const host = document.querySelector(".block-list-item[aria-label='Alpha'] .block-preview");
+                        const card = host?.shadowRoot?.querySelector(".e2e-styled-card");
+                        if (!card) return false;
+                        const style = getComputedStyle(card);
+                        return card.textContent.includes("Alpha text") &&
+                            style.borderLeftWidth === "6px" &&
+                            style.borderLeftColor === "rgb(59, 85, 230)";
+                    }
+                    """);
+                var leaked = await page.EvaluateAsync<string>(
+                    "() => getComputedStyle(document.querySelector('.zauber-ws-head')).borderLeftWidth");
+                Assert.NotEqual("19px", leaked);
+
+                // 3. Stamp DOM identity markers on the host, its shadowRoot, and its <link> before editing Alpha
+                var stamped = await page.EvaluateAsync<bool>("""
+                    () => {
+                        const host = document.querySelector(".block-list-item[aria-label='Alpha'] .block-preview");
+                        const link = host?.shadowRoot?.querySelector("link[rel='stylesheet']");
+                        if (!host || !host.shadowRoot || !link) return false;
+                        host.__zauberHostMarker = "keep-host";
+                        host.shadowRoot.__zauberRootMarker = "keep-root";
+                        link.__zauberLinkMarker = "keep-link";
+                        return link.getAttribute("href") === "/css/e2e-block-preview.css";
+                    }
+                    """);
+                Assert.True(stamped, "Expected Alpha's shadowRoot and stylesheet <link> to exist before edit.");
+
+                // Edit Alpha and click Done: shadowRoot text updates in place with the exact same host, shadowRoot, and <link>
+                await Row(list, "Alpha").GetByRole(AriaRole.Button, new() { Name = "Edit Alpha" }).ClickAsync();
+                await SavePanelAsync(page, "Alpha live shadow edit");
+
+                await page.WaitForFunctionAsync("""
+                    () => {
+                        const host = document.querySelector(".block-list-item[aria-label='Alpha'] .block-preview");
+                        const card = host?.shadowRoot?.querySelector(".e2e-styled-card");
+                        return !!card && card.textContent.includes("Alpha live shadow edit");
+                    }
+                    """);
+                var preserved = await page.EvaluateAsync<bool>("""
+                    () => {
+                        const host = document.querySelector(".block-list-item[aria-label='Alpha'] .block-preview");
+                        const link = host?.shadowRoot?.querySelector("link[rel='stylesheet']");
+                        return host?.__zauberHostMarker === "keep-host" &&
+                            host?.shadowRoot?.__zauberRootMarker === "keep-root" &&
+                            link?.__zauberLinkMarker === "keep-link";
+                    }
+                    """);
+                Assert.True(preserved, "Editing an expanded block unmounted BlockPreview or recreated its shadowRoot/<link>.");
+
+                // 4. Collapse Bravo, then add a new block: Bravo stays collapsed while the newly added block opens expanded with CSS
+                await Row(list, "Bravo").GetByRole(AriaRole.Button, new() { Name = "Collapse Bravo" }).ClickAsync();
+                await Assertions.Expect(list.Locator(".block-list-item-body")).ToHaveCountAsync(1);
+                await Assertions.Expect(Row(list, "Bravo").Locator(".block-list-item-body")).ToHaveCountAsync(0);
+
+                await list.GetByRole(AriaRole.Button, new() { Name = "Add Styled text block", Exact = true }).ClickAsync();
+                await SavePanelAsync(page, "Gamma shadow text");
+                await Assertions.Expect(list.Locator(".block-list-item-body")).ToHaveCountAsync(2);
+                await Assertions.Expect(Row(list, "Bravo").Locator(".block-list-item-body")).ToHaveCountAsync(0);
+                await page.WaitForFunctionAsync("""
+                    () => {
+                        const host = document.querySelector(".block-list-item[aria-label='Block three'] .block-preview");
+                        const card = host?.shadowRoot?.querySelector(".e2e-styled-card");
+                        return !!card && card.textContent.includes("Gamma shadow text") &&
+                            getComputedStyle(card).borderLeftWidth === "6px";
+                    }
+                    """);
+
+                // 5. Save and reload: all 3 blocks open expanded again with saved content in their shadow roots
+                await SavePageAsync(page);
+                await Assertions.Expect(list.Locator(".block-list-item-body")).ToHaveCountAsync(3);
+
+                // Axe WCAG 2.2 AA check with shadow-root previews expanded
+                await RecycleBinPageTests.AssertNoAxeViolationsAsync(page);
+
+                await page.ReloadAsync();
+                await page.Locator(".block-list-editor").WaitForAsync();
+                await Assertions.Expect(page.Locator(".block-list-editor .block-list-item-body")).ToHaveCountAsync(3);
+                await page.WaitForFunctionAsync("""
+                    () => {
+                        const alpha = document.querySelector(".block-list-item[aria-label='Alpha'] .block-preview")
+                            ?.shadowRoot?.querySelector(".e2e-styled-card")?.textContent ?? "";
+                        const gamma = document.querySelector(".block-list-item[aria-label='Block three'] .block-preview")
+                            ?.shadowRoot?.querySelector(".e2e-styled-card")?.textContent ?? "";
+                        return alpha.includes("Alpha live shadow edit") && gamma.includes("Gamma shadow text");
+                    }
+                    """);
+            },
+            configure: s =>
+            {
+                s.Stylesheets = ["/css/e2e-block-preview.css"];
+                s.ExpandPreviewsByDefault = true;
+            },
+            elementTypeAlias: TestShadowTextBlockPreview.Alias);
+        }
+        finally
+        {
+            await site.Data.AsAdministratorAsync(async sp =>
+                await sp.GetRequiredService<IContentService>().DeleteContentTypeAsync(
+                    new DeleteContentTypeParameters { ContentTypeId = elementType.Id }));
+            if (File.Exists(cssFile))
+            {
+                File.Delete(cssFile);
+            }
+        }
+    }
+
     // ---- helpers ----
 
     private static ILocator Rows(ILocator list) => list.Locator(".block-list-item");
@@ -329,14 +501,18 @@ public class BlockListTests(AdminSite site)
     /// opens its editor at 1440 x 900; removes the page and its type when done.
     /// </summary>
     private async Task WithBlockPageAsync(string name, string[] blockNames,
-        Func<IPage, EditorTestPage, List<ContentItem>, Task> test)
+        Func<IPage, EditorTestPage, List<ContentItem>, Task> test,
+        Action<BlockListEditorSettingsModel>? configure = null,
+        string elementTypeAlias = "textBlock")
     {
         var textBlock = await site.Data.AsAdministratorAsync(async sp =>
             (await sp.GetRequiredService<IContentService>().QueryContentTypesAsync(new QueryContentTypesParameters
             {
                 OnlyElementTypes = true, AmountPerPage = 300
-            })).Items.Single(t => t.Alias == "textBlock"));
-        var settings = JsonSerializer.Serialize(new BlockListEditorSettingsModel { AllowedElementTypeIds = [textBlock.Id] });
+            })).Items.Single(t => t.Alias == elementTypeAlias));
+        var settingsModel = new BlockListEditorSettingsModel { AllowedElementTypeIds = [textBlock.Id] };
+        configure?.Invoke(settingsModel);
+        var settings = JsonSerializer.Serialize(settingsModel);
         var made = await EditorTestPage.CreateAsync(site, name,
             new EditorTestProperty("Sections", "sections", new BlockListEditorProperty(), Settings: settings));
         IBrowserContext? context = null;
@@ -405,5 +581,29 @@ public class BlockListTests(AdminSite site)
 
             Assert.True(!passed || left.Count == 0, "The test's data was not all removed: " + string.Join("; ", left));
         }
+    }
+}
+
+/// <summary>
+/// A custom <see cref="ZauberCMS.Core.Content.Interfaces.IContentBlockPreview"/> discovered from the test site's
+/// assembly for <see cref="BlockListTests.Custom_stylesheets_render_in_shadow_dom_and_live_edits_preserve_shadow_root"/>.
+/// Uses a dedicated element-type alias so no other test is affected.
+/// </summary>
+public sealed class TestShadowTextBlockPreview : Microsoft.AspNetCore.Components.ComponentBase,
+    ZauberCMS.Core.Content.Interfaces.IContentBlockPreview
+{
+    public const string Alias = "e2eShadowTextBlock";
+
+    public string ContentTypeAlias => Alias;
+
+    [Microsoft.AspNetCore.Components.Parameter] public ContentItem? Content { get; set; }
+    [Microsoft.AspNetCore.Components.Parameter] public ZauberCMS.Core.Content.Models.ContentType? ContentType { get; set; }
+
+    protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)
+    {
+        builder.OpenElement(0, "div");
+        builder.AddAttribute(1, "class", "e2e-styled-card");
+        builder.AddContent(2, Content?.PropertyData.FirstOrDefault(p => p.Alias == "text")?.Value ?? Content?.Name);
+        builder.CloseElement();
     }
 }

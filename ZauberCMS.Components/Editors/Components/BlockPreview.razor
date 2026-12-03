@@ -22,13 +22,13 @@
         }
     </div>
 }
-else if (Stylesheets.Count > 0)
+else if (_effectiveStylesheets.Count > 0)
 {
-    <div @ref="_host" class="block-preview" inert></div>
+    <div @key="@("shadow")" @ref="_host" class="block-preview" inert></div>
 }
 else
 {
-    <div class="block-preview" inert>@((MarkupString)_html)</div>
+    <div @key="@("inline")" class="block-preview" inert>@((MarkupString)_html)</div>
 }
 
 @code {
@@ -54,6 +54,8 @@ else
     private string? _html;
     private Content? _renderedFor;
     private Content? _renderedSettings;
+    private List<string> _effectiveStylesheets = [];
+    private List<string> _renderedStylesheets = [];
     private bool _pushToShadowRoot;
     private bool _showSkeleton;
     private bool _disposed;
@@ -84,8 +86,26 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        // Site paths (/css/site.css), read below the path base like every address of the site (D101); ignore blank entries
+        var stylesheets = Stylesheets
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Select(s => NavigationManager.ToSiteUrl(s.Trim()))
+            .ToList();
+        var stylesheetsChanged = !_renderedStylesheets.SequenceEqual(stylesheets, StringComparer.Ordinal);
+        _effectiveStylesheets = stylesheets;
+
         // The editor hands in a new object whenever the block or a block inside it changed
-        if (ReferenceEquals(_renderedFor, Content) && ReferenceEquals(_renderedSettings, Settings)) return;
+        if (ReferenceEquals(_renderedFor, Content) && ReferenceEquals(_renderedSettings, Settings))
+        {
+            if (stylesheetsChanged)
+            {
+                _renderedStylesheets = stylesheets;
+                _pushToShadowRoot = _html != null && _effectiveStylesheets.Count > 0;
+            }
+
+            return;
+        }
+
         var renderingFor = Content;
         var renderingSettings = Settings;
         _renderedFor = renderingFor;
@@ -95,18 +115,17 @@ else
         // A newer block arrived while this one rendered: its render shows, not this older one
         if (!ReferenceEquals(_renderedFor, renderingFor) || !ReferenceEquals(_renderedSettings, renderingSettings)) return;
         _html = html;
-        _pushToShadowRoot = Stylesheets.Count > 0;
+        _renderedStylesheets = _effectiveStylesheets;
+        _pushToShadowRoot = _effectiveStylesheets.Count > 0;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!_pushToShadowRoot || _html == null) return;
+        if (!_pushToShadowRoot || _html == null || _effectiveStylesheets.Count == 0) return;
         _pushToShadowRoot = false;
         try
         {
-            // Site paths (/css/site.css), read below the path base like every address of the site (D101)
-            await JsRuntime.InvokeVoidAsync("zauberSetBlockPreview", _host,
-                Stylesheets.Select(NavigationManager.ToSiteUrl).ToList(), _html);
+            await JsRuntime.InvokeVoidAsync("zauberSetBlockPreview", _host, _effectiveStylesheets, _html);
         }
         catch (JSDisconnectedException)
         {

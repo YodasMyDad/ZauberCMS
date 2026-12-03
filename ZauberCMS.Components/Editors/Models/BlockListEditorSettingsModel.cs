@@ -38,6 +38,13 @@ public class BlockListEditorSettingsModel
     public List<string> Stylesheets { get; set; } = [];
 
     /// <summary>
+    /// True to open every block's preview automatically when a page is loaded (and when new blocks are added or pasted),
+    /// instead of starting collapsed to compact rows. Defaults to <c>false</c>.
+    /// </summary>
+    [JsonPropertyName("ExpandPreviewsByDefault")]
+    public bool ExpandPreviewsByDefault { get; set; }
+
+    /// <summary>
     /// Back-compat shim for settings JSON saved under the original misspelled key "Styleheets".
     /// The deserialiser populates this property, which migrates the value into <see cref="Stylesheets"/>.
     /// Never serialised back out (getter returns null), so saves write the corrected key only.
