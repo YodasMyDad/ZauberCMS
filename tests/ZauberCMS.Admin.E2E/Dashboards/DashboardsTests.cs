@@ -68,8 +68,10 @@ public class DashboardsTests(AdminSite site)
 
         await AdminPage.GotoAsync(page, "/admin/users");
         await AdminPage.WaitForLoadedAsync(page);
-        await page.Locator(".zauber-ws-tabs [role=\"tab\"]").Nth(1).ClickAsync();
-        var firstRole = page.Locator(".zauber-list-wide .zauber-list-name").First;
+        var rolesTab = page.Locator(".zauber-ws-tabs [role=\"tab\"]").Nth(1);
+        await rolesTab.ClickAsync();
+        await Assertions.Expect(rolesTab).ToHaveAttributeAsync("aria-selected", "true");
+        var firstRole = page.Locator(".zauber-list-wide a.zauber-list-name[href*=\"/admin/users/editrole/\"]").First;
         await Assertions.Expect(firstRole).ToBeVisibleAsync();
         await firstRole.ClickAsync();
         await AdminPage.WaitForUrlAsync(page, url => url.Contains("/admin/users/editrole/", StringComparison.OrdinalIgnoreCase));

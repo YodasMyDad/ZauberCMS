@@ -189,9 +189,8 @@ public partial class TypeEditorTests
             await clear.FocusAsync();
             await page.Keyboard.PressAsync("Enter");
             await Assertions.Expect(clear).ToHaveCountAsync(0);
-            Assert.True(await page.EvaluateAsync<bool>(
-                    "() => !!document.activeElement && !!document.activeElement.closest('.zauber-list-datasource .rz-dropdown')"),
-                $"The focus is on {await FocusedAsync(page)}");
+            await page.WaitForFunctionAsync(
+                "() => !!document.activeElement && !!document.activeElement.closest('.zauber-list-datasource .rz-dropdown')");
             await AdminPage.AssertNoErrorAsync(page);
         }
         finally
