@@ -22,6 +22,9 @@ Website: [www.zaubercms.com](https://www.zaubercms.com/)
 
 You can also find us on [Twitter / X](https://twitter.com/zaubercms) and [Facebook](https://www.facebook.com/profile.php?id=61573440519581)
 
+![ZauberCMS v5 Content Editor with live styled Block List previews](https://raw.githubusercontent.com/YodasMyDad/ZauberCMS/main-static/Docs/screenshots/content-editor.png)
+*ZauberCMS v5 Content Editor with live Shadow DOM Block List previews rendered using your own site stylesheet.*
+
 ## Getting Started
 
 Fastest way to get started building your own website is using the .NET Template, firstly install the ZauberCMS template
@@ -80,12 +83,34 @@ https://github.com/users/YodasMyDad/projects/9
 
 ## Screenshots
 
-![image](https://aptitude.gitbook.io/~gitbook/image?url=https%3A%2F%2F417697475-files.gitbook.io%2F%7E%2Ffiles%2Fv0%2Fb%2Fgitbook-x-prod.appspot.com%2Fo%2Fspaces%252FVr2cbdfxDGZK1u2Fd59w%252Fuploads%252FhxtqIGPZ1wMcA2t0uOwW%252Fcontent.png%3Falt%3Dmedia%26token%3De32e0e71-5141-4280-90bc-38416c3665e9&width=768&dpr=4&quality=100&sign=c416ef3a&sv=1)
+### Dark Mode & Stacked Slide-Over Panels
+Switch between light and dark themes at any time. Nested blocks open in stacked slide-over panels with breadcrumbs and a depth indicator, so editors never lose their place in the page.
 
-![image](https://aptitude.gitbook.io/~gitbook/image?url=https%3A%2F%2F417697475-files.gitbook.io%2F%7E%2Ffiles%2Fv0%2Fb%2Fgitbook-x-prod.appspot.com%2Fo%2Fspaces%252FVr2cbdfxDGZK1u2Fd59w%252Fuploads%252FCdGRoHmlULvm88BVp6W6%252Fmedia.png%3Falt%3Dmedia%26token%3D1dc107d2-5932-45b0-9997-a2ca9259b5e0&width=768&dpr=4&quality=100&sign=3390e9ae&sv=1)
+![ZauberCMS v5 dark mode with two-level stacked slide-over side panel](https://raw.githubusercontent.com/YodasMyDad/ZauberCMS/main-static/Docs/screenshots/dark-mode-panels.png)
 
-![image](https://aptitude.gitbook.io/~gitbook/image?url=https%3A%2F%2F417697475-files.gitbook.io%2F%7E%2Ffiles%2Fv0%2Fb%2Fgitbook-x-prod.appspot.com%2Fo%2Fspaces%252FVr2cbdfxDGZK1u2Fd59w%252Fuploads%252FhjwyfhOsRZ6nlfpiRa84%252Fusers.png%3Falt%3Dmedia%26token%3Deb6d29d2-3193-4787-afbf-2f36e999e48c&width=768&dpr=4&quality=100&sign=a68ff483&sv=1)
+### Built-in Image Cropper & Focal Point Editor
+Pick a focal point once and review every responsive crop live alongside your content — non-destructively, with no external image pipeline required.
 
-![image](https://aptitude.gitbook.io/~gitbook/image?url=https%3A%2F%2F417697475-files.gitbook.io%2F%7E%2Ffiles%2Fv0%2Fb%2Fgitbook-x-prod.appspot.com%2Fo%2Fspaces%252FVr2cbdfxDGZK1u2Fd59w%252Fuploads%252FhxWB77t9ZfQfEoc3lJze%252Fwebsite.png%3Falt%3Dmedia%26token%3D67111c34-7af5-471c-868d-b05b75c677ee&width=768&dpr=4&quality=100&sign=3a295916&sv=1)
+![ZauberCMS v5 built-in image cropper and focal point editor](https://raw.githubusercontent.com/YodasMyDad/ZauberCMS/main-static/Docs/screenshots/image-cropper.png)
+
+### Media Library
+Organise images, folders, and documents in grid or table view with instant search, sorting, and drag-and-drop uploads.
+
+![ZauberCMS v5 Media Library grid view](https://raw.githubusercontent.com/YodasMyDad/ZauberCMS/main-static/Docs/screenshots/media-library.png)
+
+### Content Types & Structure Designer
+Model content types, reusable element types, and compositions in plain Blazor with tabs, custom property editors, and inline validation rules.
+
+![ZauberCMS v5 Structure and Content Type Designer](https://raw.githubusercontent.com/YodasMyDad/ZauberCMS/main-static/Docs/screenshots/content-types.png)
+
+### Content Dashboard & Team Activity
+Jump back into recent edits, review pages with unpublished changes, and keep track of updates across your editorial team.
+
+![ZauberCMS v5 Content Dashboard](https://raw.githubusercontent.com/YodasMyDad/ZauberCMS/main-static/Docs/screenshots/content-dashboard.png)
+
+### List Views & Publishing Workflow
+Manage large collections like blogs or catalogues with fast filtering, sortable columns, and clear draft, changed, and published states.
+
+![ZauberCMS v5 Journal List View with publishing statuses](https://raw.githubusercontent.com/YodasMyDad/ZauberCMS/main-static/Docs/screenshots/content-list-view.png)
 
 
