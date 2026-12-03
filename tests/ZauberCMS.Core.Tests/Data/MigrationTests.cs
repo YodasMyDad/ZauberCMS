@@ -63,6 +63,77 @@ public class MigrationTests
         Assert.Equal(namesByProvider["Sqlite"], namesByProvider["PostgreSql"]);
     }
 
+    // ZA-1572: ZauberCMS.Web/app.db is cloned by contributors to run the sample site locally; it must migrate
+    // cleanly to the latest schema with zero broken foreign keys and zero accounts (so a clone runs the installer).
+    [Fact]
+    public async Task Sample_site_database_migrates_cleanly_with_no_broken_foreign_keys()
+    {
+        var repoRoot = FindRepoRoot();
+        var sourceDb = Path.Combine(repoRoot, "ZauberCMS.Web", "app.db");
+        Assert.True(File.Exists(sourceDb), $"Expected sample database at {sourceDb}");
+
+        var tempDir = Path.Combine(Path.GetTempPath(), "zauber-sample-db-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        var copyDb = Path.Combine(tempDir, "app.db");
+        File.Copy(sourceDb, copyDb);
+
+        try
+        {
+            var connectionString = $"DataSource={copyDb}";
+            var contentRoot = TestSite.CreateContentRoot();
+            try
+            {
+                await using var app = TestSite.BuildApp("Sqlite", connectionString, contentRoot, validateContainer: false);
+                using var scope = app.Services.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<SqliteZauberDbContext>();
+
+                await db.Database.MigrateAsync(TestContext.Current.CancellationToken);
+                Assert.Empty(await db.Database.GetPendingMigrationsAsync(TestContext.Current.CancellationToken));
+
+                await using var conn = db.Database.GetDbConnection();
+                await conn.OpenAsync(TestContext.Current.CancellationToken);
+                await using var fkCmd = conn.CreateCommand();
+                fkCmd.CommandText = "PRAGMA foreign_key_check;";
+                var fkViolations = new List<string>();
+                await using (var reader = await fkCmd.ExecuteReaderAsync(TestContext.Current.CancellationToken))
+                {
+                    while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+                    {
+                        fkViolations.Add($"{reader.GetString(0)} row {reader.GetInt64(1)} -> {reader.GetString(2)}");
+                    }
+                }
+
+                Assert.Empty(fkViolations);
+                Assert.False(await db.Users.AnyAsync(TestContext.Current.CancellationToken));
+                Assert.True(await db.Contents.AnyAsync(TestContext.Current.CancellationToken));
+            }
+            finally
+            {
+                Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+                Directory.Delete(contentRoot, recursive: true);
+            }
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "ZauberCMS.sln")))
+        {
+            dir = dir.Parent;
+        }
+
+        return dir?.FullName ?? throw new InvalidOperationException("ZauberCMS.sln not found above the test output.");
+    }
+
     private static async Task WithContextAsync(string provider, Action<DbContext> action)
     {
         var (_, connectionString, contextType) = Providers.Single(p => p.Provider == provider);
