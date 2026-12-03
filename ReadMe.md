@@ -74,9 +74,8 @@ https://aptitude.gitbook.io/zaubercms
 
 ## Progress & Issues
 
-Next large release will be **v5.0**. You can see the progress and release features here
+You can follow progress, roadmap items and release features on the GitHub project board:
 
-**v5.0 Board**  
 https://github.com/users/YodasMyDad/projects/9
 
 ## Screenshots
