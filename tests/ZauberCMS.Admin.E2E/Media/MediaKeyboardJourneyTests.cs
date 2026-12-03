@@ -67,9 +67,14 @@ public class MediaKeyboardJourneyTests(AdminSite site)
         await page.Keyboard.PressAsync("Enter");
         var move = page.Locator(".rz-context-menu .rz-navigation-item-text").GetByText("Move…", new() { Exact = true });
         await move.WaitForAsync();
-        for (var i = 0; i < 6 && !await page.EvaluateAsync<bool>("() => (document.activeElement.textContent || '').includes('Move…')"); i++)
+        const string activeMenuItem = "(() => document.activeElement?.closest('.rz-menu')?.getAttribute('aria-activedescendant') ?? null)()";
+        await page.WaitForFunctionAsync(activeMenuItem + " != null");
+        for (var i = 0; i < 6 && !await page.EvaluateAsync<bool>(
+                 "() => { const m = document.activeElement?.closest('.rz-menu'); const id = m?.getAttribute('aria-activedescendant'); const item = id ? document.getElementById(id) : null; return (item?.textContent || '').includes('Move…'); }"); i++)
         {
+            var before = await page.EvaluateAsync<string?>(activeMenuItem);
             await page.Keyboard.PressAsync("ArrowDown");
+            await page.WaitForFunctionAsync($"b => ({activeMenuItem}) !== b", before);
         }
 
         await page.Keyboard.PressAsync("Enter");

@@ -377,8 +377,10 @@
     //    drawn (it is not prerendered), so they are taken here, for the whole document, from the first render.
     //
     // 8a. A menu button, the page's "Actions" and the header's account button (Roadmap D224, D283): the arrow keys
-    //     down and up open its menu, as Enter and Space do (WAI-ARIA's menu button pattern). The button is pressed;
-    //     where the menu opens is the component's (it waits for its script for that).
+    //     down and up open its menu when closed, as Enter and Space do (WAI-ARIA's menu button pattern). The button is
+    //     pressed; where the menu opens is the component's (it waits for its script for that). When the menu is already
+    //     open (aria-expanded="true"), ArrowDown/ArrowUp must not click the trigger again — that would toggle it closed
+    //     while focus is still transferring into the menu (ZA-1570).
     document.addEventListener('keydown', e => {
         if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) {
             return;
@@ -387,7 +389,9 @@
         const button = e.target instanceof Element ? e.target.closest('[data-zauber-actions], [data-zauber-profile]') : null;
         if (button instanceof HTMLButtonElement && !button.disabled) {
             e.preventDefault();
-            button.click();
+            if (button.getAttribute('aria-expanded') !== 'true') {
+                button.click();
+            }
         }
     });
 
