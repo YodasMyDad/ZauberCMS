@@ -44,7 +44,7 @@
   is the packages' readme: a package's readme is part of its version, so the new text ships with the next release
   instead of a release of its own (D45).
 - The workflow reads the repository only (`permissions: contents: read`); the publish job alone gets
-  `contents: write`. Actions are pinned by commit with the tag in a comment: to update one, take the commit of the
+  `contents: write` and `id-token: write` (for NuGet Trusted Publishing). Actions are pinned by commit with the tag in a comment: to update one, take the commit of the
   new release tag (`gh api repos/<owner>/<action>/git/ref/tags/<tag>`) and change both.
 - Push to `main-static` (**publishes**), one version from one commit (D44):
   1. Version. A version tag already on HEAD (a rerun, or a release tagged by hand) is published again. Otherwise
@@ -56,7 +56,8 @@
   3. Stamp the version into `Directory.Build.props`, the template csproj (`PackageVersion`) and the template
      site's `ZauberCMS` reference; `dotnet build ZauberCMS.sln -c Release` packs the four; `dotnet pack` the
      template; all five must be there, and the four libraries' symbol packages.
-  4. Push in dependency order: Core, Components, Routing, ZauberCMS, Template (secret `NUGET_API_KEY`);
+  4. Push in dependency order: Core, Components, Routing, ZauberCMS, Template (short-lived token via NuGet Trusted
+     Publishing, `NuGet/login`, no long-lived API key secret);
      `dotnet nuget push` sends each `.snupkg` with its package. On the first run a version that already exists on
      nuget.org fails the push; on a rerun of the tagged commit the packages pushed before are skipped
      (`--skip-duplicate`).
