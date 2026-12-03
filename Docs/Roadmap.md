@@ -8477,6 +8477,27 @@ Administrator-step password validation.
     `seo_aiContentNatural`, `seo_metaDescriptionFine`, `seo_viewportNotOptimized`), `Shared.resx`
     (`shared_globalDataMissing`), `Tags.resx` (`tags_itemIdMissing`).
 
+### Post-P9 polish — Context menu toggle, Block List Shadow DOM previews & v4→v5 upgrade guide (`ZA-1570`, `ZA-1571`)
+
+- **Admin context menu toggle (`ZA-1570`):** clicking any already-open Radzen context-menu trigger (`EntityActionsMenu`,
+  sidebar tree row `…`/`+`, section nav group `…`/`+`, `BlockRowMenu`, `ContentInfoRowMenu`, `ContentListView`,
+  `SettingsRowMenu`, `RecycleBinList`, `NavigationProperty`, `TreeEmptyState`, and `UserProfile`) now toggles the menu
+  closed instead of closing on `mousedown` and reopening on `click` (capture-phase trigger tracking in
+  `admin-accessibility.js` §8g plus C# toggle guards across all callers, replacing the 300 ms timer in `UserProfile`).
+  Clicking a different row's `…` while a menu is open still switches directly to the new menu.
+- **Block List custom CSS / Shadow DOM previews & default expand (`ZA-1571`):**
+  - Additive public property: `BlockListEditorSettingsModel.ExpandPreviewsByDefault` (`bool`, default `false`),
+    exposed as an **Expand previews by default** switch in `BlockListEditorSettings`. When enabled, existing blocks
+    open expanded on page load and newly added or pasted blocks open expanded automatically.
+  - Editing an expanded block now keeps `BlockPreview` mounted across `NotifyChanges` and refreshes nested children in
+    place, so Shadow DOM hosts and `<link rel="stylesheet">` elements stay alive with zero unmount flash or stylesheet
+    reload. Blank/whitespace `Stylesheets` entries are ignored, and `block-preview.js` syncs `<link>` elements cleanly
+    if the configured stylesheets change on an existing host.
+  - **Components `Editors.resx` — added (2):** `editors_blockExpandPreviews`, `editors_blockExpandPreviewsInfo`.
+- **v4 to v5 upgrade guide:** added [Docs/UpgradingToV5.md](UpgradingToV5.md) covering the in-place upgrade path from
+  v4.x to v5 (.NET 11, `.csproj`, `appsettings.json`, migrations/installer, breaking changes, behavioural changes, and
+  post-upgrade checklist) and linked it from [ReadMe.md](../ReadMe.md).
+
 ## Open questions for the owner
 
 - Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),

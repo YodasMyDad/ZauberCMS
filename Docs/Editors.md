@@ -215,10 +215,11 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
 - Block lists: [BlockListEditor.md](BlockListEditor.md). Settings (`BlockListEditorSettingsModel`, §12 there;
   `editor-settings/f10-b` on `PropertySettingsForm`): `Blocks` (`BlockListBlockType` rows of element type and optional
   settings element type; legacy `AllowedElementTypeIds` still loads and maps to/from `Blocks`), `MinBlocks`,
-  `MaxBlocks`, `CreateLabel` (Add button label) and `Stylesheets`. Adding a block type opens `ElementTypePickerPanel`
+  `MaxBlocks`, `CreateLabel` (Add button label), `Stylesheets` and `ExpandPreviewsByDefault` (default `false`; opens
+  block previews automatically on load and when adding/pasting blocks, `ZA-1571`). Adding a block type opens `ElementTypePickerPanel`
   (single-choice element-type tree with already listed types greyed out via `ContentTypeTree.Selectable` / `Chosen`).
   A block whose type has a settings element type shows Content | Settings views in its side panel (§3 there, R4.10d);
-  rows start closed with session-only Expand all / Collapse all, drag with a dashed drop slot, a ⋮ row menu, and
+  rows start closed by default (unless `ExpandPreviewsByDefault` is enabled) with session-only Expand all / Collapse all, drag with a dashed drop slot, a ⋮ row menu, and
   keyboard grab mode (Space/Enter on the handle, arrow keys, Space/Enter/Tab to drop, Escape to put back; Alt+↑/↓ and
   Delete from row buttons; §10 there). Copy and paste (§13 there, R4.9): Copy to clipboard in the row's ⋮ menu, the
   catalogue's Clipboard tab (`BlockClipboardView`) and Paste beside Add block, backed by the replaceable

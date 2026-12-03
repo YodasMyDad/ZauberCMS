@@ -38,6 +38,8 @@ You can also use Nuget and full instructions on how to use it are below
 
 https://aptitude.gitbook.io/zaubercms/getting-started/quick-start
 
+> **Upgrading an existing v4 site to v5?** Do not run the template over an existing site — follow the [v4 to v5 Upgrade Guide](Docs/UpgradingToV5.md) to upgrade your project in place.
+
 **DO NOT USE THE SOURCE CODE TO BUILD YOUR SITE. USE THE TEMPLATE OR NUGET PACKAGE!**
 
 ## Getting Started Video
@@ -67,6 +69,8 @@ _Again, DO NOT  use the entire source code to build your own site. You are suppo
 For full documentation click the link below
 
 https://aptitude.gitbook.io/zaubercms
+
+- [Upgrading from v4 to v5](Docs/UpgradingToV5.md)
 
 ## Progress & Issues
 

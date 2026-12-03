@@ -185,8 +185,13 @@ The site's `IContentBlockPreview` (matched by `ContentTypeAlias`, else `ContentB
 HTML on the server with `HtmlRenderer` and the circuit's services, one preview at a time per circuit. A preview is a
 picture: it is `inert` (clicks and links in it do nothing, so a link can't navigate away from unsaved edits; edit with
 the pencil), and it has no interactivity, no `OnAfterRender`/JS, no admin cascading values; scripts in it don't run.
-With the editor's `Stylesheets` set, `block-preview.js` puts the HTML in a shadow root with those stylesheets (site CSS
-styles the preview and nothing else); without them it sits in the page and takes the admin's CSS. No global `<link>`.
+With the editor's `Stylesheets` set (blank entries are ignored), `block-preview.js` puts the HTML in an open shadow
+root with those stylesheets (site CSS styles the preview and nothing else); without them it sits in the page and takes
+the admin's CSS. No global `<link>`. Editing an expanded block keeps `BlockPreview` mounted and updates the shadow
+root's HTML in place without recreating the host or re-fetching unchanged `<link>` elements (`ZA-1571`); if the
+configured stylesheets change on an existing preview, `block-preview.js` syncs the `<link>` tags cleanly. Because
+`:root` and `body` rules do not cross a shadow boundary, target block classes/elements (or `:host`, for example to set
+a site-specific background/text colour under the admin's dark theme) in preview stylesheets.
 A preview re-renders only when its block, or a block inside it, was edited (a new preview copy); reorder and remove
 reuse the rendered previews, and a render that finishes after a newer one is dropped. The list reads its blocks again
 only for a value it has not been given before, or a new scope (a reload): the host gives the list's own value back
@@ -321,7 +326,9 @@ with the stripping and the cut done for every value.
   and while the keyboard is in the row, always on touch; at 768px and below the toggle and Expand all are left out (the
   bar keeps the list's count, §12) and Settings is in the menu. A block of a type the list no longer allows has a
   danger edge and "Not allowed" (`NotAllowed`, §12).
-- **Open and closed** (R4.5): every row starts closed. Open, it shows its preview (§5, a skeleton after 300 ms), or,
+- **Open and closed** (R4.5, `ZA-1571`): rows start closed by default, or open automatically on page load and when
+  blocks are added/pasted when the list enables **Expand previews by default** (`ExpandPreviewsByDefault` in §12). Open,
+  it shows its preview (§5, a skeleton after 300 ms), or,
   for a block whose values hold blocks, those blocks' labels and type names (read when it opens, through
   `BlockListValue` in either format, so a settings row is never listed as a block; its preview too when the site has its
   own `IContentBlockPreview` for the type). Each of those is a link (R4.14): the block's panel opens, and the child's
@@ -377,7 +384,9 @@ A Block List property's settings (`BlockListEditorSettingsModel`, set in the typ
   type may be added and none has settings. Settings saved before it (`AllowedElementTypeIds`) load as rows without
   settings; the model's `AllowedElementTypeIds` is now a view of `Blocks` (setting it writes rows).
 - `MinBlocks`, `MaxBlocks`: how many blocks the list holds; empty (or under 1) is no limit.
-- `CreateLabel`: the text of the list's Add button; `Stylesheets`: the previews' stylesheets (§5).
+- `CreateLabel`: the text of the list's Add button; `Stylesheets`: the previews' stylesheets (§5);
+  `ExpandPreviewsByDefault`: open every block's preview automatically on load and when new blocks are added/pasted
+  (defaults `false`, `ZA-1571`).
 
 Deleting a content type takes it out of every list's `Blocks` (RB.6): the row of a deleted element type goes, a deleted
 settings type leaves its rows without settings.

@@ -2108,7 +2108,11 @@ to end by `Wcag22SweepTests`, `DarkThemeSweepTests`, `MotionTests` and `Keyboard
   reload left the focus on the page, `EntityActionsMenu` puts it on the button again (the page's new one when the
   action reloaded the part of the page that held it). The keys work from the first render (ZA-747): the arrow keys
   are `admin-accessibility.js`'s, which is in the page before any of the admin is drawn, and a menu opened before the
-  button's own script (where the menu goes) has loaded waits for it rather than opening in the window's corner.
+  button's own script (where the menu goes) has loaded waits for it rather than opening in the window's corner. Clicking
+  any open Radzen context-menu trigger (`EntityActionsMenu`, tree row `…`/`+`, nav group `…`/`+`, row menus, account
+  menu, or `TreeEmptyState`) toggles the menu closed rather than closing on `mousedown` and reopening on `click`
+  (`admin-accessibility.js` §8g + C# toggle guards, `ZA-1570`); clicking a different trigger switches directly to the
+  new menu.
 - **Pages and images**: every routable page has a `<PageTitle>`; a page that edits an item names it, "{name} -
   {section}" ("Home - Content", "red.png - Media", "Blog Post - Structure", "Editors - Users"; ZP-024, D208), with
   the page's own title while it loads or creates one; an image says what it shows (`alt`), and one next to the same
