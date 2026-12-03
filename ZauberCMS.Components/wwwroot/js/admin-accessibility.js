@@ -506,6 +506,66 @@
         }
     });
 
+    // 8g. Clicking a menu button (Actions, a tree row's "…", a group's "…", a row menu, or the account button)
+    //     while its Radzen context menu is already open toggles the menu closed instead of flashing it open again
+    //     (ZA-1570). Radzen closes its context menu on mousedown (firing OnClose on the server), so by the time
+    //     the matching pointer click arrives, Blazor would otherwise reopen it. Capture the expanded trigger on
+    //     pointerdown/mousedown before Radzen closes the menu, then suppress the matching pointer click in the
+    //     capture phase so it never reaches Blazor or bubbles to a parent tree row. Buttons with a live
+    //     aria-controls target (e.g. the publish split-button menu) manage their own toggle and are left alone.
+    let closingMenuTrigger = null;
+    const isOpenContextMenu = () => {
+        for (const menu of document.querySelectorAll('.rz-context-menu')) {
+            if (menu instanceof HTMLElement && menu.getClientRects().length > 0 &&
+                getComputedStyle(menu).visibility !== 'hidden') {
+                return true;
+            }
+        }
+
+        return false;
+    };
+
+    const recordClosingTrigger = e => {
+        if (e.button !== 0) {
+            closingMenuTrigger = null;
+            return;
+        }
+
+        const button = e.target instanceof Element
+            ? e.target.closest('button[aria-haspopup="menu"][aria-expanded="true"]')
+            : null;
+        const controls = button?.getAttribute('aria-controls');
+        if (button && (!controls || !document.getElementById(controls)) && isOpenContextMenu()) {
+            closingMenuTrigger = button;
+        } else {
+            closingMenuTrigger = null;
+        }
+    };
+
+    document.addEventListener('pointerdown', recordClosingTrigger, true);
+    document.addEventListener('mousedown', e => {
+        if (!closingMenuTrigger) {
+            recordClosingTrigger(e);
+        }
+    }, true);
+
+    document.addEventListener('click', e => {
+        const trigger = closingMenuTrigger;
+        closingMenuTrigger = null;
+        if (!trigger || e.detail === 0) {
+            return;
+        }
+
+        const button = e.target instanceof Element ? e.target.closest('button') : null;
+        if (button === trigger) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            e.stopPropagation();
+        }
+    }, true);
+
+    document.addEventListener('keydown', () => { closingMenuTrigger = null; }, true);
+
     let scheduled = false;
     const schedule = () => {
         if (scheduled) {

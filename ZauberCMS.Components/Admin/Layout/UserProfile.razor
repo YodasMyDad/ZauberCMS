@@ -62,13 +62,9 @@
     private IJSObjectReference? _keys;
     private MouseEventArgs? _openedWith;
     private bool _expanded;
-    private long _closedAt;
     private bool _disposed;
     private string _initials = "";
     private string _userName = "";
-
-    // A click on the button while its menu is open closes the menu (Radzen closes it at the press, before the click)
-    private const int ClickThatClosedMs = 300;
 
     protected override async Task OnInitializedAsync()
     {
@@ -163,12 +159,10 @@
 
     private async Task OpenAsync(MouseEventArgs click)
     {
-        if (_expanded || (click.Detail > 0 && Environment.TickCount64 - _closedAt < ClickThatClosedMs))
+        if (_expanded)
         {
-            // The button toggles its menu: this click closes it (or the mouse closed it as it was pressed; a key's
-            // click, Detail 0, right after Escape opens it again)
+            // Pointer toggles while open are suppressed in admin-accessibility.js §8g; this handles keyboard/programmatic toggles.
             ContextMenuService.Close();
-            _closedAt = 0;
             return;
         }
 
@@ -214,17 +208,11 @@
     private string ThemeSwitchText => IsDark ? L["layout_switchToLightTheme"] : L["layout_switchToDarkTheme"];
 
     // Escape at the menu's root: closed, the focus back on the button (Radzen), and the next click on it opens it
-    private void CloseFromMenu()
-    {
-        ContextMenuService.Close();
-        _closedAt = 0;
-    }
+    private void CloseFromMenu() => ContextMenuService.Close();
 
     private void OnItemClick(MenuItemEventArgs item)
     {
         ContextMenuService.Close();
-        // Closed by its own item, not by a press on the button: the next click on the button opens it again
-        _closedAt = 0;
         switch (item.Value as string)
         {
             case SwitchTheme:
@@ -283,15 +271,7 @@
     private void HandleMenuOpened(MouseEventArgs args, ContextMenuOptions options) =>
         SetExpanded(ReferenceEquals(args, _openedWith));
 
-    private void HandleMenuClosed()
-    {
-        if (_expanded)
-        {
-            _closedAt = Environment.TickCount64;
-        }
-
-        SetExpanded(false);
-    }
+    private void HandleMenuClosed() => SetExpanded(false);
 
     private void SetExpanded(bool expanded)
     {

@@ -107,4 +107,95 @@ public class ContentActionsMenuTests(AdminSite site)
         await AdminPage.WaitForLoadedAsync(page);
         Assert.Equal(0, await page.Locator(".rz-notification-item").Filter(new() { HasText = "was changed elsewhere" }).CountAsync());
     }
+
+    // ZA-1570: clicking an already-open Actions button, tree row "…", nav group "…" or account button must toggle
+    // the menu closed instead of closing on mousedown and flashing open again on click; clicking a different row's
+    // "…" while a menu is open must switch straight to the new menu.
+    [Fact]
+    public async Task ZA1570_clicking_an_open_menu_button_closes_it_instead_of_reopening()
+    {
+        await using var context = await site.NewContextAsync(1440, 900);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, $"/admin/content/updatecontent/{site.Data.AboutId}");
+        await AdminPage.WaitForLoadedAsync(page);
+
+        var openMenus = page.Locator(".rz-context-menu .zauber-action-menu:visible");
+
+        // 1. Workspace Actions button: normal toggle and slow-press (>300ms) toggle both close without reopening
+        var actions = page.Locator("[data-zauber-actions]");
+        await actions.ClickAsync();
+        await Assertions.Expect(openMenus).ToHaveCountAsync(1);
+        await Assertions.Expect(actions).ToHaveAttributeAsync("aria-expanded", "true");
+
+        await actions.ClickAsync();
+        await Assertions.Expect(openMenus).ToHaveCountAsync(0);
+        await Assertions.Expect(actions).ToHaveAttributeAsync("aria-expanded", "false");
+        await page.WaitForTimeoutAsync(200);
+        await Assertions.Expect(openMenus).ToHaveCountAsync(0);
+
+        await actions.ClickAsync();
+        await Assertions.Expect(openMenus).ToHaveCountAsync(1);
+        await actions.ClickAsync(new LocatorClickOptions { Delay = 400 });
+        await Assertions.Expect(openMenus).ToHaveCountAsync(0);
+        await Assertions.Expect(actions).ToHaveAttributeAsync("aria-expanded", "false");
+        await page.WaitForTimeoutAsync(200);
+        await Assertions.Expect(openMenus).ToHaveCountAsync(0);
+
+        // 2. Sidebar tree row "…" menu: second click closes; clicking a different row's "…" switches immediately
+        var homeRow = SidebarTree.Row(page, site.Data.HomeId);
+        await SidebarTree.ExpandAsync(page, homeRow);
+        var aboutRow = SidebarTree.Row(page, site.Data.AboutId);
+        var aboutMore = await SidebarTree.ActionAsync(aboutRow, "more");
+
+        await aboutMore.ClickAsync();
+        await Assertions.Expect(openMenus).ToHaveCountAsync(1);
+        await Assertions.Expect(openMenus.Locator(".zauber-menu-title")).ToHaveTextAsync("About us");
+        await Assertions.Expect(aboutMore).ToHaveAttributeAsync("aria-expanded", "true");
+
+        await aboutMore.ClickAsync();
+        await Assertions.Expect(openMenus).ToHaveCountAsync(0);
+        await Assertions.Expect(aboutMore).ToHaveAttributeAsync("aria-expanded", "false");
+        await page.WaitForTimeoutAsync(200);
+        await Assertions.Expect(openMenus).ToHaveCountAsync(0);
+
+        // Clicking another unobstructed row's "…" while a menu is open switches directly to the other node's menu
+        aboutMore = await SidebarTree.ActionAsync(aboutRow, "more");
+        await aboutMore.ClickAsync();
+        await Assertions.Expect(openMenus).ToHaveCountAsync(1);
+        await Assertions.Expect(openMenus.Locator(".zauber-menu-title")).ToHaveTextAsync("About us");
+
+        var homeMore = await SidebarTree.ActionAsync(homeRow, "more");
+        await homeMore.ClickAsync();
+        await Assertions.Expect(openMenus).ToHaveCountAsync(1);
+        await Assertions.Expect(openMenus.Locator(".zauber-menu-title")).ToHaveTextAsync("Home");
+
+        await homeMore.ClickAsync();
+        await Assertions.Expect(openMenus).ToHaveCountAsync(0);
+
+        // 3. Section nav group "…" menu toggles closed cleanly
+        var groupMore = page.Locator(".rz-sidebar [data-zauber-group-action=\"more\"]").First;
+        await groupMore.ClickAsync();
+        await Assertions.Expect(openMenus).ToHaveCountAsync(1);
+        await Assertions.Expect(groupMore).ToHaveAttributeAsync("aria-expanded", "true");
+
+        await groupMore.ClickAsync();
+        await Assertions.Expect(openMenus).ToHaveCountAsync(0);
+        await Assertions.Expect(groupMore).ToHaveAttributeAsync("aria-expanded", "false");
+        await page.WaitForTimeoutAsync(200);
+        await Assertions.Expect(openMenus).ToHaveCountAsync(0);
+
+        // 4. Header account menu toggles closed even on a slow press (>300ms)
+        var avatar = page.Locator(".rz-header [data-zauber-profile]");
+        await avatar.ClickAsync();
+        await Assertions.Expect(openMenus).ToHaveCountAsync(1);
+        await Assertions.Expect(avatar).ToHaveAttributeAsync("aria-expanded", "true");
+
+        await avatar.ClickAsync(new LocatorClickOptions { Delay = 400 });
+        await Assertions.Expect(openMenus).ToHaveCountAsync(0);
+        await Assertions.Expect(avatar).ToHaveAttributeAsync("aria-expanded", "false");
+        await page.WaitForTimeoutAsync(200);
+        await Assertions.Expect(openMenus).ToHaveCountAsync(0);
+
+        await AdminPage.AssertNoErrorAsync(page);
+    }
 }

@@ -177,6 +177,12 @@
 
     private async Task OpenAsync(MouseEventArgs click)
     {
+        if (_expanded)
+        {
+            ContextMenuService.Close();
+            return;
+        }
+
         if (_opening)
         {
             // Pressed again while the item loads

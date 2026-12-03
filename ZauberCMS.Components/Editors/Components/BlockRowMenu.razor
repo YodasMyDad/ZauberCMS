@@ -92,6 +92,12 @@
 
     private async Task OpenAsync(MouseEventArgs click)
     {
+        if (_open)
+        {
+            ContextMenuService.Close();
+            return;
+        }
+
         // The items as they are now: a list changed while the menu is open acts on what it showed
         var shown = Items();
         if (shown.Count == 0 || _disposed)

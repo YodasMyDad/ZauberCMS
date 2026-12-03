@@ -59,6 +59,12 @@
 
     private async Task OpenAsync(MouseEventArgs click)
     {
+        if (_open)
+        {
+            ContextMenuService.Close();
+            return;
+        }
+
         if (Items.Count == 0 || _disposed)
         {
             return;

@@ -19,6 +19,7 @@ internal sealed class SettingsRowMenu : IAsyncDisposable
     private readonly IJSRuntime _js;
     private readonly Action _changed;
     private IJSObjectReference? _anchorScript;
+    private MouseEventArgs? _openedWith;
 
     /// <param name="menus">Radzen's context menu service, which draws the menu.</param>
     /// <param name="js">The page's JS runtime, to find where the row's button is.</param>
@@ -28,6 +29,7 @@ internal sealed class SettingsRowMenu : IAsyncDisposable
         _menus = menus;
         _js = js;
         _changed = changed;
+        _menus.OnOpen += Opened;
         _menus.OnClose += Closed;
         _menus.OnNavigate += Closed;
     }
@@ -48,12 +50,19 @@ internal sealed class SettingsRowMenu : IAsyncDisposable
     public async Task OpenAsync(Guid rowId, string? title, string label, IReadOnlyList<ActionMenuItem> items,
         MouseEventArgs click, Func<int, Task> chosen)
     {
+        if (OpenFor == rowId)
+        {
+            _menus.Close();
+            return;
+        }
+
         // Where the focus goes once the action has taken the row away: the next row's "…", else the page's Create (ZA-318,
         // D216), remembered while the button still has it, as the recycle bin's rows do
         await ZauberCMS.Components.Shared.RemovalFocus.RememberAsync(_js);
         var at = await AnchorAsync(rowId);
         var args = new MouseEventArgs { ClientX = at?.X ?? click.ClientX, ClientY = at?.Y ?? click.ClientY };
         OpenFor = rowId;
+        _openedWith = args;
         _menus.Open(args, ActionMenu.Content(title, label, ActionMenu.Ordered(items), item =>
         {
             _menus.Close();
@@ -91,17 +100,27 @@ internal sealed class SettingsRowMenu : IAsyncDisposable
         return null;
     }
 
+    private void Opened(MouseEventArgs args, ContextMenuOptions options)
+    {
+        if (!ReferenceEquals(args, _openedWith))
+        {
+            Closed();
+        }
+    }
+
     private void Closed()
     {
         if (OpenFor != null)
         {
             OpenFor = null;
+            _openedWith = null;
             _changed();
         }
     }
 
     public async ValueTask DisposeAsync()
     {
+        _menus.OnOpen -= Opened;
         _menus.OnClose -= Closed;
         _menus.OnNavigate -= Closed;
         if (_anchorScript != null)

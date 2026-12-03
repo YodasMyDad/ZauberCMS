@@ -545,6 +545,12 @@
 
     private async Task OpenRowMenuAsync(BinRow row, MouseEventArgs click)
     {
+        if (_menuFor == row.Id)
+        {
+            ContextMenuService.Close();
+            return;
+        }
+
         // Where the focus goes once the action has taken the row away: the next row's "…" (guide §9)
         await RemovalFocus.RememberAsync(JsRuntime);
 

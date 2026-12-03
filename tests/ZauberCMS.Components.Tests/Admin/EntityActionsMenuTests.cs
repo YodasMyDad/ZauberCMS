@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Blazored.Modal.Services;
+using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -28,6 +29,7 @@ namespace ZauberCMS.Components.Tests.Admin;
 /// menus for the page's item, from the same discovery and checks as the tree; an item can opt out of the page's
 /// menu; the menu acts on the stored item; a page whose item went to the recycle bin goes to its parent.
 /// </summary>
+[Collection(ZauberCMS.Components.Tests.Accessibility.ScannedAssembliesCollection.Name)]
 public class EntityActionsMenuTests
 {
     private const string Section = Constants.Sections.ContentSection;
@@ -464,6 +466,59 @@ public class EntityActionsMenuTests
         Assert.Contains(">Actions", html);
         Assert.Contains("class=\"rz-ms-auto\"", html);
         Assert.DoesNotContain("<button", none);
+    }
+
+    [Fact]
+    public void ZA1570_clicking_an_expanded_actions_menu_closes_it_instead_of_reopening()
+    {
+        var previous = AssemblyManager.Assemblies.ToArray();
+        AssemblyManager.SetAssemblies([typeof(EntityActionsMenu).Assembly]);
+        try
+        {
+            using var context = new AdminTestContext();
+            AdminRenderer.AddActionsMenuServices(context.Services);
+            var page = new Content { Id = Guid.NewGuid(), Name = "Home", Published = true };
+            context.Services.AddSingleton(ContentReturning(page));
+            context.Services.AddSingleton(MediaReturning(null));
+
+            var menus = context.Services.GetRequiredService<ContextMenuService>();
+            var opened = 0;
+            var closed = 0;
+            menus.OnOpen += (_, _) => opened++;
+            menus.OnClose += () => closed++;
+
+            var cut = context.Render<EntityActionsMenu>(p => p.Add(x => x.ContentId, page.Id));
+            var button = cut.Find("[data-zauber-actions]");
+
+            // First click opens
+            button.Click();
+            cut.WaitForAssertion(() =>
+            {
+                Assert.Equal(1, opened);
+                Assert.Equal("true", cut.Find("[data-zauber-actions]").GetAttribute("aria-expanded"));
+            });
+
+            // Second click while expanded closes instead of reopening
+            cut.Find("[data-zauber-actions]").Click();
+            cut.WaitForAssertion(() =>
+            {
+                Assert.Equal(1, opened);
+                Assert.Equal(1, closed);
+                Assert.Equal("false", cut.Find("[data-zauber-actions]").GetAttribute("aria-expanded"));
+            });
+
+            // Third click reopens cleanly
+            cut.Find("[data-zauber-actions]").Click();
+            cut.WaitForAssertion(() =>
+            {
+                Assert.Equal(2, opened);
+                Assert.Equal("true", cut.Find("[data-zauber-actions]").GetAttribute("aria-expanded"));
+            });
+        }
+        finally
+        {
+            AssemblyManager.SetAssemblies(previous);
+        }
     }
 
     private static ServiceProvider MenuServices(Action<IServiceCollection>? add = null) =>

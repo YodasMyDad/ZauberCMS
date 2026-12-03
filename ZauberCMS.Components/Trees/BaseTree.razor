@@ -616,12 +616,26 @@
 
     private sealed record Anchor(double X, double Y);
 
-    private async Task OpenFromButtonAsync(object value) =>
+    private async Task OpenFromButtonAsync(object value)
+    {
+        if (ReferenceEquals(_menuFor, value) && !_menuIsCreate)
+        {
+            ContextMenuService.Close();
+            return;
+        }
+
         OpenMenu(await ArgsAtButtonAsync(value), value, createOnly: false);
+    }
 
     // "+": the one Create item runs at once, several are a menu of them (RV-23)
     private async Task CreateAsync(object value)
     {
+        if (ReferenceEquals(_menuFor, value) && _menuIsCreate)
+        {
+            ContextMenuService.Close();
+            return;
+        }
+
         var args = await ArgsAtButtonAsync(value);
         var menus = ContextMenus;
         List<ActionMenuItem> creates;

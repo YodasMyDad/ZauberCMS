@@ -383,7 +383,16 @@
     }
 
     // "…": its menu below the button, as every tree row's (BaseTree.razor.js reads the button pressed last)
-    private async Task OpenMenuFromButtonAsync(NavigationItem item) => OpenMenu(await AnchorAsync(), item);
+    private async Task OpenMenuFromButtonAsync(NavigationItem item)
+    {
+        if (ReferenceEquals(_menuFor, item))
+        {
+            ContextMenuService.Close();
+            return;
+        }
+
+        OpenMenu(await AnchorAsync(), item);
+    }
 
     // "+": an item under this one (its only Create item, so it runs at once, R2.6)
     private async Task CreateUnderAsync(NavigationItem item)

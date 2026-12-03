@@ -90,6 +90,12 @@
 
     private async Task OpenMenuAsync(RadzenButton? button, MouseEventArgs click, bool createOnly)
     {
+        if (_open && _openIsCreate == createOnly)
+        {
+            ContextMenuService.Close();
+            return;
+        }
+
         var shown = createOnly ? _actions.Where(a => a.Group == ContextMenuGroup.Create).ToList() : _actions;
         var items = ActionMenu.Ordered(shown.Select((a, i) => new ActionMenuItem(a.Text, a.Icon, a.IconColor, a.Group,
             _actions.IndexOf(a))));

@@ -232,6 +232,7 @@
 
     // The row whose "…" menu is open: its button stays pressed (guide §6.3)
     private Guid? _menuFor;
+    private MouseEventArgs? _menuOpenedWith;
     // Each row's "…" in the table and in the stacked list: one of them is shown, by the window's width
     private readonly Dictionary<Guid, ElementReference> _wideButtons = [];
     private readonly Dictionary<Guid, ElementReference> _narrowButtons = [];
@@ -267,6 +268,7 @@
     protected override void OnInitialized()
     {
         AppState.OnContentChanged += HandleContentChanged;
+        ContextMenuService.OnOpen += HandleMenuOpened;
         ContextMenuService.OnClose += HandleMenuClosed;
         ContextMenuService.OnNavigate += HandleMenuClosed;
     }
@@ -465,6 +467,12 @@
 
     private async Task OpenRowMenuAsync(Content row, MouseEventArgs click)
     {
+        if (_menuFor == row.Id)
+        {
+            ContextMenuService.Close();
+            return;
+        }
+
         var at = await AnchorAsync(row.Id);
         var args = new MouseEventArgs { ClientX = at?.X ?? click.ClientX, ClientY = at?.Y ?? click.ClientY };
         var items = new List<ActionMenuItem>
@@ -472,6 +480,7 @@
             new(L["contextMenus_moveToRecycleBin"], "delete", null, ContextMenuGroup.Destructive, 0)
         };
         _menuFor = row.Id;
+        _menuOpenedWith = args;
         ContextMenuService.Open(args, ActionMenu.Content(row.Name, L["general_actionsFor", row.Name ?? string.Empty], items,
             chosen => { _ = InvokeAsync(() => MoveToRecycleBin(row)); }));
     }
@@ -503,11 +512,20 @@
         return null;
     }
 
+    private void HandleMenuOpened(MouseEventArgs args, ContextMenuOptions options)
+    {
+        if (!ReferenceEquals(args, _menuOpenedWith))
+        {
+            HandleMenuClosed();
+        }
+    }
+
     private void HandleMenuClosed()
     {
         if (_menuFor != null)
         {
             _menuFor = null;
+            _menuOpenedWith = null;
             _ = InvokeAsync(StateHasChanged);
         }
     }
@@ -617,6 +635,7 @@
     public async ValueTask DisposeAsync()
     {
         AppState.OnContentChanged -= HandleContentChanged;
+        ContextMenuService.OnOpen -= HandleMenuOpened;
         ContextMenuService.OnClose -= HandleMenuClosed;
         ContextMenuService.OnNavigate -= HandleMenuClosed;
         _filterDelay?.Cancel();
