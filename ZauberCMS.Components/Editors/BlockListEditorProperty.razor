@@ -450,27 +450,34 @@
         }
 
         // The types once (again after a failed read); then the blocks when they are new. A block opened by its path waits
-        // for this (R4.14): a panel's list is asked to open its block as soon as it is drawn
+        // for this (R4.14): a panel's list is asked to open its block as soon as it is drawn. Keep an in-flight load in
+        // _ready when parameters arrive again unchanged (e.g. a parent StateHasChanged before LoadContentItems finishes),
+        // so OpenBlockAsync never wakes up before State.Items is populated (ZA-1573).
         if (_typesLoad is { IsFaulted: true } or { IsCanceled: true })
         {
             _typesLoad = null;
         }
 
         _typesLoad ??= LoadTypesAsync();
-        _ready = ReadyAsync(_typesLoad, load);
+        if (load)
+        {
+            _ready = ReadyAsync(_typesLoad);
+        }
+        else if (_ready.IsCompleted)
+        {
+            _ready = _typesLoad;
+        }
+
         await _ready;
     }
 
     // The list's types read, then its blocks when they were new
     private Task _ready = Task.CompletedTask;
 
-    private async Task ReadyAsync(Task types, bool load)
+    private async Task ReadyAsync(Task types)
     {
         await types;
-        if (load)
-        {
-            await LoadContentItems();
-        }
+        await LoadContentItems();
     }
 
     // The list's settings and the element types its blocks can be, once
