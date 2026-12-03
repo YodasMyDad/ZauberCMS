@@ -825,6 +825,7 @@ public partial class TypeFlowsTests(AdminSite site)
             await DeleteTypesAsync(type.Id);
             await AdminPage.GotoAsync(page, "/admin/structure");
             panel = await OpenImportAsync(page, "Content types");
+            await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('[data-zauber-panel]')");
             var input = panel.Locator("input[type=file]");
             await TabToAsync(page, input);
             await input.SetInputFilesAsync(new FilePayload

@@ -132,11 +132,13 @@ public class MediaMockupPairsTests(AdminSite site)
         // Create folder refused: its summary a step (20px) above the card (guide §6.6, g06-b)
         await page.Locator(".zauber-ws-actions .rz-splitbutton").GetByRole(AriaRole.Button, new() { Name = "Create folder" }).ClickAsync();
         var panel = await SidebarTree.PanelAsync(page);
+        await Assertions.Expect(panel.GetByRole(AriaRole.Textbox, new() { Name = "Name" })).ToBeFocusedAsync();
         await panel.Locator(".zauber-footer-actions").Last.GetByRole(AriaRole.Button, new() { Name = "Create folder" }).ClickAsync();
         var summary = panel.Locator(".zauber-form-errors");
         await summary.WaitForAsync();
         Assert.Equal(20, await NumberAsync(summary, "e => parseFloat(getComputedStyle(e).marginBottom)"));
-        await SidebarTree.ClosePanelAsync(page);
+        await panel.Locator(".bm-close").ClickAsync();
+        await page.Locator("[data-zauber-panel]").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
 
         // Upload media (g06-c): the zone 160px high in all, a refused file's notice 12px under its card, the panel's own
         // focus drawn as no ring (g06-d)
