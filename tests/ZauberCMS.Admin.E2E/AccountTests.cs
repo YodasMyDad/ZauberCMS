@@ -524,6 +524,39 @@ public class AccountTests(AdminSite site)
         await Assertions.Expect(kbPage.GetByRole(AriaRole.Link, new() { Name = "Go to the home page" })).ToBeVisibleAsync();
     }
 
+    [Fact]
+    public async Task Account_redirects_succeed_with_BlazorDisableThrowNavigationException_enabled()
+    {
+        // Guard: this E2E host must actually run with the .NET 10/11 BlazorDisableThrowNavigationException switch enabled
+        Assert.True(
+            AppContext.TryGetSwitch("Microsoft.AspNetCore.Components.Endpoints.NavigationManager.DisableThrowNavigationException", out var disabled) && disabled,
+            "ZauberCMS.Admin.E2E must run with BlazorDisableThrowNavigationException=true.");
+
+        await using var context = await site.NewContextAsync(1440, 900, signedIn: false);
+        var page = await context.NewPageAsync();
+
+        // 1. ExternalLogin with RemoteError redirects to /Account/Login with the remote error status (not 500)
+        var remoteErrorResponse = await page.GotoAsync("/Account/ExternalLogin?RemoteError=access_denied");
+        Assert.NotNull(remoteErrorResponse);
+        Assert.Equal(200, remoteErrorResponse.Status);
+        await AdminPage.WaitForUrlAsync(page, url => new Uri(url).AbsolutePath.Equals("/Account/Login", StringComparison.OrdinalIgnoreCase));
+        await Assertions.Expect(page.Locator("#login-alert")).ToContainTextAsync("access_denied");
+
+        // 2. ExternalLogin without external login info redirects to /Account/Login cleanly (not 500)
+        var missingInfoResponse = await page.GotoAsync("/Account/ExternalLogin?Action=LoginCallback");
+        Assert.NotNull(missingInfoResponse);
+        Assert.Equal(200, missingInfoResponse.Status);
+        await AdminPage.WaitForUrlAsync(page, url => new Uri(url).AbsolutePath.Equals("/Account/Login", StringComparison.OrdinalIgnoreCase));
+        await Assertions.Expect(page.Locator("#login-alert")).ToBeVisibleAsync();
+
+        // 3. /Account/Login POST sign-in redirects cleanly to /admin/content (not 500)
+        await page.Locator("#email").FillAsync(SampleSite.AdminEmail);
+        await page.Locator("#password").FillAsync(SampleSite.Password);
+        await page.Locator("button[type=submit]").ClickAsync();
+        await AdminPage.WaitForUrlAsync(page, url => new Uri(url).AbsolutePath.StartsWith("/admin", StringComparison.Ordinal));
+        await AdminPage.WaitForShellAsync(page);
+    }
+
     private static async Task AssertAxeCleanAsync(IPage page, string label)
     {
         var violations = await AxeReport.RunAsync(page);

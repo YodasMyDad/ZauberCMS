@@ -364,6 +364,39 @@ try {
         Assert-That ($file.Status -eq 200) "$asset is served ($($file.Status))"
     }
 
+    Write-Step 'Sign in via /Account/Login (BlazorDisableThrowNavigationException=true)'
+    $loginHandler = New-Object System.Net.Http.HttpClientHandler
+    $loginHandler.AllowAutoRedirect = $false
+    $loginHandler.UseCookies = $true
+    $loginHandler.CookieContainer = New-Object System.Net.CookieContainer
+    $loginClient = New-Object System.Net.Http.HttpClient($loginHandler)
+    $loginClient.BaseAddress = New-Object System.Uri($baseUrl)
+    $loginClient.Timeout = [TimeSpan]::FromSeconds(60)
+    try {
+        $loginGetResp = $loginClient.GetAsync('/Account/Login').GetAwaiter().GetResult()
+        $loginGetBody = $loginGetResp.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+        Assert-That ([int]$loginGetResp.StatusCode -eq 200 -and $loginGetBody -match 'name="LoginUserCommand\.Email"') "the login page renders the sign-in form ($([int]$loginGetResp.StatusCode))"
+        $loginToken = [regex]::Match($loginGetBody, 'name="__RequestVerificationToken"[^>]*value="([^"]+)"|value="([^"]+)"[^>]*name="__RequestVerificationToken"')
+        Assert-That $loginToken.Success 'the login form includes an antiforgery token'
+        if ($loginToken.Success) {
+            $tokenVal = if ($loginToken.Groups[1].Success) { $loginToken.Groups[1].Value } else { $loginToken.Groups[2].Value }
+            $loginFields = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+            $loginFields['_handler'] = 'login'
+            $loginFields['__RequestVerificationToken'] = [System.Net.WebUtility]::HtmlDecode($tokenVal)
+            $loginFields['LoginUserCommand.Email'] = 'smoke@example.com'
+            $loginFields['LoginUserCommand.Password'] = 'Smoke-test-2026!'
+            $loginFields['LoginUserCommand.RememberMe'] = 'false'
+            $loginPostResp = $loginClient.PostAsync('/Account/Login', (New-Object System.Net.Http.FormUrlEncodedContent($loginFields))).GetAwaiter().GetResult()
+            $loginPostBody = $loginPostResp.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+            $loginPost = [pscustomobject]@{ Status = [int]$loginPostResp.StatusCode; Response = $loginPostResp; Body = $loginPostBody }
+            Assert-That (Test-RedirectTo $loginPost '/admin') "signing in via /Account/Login redirects to /admin ($($loginPost.Status) $(Get-RedirectTarget $loginPost))"
+            $afterLoginResp = $loginClient.GetAsync('/admin/content').GetAwaiter().GetResult()
+            Assert-That ([int]$afterLoginResp.StatusCode -eq 200) "the admin page answers 200 after signing in via /Account/Login ($([int]$afterLoginResp.StatusCode))"
+        }
+    } finally {
+        $loginClient.Dispose()
+    }
+
     Write-Step 'Site log'
     $logs = @(Get-ChildItem (Join-Path $publishFolder 'Logs') -Filter '*.txt' -ErrorAction SilentlyContinue)
     # Expected: the error a site without database settings logs at start-up (Roadmap D24)

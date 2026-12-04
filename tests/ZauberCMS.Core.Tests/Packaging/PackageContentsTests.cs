@@ -96,6 +96,8 @@ public class PackageContentsTests
 
         Assert.Equal("true", site.Descendants("RequiresAspNetWebAssets").Single().Value);
         Assert.Equal("true", site.Descendants("BlazorDisableThrowNavigationException").Single().Value);
+        Assert.Equal("true", Load("ZauberCMS.Web/ZauberCMS.Web.csproj").Descendants("BlazorDisableThrowNavigationException").Single().Value);
+        Assert.Equal("true", Load("tests/ZauberCMS.Admin.E2E/ZauberCMS.Admin.E2E.csproj").Descendants("BlazorDisableThrowNavigationException").Single().Value);
         Assert.DoesNotContain(site.Descendants("PackageReference"),
             r => ((string)r.Attribute("Include")!).StartsWith("Microsoft.AspNetCore.App.Internal", StringComparison.OrdinalIgnoreCase));
     }

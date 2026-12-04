@@ -196,11 +196,60 @@ public class AccountPagesTests
         Assert.Contains("Back to log in", html, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("https://localhost/Account/ExternalLogin?RemoteError=access_denied", "access_denied")]
+    [InlineData("https://localhost/Account/ExternalLogin?Action=LoginCallback", "loading")]
+    public async Task ExternalLogin_redirects_and_returns_cleanly_when_NavigateTo_does_not_throw(string requestUri, string expectedCookieFragment)
+    {
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Method = "GET";
+        var navigation = new FixedNavigationManager("https://localhost/", requestUri);
+        var remoteError = requestUri.Contains("RemoteError=", StringComparison.Ordinal);
+
+        // When NavigateTo does not throw (BlazorDisableThrowNavigationException=true), ExternalLogin must return
+        // early instead of falling through to GetExternalLoginInfoAsync or dereferencing null _externalLoginInfo.
+        var _ = await AdminRenderer.RenderAsync<CascadingValue<HttpContext>>(
+            services =>
+            {
+                services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+                services.AddSingleton(Fake<IWebHostEnvironment>.Create((method, _) =>
+                    method.ReturnType == typeof(IFileProvider) ? new NullFileProvider()
+                    : method.Name == "get_EnvironmentName" ? "Development"
+                    : string.Empty));
+                services.AddRazorComponents();
+                services.AddRadzenComponents();
+                services.AddSingleton<NavigationManager>(navigation);
+                services.AddSingleton(Options.Create(new ZauberSettings()));
+                services.AddSingleton<ExtensionManager>();
+                services.AddSingleton<IHtmlSanitizerService>(new DefaultHtmlSanitizerService());
+                services.AddSingleton<AuthenticationStateProvider>(new AnonymousAuthStateProvider());
+                services.AddSingleton(Fake<IDataService>.Create((method, _) =>
+                    throw new InvalidOperationException($"DataService.{method.Name} should not be called after redirecting.")));
+                RegisterExternalSignInServices(services, schemes: [], externalInfo: null,
+                    externalSignInResult: SignInResult.Failed, throwOnGetExternalLoginInfo: remoteError);
+            },
+            new Dictionary<string, object?>
+            {
+                [nameof(CascadingValue<HttpContext>.Value)] = httpContext,
+                [nameof(CascadingValue<HttpContext>.ChildContent)] = (RenderFragment)(b =>
+                {
+                    b.OpenComponent<ExternalLogin>(0);
+                    b.CloseComponent();
+                })
+            });
+
+        Assert.Equal("Account/Login", navigation.NavigatedTo);
+        var cookies = Uri.UnescapeDataString(httpContext.Response.Headers.SetCookie.ToString());
+        Assert.Contains($"{IdentityRedirectManager.StatusTypeCookieName}=Error", cookies, StringComparison.Ordinal);
+        Assert.Contains(expectedCookieFragment, cookies, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static void RegisterExternalSignInServices(
         IServiceCollection services,
         AuthenticationScheme[] schemes,
         ExternalLoginInfo? externalInfo = null,
-        SignInResult? externalSignInResult = null)
+        SignInResult? externalSignInResult = null,
+        bool throwOnGetExternalLoginInfo = false)
     {
         services.AddSingleton<AntiforgeryStateProvider>(new StubAntiforgeryStateProvider());
         services.AddScoped<IdentityRedirectManager>();
@@ -215,12 +264,17 @@ public class AccountPagesTests
             NullLogger<UserManager<User>>.Instance);
         services.AddSingleton(userManager);
         services.AddSingleton<SignInManager<User>>(new FakeSignInManager(userManager, schemes, externalInfo,
-            externalSignInResult ?? SignInResult.Failed));
+            externalSignInResult ?? SignInResult.Failed, throwOnGetExternalLoginInfo));
     }
 
     private sealed class FixedNavigationManager : NavigationManager
     {
         public FixedNavigationManager(string baseUri, string uri) => Initialize(baseUri, uri);
+
+        public string? NavigatedTo { get; private set; }
+
+        protected override void NavigateToCore(string uri, NavigationOptions options) =>
+            NavigatedTo = uri;
     }
 
     private sealed class StubAntiforgeryStateProvider : AntiforgeryStateProvider
@@ -247,7 +301,8 @@ public class AccountPagesTests
         UserManager<User> userManager,
         AuthenticationScheme[] schemes,
         ExternalLoginInfo? externalInfo,
-        SignInResult externalSignInResult)
+        SignInResult externalSignInResult,
+        bool throwOnGetExternalLoginInfo = false)
         : SignInManager<User>(
             userManager,
             new HttpContextAccessor { HttpContext = new DefaultHttpContext() },
@@ -261,7 +316,9 @@ public class AccountPagesTests
             Task.FromResult<IEnumerable<AuthenticationScheme>>(schemes);
 
         public override Task<ExternalLoginInfo?> GetExternalLoginInfoAsync(string? expectedXsrf = null) =>
-            Task.FromResult(externalInfo);
+            throwOnGetExternalLoginInfo
+                ? throw new InvalidOperationException("GetExternalLoginInfoAsync should not run after RemoteError redirect.")
+                : Task.FromResult(externalInfo);
 
         public override Task<SignInResult> ExternalLoginSignInAsync(string loginProvider, string providerKey,
             bool isPersistent, bool bypassTwoFactor) =>

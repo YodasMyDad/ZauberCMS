@@ -257,9 +257,7 @@ public class PathBaseCookieTests
         var written = new DefaultHttpContext();
         written.Request.PathBase = pathBase;
         var redirect = new IdentityRedirectManager(new FixedNavigationManager($"https://site.test{pathBase}/"));
-        // Outside static rendering NavigateTo does not end the render, so the redirect throws after it
-        Assert.Throws<InvalidOperationException>(new Action(() =>
-            redirect.RedirectToWithStatus("account/manage", "Saved", ZauberCMS.Core.Shared.Models.ResultMessageType.Warning, written)));
+        redirect.RedirectToWithStatus("account/manage", "Saved", ZauberCMS.Core.Shared.Models.ResultMessageType.Warning, written);
         var setCookies = written.Response.Headers.SetCookie.ToArray();
         Assert.Equal(2, setCookies.Length);
         Assert.Contains(setCookies, c => c!.StartsWith($"{IdentityRedirectManager.StatusCookieName}=Saved", StringComparison.Ordinal));

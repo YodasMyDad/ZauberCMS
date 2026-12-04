@@ -127,7 +127,9 @@
 
             if (result.Messages.ErrorMessages().Any() == false && result.Success)
             {
+                ClearPassword();
                 RedirectManager.RedirectTo(result.NavigateToUrl);
+                return;
             }
 
             ResultMessages = result.Messages;

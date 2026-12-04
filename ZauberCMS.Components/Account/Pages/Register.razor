@@ -253,6 +253,7 @@
                 if (!result.NavigateToUrl.IsNullOrWhiteSpace())
                 {
                     RedirectManager.RedirectTo(result.NavigateToUrl);
+                    return;
                 }
 
                 ResultMessages = result.Messages.SuccessMessages().ToList();

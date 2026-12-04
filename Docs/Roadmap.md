@@ -8540,6 +8540,19 @@ Administrator-step password validation.
     `<ReconnectModal />` and `#blazor-error-ui` in `Layouts/MainLayout.razor`.
   - Updated [Docs/FrontEnd.md](FrontEnd.md) and [Docs/UpgradingToV5.md](UpgradingToV5.md) with guidance for upgrading
     existing sites and reusable theme packages.
+- **`IdentityRedirectManager` compatibility with `BlazorDisableThrowNavigationException=true`:**
+  - Removed `[DoesNotReturn]` and the unconditional `throw new InvalidOperationException(...)` after
+    `navigationManager.NavigateTo(uri)` in `ZauberCMS.Core/Membership/IdentityRedirectManager.cs` (matching the .NET
+    10/11 Blazor Identity pattern where `NavigateTo` sets the static-SSR redirect and returns normally instead of
+    throwing `NavigationException`).
+  - Added explicit `return;` guards after every `RedirectManager.RedirectTo*` call in `Login.razor`, `Register.razor`,
+    and `ExternalLogin.razor` (and confirmed `EntryPage`, `RedirectNotAuthorized`, and `IdentityUserAccessor` already
+    return cleanly).
+  - Enabled `<BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>` in
+    `ZauberCMS.Web.csproj`, `ZauberCMS.Admin.E2E.csproj`, and `ZauberCMS.Core.Tests.csproj` (via
+    `RuntimeHostConfigurationOption`) alongside `ZauberCMSTemplate.Site.csproj`, and added regression tests in
+    `StatusMessageTests`, `AccountPagesTests`, `AccountTests` (E2E), and `tests/template-smoke.ps1` (`/Account/Login`
+    POST sign-in).
 
 ## Open questions for the owner
 

@@ -151,8 +151,7 @@ public partial class PathBaseNavigationTests
         var navigation = new FixedNavigationManager("https://example.com/site/", "https://example.com/site/");
         var redirect = new ZauberCMS.Core.Membership.IdentityRedirectManager(navigation);
 
-        // Outside static rendering NavigateTo does not end the render, so RedirectTo throws after navigating
-        Assert.Throws<InvalidOperationException>(new Action(() => redirect.RedirectTo(uri)));
+        redirect.RedirectTo(uri);
 
         Assert.Equal(expected, navigation.LastNavigation);
     }

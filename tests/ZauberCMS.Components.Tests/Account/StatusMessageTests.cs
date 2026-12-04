@@ -20,15 +20,54 @@ public class StatusMessageTests
     public void A_status_with_a_type_writes_the_type_beside_the_message()
     {
         var context = new DefaultHttpContext();
-        var manager = new IdentityRedirectManager(new TestNavigationManager());
+        var navigation = new TestNavigationManager();
+        var manager = new IdentityRedirectManager(navigation);
 
-        // NavigateTo throws outside static rendering; the cookies are written before it
-        Assert.Throws<InvalidOperationException>(() =>
-            manager.RedirectToWithStatus("Account/Login", "Erreur du fournisseur", ResultMessageType.Error, context));
+        // .NET 10/11 BlazorDisableThrowNavigationException=true: NavigateTo returns normally without throwing
+        manager.RedirectToWithStatus("Account/Login", "Erreur du fournisseur", ResultMessageType.Error, context);
 
+        Assert.Equal("Account/Login", navigation.NavigatedTo);
         var cookies = context.Response.Headers.SetCookie.ToString();
         Assert.Contains($"{IdentityRedirectManager.StatusTypeCookieName}=Error", cookies, StringComparison.Ordinal);
         Assert.Contains($"{IdentityRedirectManager.StatusCookieName}=", cookies, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void IdentityRedirectManager_does_not_throw_or_declare_DoesNotReturn_for_net11_static_ssr()
+    {
+        // With BlazorDisableThrowNavigationException=true in .NET 10/11, NavigationManager.NavigateTo sets the static
+        // SSR redirect and returns normally. IdentityRedirectManager must not throw InvalidOperationException after it
+        // and must not carry [DoesNotReturn] so callers explicitly return after redirecting.
+        foreach (var method in typeof(IdentityRedirectManager).GetMethods().Where(m => m.Name.StartsWith("RedirectTo", StringComparison.Ordinal)))
+        {
+            Assert.False(method.IsDefined(typeof(System.Diagnostics.CodeAnalysis.DoesNotReturnAttribute), inherit: true),
+                $"{method.Name} must not carry [DoesNotReturn].");
+        }
+
+        var navigation = new RecordingNavigationManager("https://localhost/", "https://localhost/Account/Login?returnUrl=%2Fadmin");
+        var manager = new IdentityRedirectManager(navigation);
+        var context = new DefaultHttpContext();
+
+        manager.RedirectTo("/admin");
+        Assert.Equal("https://localhost/admin", navigation.NavigatedTo);
+
+        manager.RedirectTo("Account/Login", new Dictionary<string, object?> { ["returnUrl"] = "/admin" });
+        Assert.Equal("https://localhost/Account/Login?returnUrl=%2Fadmin", navigation.NavigatedTo);
+
+        manager.RedirectToCurrentPage();
+        Assert.Equal("https://localhost/Account/Login", navigation.NavigatedTo);
+
+        manager.RedirectToWithStatus("Account/Login", "Done", context);
+        Assert.Equal("https://localhost/Account/Login", navigation.NavigatedTo);
+
+        manager.RedirectToWithStatus("Account/Login", "Failed", ResultMessageType.Error, context);
+        Assert.Equal("https://localhost/Account/Login", navigation.NavigatedTo);
+
+        manager.RedirectToCurrentPageWithStatus("Saved", context);
+        Assert.Equal("https://localhost/Account/Login", navigation.NavigatedTo);
+
+        manager.RedirectToCurrentPageWithStatus("Error", ResultMessageType.Error, context);
+        Assert.Equal("https://localhost/Account/Login", navigation.NavigatedTo);
     }
 
     [Fact]
@@ -41,8 +80,7 @@ public class StatusMessageTests
         var navigation = new RecordingNavigationManager("https://localhost/site/", "https://localhost/site/Account/Manage?tab=email");
         var manager = new IdentityRedirectManager(navigation);
 
-        Assert.Throws<InvalidOperationException>(() =>
-            manager.RedirectToCurrentPageWithStatus("Impossible d'enregistrer", ResultMessageType.Error, context));
+        manager.RedirectToCurrentPageWithStatus("Impossible d'enregistrer", ResultMessageType.Error, context);
 
         // The current page without its query, below the path base (D101)
         Assert.Equal("https://localhost/site/Account/Manage", navigation.NavigatedTo);
@@ -53,7 +91,7 @@ public class StatusMessageTests
 
         // The untyped one stays (the template's rule): no type cookie
         var untyped = new DefaultHttpContext();
-        Assert.Throws<InvalidOperationException>(() => manager.RedirectToCurrentPageWithStatus("Saved", untyped));
+        manager.RedirectToCurrentPageWithStatus("Saved", untyped);
         Assert.DoesNotContain(IdentityRedirectManager.StatusTypeCookieName, untyped.Response.Headers.SetCookie.ToString(),
             StringComparison.Ordinal);
     }
@@ -151,9 +189,10 @@ public class StatusMessageTests
     {
         public TestNavigationManager() => Initialize("https://localhost/", "https://localhost/Account/ExternalLogin");
 
-        protected override void NavigateToCore(string uri, NavigationOptions options)
-        {
-        }
+        public string? NavigatedTo { get; private set; }
+
+        protected override void NavigateToCore(string uri, NavigationOptions options) =>
+            NavigatedTo = uri;
     }
 
     private sealed class RecordingNavigationManager : NavigationManager

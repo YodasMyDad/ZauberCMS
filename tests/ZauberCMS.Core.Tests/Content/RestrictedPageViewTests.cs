@@ -109,35 +109,36 @@ public class RestrictedPageViewTests : IAsyncLifetime
     private async Task<(string Html, string? NavigatedTo)> RenderAsync(string url, Guid? previewContentId = null, bool forceNotFound = false)
     {
         using var scope = _site.CreateScope();
-        var navigation = scope.ServiceProvider.GetRequiredService<NavigationManager>();
-        ((IHostEnvironmentNavigationManager)navigation).Initialize("http://localhost/", $"http://localhost/{url}");
-        string? navigatedTo = null;
-        navigation.LocationChanged += (_, args) => navigatedTo = args.Location;
+        var navigation = new RecordingNavigationManager("http://localhost/", $"http://localhost/{url}");
+        var services = new NavigationOverrideServiceProvider(scope.ServiceProvider, navigation);
 
-        await using var renderer = new HtmlRenderer(scope.ServiceProvider, NullLoggerFactory.Instance);
-        try
+        await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
+        var html = await renderer.Dispatcher.InvokeAsync(async () =>
         {
-            var html = await renderer.Dispatcher.InvokeAsync(async () =>
-            {
-                // The preview's frame gives the page by its id (ContentPreviewFrame), the live path by its address
-                var parameters = forceNotFound
-                    ? new Dictionary<string, object?> { [nameof(EntryPage.Slug)] = url, [nameof(EntryPage.ForceNotFound)] = true }
-                    : previewContentId is { } id
-                        ? new Dictionary<string, object?> { [nameof(EntryPage.PreviewContentId)] = id }
-                        : new Dictionary<string, object?> { [nameof(EntryPage.Slug)] = url };
-                var output = await renderer.RenderComponentAsync<EntryPage>(ParameterView.FromDictionary(parameters));
-                return output.ToHtmlString();
-            });
-            return (html, navigatedTo ?? NavigationRequested(navigation, url));
-        }
-        catch (NavigationException redirect)
-        {
-            // A static render ends with a redirect: nothing of the page was written
-            return (string.Empty, redirect.Location);
-        }
+            // The preview's frame gives the page by its id (ContentPreviewFrame), the live path by its address
+            var parameters = forceNotFound
+                ? new Dictionary<string, object?> { [nameof(EntryPage.Slug)] = url, [nameof(EntryPage.ForceNotFound)] = true }
+                : previewContentId is { } id
+                    ? new Dictionary<string, object?> { [nameof(EntryPage.PreviewContentId)] = id }
+                    : new Dictionary<string, object?> { [nameof(EntryPage.Slug)] = url };
+            var output = await renderer.RenderComponentAsync<EntryPage>(ParameterView.FromDictionary(parameters));
+            return output.ToHtmlString();
+        });
+        return (html, navigation.NavigatedTo);
     }
 
-    // Without a NavigationException the static navigation manager keeps the address it was sent to
-    private static string? NavigationRequested(NavigationManager navigation, string url) =>
-        navigation.Uri.EndsWith("/" + url, StringComparison.OrdinalIgnoreCase) ? null : navigation.Uri;
+    private sealed class RecordingNavigationManager : NavigationManager
+    {
+        public RecordingNavigationManager(string baseUri, string uri) => Initialize(baseUri, uri);
+
+        public string? NavigatedTo { get; private set; }
+
+        protected override void NavigateToCore(string uri, NavigationOptions options) => NavigatedTo = uri;
+    }
+
+    private sealed class NavigationOverrideServiceProvider(IServiceProvider inner, NavigationManager navigation) : IServiceProvider
+    {
+        public object? GetService(Type serviceType) =>
+            serviceType == typeof(NavigationManager) ? navigation : inner.GetService(serviceType);
+    }
 }

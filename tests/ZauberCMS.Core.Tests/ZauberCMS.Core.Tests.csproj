@@ -2,6 +2,8 @@
 
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <!-- Match the .NET 11 host template's BlazorDisableThrowNavigationException=true during static SSR tests -->
+        <RuntimeHostConfigurationOption Include="Microsoft.AspNetCore.Components.Endpoints.NavigationManager.DisableThrowNavigationException" Value="true" />
     </ItemGroup>
 
     <ItemGroup>
