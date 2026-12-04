@@ -288,6 +288,15 @@ try {
     Write-Step 'Front end and framework script'
     $page = Get-Page '/'
     Assert-That ($page.Status -eq 200) "the home page answers 200 ($($page.Status))"
+    $homeImportMap = [regex]::Match($page.Body, '<script type="importmap">([\s\S]*?)</script>')
+    Assert-That $homeImportMap.Success 'the home page renders an import map'
+    if ($homeImportMap.Success) {
+        $mapJson = $homeImportMap.Groups[1].Value
+        Assert-That ($mapJson -match '_framework/blazor\.web\.js') 'the home page import map keeps _framework/blazor.web.js'
+        foreach ($adminPrefix in @('_content/BlazorMonaco/', '_content/ZauberCMS.RTE/', '_content/ZauberCMS.Components/', '_content/Radzen.Blazor/', '_content/TinyMCE.Blazor/')) {
+            Assert-That ($mapJson -notmatch [regex]::Escape($adminPrefix)) "the home page import map omits $adminPrefix"
+        }
+    }
     $frameworkScript = [regex]::Match($page.Body, '<script src="([^"]*_framework/blazor\.web[^"]*\.js)"')
     Assert-That $frameworkScript.Success 'the home page loads the framework script'
     if ($frameworkScript.Success) {
@@ -323,6 +332,8 @@ try {
     Assert-That (Test-RedirectTo $page '/admin/content') "the admin address opens the first section ($($page.Status) $(Get-RedirectTarget $page))"
     $page = Get-Page '/admin/content'
     Assert-That ($page.Status -eq 200) "the admin page answers 200 ($($page.Status) $(Get-RedirectTarget $page))"
+    $adminImportMap = [regex]::Match($page.Body, '<script type="importmap">([\s\S]*?)</script>')
+    Assert-That ($adminImportMap.Success -and $adminImportMap.Groups[1].Value -match '_content/ZauberCMS\.Components/' -and $adminImportMap.Groups[1].Value -match '_content/ZauberCMS\.RTE/') 'the admin page keeps the back-office import map'
     $assets = @([regex]::Matches($page.Body, '<(?:script src|link rel="stylesheet" href)="([^"]+)"') | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -notmatch '^https?:' })
     Assert-That ($assets.Count -ge 5) "the admin page loads its scripts and styles ($($assets.Count))"
     foreach ($asset in $assets) {

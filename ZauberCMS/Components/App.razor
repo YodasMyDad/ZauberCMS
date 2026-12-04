@@ -13,7 +13,14 @@
        it (ZA-199) *@
     <base href="@BaseHref"/>
     <HeadOutlet @rendermode="RenderModeForPage" />
-    <ImportMap />
+    @if (IsAdmin)
+    {
+        <ImportMap />
+    }
+    else if (FrontEndImportMap.HasEntries(_frontEndImportMap))
+    {
+        <ImportMap ImportMapDefinition="_frontEndImportMap" />
+    }
     @if (IsAdmin)
     {
         @* Radzen's free Standard theme (Roadmap D505), light or dark as the theme cookie says (set below). No WCAG
@@ -94,7 +101,8 @@
 
     private List<string> PageScripts { get; set; } = [];
     private List<string> PageStyles { get; set; } = [];
-    
+    private ImportMapDefinition? _frontEndImportMap;
+
     // The property editors' scripts and styles, read once: they are only rendered in the admin, and making an
     // instance of every editor on every front-end request was the cost (ZA-063)
     private static (List<string> Scripts, List<string> Styles)? _editorAssets;
@@ -109,6 +117,8 @@
         ThemeName = AdminTheme.FromCookie(cookie);
         if (!IsAdmin)
         {
+            _frontEndImportMap = FrontEndImportMap.Filter(
+                HttpContext?.GetEndpoint()?.Metadata.GetMetadata<ImportMapDefinition>());
             return;
         }
 

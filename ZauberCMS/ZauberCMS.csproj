@@ -39,4 +39,8 @@
         </Content>
     </ItemGroup>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="ZauberCMS.Admin.E2E" />
+    </ItemGroup>
+
 </Project>
