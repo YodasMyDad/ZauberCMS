@@ -12,7 +12,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="ZauberCMS" Version="5.0.0"/>
+        <PackageReference Include="ZauberCMS" Version="5.0.1"/>
     </ItemGroup>
     
 </Project>
