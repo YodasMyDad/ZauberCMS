@@ -29,8 +29,9 @@ function stopWatching(state) {
     }
 }
 
-function close(state) {
+function close(group, state) {
     stopWatching(state);
+    state.closedMenu = menuOf(group);
     state.dotNet.invokeMethodAsync('ClosePublishMenu').catch(() => { });
 }
 
@@ -59,10 +60,10 @@ function onKey(group, state, e) {
                 e.preventDefault();
                 e.stopPropagation();
                 toggleOf(group)?.focus();
-                close(state);
+                close(group, state);
                 break;
             case 'Tab':
-                close(state);
+                close(group, state);
                 break;
         }
 
@@ -77,13 +78,16 @@ function onKey(group, state, e) {
 
     if (e.key === 'ArrowDown' && (e.altKey || onToggle)) {
         e.preventDefault();
+        state.closedMenu = null;
         state.dotNet.invokeMethodAsync('OpenPublishMenu', false).catch(() => { });
     } else if (e.key === 'ArrowUp' && onToggle && !e.altKey) {
         e.preventDefault();
+        state.closedMenu = null;
         state.dotNet.invokeMethodAsync('OpenPublishMenu', true).catch(() => { });
     } else if (e.key === 'Escape' && menuOf(group)) {
         e.preventDefault();
-        close(state);
+        e.stopPropagation();
+        close(group, state);
     }
 }
 
@@ -100,7 +104,7 @@ export function init(group, dotNet) {
         return;
     }
 
-    const state = { dotNet, outside: null };
+    const state = { dotNet, outside: null, closedMenu: null };
     groups.set(group, state);
     group.addEventListener('keydown', e => onKey(group, state, e));
 }
@@ -108,18 +112,20 @@ export function init(group, dotNet) {
 // The menu is open: the focus on its first (or last) item, and a press outside it closes it
 export function focusMenu(group, last) {
     const state = groups.get(group);
-    const items = group ? itemsOf(group) : [];
-    if (!state || items.length === 0) {
+    const menu = group ? menuOf(group) : null;
+    const items = menu ? [...menu.querySelectorAll('[role="menuitem"]')] : [];
+    if (!state || !menu || menu === state.closedMenu || items.length === 0) {
         return;
     }
 
+    state.closedMenu = null;
     (last ? items[items.length - 1] : items[0]).focus();
     if (!state.outside) {
         state.outside = e => {
             if (!menuOf(group) || !group.isConnected) {
                 stopWatching(state);
             } else if (!group.contains(e.target)) {
-                close(state);
+                close(group, state);
             }
         };
         document.addEventListener('pointerdown', state.outside, true);

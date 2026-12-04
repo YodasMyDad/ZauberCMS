@@ -51,6 +51,7 @@ public class UnsavedChangesTests(AdminSite site)
             // Escape keeps editing too
             await AdminPage.ClickSectionAsync(page, 1);
             await Assertions.Expect(dialog).ToBeVisibleAsync();
+            await Assertions.Expect(buttons.First).ToBeFocusedAsync();
             await page.Keyboard.PressAsync("Escape");
             await Assertions.Expect(dialog).ToHaveCountAsync(0);
             Assert.EndsWith(address, page.Url, StringComparison.Ordinal);

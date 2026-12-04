@@ -79,6 +79,7 @@ public class MediaKeyboardJourneyTests(AdminSite site)
 
         await page.Keyboard.PressAsync("Enter");
         panel = await SidebarTree.PanelAsync(page);
+        await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('[data-zauber-panel]')");
         await TabUntilAsync(page, "() => document.activeElement.classList.contains('zauber-place-top')");
         await page.Keyboard.PressAsync("Space");
         await Assertions.Expect(panel.Locator(".zauber-place-top")).ToHaveAttributeAsync("aria-pressed", "true");

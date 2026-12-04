@@ -138,6 +138,86 @@ public class SidePanelTests(AdminSite site)
         await AdminPage.AssertNoErrorAsync(page);
     }
 
+    // Regression: Radzen's asynchronous restoreContextMenuFocus arriving after a panel opened from a context menu
+    // (and after panelOpened cleared holdFocusUntilHandedOver) must not steal focus back to the menu trigger behind
+    // the panel, while dismissing a menu without opening a panel still restores focus to its trigger.
+    [Fact]
+    public async Task Late_context_menu_focus_restore_does_not_steal_focus_from_side_panel()
+    {
+        await using var context = await site.NewContextAsync(1440, 900);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/structure");
+
+        var actionsBtn = page.Locator(".rz-sidebar button[aria-label=\"Actions for Content types\"]");
+        await actionsBtn.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await Trees.SidebarTree.CloseMenuAsync(page);
+        await Assertions.Expect(actionsBtn).ToBeFocusedAsync();
+
+        await actionsBtn.ClickAsync();
+        await Trees.SidebarTree.ChooseAsync(page, "Import…");
+        var panel = await Trees.SidebarTree.PanelAsync(page);
+        await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('[data-zauber-panel]')");
+
+        // Simulate a late Radzen.restoreContextMenuFocus arriving after panelOpened has finished.
+        await page.EvaluateAsync("""
+            () => {
+                const btn = document.querySelector('.rz-sidebar button[aria-label="Actions for Content types"]');
+                window.Radzen['late-menu-testcontextMenuInvoker'] = btn;
+                window.Radzen.restoreContextMenuFocus('late-menu-test');
+            }
+            """);
+
+        Assert.True(await page.EvaluateAsync<bool>("() => !!document.activeElement?.closest('[data-zauber-panel]')"),
+            "Late Radzen.restoreContextMenuFocus stole focus out of the open side panel.");
+        Assert.True(await page.EvaluateAsync<bool>("() => window.Radzen['late-menu-testcontextMenuInvoker'] === null"));
+
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(page.Locator(Dialogs)).ToHaveCountAsync(0);
+        await Assertions.Expect(actionsBtn).ToBeFocusedAsync();
+        await AdminPage.AssertNoErrorAsync(page);
+    }
+
+    // Regression: when a confirm dialog's child OnAfterRenderAsync focuses its Stay/Cancel button before
+    // Radzen.openDialog captures document.activeElement, Escape must still restore focus to the opener button even
+    // before the secondary trapCloseAllDialog script round-trip finishes.
+    [Fact]
+    public async Task Confirm_dialog_restores_opener_focus_when_child_focuses_before_openDialog()
+    {
+        await using var context = await site.NewContextAsync(1440, 900);
+        var page = await context.NewPageAsync();
+        var held = new HeldFrames("trapCloseAllDialog");
+        await page.RouteWebSocketAsync(new System.Text.RegularExpressions.Regex("/_blazor"), held.Route);
+        await HomeAsync(page);
+
+        await OpenWithKeyboardAsync(page, PageEditButton(page), level: 1);
+        await FocusInPanelAsync(page, 0);
+        var panel = TopDialog(page);
+        var firstInput = panel.Locator("[data-zauber-property] input[type=text], [data-zauber-property] input:not([type])").First;
+        await firstInput.FillAsync("Changed title for close-all focus test");
+
+        var closeAll = panel.Locator(".bm-close");
+        await closeAll.FocusAsync();
+        held.Reset();
+        await page.Keyboard.PressAsync("Enter");
+        var dialog = page.Locator(".rz-dialog");
+        var stay = dialog.Locator(".zauber-dlg-btns .rz-button").First;
+        await Assertions.Expect(stay).ToBeFocusedAsync();
+        await held.Holding.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+
+        // Before trapCloseAllDialog arrives, Radzen.openDialog must still have captured .bm-close as its opener even
+        // though the child confirm focused Stay first, so Escape restores focus back to .bm-close immediately.
+        Assert.True(await page.EvaluateAsync<bool>(
+                "() => window.Radzen.dialogInvokerElement === document.querySelector('[data-zauber-panel] .bm-close')"),
+            "Radzen.openDialog lost dialogInvokerElement when child OnAfterRenderAsync focused Stay first.");
+
+        await page.Keyboard.PressAsync("Escape");
+        held.Release();
+        await Assertions.Expect(dialog).ToHaveCountAsync(0);
+        await Assertions.Expect(closeAll).ToBeFocusedAsync();
+        await AdminPage.AssertNoErrorAsync(page);
+    }
+
     // The panels' module, under its fingerprinted name (BlazoredModal.<hash>.razor.js)
     private static bool IsPanelsScript(string url) =>
         url.Contains("/Modal/BlazoredModal.", StringComparison.Ordinal) &&

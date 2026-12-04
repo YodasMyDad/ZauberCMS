@@ -86,6 +86,7 @@ public static class SidebarTree
     /// <summary>Closes the side panel on top (Escape, as its close button does) and waits until none is open.</summary>
     public static async Task ClosePanelAsync(IPage page)
     {
+        await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('[data-zauber-panel]')");
         await page.Keyboard.PressAsync("Escape");
         await page.Locator("[data-zauber-panel]")
             .WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });

@@ -252,6 +252,7 @@ public class KeyboardJourneyTests(AdminSite site)
 
             var publishMenu = page.Locator(".zauber-ws > .zauber-footer-actions .zauber-publish-menu");
             await Assertions.Expect(publishMenu).ToBeVisibleAsync();
+            await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('.zauber-publish-menu [role=menuitem]')");
             await page.Keyboard.PressAsync("Escape");
             await Assertions.Expect(publishMenu).ToHaveCountAsync(0);
             await page.WaitForFunctionAsync(

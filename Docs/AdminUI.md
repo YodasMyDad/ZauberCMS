@@ -2133,7 +2133,10 @@ to end by `Wcag22SweepTests`, `DarkThemeSweepTests`, `MotionTests` and `Keyboard
   keys are on its dialog), keeps the focus a closing menu gives back to its button meanwhile, closes it on an Escape
   pressed before the server has handed it over once it has, and gives a panel opened before the script had loaded all
   of it once it has. A panel needs nothing for this; one that wants the focus on its first field calls `FocusAsync()`
-  on it in `OnAfterRenderAsync(firstRender)`. When the panel's content changes under the focus (a chooser answered and
+  on it in `OnAfterRenderAsync(firstRender)`. `admin-accessibility.js` §9 also guards Radzen's `restoreContextMenuFocus`
+  (suppressing late focus restoration to an opener behind an arriving or open side panel/dialog) and `openDialog` /
+  `restoreDialogInvokerFocus` (retaining the last pre-overlay focus when a confirm dialog's child `OnAfterRenderAsync`
+  focuses Cancel/Stay before `openDialog` runs). When the panel's content changes under the focus (a chooser answered and
   replaced by the editor in the same panel) the focus goes to the panel itself rather than falling to the page (ZA-360,
   D263; `BlazoredModal.razor.js`), and the content may move it on: on a page the content editor puts it on its name once
   a type is chosen; in a block panel (which has no name box) a new block puts it on its first field (R4.3, R4.4). `RemovalFocus` and a tree rebuilt in a panel take the panel's own focus as

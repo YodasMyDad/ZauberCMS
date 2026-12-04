@@ -161,6 +161,7 @@ function takeWhenDrawn(id) {
     }
 
     arriving.add(id);
+    document.documentElement.setAttribute('data-zauber-panel-arriving', '');
     if (!arrivals) {
         arrivals = new MutationObserver(() => {
             for (const waiting of Array.from(arriving)) {
@@ -179,9 +180,12 @@ function stopWatching(id) {
         arriving.delete(id);
     }
 
-    if (arriving.size === 0 && arrivals) {
-        arrivals.disconnect();
-        arrivals = null;
+    if (arriving.size === 0) {
+        document.documentElement.removeAttribute('data-zauber-panel-arriving');
+        if (arrivals) {
+            arrivals.disconnect();
+            arrivals = null;
+        }
     }
 }
 

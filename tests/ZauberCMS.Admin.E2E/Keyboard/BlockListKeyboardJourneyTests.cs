@@ -355,14 +355,21 @@ public class BlockListKeyboardJourneyTests(AdminSite site)
             await page.Keyboard.PressAsync("Delete");
             var delConfirm = page.Locator(".rz-dialog");
             await delConfirm.WaitForAsync();
+            var delBtns = delConfirm.Locator(".zauber-dlg-btns .rz-button");
+            await Assertions.Expect(delBtns.Nth(0)).ToBeFocusedAsync();
             await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(delBtns.Nth(1)).ToBeFocusedAsync();
             await page.Keyboard.PressAsync("Enter");
             await Assertions.Expect(tabsPanel.Locator(".block-list-item")).ToHaveCountAsync(1);
             await tabsPanel.Locator(".bm-close").FocusAsync();
             await page.Keyboard.PressAsync("Enter");
-            await page.Locator(".rz-dialog").WaitForAsync();
+            var closeConfirm = page.Locator(".rz-dialog");
+            await closeConfirm.WaitForAsync();
+            var closeBtns = closeConfirm.Locator(".zauber-dlg-btns .rz-button");
+            await Assertions.Expect(closeBtns.Nth(0)).ToBeFocusedAsync();
             await page.Keyboard.PressAsync("Tab");
             await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(closeBtns.Nth(2)).ToBeFocusedAsync();
             await page.Keyboard.PressAsync("Enter");
             await Assertions.Expect(page.Locator(Panels)).ToHaveCountAsync(0);
 
@@ -496,6 +503,7 @@ public class BlockListKeyboardJourneyTests(AdminSite site)
             await page.Keyboard.PressAsync("Space");
             await Assertions.Expect(page.Locator(Panels)).ToHaveCountAsync(2);
             await page.Locator(Panels).Last.Locator("[data-zauber-property]").First.WaitForAsync();
+            await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('[data-zauber-panel]')");
             await page.Keyboard.PressAsync("Escape");
             await Assertions.Expect(page.Locator(Panels)).ToHaveCountAsync(1);
             await page.Locator(Panels).Last.Locator("[data-zauber-property]").First.WaitForAsync();
@@ -508,6 +516,7 @@ public class BlockListKeyboardJourneyTests(AdminSite site)
             await page.Keyboard.PressAsync("Enter");
             await Assertions.Expect(page.Locator(Panels)).ToHaveCountAsync(1);
             await page.Locator(Panels).Last.Locator("[data-zauber-property]").First.WaitForAsync();
+            await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('[data-zauber-panel]')");
             await page.Keyboard.PressAsync("Escape");
             await Assertions.Expect(page.Locator(Panels)).ToHaveCountAsync(0);
             await AdminPage.AssertNoErrorAsync(page);

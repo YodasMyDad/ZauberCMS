@@ -570,6 +570,119 @@
 
     document.addEventListener('keydown', () => { closingMenuTrigger = null; }, true);
 
+    // 9. Radzen focus-restore guards (context menus and dialogs):
+    //    (a) When a context menu item closes the menu and opens a side panel (Import…, Create folder…, Move…) or a
+    //        Radzen confirm dialog, Radzen's asynchronous closePopup -> restoreContextMenuFocus calls can arrive AFTER
+    //        the panel or dialog has rendered and taken focus, ripping focus back to the opener button behind the
+    //        modal layer. Skip restoring focus when a panel is arriving or a modal layer above the invoker is open.
+    //    (b) In Blazor, child OnAfterRenderAsync runs before parent OnAfterRenderAsync, so confirm hosts (AdminConfirm,
+    //        CloseAllBlockPanelsConfirm) often focus their Cancel/Stay button inside .rz-dialog-content before
+    //        Radzen.openDialog captures document.activeElement as dialogInvokerElement (which Radzen skips when focus
+    //        is already inside .rz-dialog-content). Fall back to the last focus outside dialogs/menus so Escape and
+    //        Cancel always restore focus to the opener immediately.
+    const isVisibleLayer = el => el instanceof HTMLElement && el.isConnected &&
+        el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+
+    const activeModalLayer = () => {
+        const dialogs = Array.from(document.querySelectorAll('.rz-dialog-wrapper')).filter(isVisibleLayer);
+        if (dialogs.length > 0) {
+            return dialogs[dialogs.length - 1];
+        }
+
+        const panels = Array.from(document.querySelectorAll('[data-zauber-panel]:not([data-zauber-panel-closing])'))
+            .filter(isVisibleLayer);
+        return panels.length > 0 ? panels[panels.length - 1] : null;
+    };
+
+    const outsideDialogs = el => el instanceof Element && el !== document.body && el !== document.documentElement &&
+        !el.closest('.rz-dialog-wrapper, .rz-dialog, .rz-popup, .rz-context-menu, [role="menu"]') ? el : null;
+    let lastFocusOutsideDialogs = outsideDialogs(document.activeElement);
+    document.addEventListener('focusin', e => {
+        const candidate = outsideDialogs(e.target);
+        if (candidate) {
+            lastFocusOutsideDialogs = candidate;
+        }
+    }, true);
+
+    function patchRadzenFocus() {
+        const radzen = window.Radzen;
+        if (!radzen || radzen.__zauberFocusPatched) {
+            return;
+        }
+
+        radzen.__zauberFocusPatched = true;
+
+        if (typeof radzen.restoreContextMenuFocus === 'function') {
+            const origRestoreContextMenuFocus = radzen.restoreContextMenuFocus;
+            radzen.restoreContextMenuFocus = function (id) {
+                const invoker = radzen[id + 'contextMenuInvoker'];
+                const arriving = document.documentElement.hasAttribute('data-zauber-panel-arriving');
+                const layer = activeModalLayer();
+                const blockedByModal = arriving || (layer && (!(invoker instanceof Element) || !layer.contains(invoker)));
+                const inertInvoker = invoker instanceof Element && !!invoker.closest('[inert], [aria-hidden="true"]');
+                if (blockedByModal || inertInvoker) {
+                    radzen[id + 'contextMenuInvoker'] = null;
+                    const popup = document.getElementById(id);
+                    if (popup) {
+                        delete popup.__contextMenuClosedOnScroll;
+                    }
+
+                    return;
+                }
+
+                return origRestoreContextMenuFocus.apply(this, arguments);
+            };
+        }
+
+        if (typeof radzen.openDialog === 'function') {
+            const origOpenDialog = radzen.openDialog;
+            radzen.openDialog = function () {
+                if (!radzen.dialogInvokerElement) {
+                    const active = document.activeElement;
+                    const activeInOverlay = !active || active === document.body || active === document.documentElement ||
+                        (active instanceof Element && !!active.closest('.rz-dialog-wrapper, .rz-dialog, .rz-popup, .rz-context-menu, [role="menu"]'));
+                    if (activeInOverlay && lastFocusOutsideDialogs && lastFocusOutsideDialogs.isConnected) {
+                        radzen.dialogInvokerElement = lastFocusOutsideDialogs;
+                    }
+                }
+
+                return origOpenDialog.apply(this, arguments);
+            };
+        }
+
+        if (typeof radzen.restoreDialogInvokerFocus === 'function') {
+            const origRestoreDialogInvokerFocus = radzen.restoreDialogInvokerFocus;
+            radzen.restoreDialogInvokerFocus = function () {
+                const invoker = radzen.dialogInvokerElement;
+                if (invoker && !invoker.isConnected && invoker.id) {
+                    const replacement = document.getElementById(invoker.id);
+                    if (replacement) {
+                        radzen.dialogInvokerElement = replacement;
+                    }
+                }
+
+                const target = radzen.dialogInvokerElement;
+                if (target instanceof Element && (!usable(target) || target.closest('[inert], [aria-hidden="true"]'))) {
+                    const tree = target.isConnected ? target.closest('[role="tree"]') : null;
+                    radzen.dialogInvokerElement = null;
+                    if (tree && usable(tree)) {
+                        tree.focus({ preventScroll: true });
+                    }
+
+                    return;
+                }
+
+                return origRestoreDialogInvokerFocus.apply(this, arguments);
+            };
+        }
+    }
+
+    patchRadzenFocus();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', patchRadzenFocus, { once: true });
+    }
+    window.addEventListener('load', patchRadzenFocus, { once: true });
+
     let scheduled = false;
     const schedule = () => {
         if (scheduled) {
