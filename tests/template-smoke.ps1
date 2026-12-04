@@ -307,10 +307,14 @@ try {
     if ($homeImportMap.Success) {
         $mapJson = $homeImportMap.Groups[1].Value
         Assert-That ($mapJson -match '_framework/blazor\.web\.js') 'the home page import map keeps _framework/blazor.web.js'
-        foreach ($adminPrefix in @('_content/BlazorMonaco/', '_content/ZauberCMS.RTE/', '_content/ZauberCMS.Components/', '_content/Radzen.Blazor/', '_content/TinyMCE.Blazor/')) {
+        Assert-That ($mapJson -match '_content/ZauberCMS\.Components/ZauberCMS\.Components\.lib\.module\.js') 'the home page import map keeps _content/ZauberCMS.Components/ZauberCMS.Components.lib.module.js'
+        foreach ($adminPrefix in @('_content/BlazorMonaco/', '_content/ZauberCMS.RTE/', '_content/Radzen.Blazor/', '_content/TinyMCE.Blazor/')) {
             Assert-That ($mapJson -notmatch [regex]::Escape($adminPrefix)) "the home page import map omits $adminPrefix"
         }
+        Assert-That ($mapJson -notmatch '_content/ZauberCMS\.Components/(?!ZauberCMS\.Components(?:\.[^"/]+)?\.lib\.module\.js)') 'the home page import map omits back-office ZauberCMS.Components assets'
     }
+    $pageScriptInit = Get-Page '/_content/ZauberCMS.Components/ZauberCMS.Components.lib.module.js'
+    Assert-That ($pageScriptInit.Status -eq 200 -and $pageScriptInit.Body -match 'afterWebStarted') "_content/ZauberCMS.Components/ZauberCMS.Components.lib.module.js is served ($($pageScriptInit.Status))"
     $frameworkScript = [regex]::Match($page.Body, '<script src="([^"]*_framework/blazor\.web[^"]*\.js)"')
     Assert-That $frameworkScript.Success 'the home page loads the framework script'
     if ($frameworkScript.Success) {

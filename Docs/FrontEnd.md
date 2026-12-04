@@ -402,6 +402,30 @@ ASP.NET Core's own `app.UseForwardedHeaders(...)` with `ForwardedHeaders.XForwar
   (`a[data-contentid]`), as the default one does (D141).
 - Details: [BlockListEditor.md](BlockListEditor.md).
 
+## JavaScript on static SSR pages (Enhanced Navigation & `PageScript`)
+
+Front-end pages render statically and navigate through Blazor's **enhanced navigation** (`blazor.web.js` fetches the next page and patches the DOM in place). Because the browser does not reload the document on link clicks, plain inline `<script>` tags inside views or blocks do not re-execute on navigation and client-side DOM changes can collide with Blazor's diffing.
+
+ZauberCMS ships the official ASP.NET Core Blazor `<PageScript>` pattern out of the box: `ZauberCMS.Components.Shared.PageScript` renders `<page-script src="@Src">`, and `ZauberCMS.Components`'s JavaScript initializer (`_content/ZauberCMS.Components/ZauberCMS.Components.lib.module.js`, discovered automatically by `blazor.web.js` and kept in the front-end `<ImportMap>`) manages each ES module's lifecycle across enhanced navigations — sites do not need to copy a `*.lib.module.js` file of their own.
+
+```razor
+@* In a layout, view or block (e.g. SliderBlock.razor with collocated SliderBlock.razor.js) *@
+<PageScript Src="./ContentBlocks/SliderBlock.razor.js" />
+```
+
+Collocated `.razor.js` modules export up to three lifecycle functions:
+
+- `onLoad()` — runs once when the module is first mounted on the page. Bind global/delegated listeners here (using an `AbortController` so `onDispose()` cleans them all up at once).
+- `onUpdate()` — runs after `onLoad()` and after every `enhancedload` while the `<PageScript>` remains on the page. Re-sync DOM state (for example closing a mobile drawer, re-applying a theme class on `<html>`, or initializing newly inserted widgets and tearing down detached ones).
+- `onDispose()` — runs when an enhanced navigation removes the `<PageScript>` from the page. Stop timers (`clearInterval`/`clearTimeout`), destroy third-party widget instances, and abort event listeners here.
+
+Follow these rules whenever front-end JavaScript interacts with static SSR markup under enhanced navigation:
+
+1. **Never guard event listeners with `data-*` attributes on server-rendered elements.** Blazor's DOM patcher reuses matching elements across navigations (keeping their existing JS listeners) while stripping client-added attributes that are absent from the server HTML. Checking `el.dataset.bound === 'true'` after `enhancedload` will see the attribute stripped and attach duplicate click/touch listeners (causing toggle buttons to open and immediately close on one tap). Use `document`-level event delegation bound once in `onLoad()`, or track bound elements in a JS `WeakSet`.
+2. **Isolate DOM-mutating widgets with a unique `data-permanent` attribute.** Blazor matches elements across navigations by tag name and `data-permanent` attribute value. A third-party library that rewrites inner markup or runs timers (carousels such as Slicker/Swiper, syntax highlighters, comment iframes, maps) should sit on an element with a block-unique `data-permanent` value (for example `data-permanent="@($"slider-{Content.Id:N}")"`). Navigating to another page gives that slot a different `data-permanent` value (or none), so Blazor detaches the old widget cleanly instead of morphing it into the next page's markup; track active instances in a `Map<Element, Instance>` so `onUpdate()` tears down any `!el.isConnected` instances and `onDispose()` tears down all of them.
+3. **Wait for deferred third-party globals on initial load.** `blazor.web.js` can start and run `onLoad()`/`onUpdate()` before `<script defer>` CDN libraries finish executing. If a global such as `window.Slicker`, `window.GLightbox`, or `window.hljs` is not present yet during initial load, defer initialization to `DOMContentLoaded` / `load`.
+4. **Blazor enhanced navigation events.** In addition to `<PageScript>`, Blazor exposes `enhancednavigationstart`, `enhancedload`, and `enhancednavigationend` via `Blazor.addEventListener(...)`. For an individual link or container that must always do a full browser load (for example `/rss.xml` or a download endpoint), add `data-enhance-nav="false"`.
+
 ## Interactivity
 
 Opt in per component: `@rendermode InteractiveServer` on the child (e.g. `ZauberCMS.Web/Custom/ContactForm.razor`).

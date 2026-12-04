@@ -47,6 +47,11 @@ internal static class FrontEndImportMap
             span = span[1..];
         }
 
+        if (IsFrontEndZauberComponentAsset(span))
+        {
+            return false;
+        }
+
         foreach (var prefix in AdminAssetPrefixes)
         {
             if (span.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
@@ -56,6 +61,20 @@ internal static class FrontEndImportMap
         }
 
         return false;
+    }
+
+    // Public front-end JS shipped by ZauberCMS.Components: the <PageScript> Blazor JS initializer.
+    // Keeps both the logical path and the fingerprinted asset path in the front-end import map while
+    // omitting every back-office script/module in ZauberCMS.Components.
+    private static bool IsFrontEndZauberComponentAsset(ReadOnlySpan<char> span)
+    {
+        const string folder = "_content/ZauberCMS.Components/";
+        const string filePrefix = "_content/ZauberCMS.Components/ZauberCMS.Components.";
+        const string fileSuffix = ".lib.module.js";
+
+        return span.StartsWith(filePrefix, StringComparison.OrdinalIgnoreCase) &&
+               span.EndsWith(fileSuffix, StringComparison.OrdinalIgnoreCase) &&
+               span[folder.Length..].IndexOf('/') < 0;
     }
 
     private static ImportMapDefinition BuildFiltered(ImportMapDefinition source)

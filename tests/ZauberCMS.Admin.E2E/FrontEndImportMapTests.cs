@@ -14,12 +14,11 @@ namespace ZauberCMS.Admin.E2E;
 /// </summary>
 public class FrontEndImportMapTests(AdminSite site)
 {
-    private static readonly string[] AdminPrefixes =
+    private static readonly string[] AlwaysOmittedPrefixes =
     [
         "_content/BlazorMonaco/",
         "_content/Radzen.Blazor/",
         "_content/TinyMCE.Blazor/",
-        "_content/ZauberCMS.Components/",
         "_content/ZauberCMS.RTE/",
     ];
 
@@ -33,6 +32,7 @@ public class FrontEndImportMapTests(AdminSite site)
                 ["/_content/Radzen.Blazor/Radzen.Blazor.js"] = "/_content/Radzen.Blazor/Radzen.Blazor.bbb222.js",
                 ["_content/TinyMCE.Blazor/TinyMce.Blazor.lib.module.js"] = "_content/TinyMCE.Blazor/TinyMce.Blazor.lib.module.ccc333.js",
                 ["./_content/ZauberCMS.Components/Trees/BaseTree.razor.js"] = "./_content/ZauberCMS.Components/Trees/BaseTree.ddd444.razor.js",
+                ["./_content/ZauberCMS.Components/ZauberCMS.Components.lib.module.js"] = "./_content/ZauberCMS.Components/ZauberCMS.Components.lll111.lib.module.js",
                 ["./_content/zaubercms.rte/js/editor.js"] = "./_content/zaubercms.rte/js/editor.eee555.js",
                 ["./_framework/blazor.web.js"] = "./_framework/blazor.web.fff666.js",
                 ["./js/site.js"] = "./js/site.ggg777.js",
@@ -58,6 +58,7 @@ public class FrontEndImportMapTests(AdminSite site)
                 ["./_content/BlazorMonaco/jsInterop.js"] = "sha256-monaco",
                 ["./_content/BlazorMonaco/jsInterop.aaa111.js"] = "sha256-monaco",
                 ["./_content/ZauberCMS.Components/Trees/BaseTree.ddd444.razor.js"] = "sha256-tree",
+                ["./_content/ZauberCMS.Components/ZauberCMS.Components.lll111.lib.module.js"] = "sha256-pagescript",
                 ["./_content/ZauberCMS.RTE/js/editor.eee555.js"] = "sha256-rte",
                 ["./_framework/blazor.web.fff666.js"] = "sha256-blazor",
                 ["./js/site.ggg777.js"] = "sha256-site",
@@ -71,8 +72,9 @@ public class FrontEndImportMapTests(AdminSite site)
         Assert.True(FrontEndImportMap.HasEntries(filtered));
 
         var imports = Assert.IsAssignableFrom<IReadOnlyDictionary<string, string>>(filtered.Imports);
-        Assert.Equal(6, imports.Count);
+        Assert.Equal(7, imports.Count);
         Assert.Contains("./_framework/blazor.web.js", imports.Keys);
+        Assert.Contains("./_content/ZauberCMS.Components/ZauberCMS.Components.lib.module.js", imports.Keys);
         Assert.Contains("./js/site.js", imports.Keys);
         Assert.Contains("./Pages/HomeView.razor.js", imports.Keys);
         Assert.Contains("./MySite.lib.module.js", imports.Keys);
@@ -87,8 +89,9 @@ public class FrontEndImportMapTests(AdminSite site)
         Assert.Equal("./_content/MyFrontEndLib/dep.123.js", keptScope["dep"]);
 
         var integrity = Assert.IsAssignableFrom<IReadOnlyDictionary<string, string>>(filtered.Integrity);
-        Assert.Equal(4, integrity.Count);
+        Assert.Equal(5, integrity.Count);
         Assert.Contains("./_framework/blazor.web.fff666.js", integrity.Keys);
+        Assert.Contains("./_content/ZauberCMS.Components/ZauberCMS.Components.lll111.lib.module.js", integrity.Keys);
         Assert.Contains("./js/site.ggg777.js", integrity.Keys);
         Assert.Contains("./_content/MyFrontEndLib/widget.jjj000.js", integrity.Keys);
         Assert.Contains("./_content/ZauberCMS.MyPlugin/front.kkk111.js", integrity.Keys);
@@ -162,6 +165,8 @@ public class FrontEndImportMapTests(AdminSite site)
             var imports = doc.RootElement.GetProperty("imports");
             Assert.True(imports.TryGetProperty("./_framework/blazor.web.js", out _),
                 "Front-end import map must keep _framework/blazor.web.js");
+            Assert.True(imports.TryGetProperty("./_content/ZauberCMS.Components/ZauberCMS.Components.lib.module.js", out _),
+                "Front-end import map must keep _content/ZauberCMS.Components/ZauberCMS.Components.lib.module.js for <PageScript>");
             Assert.True(imports.TryGetProperty("./PublicSiteTestPage.razor.js", out var mappedModule),
                 "Front-end import map must keep the host site's collocated .razor.js module");
 
@@ -225,13 +230,19 @@ public class FrontEndImportMapTests(AdminSite site)
 
             foreach (var entry in section.EnumerateObject())
             {
-                foreach (var prefix in AdminPrefixes)
+                foreach (var prefix in AlwaysOmittedPrefixes)
                 {
                     Assert.DoesNotContain(prefix, entry.Name, StringComparison.OrdinalIgnoreCase);
                     if (entry.Value.ValueKind == JsonValueKind.String)
                     {
                         Assert.DoesNotContain(prefix, entry.Value.GetString()!, StringComparison.OrdinalIgnoreCase);
                     }
+                }
+
+                Assert.False(FrontEndImportMap.IsAdminAsset(entry.Name), entry.Name);
+                if (entry.Value.ValueKind == JsonValueKind.String)
+                {
+                    Assert.False(FrontEndImportMap.IsAdminAsset(entry.Value.GetString()!), entry.Value.GetString());
                 }
             }
         }

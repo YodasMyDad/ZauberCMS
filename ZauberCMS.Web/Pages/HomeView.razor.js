@@ -1,37 +1,14 @@
-﻿export function onLoad() {
-    initializeAllScripts();
-}
+﻿let scrollPos = 0;
+let onScroll = null;
 
-export function onUpdate() {
-    initializeAllScripts();
-}
+export function onLoad() {
+    onScroll = () => {
+        const mainNav = document.getElementById('mainNav');
+        if (!mainNav) {
+            return;
+        }
 
-export function onDispose() {
-    
-}
-
-window.initializeAllScripts = () => {
-    window.initializeMainNavScript();
-};
-
-window.initializeMainNavScript = () => {
-    const mainNav = document.getElementById('mainNav');
-    if (!mainNav) {
-        console.warn('mainNav element not found');
-        return;
-    }
-
-    let scrollPos = 0;
-    const headerHeight = mainNav.clientHeight;
-
-    // Remove any existing scroll listeners to prevent duplicates
-    const existingHandler = mainNav.getAttribute('data-scroll-initialized');
-    if (existingHandler === 'true') {
-        return;
-    }
-    mainNav.setAttribute('data-scroll-initialized', 'true');
-
-    window.addEventListener('scroll', function () {
+        const headerHeight = mainNav.clientHeight;
         const currentTop = document.body.getBoundingClientRect().top * -1;
         if (currentTop < scrollPos) {
             // Scrolling Up
@@ -42,11 +19,24 @@ window.initializeMainNavScript = () => {
             }
         } else {
             // Scrolling Down
-            mainNav.classList.remove('is-visible'); // Fixed: removed array brackets
+            mainNav.classList.remove('is-visible');
             if (currentTop > headerHeight && !mainNav.classList.contains('is-fixed')) {
                 mainNav.classList.add('is-fixed');
             }
         }
         scrollPos = currentTop;
-    });
-};
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+}
+
+export function onUpdate() {
+    scrollPos = document.body.getBoundingClientRect().top * -1;
+}
+
+export function onDispose() {
+    if (onScroll) {
+        window.removeEventListener('scroll', onScroll);
+        onScroll = null;
+    }
+}

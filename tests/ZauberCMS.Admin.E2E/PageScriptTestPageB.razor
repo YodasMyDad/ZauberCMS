@@ -1,0 +1,15 @@
+@page "/e2e-pagescript-b"
+@using ZauberCMS.Components.Shared
+
+<header>
+    <button type="button" id="ps-nav-toggle" aria-expanded="false">Menu</button>
+    <a id="ps-to-a" href="/e2e-pagescript-a">Go to A</a>
+</header>
+
+<main>
+    <section>
+        <div id="ps-page-b-card">Page B untouched content</div>
+    </section>
+</main>
+
+<PageScript Src="@Assets["PageScriptShared.js"]" />
