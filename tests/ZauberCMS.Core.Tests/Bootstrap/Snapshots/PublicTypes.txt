@@ -64,6 +64,7 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.Dashboards.MainMediaDashboard
 ZauberCMS.Components: ZauberCMS.Components.Admin.Dashboards.MainStructureDashboard
 ZauberCMS.Components: ZauberCMS.Components.Admin.Dashboards.StructureInfoDashboard
 ZauberCMS.Components: ZauberCMS.Components.Admin.DynamicContentProperty
+ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.AdminReconnectModal
 ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.AdminTheme
 ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.CurrentUserPanel
 ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.ProfileMenuItem

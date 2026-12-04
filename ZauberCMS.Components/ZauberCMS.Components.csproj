@@ -6,7 +6,6 @@
         <Description>ZauberCMS components package</Description>
         <!-- The resources in this assembly are English (CA1824); a translation ships as a satellite assembly. -->
         <NeutralLanguage>en</NeutralLanguage>
-        <PreserveCompilationContext>true</PreserveCompilationContext>
         <StaticWebAssetBasePath>_content/$(PackageId)</StaticWebAssetBasePath>
     </PropertyGroup>
 

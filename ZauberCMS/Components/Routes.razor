@@ -17,6 +17,7 @@
 <Router
     AppAssembly="@typeof(App).Assembly"
     AdditionalAssemblies="@ExtensionManager.GetFilteredAssemblies(null)"
+    NotFoundPage="@typeof(ZauberNotFound)"
     OnNavigateAsync="@OnNavigateAsync">
     <Found Context="routeData">
         <CascadingValue Value="routeData">
@@ -40,24 +41,6 @@
             @*<FocusOnNavigate RouteData="routeData" Selector="h1"/>*@
         </CascadingValue>
     </Found>
-    <NotFound>
-        @if (IsAdminInterface)
-        {
-            <ZauberCMS.Components.Shared.AdminErrorBoundary @ref="_adminBoundary" @key="_adminBoundaryKey" Name="@L["layout_thisPage"]">
-                <AuthorizeView Policy="@SectionPolicies.BackOffice">
-                    <Authorized>
-                        <LayoutView Layout="typeof(ZauberCMS.Components.Admin.Layout.SectionLayout)">
-                            <ZauberCMS.Components.Admin.AdminNotFound />
-                        </LayoutView>
-                    </Authorized>
-                    <NotAuthorized Context="authState">
-                        <RedirectNotAuthorized User="@authState.User" />
-                    </NotAuthorized>
-                </AuthorizeView>
-            </ZauberCMS.Components.Shared.AdminErrorBoundary>
-            @AdminNavigationReadyFragment
-        }
-    </NotFound>
 </Router>
 </CascadingValue>
 

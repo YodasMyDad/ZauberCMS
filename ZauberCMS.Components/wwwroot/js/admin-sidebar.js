@@ -143,7 +143,7 @@
     // A side panel, a dialog or a popup is over the page (ZA-718): Ctrl+[ would open the drawer under it (or collapse
     // the navigation behind it) and move the focus out of it
     const somethingIsOver = () =>
-        !!document.querySelector('[aria-modal="true"], .rz-dialog-wrapper') ||
+        !!document.querySelector('[aria-modal="true"]:not(dialog:not([open])), dialog[open], .rz-dialog-wrapper') ||
         [...document.querySelectorAll('.rz-popup')].some(popup => popup.getClientRects().length > 0 &&
             getComputedStyle(popup).visibility !== 'hidden') ||
         !!document.activeElement?.closest('[role="dialog"]');

@@ -8498,6 +8498,49 @@ Administrator-step password validation.
   v4.x to v5 (.NET 11, `.csproj`, `appsettings.json`, migrations/installer, breaking changes, behavioural changes, and
   post-upgrade checklist) and linked it from [ReadMe.md](../ReadMe.md).
 
+### Post-P9 polish — .NET 11 Blazor modernization, `AdminReconnectModal` & composable builders
+
+- **Admin SignalR reconnection & mobile recovery:** added public `ZauberCMS.Components.Admin.Layout.AdminReconnectModal`
+  (`.razor` / `.razor.css` / `.razor.js`), rendered statically by `App.razor` in `/admin` immediately before
+  `_framework/blazor.web.js`. Styled on `--zauber-*` tokens (light, dark, and 44px mobile touch targets), localised via
+  `ZauberText`, implements the .NET 10/11 `#components-reconnect-modal` contract (`show`, `retrying`, `failed`,
+  `paused`, `resume-failed`, `hide`), retries automatically on `visibilitychange` when a sleeping tab or phone returns,
+  calls `Blazor.resumeCircuit()`, and reloads cleanly when the server rejects an expired circuit. `admin-sidebar.js`
+  checks `dialog[open]` so closed native `<dialog>` elements never block `Ctrl+[`.
+  - **Components `Layout.resx` — added (6):** `layout_reconnecting`, `layout_reconnectingCountdown`,
+    `layout_reconnectFailed`, `layout_resume`, `layout_sessionPaused`, `layout_sessionResumeFailed`.
+- **Modern .NET 11 `App.razor` & `Routes.razor`:**
+  - `App.razor` now renders `<meta charset="utf-8"/>` and `<meta name="viewport" content="width=device-width, initial-scale=1.0"/>`
+    inside `/admin`, replaces `<base href>` with `<BasePath />`, adds `<ResourcePreloader />`, places `<ImportMap />`
+    before `<HeadOutlet />`, marks `<CascadingValue Value="IsAdmin" IsFixed="true">`, and loads the host site's
+    `{EntryAssembly}.styles.css` in `/admin` when present in the static web assets manifest (so custom admin pages,
+    dashboards, and third-party Blazor plugins using `.razor.css` CSS isolation work automatically).
+  - `Routes.razor` switches from the obsolete `<NotFound>` render fragment to .NET 11's
+    `NotFoundPage="@typeof(ZauberNotFound)"` (`@page "/_zauber/not-found"`, `@attribute [AllowAnonymous]`). Under
+    `/admin`, `ZauberNotFound` keeps `SectionPolicies.BackOffice` and `AdminNotFound`; on the front end, it renders
+    `<EntryPage ForceNotFound="true" />` (new public parameter `EntryPage.ForceNotFound`) so calling
+    `NavigationManager.NotFound()` from custom consumer pages or plugins renders `Zauber:NotFoundComponent` with HTTP 404.
+- **Component & bootstrap improvements (breaking/API notes for v5):**
+  - `ZauberSetup.AddZauberCms(WebApplicationBuilder, params Assembly[])` now returns `IRazorComponentsBuilder` and
+    `ZauberSetup.AddZauberCms<T>(WebApplication)` now returns `RazorComponentsEndpointConventionBuilder` (previously
+    `void`), allowing sites to chain `.AddInteractiveWebAssemblyComponents()`, `.AddInteractiveWebAssemblyRenderMode()`,
+    `.AddAdditionalAssemblies(...)`, or `.AddCircuitOptions(...)` directly.
+  - Removed unused `EntryPage.ApplicationState` (`PersistentComponentState`) and unused `MainLayout` injections in
+    `ZauberCMS.Web`.
+  - `RenderCustomContent` now resolves `ICustomContentComponent` types via `ExtensionManager.GetImplementations` instead
+    of instantiating every discovered component via `GetInstances`.
+- **Packaging & `ZauberCMS.Template`:**
+  - Added `ZauberCMS/ZauberCMS.props` (packed to `build/ZauberCMS.props` and `buildTransitive/ZauberCMS.props`) setting
+    `<RequiresAspNetWebAssets Condition="'$(RequiresAspNetWebAssets)' == ''">true</RequiresAspNetWebAssets>` so manual
+    NuGet consumers without `.razor` files still serve `_framework/blazor.web.js`.
+  - Removed legacy `<PreserveCompilationContext>true</PreserveCompilationContext>` across all package, web, template, and
+    E2E `.csproj` files.
+  - Updated `ZauberCMS.Template` to set `<BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>`,
+    include `Layouts/ReconnectModal.razor` (`.css` / `.js`), link `{SiteName}.Site.styles.css`, and render
+    `<ReconnectModal />` and `#blazor-error-ui` in `Layouts/MainLayout.razor`.
+  - Updated [Docs/FrontEnd.md](FrontEnd.md) and [Docs/UpgradingToV5.md](UpgradingToV5.md) with guidance for upgrading
+    existing sites and reusable theme packages.
+
 ## Open questions for the owner
 
 - Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),

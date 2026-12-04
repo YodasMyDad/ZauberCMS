@@ -5,7 +5,6 @@
         <PackageId>ZauberCMS</PackageId>
         <Description>The main ZauberCMS nuget package</Description>
         <IsPackable>true</IsPackable>
-        <PreserveCompilationContext>true</PreserveCompilationContext>
         <StaticWebAssetBasePath>_content/$(PackageId)</StaticWebAssetBasePath>
     </PropertyGroup>
     
@@ -33,6 +32,10 @@
     </ItemGroup>
     
     <ItemGroup>
+        <None Include="ZauberCMS.props">
+            <Pack>true</Pack>
+            <PackagePath>build/ZauberCMS.props;buildTransitive/ZauberCMS.props</PackagePath>
+        </None>
         <Content Include="ZauberCMS.targets">
             <Pack>true</Pack>
             <PackagePath>build/ZauberCMS.targets</PackagePath>

@@ -5,9 +5,9 @@
 {
     @foreach (var customComponentName in CustomComponents.Where(x => !x.IsNullOrWhiteSpace()))
     {
-        if (CustomContentComponents.TryGetValue(customComponentName, out var customContentComponent))
+        if (CustomContentComponents.TryGetValue(customComponentName, out var customComponentType))
         {
-            @RenderCustomComponent(customContentComponent)
+            @RenderCustomComponent(customComponentType)
         }
     }
 }
@@ -20,16 +20,16 @@
     /// <summary>The page the components are on. Only its id is passed on (ZA-126, Roadmap D58).</summary>
     [Parameter] public Content? Content { get; set; }
 
-    Dictionary<string, ICustomContentComponent> CustomContentComponents { get; set; } = new();
+    // Discovered types by full name, cached: avoids instantiating every ICustomContentComponent in the app on each render
+    private IReadOnlyDictionary<string, Type> CustomContentComponents { get; set; } = new Dictionary<string, Type>();
 
     protected override void OnInitialized()
     {
-        CustomContentComponents = ExtensionManager.GetInstances<ICustomContentComponent>(true);
+        CustomContentComponents = ExtensionManager.GetImplementations<ICustomContentComponent>(true);
     }
 
-    private RenderFragment RenderCustomComponent(ICustomContentComponent customContentComponent) => builder =>
+    private RenderFragment RenderCustomComponent(Type customComponentType) => builder =>
     {
-        var customComponentType = customContentComponent.GetType();
         builder.OpenComponent(0, customComponentType);
         // An id, not the page: an interactive component's parameters are serialised into the page (ZA-126)
         builder.AddAttribute(1, nameof(ICustomContentComponent.ContentId), Content?.Id ?? Guid.Empty);

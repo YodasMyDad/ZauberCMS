@@ -1,0 +1,7 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <PropertyGroup>
+        <!-- Serves the framework's scripts (_framework/blazor.web.js) of the ASP.NET Core version that comes with the
+             .NET SDK building the site, even when the host site has no .razor files of its own (manual NuGet install). -->
+        <RequiresAspNetWebAssets Condition="'$(RequiresAspNetWebAssets)' == ''">true</RequiresAspNetWebAssets>
+    </PropertyGroup>
+</Project>

@@ -264,4 +264,28 @@
     <value>There's no admin page at this address. The link may be out of date.</value>
     <comment>Admin 404 page (j06-a): detail text when the unknown address is under no section the user can open</comment>
   </data>
+  <data name="layout_reconnecting" xml:space="preserve">
+    <value>Rejoining the server…</value>
+    <comment>Admin reconnection modal: shown during the first attempt to reconnect the SignalR circuit</comment>
+  </data>
+  <data name="layout_reconnectingCountdown" xml:space="preserve">
+    <value>Rejoin failed. Trying again in {0} seconds.</value>
+    <comment>Admin reconnection modal: shown between retry attempts; {0} is replaced by Blazor's live countdown span</comment>
+  </data>
+  <data name="layout_reconnectFailed" xml:space="preserve">
+    <value>Failed to rejoin. Retry or reload the page.</value>
+    <comment>Admin reconnection modal: shown after all automatic reconnection attempts fail</comment>
+  </data>
+  <data name="layout_resume" xml:space="preserve">
+    <value>Resume</value>
+    <comment>Admin reconnection modal: button to resume a circuit paused by the server</comment>
+  </data>
+  <data name="layout_sessionPaused" xml:space="preserve">
+    <value>The session has been paused by the server.</value>
+    <comment>Admin reconnection modal: shown when the server gracefully pauses the Blazor circuit</comment>
+  </data>
+  <data name="layout_sessionResumeFailed" xml:space="preserve">
+    <value>Failed to resume the session. Retry or reload the page.</value>
+    <comment>Admin reconnection modal: shown when resuming a paused Blazor circuit fails</comment>
+  </data>
 </root>

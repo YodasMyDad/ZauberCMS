@@ -9,6 +9,7 @@
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <link rel="stylesheet" href="@Assets["css/site.css"]"/>
+    <link rel="stylesheet" href="@Assets["ZauberCMSTemplate.Site.styles.css"]"/>
 </HeadContent>
 
 <header class="site-header">
@@ -32,6 +33,14 @@
 <footer class="site-footer">
     &copy; @DateTime.UtcNow.Year @SiteName
 </footer>
+
+<ReconnectModal />
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>
 
 @code {
     private string? SiteName { get; set; }

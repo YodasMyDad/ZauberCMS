@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using ZauberCMS.Core.Audit.Interfaces;
 using ZauberCMS.Core.Content.Interfaces;
@@ -72,6 +73,36 @@ public class ServiceContainerTests
         {
             Assert.ThrowsAny<Exception>(() =>
                 TestSite.BuildApp("Oracle", "unused", contentRoot, validateContainer: false));
+        }
+        finally
+        {
+            Directory.Delete(contentRoot, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void AddZauberCms_returns_Blazor_builders_so_sites_can_chain_render_modes_and_assemblies()
+    {
+        var addServices = typeof(ZauberSetup).GetMethod(nameof(ZauberSetup.AddZauberCms),
+            [typeof(WebApplicationBuilder), typeof(System.Reflection.Assembly[])]);
+        Assert.NotNull(addServices);
+        Assert.Equal(typeof(IRazorComponentsBuilder), addServices.ReturnType);
+
+        var mapApp = typeof(ZauberSetup).GetMethods()
+            .Single(m => m.Name == nameof(ZauberSetup.AddZauberCms) && m.IsGenericMethodDefinition);
+        Assert.Equal(typeof(RazorComponentsEndpointConventionBuilder), mapApp.ReturnType);
+
+        var contentRoot = TestSite.CreateContentRoot();
+        try
+        {
+            var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+            {
+                EnvironmentName = "Testing",
+                ContentRootPath = contentRoot
+            });
+            var razorComponentsBuilder = builder.AddZauberCms();
+            Assert.NotNull(razorComponentsBuilder);
+            Assert.Same(builder.Services, razorComponentsBuilder.Services);
         }
         finally
         {

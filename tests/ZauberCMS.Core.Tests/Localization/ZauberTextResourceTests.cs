@@ -32,6 +32,7 @@ public partial class ZauberTextResourceTests
         "ZauberCMS.Components/Admin/Layout/CurrentUserPanel.razor: layout_signInWith", // split at {0} round a link
         "ZauberCMS.Components/Admin/Layout/CurrentUserPanel.razor: layout_emailLinkSent", // split at {0} round the address
         "ZauberCMS.Components/Admin/AdminNoAccess.razor: layout_noSectionAccessDetail", // split at {0} round the section name in bold (j06-b)
+        "ZauberCMS.Components/Admin/Layout/AdminReconnectModal.razor: layout_reconnectingCountdown", // split at {0} round Blazor's live countdown span
         "ZauberCMS.Components/Editors/MultipleMediaUpload.razor: media_fileRefusedRow", // {0} in bold, {1} put in by the caller (R6.2)
         "ZauberCMS.Components/Editors/Settings/RichTextEditorSettings.razor: editors_rteSettingsInfo", // the settings line's own sentence: PropertySettingsInfo puts {0} and {1} in bold (f10-n)
     ];

@@ -3,7 +3,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
     <PropertyGroup>
-        <PreserveCompilationContext>true</PreserveCompilationContext>
         <!-- _framework/blazor.web.js comes from the ASP.NET Core assets pack, which the Web SDK adds only to a project
              with .razor files of its own; this one has none -->
         <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>

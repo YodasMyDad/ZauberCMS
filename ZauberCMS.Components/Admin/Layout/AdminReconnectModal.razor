@@ -1,0 +1,52 @@
+@* Admin SignalR reconnection dialog (.NET 10/11 ReconnectModal contract), styled on ZauberCMS design tokens and
+   localised via ZauberText. Rendered statically by App.razor for /admin before blazor.web.js so connection drops
+   never fall back to blazor.web.js's inline-styled English Shadow DOM overlay. *@
+<script src="@Assets["_content/ZauberCMS.Components/Admin/Layout/AdminReconnectModal.razor.js"]" type="module"></script>
+
+<dialog id="components-reconnect-modal" class="zauber-reconnect-dialog" role="alertdialog"
+        aria-label="@L["layout_reconnecting"]" aria-live="assertive" data-nosnippet>
+    <div class="zauber-reconnect-body">
+        <div class="zauber-reconnect-spinner components-rejoining-animation" aria-hidden="true">
+            <span class="zauber-spin"></span>
+        </div>
+        <p class="zauber-reconnect-text components-reconnect-first-attempt-visible">
+            @L["layout_reconnecting"]
+        </p>
+        <p class="zauber-reconnect-text components-reconnect-repeated-attempt-visible">
+            @Countdown(L["layout_reconnectingCountdown"].Value)
+        </p>
+        <p class="zauber-reconnect-text components-reconnect-failed-visible">
+            @L["layout_reconnectFailed"]
+        </p>
+        <p class="zauber-reconnect-text components-pause-visible">
+            @L["layout_sessionPaused"]
+        </p>
+        <p class="zauber-reconnect-text components-resume-failed-visible">
+            @L["layout_sessionResumeFailed"]
+        </p>
+        <div class="zauber-reconnect-actions components-reconnect-failed-visible">
+            <button type="button" id="components-reconnect-reload-button" class="zauber-reconnect-btn-secondary">
+                @L["layout_reload"]
+            </button>
+            <button type="button" id="components-reconnect-button" class="zauber-reconnect-btn">
+                @L["general_retry"]
+            </button>
+        </div>
+        <div class="zauber-reconnect-actions components-pause-visible components-resume-failed-visible">
+            <button type="button" id="components-resume-reload-button" class="zauber-reconnect-btn-secondary components-resume-failed-visible">
+                @L["layout_reload"]
+            </button>
+            <button type="button" id="components-resume-button" class="zauber-reconnect-btn">
+                @L["layout_resume"]
+            </button>
+        </div>
+    </div>
+</dialog>
+
+@code {
+    private static RenderFragment Countdown(string text)
+    {
+        var parts = text.Split("{0}", 2);
+        return @<text>@(parts[0])<span id="components-seconds-to-next-attempt"></span>@(parts.Length > 1 ? parts[1] : string.Empty)</text>;
+    }
+}

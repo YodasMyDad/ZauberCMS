@@ -148,6 +148,9 @@ The product page's view reads the SKU from the cascaded `EntryModel`:
 The product page keeps its own URL too (`/product-page`, say), where the view is shown without a SKU: the view can
 see that from `Entry?.ContentFinder` (null there) and answer 404 itself
 (`HttpContext.SetStatusCodeWhenResponseStarts(404)`), and the page can be hidden from navigation and the sitemap.
+For a custom routable Blazor page (`@page "/products/{Id:int}"`) outside CMS content slugs, calling
+`NavigationManager.NotFound()` triggers ZauberCMS's `Router.NotFoundPage` (`ZauberNotFound`), which renders
+`Zauber:NotFoundComponent` in its layout with HTTP 404.
 `IProductCatalogue` stands for the site's own service.
 
 `RenderSeoTags` gives a page served through a finder the address asked for as its canonical URL and `og:url`
@@ -206,8 +209,9 @@ rather than render a 404, so the built-in page is sent; that shows in the log as
 - Copy `ZauberCMS.Web/Pages/HomeView.razor` (data loading, SEO head, blocks).
 - Layouts don't receive `Content`; load what they need (e.g. `ZauberCMS.Web/Layouts/MainLayout.razor` loads the
   `Website` root with `GetContentAsync { ContentTypeAlias = "Website", Cached = true }`) and define `SectionOutlet`s.
-- Services come from `_Imports.razor` `@inject`s. The template scaffold ships no `_Imports.razor`, Pages or Layouts —
-  the site creates them.
+- Services come from `_Imports.razor` `@inject`s. The `dotnet new zaubercms` template ships `_Imports.razor`,
+  `Layouts/MainLayout.razor` (wiring `{SiteName}.Site.styles.css`, `ReconnectModal`, and `#blazor-error-ui`), and
+  starter views that belong to your site and can be edited or replaced freely.
 
 ## Content helpers (`ZauberCMS.Core/Extensions/ContentExtensions.cs`)
 
@@ -404,8 +408,28 @@ Opt in per component: `@rendermode InteractiveServer` on the child (e.g. `Zauber
 The component runs in the language of the page it is on (`ContentCultureCircuitHandler`), like the page itself.
 With enhanced navigation, a component that is on both pages is kept, not started again, and Blazor does not
 re-render it: it still shows what it rendered on the previous page until it next updates (then in the new page's
-language). A per-page `@key` (for example `@key="Content?.Id"`) should make it start fresh on each page (Blazor matches kept components by type and key; not tried here).
+language). A per-page `@key` (for example `@key="Content?.Id"`) makes it start fresh on each page (Blazor matches
+kept components by type and key).
 SSR forms use `EditForm` + `FormName` + `[SupplyParameterFromForm]`. Never Radzen on the front-end.
+
+- **Prerender state and streaming (.NET 10/11):** On prerendered interactive components, decorate loaded state
+  properties with `[PersistentState]` so data loaded during SSR is reused when the circuit connects instead of being
+  queried twice. On static SSR views or child components with slow external calls, `[StreamRendering]` works out of the
+  box.
+- **Reconnection and mobile sleep/wake (`ReconnectModal`):** `App.razor` loads `_framework/blazor.web.js` for the whole
+  site. Static SSR front-end pages hold no SignalR circuit, so mobile sleep/backgrounding does not interrupt them. When
+  a page renders an `@rendermode InteractiveServer` component (or in `/admin`), `blazor.web.js` manages automatic
+  reconnection through `#components-reconnect-modal`: `/admin` renders ZauberCMS's token-styled, localised
+  `AdminReconnectModal`, and the starter template's `MainLayout.razor` renders `Layouts/ReconnectModal.razor`, which
+  retries automatically on `visibilitychange` when a sleeping browser tab returns and reloads cleanly if the server
+  expired the circuit. If you write your own layout for interactive front-end pages, keep a `ReconnectModal` and
+  `#blazor-error-ui` in it.
+- **WebAssembly / Auto render modes and third-party Blazor plugins:** `builder.AddZauberCms(...)` returns
+  `IRazorComponentsBuilder` and `app.AddZauberCms<App>()` returns `RazorComponentsEndpointConventionBuilder`, so a site
+  can chain `.AddInteractiveWebAssemblyComponents()`, `.AddInteractiveWebAssemblyRenderMode()`,
+  `.AddAdditionalAssemblies(...)`, or `.AddCircuitOptions(...)` directly without replacing ZauberCMS's bootstrap.
+  `App.razor` also loads `{EntryAssembly}.styles.css` in `/admin` when present, so custom admin pages, dashboards, and
+  third-party Blazor plugins using `.razor.css` CSS isolation load their styles automatically.
 
 **Custom components** (`ICustomContentComponent`): components an editor puts on a page with the "Custom Component
 Picker" property editor; the view renders the chosen ones with

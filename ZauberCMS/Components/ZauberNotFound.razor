@@ -1,0 +1,34 @@
+@page "/_zauber/not-found"
+@attribute [AllowAnonymous]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using ZauberCMS.Components.Account.Shared
+@using ZauberCMS.Core.Content
+@using ZauberCMS.Core.Membership.Middleware
+@using ZauberCMS.Core.Sections.Authorization
+
+@* Fallback page wired to <Router NotFoundPage="typeof(ZauberNotFound)"> (.NET 10/11). Reached when a route is not
+   matched or when a page/plugin calls NavigationManager.NotFound(). Keeps the admin's fail-closed back-office check
+   under /admin and renders the site's configured NotFoundComponent with HTTP 404 on the front end. *@
+@if (IsAdminInterface)
+{
+    <AuthorizeView Policy="@SectionPolicies.BackOffice">
+        <Authorized>
+            <LayoutView Layout="typeof(ZauberCMS.Components.Admin.Layout.SectionLayout)">
+                <ZauberCMS.Components.Admin.AdminNotFound />
+            </LayoutView>
+        </Authorized>
+        <NotAuthorized Context="authState">
+            <RedirectNotAuthorized User="@authState.User" />
+        </NotAuthorized>
+    </AuthorizeView>
+}
+else
+{
+    <ZauberCMS.Components.Pages.EntryPage ForceNotFound="true" />
+}
+
+@code {
+    private bool IsAdminInterface => AdminAccess.IsAdminPath(NavigationManager) &&
+                                     !ContentPreview.IsPreviewPath(AdminAccess.GetBaseRelativePath(NavigationManager));
+}

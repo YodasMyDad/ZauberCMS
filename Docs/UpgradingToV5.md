@@ -15,7 +15,7 @@ ZauberCMS v5 targets **.NET 11**, overhauls the admin UI and Block List editor, 
 
 ## 1. Update your `.csproj`
 
-Update your site project to `net11.0`, add `<RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>`, remove any 4.x `Microsoft.AspNetCore.App.Internal.Assets` or direct `Blazored.Modal` package references, and bump `ZauberCMS` to v5:
+Update your site project to `net11.0`, add `<BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>`, remove legacy `<PreserveCompilationContext>true</PreserveCompilationContext>` and any 4.x `Microsoft.AspNetCore.App.Internal.Assets` or direct `Blazored.Modal` package references, and bump `ZauberCMS` to v5 (`ZauberCMS` v5 also ships `build/ZauberCMS.props` setting `<RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>` automatically):
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk.Web">
@@ -24,7 +24,7 @@ Update your site project to `net11.0`, add `<RequiresAspNetWebAssets>true</Requi
         <TargetFramework>net11.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
-        <PreserveCompilationContext>true</PreserveCompilationContext>
+        <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
         <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
     </PropertyGroup>
 
@@ -47,9 +47,10 @@ Also check:
 
 ### `Program.cs`
 
-Keep `builder.AddZauberCms()` and `app.AddZauberCms<App>()`, with two things to check:
+Keep `builder.AddZauberCms()` and `app.AddZauberCms<App>()`, with three things to check:
 
 - Add any custom configuration sources (Key Vault, extra JSON files, environment overrides) **before** `builder.AddZauberCms()`, because v5 reads database and Redis settings while registering services.
+- Both `AddZauberCms` methods now return Blazor's builders (`IRazorComponentsBuilder` and `RazorComponentsEndpointConventionBuilder`), so you can chain `.AddInteractiveWebAssemblyComponents()`, `.AddInteractiveWebAssemblyRenderMode()`, `.AddAdditionalAssemblies(...)`, or `.AddCircuitOptions(...)` directly when needed.
 - If your site hosts custom MVC controllers that return `.cshtml` views, call `builder.Services.AddControllersWithViews()` explicitly (`AddZauberCms` registers controllers and antiforgery view features without the Razor view engine).
 
 ### `appsettings.json`
@@ -93,7 +94,7 @@ On first startup, `app.AddZauberCms<App>()` automatically applies EF Core migrat
 | **Per-block settings (opt-in)** | Block List properties can assign a settings element type to each block type. | Use `Content.GetBlockItems(alias, contentService)` and implement `IContentBlockSettings` (`Content? Settings`) on `IContentBlockView` / `IContentBlockPreview` when you want per-block settings. `GetBlocks` keeps working unchanged for blocks without settings. |
 | **Admin CSS and custom backoffice UI** | `/admin` moved from Radzen Material + Tailwind to Radzen Standard (`standard` / `standard-dark`) and `--zauber-*` design tokens (`zauber-theme.css` + `zauber-components.css`). Tailwind utilities are no longer loaded in `/admin`. | Replace Tailwind utility classes in custom admin pages/property editors with `--zauber-*` tokens and `zauber-*` classes, or ship your editor's CSS via `IContentProperty.Styles`. |
 | **Admin section authorisation** | Backoffice access is per section and role (`IBackOfficeAccessService`). Pages under a custom `ISection.IndexUrl` automatically open to roles granted that section; other pages under `/admin` default to administrators only. | Add `[AuthorizeSection("MySection")]` to custom admin pages or controllers outside your section's `IndexUrl`. Assign non-admin editors to roles with the sections they need (the seeded `Editor` role has Content and Media; `NewUserStartingRole` opens no sections). |
-| **Services, DI, and imports** | `IUserEmailStore<User>` was removed from DI; default `HttpClient` no longer pre-sets `BaseAddress`; `FluentValidationValidator.Validate()` is `[Obsolete]` (use `ValidateAsync()`); `ContentListView` uses `IAsyncDisposable` instead of `Dispose()`; EF mappings, migrations, middlewares, and `AssemblyManager` are now `internal`; `ImportContentTypeAsync` refuses existing aliases unless `UpdateExisting = true` and omits content unless `IncludeContent = true`. | Use `UserManager<User>`, `IHttpClientFactory` or explicit URIs, `ValidateAsync()`, and explicit `ImportContentTypeParameters` flags where needed. If you mock or subclass `ILanguageService` or `IMediaService`, implement the newly added interface members. |
+| **Services, DI, and imports** | `IUserEmailStore<User>` was removed from DI; default `HttpClient` no longer pre-sets `BaseAddress`; `FluentValidationValidator.Validate()` is `[Obsolete]` (use `ValidateAsync()`); `ContentListView` uses `IAsyncDisposable` instead of `Dispose()`; unused `EntryPage.ApplicationState` was removed; `AddZauberCms` now returns `IRazorComponentsBuilder` / `RazorComponentsEndpointConventionBuilder` instead of `void`; EF mappings, migrations, middlewares, and `AssemblyManager` are now `internal`; `ImportContentTypeAsync` refuses existing aliases unless `UpdateExisting = true` and omits content unless `IncludeContent = true`. | Use `UserManager<User>`, `IHttpClientFactory` or explicit URIs, `ValidateAsync()`, and explicit `ImportContentTypeParameters` flags where needed. Recompile any library calling `AddZauberCms` directly. If you mock or subclass `ILanguageService` or `IMediaService`, implement the newly added interface members. |
 
 ---
 
@@ -105,10 +106,41 @@ On first startup, `app.AddZauberCms<App>()` automatically applies EF Core migrat
 - **Admin email auto-promotion:** `GlobalSettings.AdminEmailAddresses` promotes an account only after the user proves ownership of the address (via external sign-in or setting a password from an emailed link), not merely opening a confirmation link.
 - **Media folder default sort:** Media folders now default to **Last updated, newest first**.
 - **Image dimension backfill:** the daily cleanup job automatically runs a one-off `MediaSizeCheck` per site to backfill missing width/height metadata on existing image media without slowing down startup.
+- **Modern .NET 11 Blazor shell and reconnection:** `App.razor` now emits `<BasePath />`, `<ResourcePreloader />`, `<ImportMap />` ahead of `<HeadOutlet />`, admin viewport/charset meta tags, `{EntryAssembly}.styles.css` in `/admin` (when present), and a token-styled, localised `<AdminReconnectModal />` for automatic SignalR reconnection and mobile resume. `Routes.razor` uses `NotFoundPage` (`ZauberNotFound`) so `NavigationManager.NotFound()` renders your site's `NotFoundComponent` with HTTP 404. For interactive front-end pages, add a `ReconnectModal` (as shipped in the v5 starter template's `Layouts/ReconnectModal.razor`) and `{SiteName}.Site.styles.css` in your front-end layout.
 
 ---
 
-## 6. Post-upgrade checklist
+## 6. Upgrading existing sites and reusable theme packages
+
+If you maintain an existing ZauberCMS site (such as a personal blog) or a reusable front-end theme Razor Class Library (RCL), use this quick guide to separate what works automatically from what needs updating.
+
+### What works automatically (no changes needed)
+
+- **Root HTML shell (`App.razor`, `Routes.razor`, `blazor.web.js`):** shipped by the `ZauberCMS` package. Upgrading to v5 automatically gives your site `<BasePath />`, `<ResourcePreloader />`, `<ImportMap />` ahead of `<HeadOutlet />`, filtered front-end import maps, and the token-styled `<AdminReconnectModal />` in `/admin`.
+- **Front-end `<head>` and viewport tags:** the new admin `<meta charset>` and `<meta name="viewport">` tags only render under `/admin`, so your theme's `MainLayout.razor` `<HeadContent>` stays untouched with no duplicate meta tags.
+- **Static SSR views & layouts:** `IContentView` pages, `@layout MainLayout`, and standard `builder.AddZauberCms()` / `app.AddZauberCms<App>()` calls keep working unchanged.
+
+### Required updates in existing sites & theme RCLs
+
+1. **Target `net11.0` and recompile against v5:** update the site to `ZauberCMS` `5.*` and any theme/plugin RCL to `ZauberCMS.Core` / `ZauberCMS.Components` `5.*`. Remove any `Microsoft.AspNetCore.App.Internal.Assets`, direct `Blazored.Modal`, or `_content/ZauberCMS.Core/ZauberCMS.Core.bundle.scp.css` references.
+2. **Ensure all theme extension types are `public`:** views (`IContentView`), block views/previews (`IContentBlockView`, `IContentBlockPreview`), custom components (`ICustomContentComponent`), and starter kits (`IStarterKit`) must be `public`. Pass any external theme RCL assembly to `builder.AddZauberCms(typeof(MyThemeAssemblyMarker).Assembly)` in the host site's `Program.cs`.
+3. **Update block and component contracts:**
+   - Remove `RenderMode` from any `IContentBlockView` class; use `@rendermode` directly on interactive components instead.
+   - Change any `ICustomContentComponent` parameter from `[Parameter] public Content? Content` to `[Parameter] public Guid ContentId { get; set; }` and load the page with `ContentService.GetContentAsync(new GetContentParameters { Id = ContentId, Cached = true })`.
+   - Replace `content.GetValue<List<Guid>>(blockListAlias)` with `BlockListValue.Parse(content.GetValue<string>(blockListAlias)).ContentIds` (or `await content.GetBlocks(...)` / `await content.GetBlockItems(...)`).
+   - Update any `IContentBlockPreview` custom preview CSS for Shadow DOM isolation (target block classes or `:host` rather than `:root` or `body`).
+   - Replace obsolete `content.Url()` calls with `NavigationManager.ToSiteUrl(content)` (which also preserves `UsePathBase`).
+
+### Recommended `.NET 11` best-practice updates for themes & sites
+
+- **`.csproj` cleanup:** remove `<PreserveCompilationContext>true</PreserveCompilationContext>` and add `<BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>` to the host site project.
+- **Front-end reconnection & error UI (for sites/themes with interactive components):** if your front end uses `@rendermode InteractiveServer` components (contact forms, live search, comments, etc.), add a `ReconnectModal` (copy `Layouts/ReconnectModal.razor`, `.razor.css`, and `.razor.js` from `ZauberCMS.Template` and style to match your theme) and `#blazor-error-ui` (with `<a href="." class="reload">Reload</a>`) to your front-end `MainLayout.razor`, plus `<link rel="stylesheet" href="@Assets["YourSite.styles.css"]" />` in `<HeadContent>`. Static-only pages hold no circuit, so the modal stays closed and inert unless an interactive component is present.
+- **Keep global theme CSS out of `.razor.css`:** because `App.razor` loads `{EntryAssembly}.styles.css` in `/admin` (so custom admin pages and Blazor plugins can use CSS isolation), keep global front-end styles (`body`, `a`, `:root` resets) in `wwwroot/css/*.css` linked from your front-end `MainLayout.razor` — never write unscoped `::deep body` or `::deep a` rules in a `.razor.css` file.
+- **Adopt modern Blazor features where helpful:** use `[PersistentState]` on prerendered interactive components to prevent double-fetching, `[StreamRendering]` on slow static SSR views, and `NavigationManager.NotFound()` on custom `@page` routes to return HTTP 404 with your site's `Zauber:NotFoundComponent`.
+
+---
+
+## 7. Post-upgrade checklist
 
 1. Build your site in `Release` (`dotnet build -c Release`) and resolve any compiler errors or `[Obsolete]` warnings.
 2. Start the site against a copy of your database and check `Logs/` for any `ZauberCMS.Startup` warnings (such as non-public extension types or configuration warnings).

@@ -53,6 +53,32 @@ public class CustomContentComponentTests : IAsyncLifetime
 
         Assert.Equal($"<p>page {page.Id}</p>", html.Trim());
     }
+
+    [Fact]
+    public async Task RenderCustomContent_does_not_instantiate_unrequested_custom_components()
+    {
+        var pageType = await _site.CreateContentTypeAsync("page");
+        var page = await _site.CreateContentAsync(pageType, "Contact");
+
+        var before = UnrequestedCustomComponent.ConstructorCalls;
+
+        using var scope = _site.CreateScope();
+        await using var renderer = new HtmlRenderer(scope.ServiceProvider, NullLoggerFactory.Instance);
+        var html = await renderer.Dispatcher.InvokeAsync(async () =>
+        {
+            var output = await renderer.RenderComponentAsync<RenderCustomContent>(ParameterView.FromDictionary(
+                new Dictionary<string, object?>
+                {
+                    [nameof(RenderCustomContent.Content)] = page,
+                    [nameof(RenderCustomContent.CustomComponents)] =
+                        new List<string> { typeof(ProbeCustomComponent).FullName! }
+                }));
+            return output.ToHtmlString();
+        });
+
+        Assert.Equal($"<p>page {page.Id}</p>", html.Trim());
+        Assert.Equal(before, UnrequestedCustomComponent.ConstructorCalls);
+    }
 }
 
 /// <summary>A custom component that shows the id it was given (discovered for every test; only rendered above).</summary>
@@ -64,4 +90,18 @@ public class ProbeCustomComponent : ComponentBase, ICustomContentComponent
 
     protected override void BuildRenderTree(RenderTreeBuilder builder) =>
         builder.AddMarkupContent(0, $"<p>page {ContentId}</p>");
+}
+
+/// <summary>Discovered <see cref="ICustomContentComponent"/> whose constructor counts instantiations.</summary>
+public class UnrequestedCustomComponent : ComponentBase, ICustomContentComponent
+{
+    private static int _constructorCalls;
+
+    public static int ConstructorCalls => Volatile.Read(ref _constructorCalls);
+
+    public UnrequestedCustomComponent() => Interlocked.Increment(ref _constructorCalls);
+
+    public string Name => "Unrequested";
+
+    [Parameter] public Guid ContentId { get; set; }
 }

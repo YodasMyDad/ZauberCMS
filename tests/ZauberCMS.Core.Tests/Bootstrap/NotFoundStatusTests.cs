@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
@@ -80,6 +81,45 @@ public class NotFoundStatusTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains(ProbePage.Marker, await response.Content.ReadAsStringAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Router_not_found_page_renders_with_404_when_a_page_calls_NavigationManager_NotFound()
+    {
+        await using var app = await StartRouterAppAsync();
+
+        var response = await app.Client.GetAsync("/trigger-not-found", Ct);
+        var body = await response.Content.ReadAsStringAsync(Ct);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Contains(ProbeNotFoundPage.Marker, body);
+        Assert.Contains(ProbeRouterApp.FoundWrapperMarker, body);
+    }
+
+    private static async Task<RunningApp> StartRouterAppAsync()
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            EnvironmentName = "Testing",
+            ContentRootPath = AppContext.BaseDirectory
+        });
+        builder.WebHost.UseKestrel().UseUrls("http://127.0.0.1:0");
+        builder.Logging.ClearProviders();
+        builder.Services.AddRazorComponents();
+
+        var app = builder.Build();
+        app.UseRouting();
+        app.UseAntiforgery();
+        app.MapRazorComponents<ProbeRouterApp>();
+        await app.StartAsync(Ct);
+
+        var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses
+            .First();
+        var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+        {
+            BaseAddress = new Uri(address)
+        };
+        return new RunningApp(app, client);
     }
 
     /// <summary>A Blazor app with only <see cref="ProbePage"/>, served by Kestrel on a free local port.</summary>
@@ -168,4 +208,50 @@ public sealed class ProbePage : ComponentBase
     protected override void BuildRenderTree(RenderTreeBuilder builder) =>
         builder.AddMarkupContent(0, $"<!DOCTYPE html><html><body><p>{(
             HttpContext?.Request.Path == "/error" ? ErrorMarker : Marker)}</p></body></html>");
+}
+
+public sealed class ProbeRouterApp : ComponentBase
+{
+    public const string FoundWrapperMarker = "found-wrapper-marker";
+
+    protected override void BuildRenderTree(RenderTreeBuilder builder)
+    {
+        builder.AddMarkupContent(0, "<!DOCTYPE html><html><body>");
+        builder.OpenComponent<Router>(1);
+        builder.AddComponentParameter(2, nameof(Router.AppAssembly), typeof(ProbeRouterApp).Assembly);
+        builder.AddComponentParameter(3, nameof(Router.NotFoundPage), typeof(ProbeNotFoundPage));
+        builder.AddComponentParameter(4, nameof(Router.Found), (RenderFragment<RouteData>)(routeData => b =>
+        {
+            b.OpenElement(0, "div");
+            b.AddAttribute(1, "data-wrapper", FoundWrapperMarker);
+            b.OpenComponent<RouteView>(2);
+            b.AddComponentParameter(3, nameof(RouteView.RouteData), routeData);
+            b.CloseComponent();
+            b.CloseElement();
+        }));
+        builder.CloseComponent();
+        builder.AddMarkupContent(5, "</body></html>");
+    }
+}
+
+[Route("/trigger-not-found")]
+public sealed class TriggerNotFoundPage : ComponentBase
+{
+    [Inject] public NavigationManager NavigationManager { get; set; } = null!;
+
+    protected override void OnInitialized() => NavigationManager.NotFound();
+}
+
+[Route("/_zauber/not-found")]
+public sealed class ProbeNotFoundPage : ComponentBase
+{
+    public const string Marker = "probe-not-found-page";
+
+    [CascadingParameter] public HttpContext? HttpContext { get; set; }
+
+    protected override void OnInitialized() =>
+        HttpContext?.SetStatusCodeWhenResponseStarts(StatusCodes.Status404NotFound);
+
+    protected override void BuildRenderTree(RenderTreeBuilder builder) =>
+        builder.AddMarkupContent(0, $"<p>{Marker}</p>");
 }

@@ -93,7 +93,12 @@ public static class ZauberSetup
     /// </summary>
     public const string RegisterRateLimitPolicy = "register";
 
-    public static void AddZauberCms(this WebApplicationBuilder builder, params Assembly[] additionalAssemblies)
+    /// <summary>
+    /// Registers ZauberCMS services, EF Core providers, Identity, extension discovery, localisation and Blazor
+    /// interactive server components. Returns the <see cref="IRazorComponentsBuilder"/> so a site can chain
+    /// additional Blazor render modes (such as <c>AddInteractiveWebAssemblyComponents</c>) or circuit options.
+    /// </summary>
+    public static IRazorComponentsBuilder AddZauberCms(this WebApplicationBuilder builder, params Assembly[] additionalAssemblies)
     {
         builder.Host.UseSerilog((context, configuration) =>
             configuration.ReadFrom.Configuration(context.Configuration));
@@ -427,7 +432,7 @@ public static class ZauberSetup
         // exactly the misconfiguration that turns a low-severity bug into an information-disclosure CVE. Operators
         // who genuinely need them in Production must set ASPNETCORE_ENVIRONMENT=Development. Read from the options
         // (D81). The database error page is the developer exception page's, which only Development shows.
-        builder.Services.AddRazorComponents()
+        var razorComponentsBuilder = builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
         builder.Services.ConfigureOptions<DetailedErrorsFromZauberSettings>();
         if (builder.Environment.IsDevelopment())
@@ -461,6 +466,8 @@ public static class ZauberSetup
 
         // Localisation, and ZauberCMS's own text from the scanned assemblies' ZauberText resources (D37, D90)
         builder.Services.AddZauberText(discoverAssemblies, zauberAssemblies);
+
+        return razorComponentsBuilder;
     }
 
     // The DbContext for the database this site uses now. Fails with a readable message while there is none.
@@ -612,7 +619,12 @@ public static class ZauberSetup
         return zauberSettings;
     }
 
-    public static void AddZauberCms<T>(this WebApplication app)
+    /// <summary>
+    /// Configures the ZauberCMS middleware pipeline, runs pending EF Core migrations and seeders, and maps Razor
+    /// components and Identity endpoints. Returns the <see cref="RazorComponentsEndpointConventionBuilder"/> so a
+    /// site can chain additional render modes (such as <c>AddInteractiveWebAssemblyRenderMode</c>) or assemblies.
+    /// </summary>
+    public static RazorComponentsEndpointConventionBuilder AddZauberCms<T>(this WebApplication app)
     {
         // Validated here (ZauberSettingsValidator): a setting that cannot work stops the site before it serves anything
         var zauberSettings = ReadSettingsAndWriteStartupWarnings(app.Services);
@@ -777,12 +789,13 @@ public static class ZauberSetup
 
         app.MapStaticAssets();
         
-        app.MapRazorComponents<T>()
+        var razorComponents = app.MapRazorComponents<T>()
             .AddInteractiveServerRenderMode(o => o.ContentSecurityFrameAncestorsPolicy = "'none'")
             .AddAdditionalAssemblies(ExtensionManager.GetFilteredAssemblies(null).ToArray()!);
 
         // Add additional endpoints required by the Identity /Account Razor components.
         app.MapAdditionalIdentityEndpoints();
-        
+
+        return razorComponents;
     }
 }

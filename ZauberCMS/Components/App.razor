@@ -1,5 +1,6 @@
-﻿@using Microsoft.AspNetCore.Http
-@using System.Globalization
+﻿@using System.Globalization
+@using System.Reflection
+@using Microsoft.AspNetCore.Http
 @using ZauberCMS.Core.Plugins
 @using ZauberCMS.Core.Content
 @using ZauberCMS.Core.Membership.Middleware
@@ -9,10 +10,16 @@
    a dark page never paints light first (D506) *@
 <html lang="@CurrentLanguage" data-zauber-theme="@TokenMode">
 <head>
+    @if (IsAdmin)
+    {
+        <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    }
     @* The site's path base (UsePathBase), so a circuit's base address is the request's and the admin is found below
-       it (ZA-199) *@
-    <base href="@BaseHref"/>
-    <HeadOutlet @rendermode="RenderModeForPage" />
+       it (ZA-199; .NET 11 BasePath component) *@
+    <BasePath />
+    <ResourcePreloader />
+    @* ImportMap must precede HeadOutlet so any module script injected via HeadContent resolves fingerprinted entries *@
     @if (IsAdmin)
     {
         <ImportMap />
@@ -21,6 +28,7 @@
     {
         <ImportMap ImportMapDefinition="_frontEndImportMap" />
     }
+    <HeadOutlet @rendermode="RenderModeForPage" />
     @if (IsAdmin)
     {
         @* Radzen's free Standard theme (Roadmap D505), light or dark as the theme cookie says (set below). No WCAG
@@ -32,12 +40,17 @@
 
         @* The stylesheets in the UI-UX guide's order (§5.2, D506): Radzen's theme (above), then ZauberCMS's theme
            (the tokens and the selector layer) so its --rz-* values win without !important, its components, the
-           scoped bundle, and the property editors' (plugins') stylesheets last, so they can use the tokens; the
+           scoped bundle, the host app's scoped bundle (so consumer/plugin .razor.css files load in /admin), and the
+           property editors' (plugins') stylesheets last, so they can use the tokens; the
            validation styles are in the theme and components files (R1.5). No Tailwind: the admin's last utility classes moved onto the tokens and zauber-* classes (R1.6).
            The type roles are in zauber-components.css (D507). *@
         <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/zauber-theme.css"]">
         <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/zauber-components.css"]">
         <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/ZauberCMS.Components.bundle.scp.css"]">
+        @if (!string.IsNullOrEmpty(HostStylesheet))
+        {
+            <link rel="stylesheet" href="@HostStylesheet">
+        }
         @foreach (var style in PageStyles)
         {
             <link rel="stylesheet" href="@Assets[style]">
@@ -49,12 +62,17 @@
    by admin-navigation.js and made through the router (ZA-732) *@
 <body data-enhance-nav="@(IsAdmin ? "false" : null)">
 
-<CascadingValue Value="IsAdmin">
+<CascadingValue Value="IsAdmin" IsFixed="true">
     @* The admin is not prerendered, so its circuit has no request of its own: the address the request came from (after
        the forwarded headers, as the admin's IP allow-list checks it) goes with it, for Global settings' warning when the
        list leaves it out (Roadmap R7.1) *@
     <Routes @rendermode="RenderModeForPage" RemoteAddress="@(IsAdmin ? HttpContext?.Connection.RemoteIpAddress?.ToString() : null)"/>
 </CascadingValue>
+
+@if (IsAdmin)
+{
+    <AdminReconnectModal />
+}
 
 <script src="@Assets["_framework/blazor.web.js"]"></script>
 
@@ -85,7 +103,6 @@
 @code {
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
 
-    private string BaseHref => (HttpContext?.Request.PathBase ?? PathString.Empty).ToUriComponent() + "/";
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
     [Inject] private Radzen.ThemeService ThemeService { get; set; } = null!;
 
@@ -101,6 +118,7 @@
 
     private List<string> PageScripts { get; set; } = [];
     private List<string> PageStyles { get; set; } = [];
+    private string? HostStylesheet { get; set; }
     private ImportMapDefinition? _frontEndImportMap;
 
     // The property editors' scripts and styles, read once: they are only rendered in the admin, and making an
@@ -140,6 +158,40 @@
         _editorAssets ??= ReadEditorAssets();
         PageScripts = _editorAssets.Value.Scripts;
         PageStyles = _editorAssets.Value.Styles;
+        HostStylesheet = ResolveHostStylesheet();
+    }
+
+    // Loads the host site's scoped CSS bundle ({EntryAssembly}.styles.css) when present in the static web assets
+    // manifest so custom admin pages, dashboards and third-party Blazor plugins using .razor.css isolation render
+    // properly in /admin without requesting a 404 in hosts without a scoped CSS bundle.
+    private string? ResolveHostStylesheet()
+    {
+        var assemblyName = Assembly.GetEntryAssembly()?.GetName().Name;
+        if (string.IsNullOrEmpty(assemblyName))
+        {
+            return null;
+        }
+
+        var logicalPath = $"{assemblyName}.styles.css";
+        var resolved = Assets[logicalPath];
+        if (!string.Equals(resolved, logicalPath, StringComparison.Ordinal))
+        {
+            return resolved;
+        }
+
+        var collection = HttpContext?.GetEndpoint()?.Metadata.GetMetadata<ResourceAssetCollection>();
+        if (collection != null)
+        {
+            foreach (var asset in collection)
+            {
+                if (string.Equals(asset.Url, logicalPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    return resolved;
+                }
+            }
+        }
+
+        return null;
     }
 
     private (List<string> Scripts, List<string> Styles) ReadEditorAssets()

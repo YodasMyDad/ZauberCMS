@@ -362,6 +362,107 @@ public class SystemStatesTests(AdminSite site)
     }
 
     [Fact]
+    public async Task AdminReconnectModal_handles_states_blocks_escape_and_sidebar_shortcut_and_passes_axe()
+    {
+        static Task SetStateAsync(IPage page, string state, string[] classes, string? countdown = null) =>
+            page.EvaluateAsync(@"([state, classes, countdown]) => {
+                const modal = document.getElementById('components-reconnect-modal');
+                modal.className = 'zauber-reconnect-dialog ' + classes.join(' ');
+                if (countdown !== null) {
+                    const span = document.getElementById('components-seconds-to-next-attempt');
+                    if (span) span.textContent = countdown;
+                }
+                modal.dispatchEvent(new CustomEvent('components-reconnect-state-changed', { detail: { state } }));
+            }", new object?[] { state, classes, countdown });
+
+        // 1440 light: full state cycle + Escape/Ctrl+[ guards + axe
+        await using (var light = await site.NewContextAsync(1440, 900))
+        {
+            var page = await light.NewPageAsync();
+            await AdminPage.GotoAsync(page, "/admin/content");
+            await AdminPage.WaitForLoadedAsync(page);
+
+            var modal = page.Locator("#components-reconnect-modal");
+            await Assertions.Expect(modal).ToBeHiddenAsync();
+
+            // First attempt (show): opens modal, blocks Escape and Ctrl+[
+            await SetStateAsync(page, "show", ["components-reconnect-show"]);
+            await Assertions.Expect(modal).ToBeVisibleAsync();
+            await Assertions.Expect(modal.Locator(".components-reconnect-first-attempt-visible")).ToBeVisibleAsync();
+            await Assertions.Expect(modal.Locator(".components-reconnect-repeated-attempt-visible")).ToBeHiddenAsync();
+            await AssertNoAxeAsync(page, "AdminReconnectModal show 1440 light");
+
+            await page.Keyboard.PressAsync("Escape");
+            await Assertions.Expect(modal).ToBeVisibleAsync();
+
+            var widthBefore = (await page.Locator(".rz-sidebar.zauber-sidebar").BoundingBoxAsync())!.Width;
+            await page.Keyboard.PressAsync("Control+BracketLeft");
+            Assert.Equal(widthBefore, (await page.Locator(".rz-sidebar.zauber-sidebar").BoundingBoxAsync())!.Width, 1);
+
+            // Retrying (blazor.web.js keeps components-reconnect-show alongside components-reconnect-retrying)
+            await SetStateAsync(page, "retrying", ["components-reconnect-show", "components-reconnect-retrying"], "4");
+            await Assertions.Expect(modal.Locator(".components-reconnect-first-attempt-visible")).ToBeHiddenAsync();
+            await Assertions.Expect(modal.Locator(".components-reconnect-repeated-attempt-visible")).ToBeVisibleAsync();
+            await Assertions.Expect(modal.Locator(".components-reconnect-repeated-attempt-visible")).ToContainTextAsync("4");
+
+            // Failed: shows Retry + Reload, focuses Retry, passes axe
+            await SetStateAsync(page, "failed", ["components-reconnect-failed"]);
+            await Assertions.Expect(modal.Locator(".components-reconnect-failed-visible").First).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("#components-reconnect-button")).ToBeFocusedAsync();
+            await Assertions.Expect(page.Locator("#components-reconnect-reload-button")).ToBeVisibleAsync();
+            await AssertNoAxeAsync(page, "AdminReconnectModal failed 1440 light");
+
+            // Paused: shows Resume, focuses Resume, passes axe
+            await SetStateAsync(page, "paused", ["components-reconnect-paused"]);
+            await Assertions.Expect(modal.Locator(".components-pause-visible").First).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("#components-resume-button")).ToBeFocusedAsync();
+            await AssertNoAxeAsync(page, "AdminReconnectModal paused 1440 light");
+
+            // Resume failed: shows Resume + Reload
+            await SetStateAsync(page, "resume-failed", ["components-reconnect-resume-failed"]);
+            await Assertions.Expect(modal.Locator(".components-resume-failed-visible").First).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("#components-resume-reload-button")).ToBeVisibleAsync();
+
+            // Hide: closes modal and restores Ctrl+[ sidebar toggle
+            await SetStateAsync(page, "hide", []);
+            await Assertions.Expect(modal).ToBeHiddenAsync();
+            await page.Keyboard.PressAsync("Control+BracketLeft");
+            await page.WaitForFunctionAsync("() => document.querySelector('.rz-sidebar.zauber-sidebar')?.getBoundingClientRect().width <= 60");
+        }
+
+        // 1440 dark: axe contrast check on open failed state
+        await using (var dark = await site.NewContextAsync(1440, 900, dark: true))
+        {
+            var page = await dark.NewPageAsync();
+            await AdminPage.GotoAsync(page, "/admin/content");
+            await AdminPage.WaitForLoadedAsync(page);
+
+            await SetStateAsync(page, "show", ["components-reconnect-show"]);
+            await SetStateAsync(page, "failed", ["components-reconnect-failed"]);
+            await Assertions.Expect(page.Locator("#components-reconnect-modal")).ToBeVisibleAsync();
+            await AssertNoAxeAsync(page, "AdminReconnectModal failed 1440 dark");
+        }
+
+        // 390 mobile: 44px touch targets on buttons + axe
+        await using (var mobile = await site.NewContextAsync(390, 844))
+        {
+            var page = await mobile.NewPageAsync();
+            await AdminPage.GotoAsync(page, "/admin/content");
+            await AdminPage.WaitForLoadedAsync(page);
+
+            await SetStateAsync(page, "show", ["components-reconnect-show"]);
+            await SetStateAsync(page, "failed", ["components-reconnect-failed"]);
+            var retryBox = await page.Locator("#components-reconnect-button").BoundingBoxAsync();
+            var reloadBox = await page.Locator("#components-reconnect-reload-button").BoundingBoxAsync();
+            Assert.NotNull(retryBox);
+            Assert.NotNull(reloadBox);
+            Assert.True(retryBox.Height >= 44, $"Expected Retry height >= 44px at 390px, got {retryBox.Height}px");
+            Assert.True(reloadBox.Height >= 44, $"Expected Reload height >= 44px at 390px, got {reloadBox.Height}px");
+            await AssertNoAxeAsync(page, "AdminReconnectModal failed 390 light");
+        }
+    }
+
+    [Fact]
     public async Task Capture_p8d_after_shots()
     {
         if (Environment.GetEnvironmentVariable(ShotsEnv) != "1")

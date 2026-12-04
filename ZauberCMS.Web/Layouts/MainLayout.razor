@@ -53,9 +53,6 @@
 
 
 @code {
-    [Inject] public IJSRuntime JsRuntime { get; set; } = null!;
-    [Inject] public PersistentComponentState ApplicationState { get; set; } = null!;
-    
     private Content? Content { get; set; }
 
     protected override async Task OnInitializedAsync()

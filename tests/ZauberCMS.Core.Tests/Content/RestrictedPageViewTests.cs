@@ -73,6 +73,20 @@ public class RestrictedPageViewTests : IAsyncLifetime
         Assert.Contains("AccessDenied", liveNavigatedTo, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task ForceNotFound_renders_NotFoundComponent_even_when_a_published_page_exists_at_the_slug()
+    {
+        var pageType = await _site.CreateContentTypeAsync("article");
+        var page = await _site.CreateContentAsync(pageType, "Existing Article");
+
+        var (html, navigatedTo) = await RenderAsync(page.Url!, forceNotFound: true);
+
+        var decoded = System.Net.WebUtility.HtmlDecode(html);
+        Assert.Null(navigatedTo);
+        Assert.DoesNotContain("Existing Article", decoded, StringComparison.Ordinal);
+        Assert.Contains("We can't find that page", decoded, StringComparison.Ordinal);
+    }
+
     private async Task<string> CreateRestrictedPageWithoutViewAsync()
     {
         var pageType = await _site.CreateContentTypeAsync("report");
@@ -92,7 +106,7 @@ public class RestrictedPageViewTests : IAsyncLifetime
 
     /// <summary>Renders <see cref="EntryPage"/> for the address as a static page does; returns the HTML (empty when
     /// the render was ended by a redirect) and where it was sent, if anywhere.</summary>
-    private async Task<(string Html, string? NavigatedTo)> RenderAsync(string url, Guid? previewContentId = null)
+    private async Task<(string Html, string? NavigatedTo)> RenderAsync(string url, Guid? previewContentId = null, bool forceNotFound = false)
     {
         using var scope = _site.CreateScope();
         var navigation = scope.ServiceProvider.GetRequiredService<NavigationManager>();
@@ -106,9 +120,11 @@ public class RestrictedPageViewTests : IAsyncLifetime
             var html = await renderer.Dispatcher.InvokeAsync(async () =>
             {
                 // The preview's frame gives the page by its id (ContentPreviewFrame), the live path by its address
-                var parameters = previewContentId is { } id
-                    ? new Dictionary<string, object?> { [nameof(EntryPage.PreviewContentId)] = id }
-                    : new Dictionary<string, object?> { [nameof(EntryPage.Slug)] = url };
+                var parameters = forceNotFound
+                    ? new Dictionary<string, object?> { [nameof(EntryPage.Slug)] = url, [nameof(EntryPage.ForceNotFound)] = true }
+                    : previewContentId is { } id
+                        ? new Dictionary<string, object?> { [nameof(EntryPage.PreviewContentId)] = id }
+                        : new Dictionary<string, object?> { [nameof(EntryPage.Slug)] = url };
                 var output = await renderer.RenderComponentAsync<EntryPage>(ParameterView.FromDictionary(parameters));
                 return output.ToHtmlString();
             });

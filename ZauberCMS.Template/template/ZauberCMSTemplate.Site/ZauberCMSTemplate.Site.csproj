@@ -4,7 +4,7 @@
         <TargetFramework>net11.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
-        <PreserveCompilationContext>true</PreserveCompilationContext>
+        <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
         <!-- Serves the framework's scripts (_framework/blazor.web.js) of the ASP.NET Core version that comes with the
              .NET SDK building the site. ZauberCMS's pages are in its packages, so without this the SDK would add them
              only while the site has .razor files of its own. -->

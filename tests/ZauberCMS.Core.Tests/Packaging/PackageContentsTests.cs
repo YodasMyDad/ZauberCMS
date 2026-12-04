@@ -95,8 +95,45 @@ public class PackageContentsTests
         var site = Load(TemplateSite);
 
         Assert.Equal("true", site.Descendants("RequiresAspNetWebAssets").Single().Value);
+        Assert.Equal("true", site.Descendants("BlazorDisableThrowNavigationException").Single().Value);
         Assert.DoesNotContain(site.Descendants("PackageReference"),
             r => ((string)r.Attribute("Include")!).StartsWith("Microsoft.AspNetCore.App.Internal", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Umbrella_package_ships_ZauberCMS_props_and_no_project_sets_PreserveCompilationContext()
+    {
+        var root = RepositoryRoot();
+        var props = Load("ZauberCMS/ZauberCMS.props");
+        Assert.Equal("true", props.Descendants().Single(e => e.Name.LocalName == "RequiresAspNetWebAssets").Value);
+
+        var umbrella = Load("ZauberCMS/ZauberCMS.csproj");
+        var packedProps = Assert.Single(umbrella.Descendants("None"),
+            n => string.Equals((string?)n.Attribute("Include"), "ZauberCMS.props", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("true", packedProps.Element("Pack")?.Value);
+        var packagePath = packedProps.Element("PackagePath")?.Value ?? string.Empty;
+        Assert.Contains("build/ZauberCMS.props", packagePath, StringComparison.Ordinal);
+        Assert.Contains("buildTransitive/ZauberCMS.props", packagePath, StringComparison.Ordinal);
+
+        foreach (var path in PackageProjects.Concat(["ZauberCMS.Web/ZauberCMS.Web.csproj", "tests/ZauberCMS.Admin.E2E/ZauberCMS.Admin.E2E.csproj", TemplateSite]))
+        {
+            Assert.DoesNotContain("PreserveCompilationContext", File.ReadAllText(Path.Combine(root, path)), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void Template_ships_modern_net11_ReconnectModal_scoped_styles_and_error_ui()
+    {
+        var root = RepositoryRoot();
+        var layouts = Path.Combine(root, TemplateFolder, "ZauberCMSTemplate.Site", "Layouts");
+        Assert.True(File.Exists(Path.Combine(layouts, "ReconnectModal.razor")));
+        Assert.True(File.Exists(Path.Combine(layouts, "ReconnectModal.razor.css")));
+        Assert.True(File.Exists(Path.Combine(layouts, "ReconnectModal.razor.js")));
+
+        var layout = File.ReadAllText(Path.Combine(layouts, "MainLayout.razor"));
+        Assert.Contains("ZauberCMSTemplate.Site.styles.css", layout, StringComparison.Ordinal);
+        Assert.Contains("<ReconnectModal />", layout, StringComparison.Ordinal);
+        Assert.Contains("id=\"blazor-error-ui\"", layout, StringComparison.Ordinal);
     }
 
     [Fact]

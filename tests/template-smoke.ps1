@@ -288,6 +288,20 @@ try {
     Write-Step 'Front end and framework script'
     $page = Get-Page '/'
     Assert-That ($page.Status -eq 200) "the home page answers 200 ($($page.Status))"
+    Assert-That ($page.Body -match 'id="components-reconnect-modal"') 'the home page includes the ReconnectModal dialog'
+    Assert-That ($page.Body -match 'id="blazor-error-ui"') 'the home page includes #blazor-error-ui'
+    $homeStyles = [regex]::Match($page.Body, "href=`"([^`"]*$([regex]::Escape($siteName))\.Site[^`"]*\.styles\.css)`"")
+    Assert-That $homeStyles.Success "the home page links $siteName.Site.styles.css"
+    if ($homeStyles.Success) {
+        $stylesResponse = Get-Page ('/' + $homeStyles.Groups[1].Value.TrimStart('/'))
+        Assert-That ($stylesResponse.Status -eq 200) "$($homeStyles.Groups[1].Value) is served ($($stylesResponse.Status))"
+    }
+    $homeReconnectScript = [regex]::Match($page.Body, 'src="([^"]*Layouts/ReconnectModal(?:\.[^".]+)?\.razor\.js)"')
+    Assert-That $homeReconnectScript.Success 'the home page loads Layouts/ReconnectModal.razor.js'
+    if ($homeReconnectScript.Success) {
+        $reconnectJs = Get-Page ('/' + $homeReconnectScript.Groups[1].Value.TrimStart('/'))
+        Assert-That ($reconnectJs.Status -eq 200) "$($homeReconnectScript.Groups[1].Value) is served ($($reconnectJs.Status))"
+    }
     $homeImportMap = [regex]::Match($page.Body, '<script type="importmap">([\s\S]*?)</script>')
     Assert-That $homeImportMap.Success 'the home page renders an import map'
     if ($homeImportMap.Success) {
@@ -332,6 +346,15 @@ try {
     Assert-That (Test-RedirectTo $page '/admin/content') "the admin address opens the first section ($($page.Status) $(Get-RedirectTarget $page))"
     $page = Get-Page '/admin/content'
     Assert-That ($page.Status -eq 200) "the admin page answers 200 ($($page.Status) $(Get-RedirectTarget $page))"
+    Assert-That ($page.Body -match '<meta name="viewport"') 'the admin page sets a viewport meta tag'
+    Assert-That ($page.Body -match 'id="components-reconnect-modal"') 'the admin page includes AdminReconnectModal'
+    $adminReconnectScript = [regex]::Match($page.Body, 'src="([^"]*AdminReconnectModal(?:\.[^".]+)?\.razor\.js)"')
+    Assert-That $adminReconnectScript.Success 'the admin page loads AdminReconnectModal.razor.js'
+    if ($adminReconnectScript.Success) {
+        $adminReconnectJs = Get-Page ('/' + $adminReconnectScript.Groups[1].Value.TrimStart('/'))
+        Assert-That ($adminReconnectJs.Status -eq 200) "$($adminReconnectScript.Groups[1].Value) is served ($($adminReconnectJs.Status))"
+    }
+    Assert-That ($page.Body -match "$([regex]::Escape($siteName))\.Site[^`"]*\.styles\.css") "the admin page loads the host site's scoped stylesheet ($siteName.Site.styles.css)"
     $adminImportMap = [regex]::Match($page.Body, '<script type="importmap">([\s\S]*?)</script>')
     Assert-That ($adminImportMap.Success -and $adminImportMap.Groups[1].Value -match '_content/ZauberCMS\.Components/' -and $adminImportMap.Groups[1].Value -match '_content/ZauberCMS\.RTE/') 'the admin page keeps the back-office import map'
     $assets = @([regex]::Matches($page.Body, '<(?:script src|link rel="stylesheet" href)="([^"]+)"') | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -notmatch '^https?:' })

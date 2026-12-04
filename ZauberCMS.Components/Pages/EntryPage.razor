@@ -26,7 +26,6 @@
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
     [Inject] public LayoutResolverService LayoutResolver { get; set; } = null!;
     [Inject] public IOptions<ZauberSettings> Settings { get; set; } = null!;
-    [Inject] public PersistentComponentState ApplicationState { get; set; } = null!;
     [Inject] public ILogger<EntryPage> Logger { get; set; } = null!;
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
 
@@ -42,6 +41,13 @@
     /// </summary>
     [Parameter] public Guid? PreviewContentId { get; set; }
 
+    /// <summary>
+    /// Renders the site's configured not-found view (<c>Zauber:NotFoundComponent</c>) directly with HTTP 404,
+    /// without looking up a content page by slug. Used by <c>ZauberNotFound</c> when a consumer page or plugin
+    /// calls <see cref="NavigationManager.NotFound"/>.
+    /// </summary>
+    [Parameter] public bool ForceNotFound { get; set; }
+
     private EntryModel Entry { get; set; } = new();
     private Content? Content { get; set; }
     private Dictionary<string, string> LanguageKeys { get; set; } = [];
@@ -55,8 +61,23 @@
     
     protected override async Task OnParametersSetAsync()
     {
-        AuthState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         AllContentViews = ExtensionManager.GetImplementations<IContentView>(true);
+        if (ForceNotFound)
+        {
+            ComponentView = null;
+            Parameters = new();
+            HttpContext?.SetStatusCodeWhenResponseStarts(StatusCodes.Status404NotFound);
+            if (Settings.Value.NotFoundComponent is { } forcedNotFoundName &&
+                AllContentViews.TryGetValue(forcedNotFoundName, out var forcedNotFound))
+            {
+                ComponentView = forcedNotFound;
+                LayoutType = LayoutResolver.GetLayoutType(ComponentView);
+            }
+
+            return;
+        }
+
+        AuthState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         
         // Try to get EntryModel from middleware first (avoids duplicate query)
         var entryModel = CultureMiddleware.GetEntryModel(HttpContext);

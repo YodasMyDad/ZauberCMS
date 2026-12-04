@@ -1,0 +1,130 @@
+/* Admin SignalR reconnection modal (.NET 10/11 ReconnectModal contract) on ZauberCMS design tokens.
+   blazor.web.js toggles components-reconnect-* state classes on #components-reconnect-modal. */
+.components-reconnect-first-attempt-visible,
+.components-reconnect-repeated-attempt-visible,
+.components-reconnect-failed-visible,
+.components-pause-visible,
+.components-resume-failed-visible,
+.components-rejoining-animation {
+    display: none;
+}
+
+#components-reconnect-modal.components-reconnect-show:not(.components-reconnect-retrying):not(.components-reconnect-failed):not(.components-reconnect-paused):not(.components-reconnect-resume-failed) .components-reconnect-first-attempt-visible,
+#components-reconnect-modal.components-reconnect-show:not(.components-reconnect-failed):not(.components-reconnect-paused):not(.components-reconnect-resume-failed) .components-rejoining-animation,
+#components-reconnect-modal.components-reconnect-retrying:not(.components-reconnect-failed) .components-reconnect-repeated-attempt-visible,
+#components-reconnect-modal.components-reconnect-retrying:not(.components-reconnect-failed) .components-rejoining-animation,
+#components-reconnect-modal.components-reconnect-failed .components-reconnect-failed-visible,
+#components-reconnect-modal.components-reconnect-paused .components-pause-visible,
+#components-reconnect-modal.components-reconnect-resume-failed .components-resume-failed-visible {
+    display: block;
+}
+
+#components-reconnect-modal.components-reconnect-failed .zauber-reconnect-actions.components-reconnect-failed-visible,
+#components-reconnect-modal.components-reconnect-paused .zauber-reconnect-actions.components-pause-visible,
+#components-reconnect-modal.components-reconnect-resume-failed .zauber-reconnect-actions.components-resume-failed-visible {
+    display: flex;
+}
+
+#components-reconnect-modal.components-reconnect-show:not(.components-reconnect-failed):not(.components-reconnect-paused):not(.components-reconnect-resume-failed) .zauber-reconnect-spinner.components-rejoining-animation,
+#components-reconnect-modal.components-reconnect-retrying:not(.components-reconnect-failed) .zauber-reconnect-spinner.components-rejoining-animation {
+    display: inline-flex;
+}
+
+.zauber-reconnect-dialog {
+    width: min(var(--zauber-size-dialog), calc(100% - var(--zauber-space-8)));
+    margin: auto;
+    padding: var(--zauber-space-6);
+    background: var(--zauber-color-surface-raised);
+    color: var(--zauber-color-text);
+    border: var(--rz-border-width) solid var(--zauber-color-divider);
+    border-radius: var(--zauber-radius-xl);
+    box-shadow: var(--zauber-elevation-3);
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+    z-index: var(--zauber-z-error);
+}
+
+.zauber-reconnect-dialog::backdrop {
+    background: var(--zauber-color-scrim);
+}
+
+.zauber-reconnect-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--zauber-space-4);
+    text-align: center;
+}
+
+.zauber-reconnect-spinner {
+    align-items: center;
+    justify-content: center;
+}
+
+.zauber-reconnect-spinner ::deep .zauber-spin {
+    width: var(--zauber-space-7);
+    height: var(--zauber-space-7);
+}
+
+.zauber-reconnect-text {
+    margin: 0;
+    color: var(--zauber-color-text-title);
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+}
+
+.zauber-reconnect-actions {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--zauber-space-2);
+}
+
+.zauber-reconnect-btn,
+.zauber-reconnect-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--zauber-size-control-md);
+    padding: 0 var(--zauber-space-button-inline);
+    border-radius: var(--zauber-radius-md);
+    font: var(--zauber-type-label) var(--zauber-font-sans);
+    cursor: pointer;
+    transition: background-color var(--zauber-motion-fast), border-color var(--zauber-motion-fast);
+}
+
+.zauber-reconnect-btn {
+    border: var(--rz-border-width) solid transparent;
+    background: var(--zauber-color-accent);
+    color: var(--zauber-color-on-accent);
+}
+
+.zauber-reconnect-btn:hover {
+    background: var(--zauber-color-accent-hover);
+}
+
+.zauber-reconnect-btn:active {
+    background: var(--zauber-color-accent-pressed);
+}
+
+.zauber-reconnect-btn-secondary {
+    border: var(--rz-border-width) solid var(--zauber-color-border-control);
+    background: var(--zauber-color-surface);
+    color: var(--zauber-color-text);
+}
+
+.zauber-reconnect-btn-secondary:hover {
+    border-color: var(--zauber-color-border-control-hover);
+    background: var(--zauber-color-surface-hover);
+}
+
+.zauber-reconnect-btn:focus-visible,
+.zauber-reconnect-btn-secondary:focus-visible {
+    outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+    outline-offset: var(--zauber-focus-offset);
+}
+
+@media (max-width: 768px) {
+    .zauber-reconnect-btn,
+    .zauber-reconnect-btn-secondary {
+        min-height: var(--zauber-size-touch-target);
+    }
+}
