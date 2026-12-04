@@ -39,7 +39,7 @@
     <PropertyGroup Label="Package version and metadata (the four packages)">
         <!-- One version for ZauberCMS.Core, .Components, .Routing and ZauberCMS. CI (.github/workflows/ci.yml) and
              release.ps1 stamp it here; the template's two csprojs carry their own copy. -->
-        <Version>5.0.1</Version>
+        <Version>5.0.2</Version>
         <Authors>Lee Messenger</Authors>
         <PackageTags>Web</PackageTags>
         <PackageProjectUrl>https://github.com/YodasMyDad/ZauberCMS</PackageProjectUrl>
